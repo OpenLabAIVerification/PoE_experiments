@@ -70,8 +70,15 @@ struct ChainArgs {
   u32* fcnt; u32* fcv; u32* fresp; u32 fn[6]; u32 fcvoff[6]; u32 fcntoff[6]; u32 fdb;
   // task 5 trace: per-round tensor-op outputs of the sampled lanes (smap[lane] = sample slot or -1)
   u32* optrace; const int* smap;
+  // E6 (nvl_challenge_check): SM-group slices. G <= 1: unchanged. G > 1: lane L reads only blocks
+  // [(L % G) * (nblk / G), (L % G + 1) * (nblk / G)); Q = 1: each warp claims the next lane of its SM group's slice
+  // (qcnt[0..G-1] claim counters, qcnt[G] arrivals; the last arrival resets them); place[2L] = SM id | on-slice<<31,
+  // place[2L+1] += 1 (executions of lane L)
+  u32 G; u32 Q; u32* qcnt; u32* place;
 };
 
+__device__ __forceinline__ u32 cc_smid() { u32 r; asm volatile("mov.u32 %0, %%smid;" : "=r"(r)); return r; }
+__device__ __forceinline__ u32 cc_nsmid() { u32 r; asm volatile("mov.u32 %0, %%nsmid;" : "=r"(r)); return r; }
 __host__ __device__ __forceinline__ u64 cc_mix64(u64 x) {
   x ^= x >> 33; x *= 0xff51afd7ed558ccdULL; x ^= x >> 33; x *= 0xc4ceb9fe1a85ec53ULL; x ^= x >> 33; return x;
 }
@@ -88,6 +95,23 @@ __device__ __forceinline__ uint4 cc_lds(const u32* p) {     // shared-memory 16-
   asm volatile("ld.volatile.shared.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "r"(a));
   return r;
 }
+// E10 (nvl_challenge_check): the same warp sum mod 2^64 with three 32-bit warp reductions (exact: the 16-bit halves of
+// the low words sum to < 2^21; the high words only matter mod 2^32)
+__device__ __forceinline__ u64 cc_wsum_redux(u64 v) {
+  const u32 lo = (u32)v, hi = (u32)(v >> 32);
+  const u32 s0 = __reduce_add_sync(0xffffffffu, lo & 0xffffu), s1 = __reduce_add_sync(0xffffffffu, lo >> 16);
+  const u32 s2 = __reduce_add_sync(0xffffffffu, hi);
+  return (u64)s0 + ((u64)s1 << 16) + ((u64)s2 << 32);
+}
+// E10: e4m3x2 -> f16x2 from the low / high 16 bits of a word (the high half without a shift: F2FP reads R.H1)
+__device__ __forceinline__ u32 cc_e4m3x2_lo(u32 x) {
+  u32 d; asm("{ .reg .b16 l, h; mov.b32 {l, h}, %1; cvt.rn.f16x2.e4m3x2 %0, l; }" : "=r"(d) : "r"(x)); return d;
+}
+__device__ __forceinline__ u32 cc_e4m3x2_hi(u32 x) {
+  u32 d; asm("{ .reg .b16 l, h; mov.b32 {l, h}, %1; cvt.rn.f16x2.e4m3x2 %0, h; }" : "=r"(d) : "r"(x)); return d;
+}
+// E10: acc += a * b (32 x 32 -> 64 bits), one IMAD.WIDE.U32
+__device__ __forceinline__ void cc_madw(u64& acc, u32 a, u32 b) { asm("mad.wide.u32 %0, %1, %2, %0;" : "+l"(acc) : "r"(a), "r"(b)); }
 __device__ __forceinline__ u64 cc_wsum(u64 v) {
   #pragma unroll
   for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
@@ -263,9 +287,39 @@ __device__ __forceinline__ void cc_parent(const u32 (&l)[8], const u32 (&r)[8], 
 // issue the B/4 loads of one step for this thread: block b = j*4 + g of step s, the thread's 16 bytes at sub*16.
 // idx < nblk by construction; branch-free check (follow-up, 23:20 CET): an index out of range would be replaced by
 // block 0 and counted in `bad` (error flag at the end of the kernel), so the loop has no per-load branches
-template <int J, bool TRACE>
+// E8 (nvl_challenge_check), SH = true: the same block indices, but thread t computes only block t's index (t < 4J) and
+// the 8 threads that read a block get it by one 32-bit shuffle (nblk < 2^32), instead of each of them hashing it
+template <int J, bool TRACE, int SH = 0>
 __device__ __forceinline__ void cc_issue(uint4 (&v)[J], u64 x, const unsigned char* base, u64 nblk, u32 g, u32 sub,
                                          u32* trace, u64 tbase, u32& bad) {
+  if constexpr (SH == 2) {                       // E10: shared indices; the range check once, on the computed index
+    const u32 t = (g << 3) | sub;
+    const u64 myl = __umul64hi(cc_mix64(x + (u64)(t + 1u) * CC_GOLD), nblk);   // < nblk by construction
+    bad |= (myl < nblk) ? 0u : 1u;
+    const u32 my = (u32)myl;
+    #pragma unroll
+    for (int j = 0; j < J; j++) {
+      const u32 b = (u32)j * 4u + g;
+      const u32 idx = __shfl_sync(0xffffffffu, my, (int)b);
+      v[j] = cc_ld(base + (u64)idx * 128ULL);
+      if (TRACE && sub == 0) trace[tbase + b] = idx;
+    }
+    return;
+  }
+  if constexpr (SH == 1) {
+    const u32 t = (g << 3) | sub;
+    const u32 my = (u32)__umul64hi(cc_mix64(x + (u64)(t + 1u) * CC_GOLD), nblk);   // index of block b = t
+    #pragma unroll
+    for (int j = 0; j < J; j++) {
+      const u32 b = (u32)j * 4u + g;
+      const u64 idx = (u64)__shfl_sync(0xffffffffu, my, (int)b);
+      const bool ok = idx < nblk;
+      v[j] = cc_ld(base + (ok ? idx : 0ULL) * 128ULL);
+      bad |= ok ? 0u : 1u;
+      if (TRACE && sub == 0) trace[tbase + b] = (u32)idx;
+    }
+    return;
+  }
   #pragma unroll
   for (int j = 0; j < J; j++) {
     const u32 b = (u32)j * 4u + g;
@@ -364,7 +418,13 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
   // output bits are hashed (per-thread standard BLAKE3 streams); 9: addresses from the NH fold, op and hash after the
   // next loads; 10: addresses from the round's hash output (op and hash on the critical path; TN >= 32); 11: mode 9's
   // op with its output only rotate-xor folded (no hash), to separate the op's cost from the hash's
-  constexpr int MODE = (MODE_ == 7) ? 2 : (MODE_ == 8 || MODE_ == 12) ? 5 : MODE_;
+  // E8: modes 17, 18, 19 = modes 1, 15, 16 with each block index computed once per warp and shared (SHADDR)
+  // E10: modes 20, 21 = modes 1, 15 with shared indices (range check once per computed index), warp sums by REDUX,
+  // conversions of high halves without shifts, the fold's products by explicit mad.wide (LEAN)
+  constexpr int SHADDR = (MODE_ == 17 || MODE_ == 18 || MODE_ == 19) ? 1 : (MODE_ == 20 || MODE_ == 21) ? 2 : 0;
+  constexpr bool LEAN = (SHADDR == 2);
+  constexpr int MODE = (MODE_ == 7) ? 2 : (MODE_ == 8 || MODE_ == 12) ? 5 : (MODE_ == 17 || MODE_ == 20) ? 1
+                     : (MODE_ == 18 || MODE_ == 21) ? 15 : (MODE_ == 19) ? 16 : MODE_;
   // mode 12 (task 4): mode 5 with an independent odd Horner multiplier per output column n (Mt_n) instead of one
   constexpr bool PERCOL = (MODE_ == 12);
   constexpr bool TOP = (MODE == 9 || MODE == 10);
@@ -373,7 +433,9 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
   // (as digest (a), one multiplier per row); 13: addresses from the data fold, 14: from the mixed fold
   constexpr bool MIX = (MODE == 13 || MODE == 14);
   // request 7: the op of mode 11, then one keyed Horner row over the raw FP32 output bits (no mixer), rule (ii)
-  constexpr bool FOLD1 = (MODE == 15);
+  // E7 (nvl_challenge_check): mode 16 = mode 15's op and one-row fold, but rule (i): the next addresses come from the
+  // NH fold of the data (as the read-only chain), the loads are issued first, the op and fold run while they are out
+  constexpr bool FOLD1 = (MODE == 15 || MODE == 16);
   constexpr bool TOPK = TOP || OPONLY || MIX || FOLD1;
   constexpr bool FUSE = (MODE_ == 7 || MODE_ == 8 || TOP);
   constexpr int NT = TN / 8;                     // HMMA n-tiles per round
@@ -381,7 +443,7 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
   constexpr int SPB5 = (WPS >= 16) ? 1 : 16 / WPS;
   static_assert(!TOPK || ((B == 8 || B == 16) && (TN == 8 || TN == 16 || TN == 32 || TN == 64)), "task 5 shapes");
   static_assert(MODE != 10 || TN >= 32, "rule (ii) needs a compression every round");
-  static_assert(MODE != 15 || TN == 8, "request 7 is built for TN = 8");
+  static_assert((MODE != 15 && MODE != 16) || TN == 8, "request 7 is built for TN = 8");
   constexpr int J = B / 4;                       // 16-B loads per thread per step
   constexpr int SPB = (J >= 4) ? 1 : 4 / J;      // steps per 64-B BLAKE3 block (mode 4; B <= 16 there)
   constexpr int UF = (MODE == 4 && SPB > 2) ? SPB : (TOP && SPB5 > 2) ? SPB5 : 2;
@@ -395,7 +457,7 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
   __shared__ __align__(16) u32 ktab[TOPK ? J * 2 * NT * 64 : 2];  // task 5 FP16 keys: (j, h, q, t) -> b0, b1
   __shared__ __align__(16) u32 mk[MIX ? 4 * 32 * WPS + 8 : 4];     // request 6 fold keys (r, t, i), then M_r (4 x u64)
   const u32 t = threadIdx.x & 31u, g = t >> 3, sub = t & 7u;
-  const u32 lane = blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5);
+  u32 lane = blockIdx.x * (blockDim.x >> 5) + (threadIdx.x >> 5);
   const u64 key = a.key;
   if constexpr (DIG) {
     for (u32 i = threadIdx.x; i < 256u; i += blockDim.x) {
@@ -425,10 +487,38 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
     }
     __syncthreads();
   }
+  const u32 G = a.G > 1u ? a.G : 1u;
+  u32 sl_sm = 0, sl_grp = 0;
+  if (G > 1u) {                                  // E6: SM group of this warp; with Q, claim a lane of its slice
+    sl_sm = cc_smid(); sl_grp = (u32)(((u64)sl_sm * G) / cc_nsmid()); if (sl_grp >= G) sl_grp = G - 1u;
+    if (a.Q) {
+      u32 L = 0xffffffffu;
+      if (t == 0) {
+        for (u32 i = 0; i < G; ++i) {
+          const u32 s = (sl_grp + i) % G;
+          const u32 cnt = (a.lanes + G - 1u - s) / G;          // lanes s, s+G, ... below a.lanes
+          if (*(volatile u32*)&a.qcnt[s] >= cnt) continue;
+          const u32 k = atomicAdd(&a.qcnt[s], 1u);
+          if (k < cnt) { L = s + G * k; break; }
+        }
+        const u32 nw = gridDim.x * (blockDim.x >> 5);
+        if (atomicAdd(&a.qcnt[G], 1u) == nw - 1u) {           // last warp to claim: reset for the next launch
+          for (u32 i = 0; i <= G; ++i) a.qcnt[i] = 0u;
+        }
+      }
+      lane = __shfl_sync(0xffffffffu, L, 0);
+    }
+  }
   if (lane >= a.lanes) return;                   // whole warps only
   const u32 S = a.S;
-  const u64 nblk = a.nblk;
+  u64 nblk = a.nblk;
   const unsigned char* base = a.base + sub * 16u;
+  if (G > 1u) {
+    nblk = a.nblk / G; base += (u64)(lane % G) * nblk * 128ULL;
+    if (a.place != nullptr && t == 0) {
+      a.place[2 * lane] = sl_sm | ((sl_grp == lane % G) ? 0x80000000u : 0u); atomicAdd(&a.place[2 * lane + 1], 1u);
+    }
+  }
   const u64 lanemix = cc_mix64(key ^ CC_KA) + (u64)lane * CC_LANE;
   const u64 n01 = cc_mix64(key ^ ((u64)(2 * t + 1) * CC_NH)), n23 = cc_mix64(key ^ ((u64)(2 * t + 2) * CC_NH));
   const u32 k0b = (u32)n01, k1b = (u32)(n01 >> 32), k2b = (u32)n23, k3b = (u32)(n23 >> 32);
@@ -542,7 +632,8 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
         for (int h = 0; h < 2; h++) {
           const u32 lo = h ? cur[j].z : cur[j].x, hi = h ? cur[j].w : cur[j].y;
           const uint2 kb = cc_lds2(ktab + 2 * (((j * 2 + h) * NT + q) * 32 + (int)t));
-          cc_hmma(c4, cc_e4m3x2(lo), cc_e4m3x2(lo >> 16), cc_e4m3x2(hi), cc_e4m3x2(hi >> 16), kb.x, kb.y);
+          if constexpr (LEAN) cc_hmma(c4, cc_e4m3x2_lo(lo), cc_e4m3x2_hi(lo), cc_e4m3x2_lo(hi), cc_e4m3x2_hi(hi), kb.x, kb.y);
+          else cc_hmma(c4, cc_e4m3x2(lo), cc_e4m3x2(lo >> 16), cc_e4m3x2(hi), cc_e4m3x2(hi >> 16), kb.x, kb.y);
         }
       }
       const u32 w0 = __float_as_uint(c4[0]), w1 = __float_as_uint(c4[1]), w2 = __float_as_uint(c4[2]), w3 = __float_as_uint(c4[3]);
@@ -571,7 +662,9 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
         if constexpr (MODE == 13) { if (q == NT - 1) rekey((u32)(macc[0] ^ macc[1] ^ macc[2] ^ macc[3])); }
       } else if constexpr (FOLD1) {              // acc <- acc * M + sum_i K[t][i] * w_i, raw f32 bits, i = 4q + c
         if (q == 0) facc *= MF;
-        facc += (u64)fk[4 * q] * w0 + (u64)fk[4 * q + 1] * w1 + (u64)fk[4 * q + 2] * w2 + (u64)fk[4 * q + 3] * w3;
+        if constexpr (LEAN) { cc_madw(facc, fk[4 * q], w0); cc_madw(facc, fk[4 * q + 1], w1); cc_madw(facc, fk[4 * q + 2], w2); cc_madw(facc, fk[4 * q + 3], w3); }
+        else facc += (u64)fk[4 * q] * w0 + (u64)fk[4 * q + 1] * w1 + (u64)fk[4 * q + 2] * w2 + (u64)fk[4 * q + 3] * w3;
+        if constexpr (MODE == 16) { if (q == NT - 1) rekey((u32)facc ^ (u32)(facc >> 32)); }  // next fold after this op
       } else {
         const int pos = ((u % SPB5) * WPS + 4 * q) & 15;
         buf[pos] = w0; buf[pos + 1] = w1; buf[pos + 2] = w2; buf[pos + 3] = w3;
@@ -591,7 +684,7 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
       fsum += f;
       u64 xn = cc_mix64(lanemix + (u64)(s + 1u) * CC_STEP);
       asm volatile("" : "+l"(xn) : "l"(f));     // the next loads wait for this step's fold (no instruction)
-      if (more) cc_issue<J, TRACE>(nxt, xn, base, nblk, g, sub, trace, tb, bad);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, xn, base, nblk, g, sub, trace, tb, bad);
     } else if constexpr (MODE == 6) {           // cur holds step s; step s+1 is already in flight in nxt
       u64 f = 0;
       #pragma unroll
@@ -600,33 +693,33 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
       const u64 xn = cc_mix64(lanemix + (u64)(s + 2u) * CC_STEP) + (f & (u64)zero);   // waits for the fold
       if (s + 2u < S) {
         const u32 b0 = bad;
-        cc_issue<J, TRACE>(cur, xn, base, nblk, g, sub, trace, (tlane + s + 2u) * (u64)B, bad);
+        cc_issue<J, TRACE, SHADDR>(cur, xn, base, nblk, g, sub, trace, (tlane + s + 2u) * (u64)B, bad);
         rekey(bad ^ b0 ^ (u32)xn);   // the next fold (step s+1) may not move above this issue (ptxas did that)
       }
     } else if constexpr (MODE == 14) {          // request 6 rule (ii): op, mixer and fold, then addresses from it
       topstep(cur, s, u);
       const u64 e = cc_wsum(macc[0] + P1 * macc[1] + P2 * macc[2] + P3 * macc[3]);
       x = cc_mix64(e + lanemix + (u64)(s + 1u) * CC_STEP);
-      if (more) cc_issue<J, TRACE>(nxt, x, base, nblk, g, sub, trace, tb, bad);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, x, base, nblk, g, sub, trace, tb, bad);
     } else if constexpr (MODE == 15) {          // request 7 rule (ii): op and one-row fold, then addresses from it
       topstep(cur, s, u);
-      x = cc_mix64(cc_wsum(facc) + lanemix + (u64)(s + 1u) * CC_STEP);
-      if (more) cc_issue<J, TRACE>(nxt, x, base, nblk, g, sub, trace, tb, bad);
+      x = cc_mix64((LEAN ? cc_wsum_redux(facc) : cc_wsum(facc)) + lanemix + (u64)(s + 1u) * CC_STEP);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, x, base, nblk, g, sub, trace, tb, bad);
     } else if constexpr (MODE == 10) {          // rule (ii): op and hash, then addresses from the hash output
       topstep(cur, s, u);
       x = cc_mix64(cc_wsum((u64)hout[0] | ((u64)hout[1] << 32)) + lanemix + (u64)(s + 1u) * CC_STEP);
-      if (more) cc_issue<J, TRACE>(nxt, x, base, nblk, g, sub, trace, tb, bad);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, x, base, nblk, g, sub, trace, tb, bad);
     } else if constexpr (MODE == 3) {
       digest(cur);
       const u64 e = cc_wsum(acc[0] + P1 * acc[1] + P2 * acc[2] + P3 * acc[3]);
       x = cc_mix64(e + lanemix + (u64)(s + 1u) * CC_STEP);
-      if (more) cc_issue<J, TRACE>(nxt, x, base, nblk, g, sub, trace, tb, bad);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, x, base, nblk, g, sub, trace, tb, bad);
     } else {
       u64 f = 0;
       #pragma unroll
       for (int j = 0; j < J; j++) f += cc_nh(cur[j], k0, k1, k2, k3);
-      x = cc_mix64(cc_wsum(f) + lanemix + (u64)(s + 1u) * CC_STEP);
-      if (more) cc_issue<J, TRACE>(nxt, x, base, nblk, g, sub, trace, tb, bad);
+      x = cc_mix64((LEAN ? cc_wsum_redux(f) : cc_wsum(f)) + lanemix + (u64)(s + 1u) * CC_STEP);
+      if (more) cc_issue<J, TRACE, SHADDR>(nxt, x, base, nblk, g, sub, trace, tb, bad);
       if constexpr (MODE == 2) {
         digest(cur);
         rekey((u32)(acc[0] ^ acc[1] ^ acc[2] ^ acc[3]));
@@ -634,7 +727,7 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
       if constexpr (MODE == 4) {
         absorb(cur, u);
       }
-      if constexpr (MODE == 9 || MODE == 11 || MODE == 13) topstep(cur, s, u);
+      if constexpr (MODE == 9 || MODE == 11 || MODE == 13 || MODE == 16) topstep(cur, s, u);
       if constexpr (MODE == 5) {                 // tensor-core digest: C <- Mt * C + sum_j A_j * K_j
         tcd[0] *= Mtc0; tcd[1] *= Mtc1; tcd[2] *= Mtc0; tcd[3] *= Mtc1;   // c0, c2: column 2tig; c1, c3: 2tig+1
         #pragma unroll
@@ -644,9 +737,9 @@ __global__ void __launch_bounds__(256, MINB) cc_chain(ChainArgs a) {
     }
   };
 
-  cc_issue<J, TRACE>(v0, x, base, nblk, g, sub, trace, tlane * (u64)B, bad);
+  cc_issue<J, TRACE, SHADDR>(v0, x, base, nblk, g, sub, trace, tlane * (u64)B, bad);
   if constexpr (MODE == 6) {                     // second step in flight from the start
-    if (S > 1u) cc_issue<J, TRACE>(v1, cc_mix64(lanemix + CC_STEP), base, nblk, g, sub, trace, (tlane + 1u) * (u64)B, bad);
+    if (S > 1u) cc_issue<J, TRACE, SHADDR>(v1, cc_mix64(lanemix + CC_STEP), base, nblk, g, sub, trace, (tlane + 1u) * (u64)B, bad);
   }
   u32 s0 = 0;
   #pragma unroll 1

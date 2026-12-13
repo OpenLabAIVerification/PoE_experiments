@@ -57,13 +57,14 @@ REGION = 48000 * MiB
 M64, M32 = (1 << 64) - 1, (1 << 32) - 1
 MODES = {0: "counter", 1: "chain", 2: "digest", 3: "digaddr", 4: "blake3", 5: "digest_tc", 6: "prefetch",
          7: "digest_f", 8: "digest_tc_f", 9: "top_i", 10: "top_ii", 11: "top_op", 12: "digest_tc_pc", 13: "mix_i",
-         14: "mix_ii", 15: "nomix_ii"}
-TOP_MODES = (9, 10, 11, 13, 14, 15)  # task 5: FP16 tensor op + BLAKE3 per round; rule (i) fold / (ii) hash addresses;
+         14: "mix_ii", 15: "nomix_ii", 16: "nomix_i", 17: "chain_sh", 18: "nomix_ii_sh", 19: "nomix_i_sh", 20: "chain_lean", 21: "nomix_ii_lean"}
+TOP_MODES = (9, 10, 11, 13, 14, 15, 16, 18, 19, 21)  # task 5: FP16 tensor op + BLAKE3 per round; rule (i) fold / (ii) hash addresses;
                                      # 11 = the op of 9 without the hash (diagnostic); 13/14 = request 6 (fmix32 + fold);
                                      # 15 = request 7 (no mixer, one 64-bit fold row over the raw FP32 bits, rule ii)
 C_MK, C_MM = 0x4CF5AD432745937F, 0x9E6C63D0676A9A99
 C_FK = 0xF1357AEA2E62A9C5
 C_TM2 = 0x2127599BF4325C37
+SHMAP = {17: 1, 18: 15, 19: 16, 20: 1, 21: 15}       # E8: shared-index modes and the mode they compute
 FUSED = {7: 2, 8: 5}                 # fused-response modes and the mode whose kernel they extend (follow-up 3)
 GOLD, C_LANE, C_STEP, C_KA = 0x9E3779B97F4A7C15, 0xD6E8FEB86659FD93, 0xA0761D6478BD642F, 0xE7037ED1A0B428DB
 C_NH, C_DK, C_DM, C_P, KEYC = 0x8EBC6AF09C88C6E3, 0x589965CC75374CC3, 0x1D8E4E27C47D124F, 0xC2B2AE3D27D4EB4F, 0x2545F4914F6CDD1D
@@ -83,6 +84,7 @@ int64_t make_cfg(int64_t B, int64_t mode, int64_t trace, int64_t minb, int64_t b
                  int64_t lanes, int64_t out, int64_t dig, int64_t tr, int64_t err, int64_t cvs, int64_t cvs2,
                  int64_t resp, int64_t nchunks, int64_t L, int64_t tn);
 void set_top(int64_t h, int64_t optrace, int64_t smap);
+void set_slices(int64_t h, int64_t G, int64_t Q, int64_t qcnt, int64_t place);
 void launch(int64_t h, int64_t nonce);
 void set_fused(int64_t h, int64_t cnt, int64_t cv, int64_t resp, std::vector<int64_t> n, std::vector<int64_t> cvoff,
                std::vector<int64_t> cntoff, int64_t db);
@@ -107,6 +109,8 @@ template <int B> KFn pmode(int mode, bool tr, int minb) {
                   case 3: return pt<B, 3>(tr, minb); case 4: return pt<B, 4>(tr, minb); case 5: return pt<B, 5>(tr, minb);
                   case 6: return pt<B, 6>(tr, minb); case 7: return pt<B, 7>(tr, minb); case 8: return pt<B, 8>(tr, minb);
                   case 12: return pt<B, 12>(tr, minb);
+                  case 17: return pt<B, 17>(tr, minb);
+                  case 20: return pt<B, 20>(tr, minb);
                   default: return nullptr; }
 }
 static KFn pmode32(int mode, bool tr, int minb) {     // B = 32: counter and chain only
@@ -137,6 +141,29 @@ static KFn pick_top(int B, int mode, bool tr, int minb, int tn) {
     if (B == 16) return tr ? cc_chain<16, 15, true, 4, 8> : cc_chain<16, 15, false, 4, 8>;
     return nullptr;
   }
+  if (mode == 21) {                                       // E10: mode 15, lean
+    if (tn != 8) return nullptr;
+    if (B == 8) return tr ? cc_chain<8, 21, true, 4, 8> : cc_chain<8, 21, false, 4, 8>;
+    if (B == 16) return tr ? cc_chain<16, 21, true, 4, 8> : cc_chain<16, 21, false, 4, 8>;
+    return nullptr;
+  }
+  if (mode == 18 || mode == 19) {                         // E8: modes 15 and 16 with shared block indices
+    if (tn != 8) return nullptr;
+    if (mode == 18) {
+      if (B == 8) return tr ? cc_chain<8, 18, true, 4, 8> : cc_chain<8, 18, false, 4, 8>;
+      if (B == 16) return tr ? cc_chain<16, 18, true, 4, 8> : cc_chain<16, 18, false, 4, 8>;
+    } else {
+      if (B == 8) return tr ? cc_chain<8, 19, true, 4, 8> : cc_chain<8, 19, false, 4, 8>;
+      if (B == 16) return tr ? cc_chain<16, 19, true, 4, 8> : cc_chain<16, 19, false, 4, 8>;
+    }
+    return nullptr;
+  }
+  if (mode == 16) {                                       // E7: mode 15 with rule (i) addresses
+    if (tn != 8) return nullptr;
+    if (B == 8) return tr ? cc_chain<8, 16, true, 4, 8> : cc_chain<8, 16, false, 4, 8>;
+    if (B == 16) return tr ? cc_chain<16, 16, true, 4, 8> : cc_chain<16, 16, false, 4, 8>;
+    return nullptr;
+  }
   if (mode == 13 || mode == 14) {
     if (B == 8) return mode == 13 ? (tr ? pmix<8, 13, true>(tn) : pmix<8, 13, false>(tn)) : (tr ? pmix<8, 14, true>(tn) : pmix<8, 14, false>(tn));
     if (B == 16) return mode == 13 ? (tr ? pmix<16, 13, true>(tn) : pmix<16, 13, false>(tn)) : (tr ? pmix<16, 14, true>(tn) : pmix<16, 14, false>(tn));
@@ -157,6 +184,12 @@ static KFn pick_top(int B, int mode, bool tr, int minb, int tn) {
   return nullptr;
 }
 void set_top(int64_t h, int64_t optrace, int64_t smap) { cfgs[h].a.optrace = (u32*)optrace; cfgs[h].a.smap = (const int*)smap; }
+void set_slices(int64_t h, int64_t G, int64_t Q, int64_t qcnt, int64_t place) {
+  Cfg& c = cfgs[h];
+  TORCH_CHECK(G >= 1 && G <= 64 && c.a.nblk / (u64)G >= 1 && (G == 1 || c.a.lanes >= (u32)G) && (Q == 0 || qcnt != 0)
+              && (u64)c.grid * 8ULL >= c.a.lanes, "cr_chain: slices");
+  c.a.G = (u32)G; c.a.Q = (u32)Q; c.a.qcnt = (u32*)qcnt; c.a.place = (u32*)place;
+}
 static void hash_run(const u32* msg, u64 L, u64 key, u32 nchunks, u32 groups, u32* cvs, u32* cvs2, u32* resp) {
   auto st = at::cuda::getCurrentCUDAStream();
   cc_b3_leaf<<<(nchunks + 31) / 32, 32, 0, st>>>((const uint4*)msg, L, key, nchunks, cvs, resp);
@@ -168,7 +201,7 @@ static void hash_run(const u32* msg, u64 L, u64 key, u32 nchunks, u32 groups, u3
 int64_t make_cfg(int64_t B, int64_t mode, int64_t trace, int64_t minb, int64_t base, int64_t nblk, int64_t S,
                  int64_t lanes, int64_t out, int64_t dig, int64_t tr, int64_t err, int64_t cvs, int64_t cvs2,
                  int64_t resp, int64_t nchunks, int64_t L, int64_t tn) {
-  KFn fn = (mode >= 9 && mode <= 15 && mode != 12) ? pick_top((int)B, (int)mode, trace != 0, (int)minb, (int)tn)
+  KFn fn = ((mode >= 9 && mode <= 16 && mode != 12) || mode == 18 || mode == 19 || mode == 21) ? pick_top((int)B, (int)mode, trace != 0, (int)minb, (int)tn)
                                      : pick((int)B, (int)mode, trace != 0, (int)minb);
   TORCH_CHECK(fn != nullptr && (minb == 4 || minb == 8), "cr_chain: no kernel for this configuration");
   TORCH_CHECK(nblk >= 1 && nblk < (1LL << 32) && S >= 1 && S < (1LL << 31) && lanes >= 1 && lanes < (1LL << 26), "cr_chain: sizes");
@@ -228,7 +261,7 @@ def ext():
         tag = source_tag(); bdir = f"{BUILD}/{tag}"; os.makedirs(bdir, exist_ok=True)
         t0 = time.time()
         _ext = load_inline(name=f"lane_chain_ext_{tag}", cpp_sources=CPP_DECL, cuda_sources=cuda_src(),
-                           functions=["make_cfg", "launch", "launch_hash", "hash_buf", "cfg_info", "set_fused", "set_top"],
+                           functions=["make_cfg", "launch", "launch_hash", "hash_buf", "cfg_info", "set_fused", "set_top", "set_slices"],
                            extra_cuda_cflags=["-O3", "-std=c++20"], build_directory=bdir, verbose=False)
         log(f"extension {tag} ready ({time.time() - t0:.0f} s)")
     return _ext
@@ -237,7 +270,7 @@ def ext():
 class Chain:
     # one configuration: mode, B blocks per step, S steps, `lanes` warps (grid = lanes / 8 CTAs of 256 threads),
     # minb = CTAs per SM the kernel is compiled for (4: 32 warps per SM, 8: 64); trace: every block index to a buffer
-    def __init__(self, region, mode, B, S, lanes, minb, trace=False, tn=8, sample=None):
+    def __init__(self, region, mode, B, S, lanes, minb, trace=False, tn=8, sample=None, G=1, Q=1):
         assert region.is_cuda and region.dtype == torch.uint8 and region.dim() == 1 and region.is_contiguous()
         assert region.numel() % BLK == 0 and region.data_ptr() % BLK == 0
         nblk = region.numel() // BLK
@@ -248,7 +281,7 @@ class Chain:
         if self.top:
             assert B in (8, 16) and minb == 4 and tn in (8, 16, 32, 64) and (mode != 10 or tn >= 32)
             assert mode not in (13, 14) or tn in (8, 16)
-            assert mode != 15 or tn == 8
+            assert mode not in (15, 16, 18, 19, 21) or tn == 8
             assert (S * tn) % 32 == 0, "task 5 needs S*TN a multiple of 32 (whole 64-B blocks per thread)"
             assert -(-(S * tn // 32) // 16) < 2 ** (STK - 1)
         if mode == 4:
@@ -259,13 +292,13 @@ class Chain:
         self.region, self.mode, self.B, self.S, self.lanes, self.minb, self.trace_on = region, mode, B, S, lanes, minb, trace
         self.nblk = nblk
         self.out = torch.zeros(lanes, dtype=torch.int64, device=dev)
-        bm = FUSED.get(mode, mode) if mode != 12 else 5; self.bm = bm
+        bm = FUSED.get(mode, mode) if mode != 12 else 5; bm = SHMAP.get(bm, bm); self.bm = bm
         if bm in (2, 3): self.dig = torch.zeros(lanes * 4, dtype=torch.int64, device=dev); L = lanes * 32
         elif bm == 5: self.dig = torch.zeros(lanes * 8, dtype=torch.int32, device=dev); L = lanes * 32
         elif bm in (4, 9, 10): self.dig = torch.zeros(lanes * 256, dtype=torch.int32, device=dev); L = lanes * 1024
         elif bm == 11: self.dig = torch.zeros(lanes * 32, dtype=torch.int32, device=dev); L = 0
         elif bm in (13, 14): self.dig = torch.zeros(lanes * 6, dtype=torch.int64, device=dev); L = lanes * 48
-        elif bm == 15: self.dig = torch.zeros(lanes * 2, dtype=torch.int64, device=dev); L = lanes * 16   # [D, x_S]
+        elif bm in (15, 16): self.dig = torch.zeros(lanes * 2, dtype=torch.int64, device=dev); L = lanes * 16   # [D, x_S]
         else: self.dig = torch.zeros(4, dtype=torch.int64, device=dev); L = 0
         assert L == 0 or self.dig.numel() * self.dig.element_size() == L
         self.L = L
@@ -298,6 +331,12 @@ class Chain:
             self.fcv = torch.zeros(sum(n) * 8, dtype=torch.int32, device=dev)
             self.levels = n
             e.set_fused(h, self.fcnt.data_ptr(), self.fcv.data_ptr(), self.resp.data_ptr(), n, cvoff, cntoff, L // lanes)
+        self.G, self.Q = G, Q                      # E6: SM-group slices (G = 1: unchanged)
+        self.qcnt = torch.zeros(G + 1, dtype=torch.int32, device=dev)
+        self.place = torch.zeros(2 * lanes, dtype=torch.int32, device=dev)
+        if G > 1:
+            assert lanes >= G and nblk // G >= 1
+            e.set_slices(h, G, Q, self.qcnt.data_ptr(), self.place.data_ptr())
         self.launch = lambda nonce: e.launch(h, nonce)
         self.launch_hash = (lambda: e.launch_hash(h)) if (L and not self.fused) else (lambda: None)
 
@@ -318,7 +357,7 @@ class Chain:
         if self.bm in (9, 10): dig = self.dig.cpu().numpy().view(np.uint32).reshape(self.lanes, 256).copy()
         elif self.bm == 11: dig = self.dig.cpu().numpy().view(np.uint32).reshape(self.lanes, 32).copy()
         elif self.bm in (13, 14): dig = self.dig.cpu().numpy().view(np.uint64).reshape(self.lanes, 6).copy()
-        elif self.bm == 15: dig = self.dig.cpu().numpy().view(np.uint64).reshape(self.lanes, 2).copy()
+        elif self.bm in (15, 16): dig = self.dig.cpu().numpy().view(np.uint64).reshape(self.lanes, 2).copy()
         elif self.bm in (2, 3): dig = self.dig.cpu().numpy().view(np.uint64).reshape(self.lanes, 4).copy()
         elif self.mode == 4: dig = self.dig.cpu().numpy().view(np.uint32).reshape(self.lanes, 256).copy()
         elif self.bm == 5: dig = self.dig.cpu().numpy().view(np.uint32).reshape(self.lanes, 8).copy()
@@ -409,13 +448,14 @@ for _t in range(32):
             TC_T[(_t >> 2) + _r, _c + 4 * (_t & 3) + _b] = _t; TC_W[(_t >> 2) + _r, _c + 4 * (_t & 3) + _b] = _w
             TC_B[(_t >> 2) + _r, _c + 4 * (_t & 3) + _b] = _b
 
-def replay(region2d, nblk, lanes, mode, B, S, nonce):
+def replay(region2d, nblk, lanes, mode, B, S, nonce, G=1):
     # host replay of the given lanes (numpy; the GPU is used only to gather the blocks the replay itself addresses):
     # returns every block index (lanes x S x B), the lane outputs and the lane digests (modes 2-4)
-    mode = FUSED.get(mode, mode)                                      # fused modes replay as their base mode
+    mode = SHMAP.get(FUSED.get(mode, mode), FUSED.get(mode, mode))                                      # fused modes replay as their base mode
     percol = (mode == 12); mode = 5 if percol else mode               # 12 = 5 with a Horner multiplier per column
     k = keys(nonce)
     lanes = np.asarray(lanes, dtype=np.uint64); nl = lanes.size; J = B // 4
+    nbl = nblk // G; soff = (lanes % U64(G)) * U64(nbl)              # E6 slices (G = 1: soff = 0, nbl = nblk)
     lanemix = U64(k["kA"]) + lanes * U64(C_LANE)
     bvec = (np.arange(1, B + 1, dtype=np.uint64) * U64(GOLD))
     nh = k["nh"]; K = k["K"]; M = U64(k["M"]); P = [U64(p) for p in k["P"]]
@@ -427,10 +467,11 @@ def replay(region2d, nblk, lanes, mode, B, S, nonce):
     dev = region2d.device
     for s in range(S):
         if mode in (0, 6): x = mix64_np(lanemix + U64((s * C_STEP) & M64))    # 6 = 0 with two steps in flight
-        idx = umulhi_np(mix64_np(x[:, None] + bvec[None, :]), nblk)                      # (nl, B)
-        assert int(idx.max()) < nblk
+        idx = umulhi_np(mix64_np(x[:, None] + bvec[None, :]), nbl)                       # (nl, B)
+        assert int(idx.max()) < nbl
         addrs[:, s] = idx
-        data = region2d[torch.from_numpy(idx.astype(np.int64)).to(dev)].cpu().numpy().view(np.uint32)   # (nl, B, 32)
+        gidx = idx + soff[:, None]
+        data = region2d[torch.from_numpy(gidx.astype(np.int64)).to(dev)].cpu().numpy().view(np.uint32)  # (nl, B, 32)
         W = data.reshape(nl, J, 4, 8, 4).reshape(nl, J, 32, 4)       # thread t = 8g + sub reads block 4j + g, words sub*4..
         Wu = W.astype(np.uint64)
         sn = U64(((s + 1) * C_STEP) & M64)
@@ -474,7 +515,7 @@ def verify(ch, nonce, lanes_sel, region2d, trace=None, full_resp_from_replay=Fal
     # Checks: every address of every step of the selected lanes, their outputs and digests, the final response
     # against the host BLAKE3 of the GPU's lane digests (and of the replayed digests if all lanes were replayed)
     out, dig, resp = ch.outputs()
-    r = replay(region2d, ch.nblk, lanes_sel, ch.mode, ch.B, ch.S, nonce)
+    r = replay(region2d, ch.nblk, lanes_sel, ch.mode, ch.B, ch.S, nonce, G=ch.G)
     bad = []
     if trace is not None and not np.array_equal(trace[lanes_sel], r["addrs"]): bad.append("addresses")
     if not np.array_equal(out[lanes_sel], r["out"]): bad.append("outputs")
@@ -556,12 +597,14 @@ def stream_compressions(kw, words):
         outs[:, m] = cv.T
     return outs
 
-def replay_top(region2d, nblk, lanes, mode, B, S, TN, nonce, optr):
+def replay_top(region2d, nblk, lanes, mode, B, S, TN, nonce, optr, G=1):
     # task 5, host: addresses (rule i from the NH fold of the data, rule ii from the hash outputs of the traced op
     # outputs), thread hashes from the traced op outputs (exact), and the op itself in float64 against the trace
     # (optr: (nl, S, NT, 32, 4) uint32 = f32 bits). Returns addrs, out, dig, max |y32 - y64| / sum |a k|
+    mode = SHMAP.get(mode, mode)                                      # E8: same computation as the base mode
     k = keys(nonce); J, NT, WPS = B // 4, TN // 8, TN // 2
     lanes = np.asarray(lanes, dtype=np.uint64); nl = lanes.size
+    nbl = nblk // G; soff = (lanes % U64(G)) * U64(nbl)              # E6 slices
     lanemix = U64(k["kA"]) + lanes * U64(C_LANE); bvec = np.arange(1, B + 1, dtype=np.uint64) * U64(GOLD)
     nh = k["nh"]; K = fp16_keys(k["key"], J, NT)
     words = np.ascontiguousarray(optr.transpose(0, 3, 1, 2, 4)).reshape(nl * 32, S * WPS)   # thread streams
@@ -576,11 +619,11 @@ def replay_top(region2d, nblk, lanes, mode, B, S, TN, nonce, optr):
     if mode in (13, 14):
         MK = mix_keys(k["key"], WPS); MMr = np.array([mix64_int(k["key"] ^ (((r + 1) * C_MM) & M64)) | 1 for r in range(4)], np.uint64)
         D = np.zeros((nl, 4), np.uint64); P = [U64(p) for p in k["P"]]
-    if mode == 15:                                                    # request 7: row 0 of mode 14's keys, M_0
+    if mode in (15, 16):                                              # request 7: row 0 of mode 14's keys, M_0
         MK1 = mix_keys(k["key"], WPS)[0]; M1 = U64(mix64_int(k["key"] ^ C_MM) | 1); D1 = np.zeros(nl, np.uint64)
     for s in range(S):
-        idx = umulhi_np(mix64_np(x[:, None] + bvec[None, :]), nblk); addrs[:, s] = idx
-        data = region2d[torch.from_numpy(idx.astype(np.int64)).to(dev)].cpu().numpy().view(np.uint32)
+        idx = umulhi_np(mix64_np(x[:, None] + bvec[None, :]), nbl); addrs[:, s] = idx
+        data = region2d[torch.from_numpy((idx + soff[:, None]).astype(np.int64)).to(dev)].cpu().numpy().view(np.uint32)
         W = data.reshape(nl, J, 4, 8, 4).reshape(nl, J, 32, 4)
         Wb = W.view(np.uint8).reshape(nl, J, 32, 16)
         A = E4M3[Wb[:, :, FA_T, 4 * FA_W + FA_B]]                       # (nl, J, 2, 16, 16) float64
@@ -605,11 +648,11 @@ def replay_top(region2d, nblk, lanes, mode, B, S, TN, nonce, optr):
             mwt = mw.transpose(0, 2, 1, 3).reshape(nl, 32, WPS)                           # word i = 4q + c
             Y6 = (mwt[:, None] * MK[None]).sum(axis=(2, 3), dtype=np.uint64)              # (l, r)
             D = D * MMr[None, :] + Y6
-        if mode == 15:                                                # raw f32 bits, one keyed row, Horner per round
+        if mode in (15, 16):                                          # raw f32 bits, one keyed row, Horner per round
             wt = optr[:, s].reshape(nl, NT, 32, 4).transpose(0, 2, 1, 3).reshape(nl, 32, WPS).astype(np.uint64)
             D1 = D1 * M1 + (wt * MK1[None]).sum(axis=(1, 2), dtype=np.uint64)
         sn = U64(((s + 1) * C_STEP) & M64)
-        if mode in (9, 11, 13):
+        if mode in (9, 11, 13, 16):
             a = (W.astype(np.uint64) + nh[None, None]) & U64(M32)
             F = (a[..., 0] * a[..., 1] + a[..., 2] * a[..., 3]).sum(axis=(1, 2), dtype=np.uint64)
             x = mix64_np(F + lanemix + sn)
@@ -622,7 +665,7 @@ def replay_top(region2d, nblk, lanes, mode, B, S, TN, nonce, optr):
     if mode in (13, 14):
         dig = np.concatenate([D, x[:, None], np.zeros((nl, 1), np.uint64)], axis=1)
         return dict(addrs=addrs, out=x, dig=dig, fp_err=worst, exact=ex)
-    if mode == 15:
+    if mode in (15, 16):
         return dict(addrs=addrs, out=x, dig=np.stack([D1, x], axis=1), fp_err=worst, exact=ex)
     if mode == 11:                                                    # rotate-xor fold of each thread's words
         f = np.zeros(nl * 32, np.uint64)
@@ -639,7 +682,7 @@ def verify_top(tr, ch, nonce, region2d):
     # tr: trace launch (addresses of every lane, op outputs of tr.sample), ch: timed kernel, same nonce
     sel = tr.sample; nl = sel.size; NT = tr.tn // 8
     optr = tr.optrace.cpu().numpy().view(np.uint32)[: nl * tr.S * NT * 128].reshape(nl, tr.S, NT, 32, 4)
-    r = replay_top(region2d, tr.nblk, sel, tr.mode, tr.B, tr.S, tr.tn, nonce, optr)
+    r = replay_top(region2d, tr.nblk, sel, tr.mode, tr.B, tr.S, tr.tn, nonce, optr, G=tr.G)
     o1, o2 = tr.outputs(), ch.outputs(); bad = []
     if not np.array_equal(tr.traces()[sel], r["addrs"]): bad.append("addresses")
     if not np.array_equal(o1[0][sel], r["out"]): bad.append("outputs")

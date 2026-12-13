@@ -30,6 +30,11 @@ cheater has been run against the lane chain yet; the honest side and the verifie
   0–3%, and a cheater who must fetch evicted entries from HBM pays w ≈ 0.6–0.7 of a block read per lookup; but L2 is a
   cheap hiding place (w ≈ 0.1), and since the GPU's total shared memory (~29 MiB) is smaller than its 50 MiB L2, this
   holds for every table size. Keeping L2 busy too costs the honest side 10–16% (8–16 MiB) up to 1.7–1.9× (32 MiB).
+- **On an H100 NVL (2026-12-13), over the whole memory and with fewer instructions per round:** split into 8 slices
+  (option G) and in its lean modes (20, 21), which compute the same addresses, records and response bit for bit, the
+  challenge over an 82.125 GiB region answers at 73.8% of the NVL's 3.9 TB/s at B = 16 (main kernel and hash) against
+  81.6% for the lean read-only chain; the published kernels without slices reach 40.3% and 40.9% there. Section
+  [H100 NVL update](#h100-nvl-update-2026-12-13-the-whole-memory-and-the-same-challenge-in-fewer-instructions).
 - **Scope: finite-E4M3 regions only.** Every number above was measured on filler that holds only finite E4M3 bytes.
   The op reads each byte as an E4M3 value, and bytes 0x7F and 0xFF are NaN: on a region containing them the GPU's
   outputs turn NaN and the host check fails. Committed E4M3 weights never contain them, but the 8-bit decode codebook
@@ -100,6 +105,75 @@ included). Medians:
   arithmetic plus one rounding (consistent with an accumulation that aligns the products of each HMMA step to a common
   exponent and truncates; not modelled here); the differences are tiny and identical across launches and across GPUs
   of the same type.
+
+## H100 NVL update (2026-12-13): the whole memory, and the same challenge in fewer instructions
+One H100 NVL 94 GB (400 W cap, advertised 3.9 TB/s; host `nvl-node-2`, GPU `GPU-10`). Percentages are of 3.9 TB/s;
+every number below is printed by `report_nvl.py` from `results/lane_chain/nvl87_s9.json`, `nvl_slices.json` and
+`nvl_lean.json`.
+
+**Question.** On the NVL the published design took 1.15–1.19× the read-only chain's main-kernel time, not the
+1.013–1.016× of the SXM, and a challenge over the NVL's whole memory was far slower than over 48,000 MiB. Why, and can
+the same challenge (same addresses, same response) run faster?
+
+**The published design, unchanged** (`measure --stage 9`, back-to-back launches as on the SXM): the challenge answers
+at 56.2% (B = 8) and 62.1% (B = 16) of 3.9 TB/s with its hash, 1.226× and 1.171× the read-only chain (68.8%, 72.7%);
+main kernel alone 1.194× and 1.149×. Back to back, the NVL runs at its software power cap (SM clock median 840–1,200 MHz
+in the power windows). The two sweeps below leave 10 ms between launches, so that the SM clock stays at its maximum.
+
+**The whole memory: slices.** With the region at 82.125 GiB instead of 48,000 MiB, the read-only chain and the
+challenge fall to 39.8–41.0% (`nvl_slices.json`, G = 1). Random 128-byte reads spread over that much memory lose about half
+their rate; a separate sweep with a minimal read kernel (not included) showed the loss only for small read units and
+large regions, consistent with a limit on address translations per SM group. Option G splits the region into G equal
+slices: lane L reads only slice L mod G, and each warp takes the next free lane of the slice assigned to its SM's group
+(an atomic counter per slice; when its own slice is used up, a lane of the next one). A lane's addresses and record
+depend only on L, the key and the data, so the placement changes the speed, never the response; the verifier needs
+only G. Every block stays equally likely per sample (G divides the lanes evenly); the last nblk mod G blocks are never
+read, so a region should hold a multiple of G blocks.
+
+| % of 3.9 TB/s, main / main + hash | B | 48,000 MiB, G = 1 | 48,000 MiB, G = 8 | 82.125 GiB, G = 1 | 82.125 GiB, G = 8 |
+|---|---:|---:|---:|---:|---:|
+| read-only chain (mode 1) | 8 | 70.7 / 70.6 | 70.1 / 70.0 | 40.8 / 40.8 | 70.1 / 70.0 |
+| read-only chain (mode 1) | 16 | 74.6 / 74.6 | 74.4 / 74.3 | 41.0 / 40.9 | 74.3 / 74.3 |
+| challenge (mode 15) | 8 | 59.5 / 57.9 | 59.0 / 57.5 | 40.6 / 39.8 | 59.0 / 57.4 |
+| challenge (mode 15) | 16 | 65.3 / 64.4 | 65.2 / 64.2 | 40.7 / 40.3 | 65.1 / 64.1 |
+
+With G = 8, 98.5% of the lanes ran on an SM of their own slice's group; at 48,000 MiB the slices cost 0.2 to 0.6
+percentage points.
+
+**The same challenge in fewer instructions.** On the NVL a round's time grows with the number of instructions each warp
+executes in it: power and launch overhead are ruled out (full clock, one launch per challenge), and moving the tensor
+work behind the next round's loads (diagnostic mode 16, not included as rows) made the kernel slower, not faster.
+Removing instructions without changing any address, record or response:
+- **Shared indices (modes 17 = 1, 18 = 15):** each of the B block indices of a round is computed once per warp, by
+  thread t for block t, and passed by one shuffle to the 8 threads that read the block (before, each of them hashed
+  it).
+- **Lean (modes 20 = 1, 21 = 15):** also the range check once per computed index instead of per load (an out-of-range
+  index, impossible by construction, still sets the error flag but is no longer replaced by block 0), the warp's
+  64-bit sum by three 32-bit warp reductions instead of five 64-bit shuffle steps, the conversion of each word's high
+  half without a shift, and the fold's products by explicit 32 × 32 → 64-bit multiply-adds.
+
+| % of 3.9 TB/s, main + hash (main alone) | B | 48,000 MiB, G = 1: original → shared → lean | 82.125 GiB, G = 8: original → shared → lean |
+|---|---:|---|---|
+| read-only chain | 8 | 70.9 (71.0) → 74.0 (74.1) → **78.1** (78.2) | 70.3 (70.4) → 73.3 (73.4) → **77.3** (77.4) |
+| read-only chain | 16 | 74.7 (74.8) → 79.0 (79.0) → **81.9** (82.0) | 74.3 (74.4) → 78.6 (78.6) → **81.6** (81.7) |
+| challenge | 8 | 58.0 (59.6) → 62.5 (64.3) → **68.0** (70.2) | 57.5 (59.0) → 62.0 (63.7) → **67.3** (69.4) |
+| challenge | 16 | 64.5 (65.5) → 70.5 (71.6) → **74.2** (75.5) | 64.3 (65.3) → 70.1 (71.2) → **73.8** (75.1) |
+
+- The lean challenge takes 1.149× (B = 8) and 1.104× (B = 16) the lean read-only chain, with the hash, against 1.222×
+  and 1.158× for the original pair; it answers within 1.043× and 1.007× of the original read-only chain (48,000 MiB;
+  82.125 GiB: 1.148×, 1.105×, 1.044×, 1.007×).
+- Every timed launch of a lean mode lies within −0.8% to +1.0% of its median (15 launches per configuration).
+- In both sweeps one challenge per configuration was verified (sampled lanes replayed on the host); in `nvl_lean.py`
+  each shared or lean mode was also bit for bit equal to its original mode for all 4,224 lanes (outputs, lane records,
+  response).
+
+**Runs.** `GPU-10` on `nvl-node-2`, an H100 NVL server without a job scheduler: each run started only after
+`nvidia-smi` showed the GPU idle, with no other process. Driver 595.112.07, torch 2.13.0+cu130, nvcc 13.4. All on
+2026-12-13: `measure --stage 9` 18:47–18:50 UTC (label `nvl87`), `nvl_slices.py` 21:47–21:49 UTC, `nvl_lean.py`
+22:47–22:49 UTC. Each run: compute-sanitizer memcheck on the script's `check` (0 errors), the `check` at full speed,
+then the timed sweep (S = 600, 4,224 lanes, 15 repeats with all configurations in a new random order each time, a fresh
+key per launch, L2 flushed before each launch). Run windows, commands and the sanitizer results are taken from the run
+logs, which are not included.
 
 ## The path to the design
 The design was reached in steps; each table below is reproduced by `report_lane_chain.py` (or `report_cache_hard.py`)
@@ -397,19 +471,23 @@ job 9119), so the fold is close to free and the remaining overhead is the fixed 
   fold's at S = 600 (job 9119 suggests the fold costs 0–0.5%).
 - Caveats of the final numbers: one GPU type (two units); power from back-to-back launches, not from the timed single
   launches; host launch and response transfer not included.
+- The H100 NVL update's option G and lean modes are not measured on the SXM, and the NVL numbers come from one GPU;
+  no verifier run on a second NVL.
 
 ## Files
 | File | What it is | Measured as (in the rows) |
 |---|---|---|
-| `lane_chain.py` | modes 0–15, host replay (`replay`, `replay_top`, `response_ref`), `check`, `measure --stage 1..9`, `compare7`, `replot` | `challenge_reads/cr_chain.py` (`cr_chain_hash`) |
+| `lane_chain.py` | modes 0–21 and option G (slices), host replay (`replay`, `replay_top`, `response_ref`), `check`, `measure --stage 1..9`, `compare7`, `replot` | `challenge_reads/cr_chain.py` (`cr_chain_hash`); modes 16–21 and G: the H100 NVL update |
 | `lane_chain_kernels.cuh` | the CUDA kernels of every mode and the BLAKE3 response kernels | `cr_chain_kernels.cuh` |
 | `cache_hard.py` | Stage 3: shared-memory, global and eviction-target tables; `check`, `measure --step 13`, `measure --step 2` | `cr_table.py` (`cr_table_hash`) |
 | `cache_hard_kernels.cuh` | the kernels of Stage 3 | `cr_table_kernels.cuh` |
 | `report_lane_chain.py` | every lane-chain table of this README from the JSON rows (CPU, seconds) | new |
+| `nvl_slices.py`, `nvl_lean.py` | the H100 NVL update: checks and timed sweeps of option G and of the shared and lean modes | `e6.py`, `e10.py` of a working copy |
+| `report_nvl.py` | every number of the H100 NVL section from its rows (CPU, instant) | new |
 | `report_cache_hard.py` | the Stage 3 tables (`results/cache_hard/report_*.txt`) and figure (CPU) | `results/cr_table/report.py` |
 | `plot_followups.py` | `results/lane_chain/followups_9091_9100.png` (CPU) | `results/cr_chain/plot_followups.py` |
 | `digest_strength.py`, `digest_strength_percol.py` | follow-up 4's exact probabilities and Monte Carlo (CPU, ~25 s and instant) | `results/cr_chain/task4_exp.py`, `task4_exact_percol.py` |
-| `results/lane_chain/` | JSON summaries of every job (`<job>_s<stage>.json`), the prover's and verifier's records of request 7 (`*_records.npz`), the comparison, two figures | `results/cr_chain/` |
+| `results/lane_chain/` | JSON summaries of every job (`<job>_s<stage>.json`), the prover's and verifier's records of request 7 (`*_records.npz`), the comparison, two figures; the H100 NVL rows `nvl87_s9.json`, `nvl_slices.json`, `nvl_lean.json` | `results/cr_chain/` |
 | `results/cache_hard/` | JSON summaries of jobs 9111–9117, the reports, the summary figure | `results/cr_table/` |
 
 `lane_chain.py` and `cache_hard.py` import the numpy BLAKE3 of `../read_physics/core_b3.py` (checked against the
@@ -438,6 +516,12 @@ python memory_challenges/lane_chain/lane_chain.py compare7 9121_s9 9122_s9_verif
 python memory_challenges/lane_chain/lane_chain.py replot 9020_s1 9042_s2
 python memory_challenges/lane_chain/plot_followups.py
 python memory_challenges/lane_chain/digest_strength.py; python memory_challenges/lane_chain/digest_strength_percol.py
+python memory_challenges/lane_chain/report_nvl.py                            # the H100 NVL section
+# H100 NVL update (the sweeps allocate 82.125 GiB: an H100 NVL 94 GB; the checks a 4.5 GiB region):
+python memory_challenges/lane_chain/nvl_slices.py check                      # option G, modes 1 and 15
+python memory_challenges/lane_chain/nvl_slices.py sweep <out>.json
+python memory_challenges/lane_chain/nvl_lean.py check                        # modes 20, 21 bit for bit vs 1, 15
+python memory_challenges/lane_chain/nvl_lean.py sweep <out>.json
 ```
 - Output files are tagged with `SLURM_JOB_ID` if set, else `local` (`results/lane_chain/local_s9.json` and so on);
   `--no-power` skips the power windows. `measure --stage 9` takes about 10 s after the build, `check` about 20 s.
@@ -485,6 +569,20 @@ The rows record the sha256 of the sources each job ran (`cr_chain_hash`, `cr_tab
 - **Not included:** the per-launch CSV rows, the per-job figures and the job logs (release asset below); the working
   notes of the study.
 
+- **H100 NVL update (2026-12-13).** `lane_chain.py` and `lane_chain_kernels.cuh` are byte-identical to the module the
+  `nvl_lean.py` sweep ran (build tag `3c25bf2563` under its original path). New: option G (`Chain(..., G=, Q=)`,
+  `set_slices`), modes 16–21, the host replay with G and with the shared and lean modes mapped to the mode they compute
+  (`SHMAP`). Modes 0–15 compute exactly what they computed before, but their compiled code changed (same GPU and
+  toolchain, section 4 of `report_nvl.py`): registers per thread of mode 15 at B = 8 from 50 to 56; at B = 16 still 64,
+  now with 8 B of local memory (its accesses outside the main loop in the disassembly); mode 1 at B = 16 from 46 to 53.
+  Their speed in this revision was not compared with the published revision under the same conditions. The
+  `nvl_slices.py` sweep ran an earlier revision of the module (modes 0–15 and option G; build tag `bf5cd7afd0`); the
+  later changes reach modes 1 and 15 only through compile-time switches that are off for them, but that revision's
+  machine code was not compared with this one. `lane_chain.py check` was not rerun on this revision; it now also runs
+  modes 17 and 20; the new modes were checked by `nvl_slices.py check` and `nvl_lean.py check`. Modes 16 and 19 (the
+  tensor work behind the next loads; diagnostic) have no rows here. `nvl_slices.py` and `nvl_lean.py` ran as `e6.py` and
+  `e10.py` of a working copy and differ only in the module import, the docstrings and usage strings. In the three rows
+  the GPU's UUID is replaced by `GPU-10`; nothing else changed.
 ## Release asset `lane_chain`
 `lane_chain.tar.gz`, unpacked with `tar -xzf lane_chain.tar.gz -C memory_challenges/lane_chain` (4.9 MB, 58 files):
 `results/lane_chain/*.csv` (one row per timed launch, every job), the per-job figures (`9020_s1.png` … `9109_s7.png`),

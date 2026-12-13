@@ -160,7 +160,7 @@ paths specific to the original server are replaced by placeholders (`<venv>`, `<
 - **Identifiers replaced.** In every row, log, README and release asset, the original host names are replaced by
   `sxm-node` (the H100 SXM server of almost every run), `nvl-node` (an H100 NVL) and `rtx-node` (an RTX server), the
   node IP by `<node-ip>`, and the GPU UUIDs by `GPU-01` to `GPU-09` (one label per physical GPU, the same in every
-  file). Nothing else in these files changed; every table script prints the same output as before.
+  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. Nothing else in these files changed; every table script prints the same output as before.
 - **Labels kept from the original runs:** "M1" = quality (M1a FP8, M1b INT4, M1c gpt-oss MXFP4), "M2" = detectability;
   in the memory-challenge files "red" = the attacker, "blue" = the defender, "referee" = the exercise's judge; `rt_*`
   module names in the challenge rows; `cr_*` (lane chain, comparison, serving) and `ri_*` (inference red team) in
