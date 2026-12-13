@@ -30,10 +30,11 @@ cheater has been run against the lane chain yet; the honest side and the verifie
   0–3%, and a cheater who must fetch evicted entries from HBM pays w ≈ 0.6–0.7 of a block read per lookup; but L2 is a
   cheap hiding place (w ≈ 0.1), and since the GPU's total shared memory (~29 MiB) is smaller than its 50 MiB L2, this
   holds for every table size. Keeping L2 busy too costs the honest side 10–16% (8–16 MiB) up to 1.7–1.9× (32 MiB).
-- **On an H100 NVL (2026-12-13), over the whole memory and with fewer instructions per round:** split into 8 slices
-  (option G) and in its lean modes (20, 21), which compute the same addresses, records and response bit for bit, the
-  challenge over an 82.125 GiB region answers at 73.8% of the NVL's 3.9 TB/s at B = 16 (main kernel and hash) against
-  81.6% for the lean read-only chain; the published kernels without slices reach 40.3% and 40.9% there. Section
+- **On an H100 NVL (2026-12-13), over the whole memory and with fewer instructions per round, both numbers improve:**
+  split into 8 slices (option G) and in the lean modes (20, 21), which compute the same addresses, records and response
+  bit for bit, the read-only chain over an 82.125 GiB region reads at 81.6% of the NVL's 3.9 TB/s at B = 16 and the
+  challenge answers at 73.8% (main kernel and hash), where the published kernels without slices reach 40.9% and 40.3%.
+  At 48,000 MiB the read-only chain goes from 74.7% to 81.9% and the challenge from 64.5% to 74.2%. Section
   [H100 NVL update](#h100-nvl-update-2026-12-13-the-whole-memory-and-the-same-challenge-in-fewer-instructions).
 - **Scope: finite-E4M3 regions only.** Every number above was measured on filler that holds only finite E4M3 bytes.
   The op reads each byte as an E4M3 value, and bytes 0x7F and 0xFF are NaN: on a region containing them the GPU's
@@ -159,6 +160,9 @@ Removing instructions without changing any address, record or response:
 | challenge | 8 | 58.0 (59.6) → 62.5 (64.3) → **68.0** (70.2) | 57.5 (59.0) → 62.0 (63.7) → **67.3** (69.4) |
 | challenge | 16 | 64.5 (65.5) → 70.5 (71.6) → **74.2** (75.5) | 64.3 (65.3) → 70.1 (71.2) → **73.8** (75.1) |
 
+- Both numbers improve: at B = 16 and 48,000 MiB the read-only chain goes from 74.7% to 81.9% and the challenge from
+  64.5% to 74.2% (with the hash). The shared indices, the single range check and the warp sum apply to both kernels;
+  the high-half conversion and the fold's multiply-adds to the challenge only.
 - The lean challenge takes 1.149× (B = 8) and 1.104× (B = 16) the lean read-only chain, with the hash, against 1.222×
   and 1.158× for the original pair; it answers within 1.043× and 1.007× of the original read-only chain (48,000 MiB;
   82.125 GiB: 1.148×, 1.105×, 1.044×, 1.007×).
