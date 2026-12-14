@@ -44,6 +44,7 @@ python memory_challenges/comparison/tables.py
 python memory_challenges/serving/serving_tables.py
 python memory_challenges/serving_accounting_protocol/tables.py
 python memory_challenges/serving_accounting_protocol/baseline/tables.py
+python memory_challenges/serving_accounting_protocol/anomalies/tables.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms
 ```
 The analysis notebooks (`*/analysis.ipynb`, `honest_cost/quality_residual_rotation/*.ipynb`) rerun on a CPU from the

@@ -54,8 +54,9 @@ pass are stand-ins. vLLM itself was measured separately, both for what occupies 
 - **Online cost: commitments are small; pause gates are the largest cost.**
   - Commitments: 0.114–0.179% of vLLM's measured execute time (estimate), and 0.136–0.236% if an engine ran at this
     card's burst ceilings.
-  - Pause gates: one before every GEMM and KV write of a vLLM step would add 1.85–2.84% on decode-heavy workloads
-    (estimate, probably low). Cutting large GEMMs so that a pause waits at most ~0.1 ms adds 3.71–15.66%.
+  - Pause gates: one before every GEMM and KV write of a vLLM step would add 2.1–4.0% on decode-heavy workloads
+    (estimate, probably still low). Cutting large GEMMs so that a pause waits at most ~0.1 ms adds 3.71–15.66%, a
+    figure not rechecked whose gate part is low as well.
   - A challenge answers in about 2 ms: 1.851–1.875 ms on the GPU, 2.947–3.301 ms from nonce to bound reply on the
     witness's clock (measured).
 
@@ -242,21 +243,42 @@ The context floor depends only on the software stack. A deployment measures its 
 | final: decode commits 8 at a time, workspace attributed, every commit checked | 0.114–0.179% | 0.121–0.206% / 0.136–0.236% | 0.145–0.275% |
 | one commit per step | 0.193–0.694% | 0.207–0.734% / 0.244–0.828% | 0.355–0.883% |
 
-- **One commit, measured (median of 20).** 0.126 ms for 1 token, 2.875 ms for 8,192 tokens; the ledger root alone takes
-  0.081 ms. Small commits cost mostly launch latency, which is why batching decode steps pays.
+- **Rechecked** (`anomalies/tables.py` section 2). The harness's timing window also holds 14–19 µs of host time per
+  commit: the GPU waits while Python launches the first kernel. Replaying all five workloads with the same commit code
+  but counting GPU time only gives 0.108–0.173% (final) and 0.203–0.608% (one commit per step), 1–10% below what the
+  harness's own timing gave in the same replay. The estimates above stand within that margin.
+- **One commit, measured in the harness (median of 20).** 0.126 ms for 1 token and 2.875 ms for 8,192 tokens; the
+  ledger root alone 0.081 ms.
+  - These include host time: the 14–19 µs above, and for the root, reading it back to the host. GPU time alone is
+    0.104–0.106 ms for 1 token and 0.0456–0.0461 ms for the root (rechecked on two GPUs).
+  - The card's power state moves them: later blocks of the same measurement, with the card at its power cap, gave
+    0.141–0.149 ms for 1 token.
+  - A small commit's fixed GPU cost is the root over the whole ledger plus one records kernel. Batching decode steps
+    pays that once per batch.
 - **The host side** (digests to the host, step hash, chain): 16.6–228.0 ms per workload, over 7.3–96.5 s of vLLM
   execute time. It is Python here.
 - **Pause gates (estimate).** vLLM 0.28.1's Qwen3 step has 64 layers, each with 4 GEMMs and a KV write, plus the output
-  projection: 321 gates. Measured inside a CUDA graph between real-shaped GEMM pieces, each gate costs 1.16–2.33 µs.
+  projection: 321 gates.
+  - **Cost per gate** (`anomalies/tables.py` section 3), measured inside a CUDA graph between real-shaped GEMMs in
+    paired, interleaved replays on two GPUs:
+    - 2.36–2.64 µs at 1–32 tokens;
+    - 2.68–3.03 µs at 128–512 tokens;
+    - 1.35–1.85 µs from 1,024 tokens, where the GEMMs, running at the power cap, win back part of the idle time.
 
-  | Gate rule | Central estimate | Upper (burst) |
-  |---|---|---|
-  | 321 gates, nothing cut: single_decode, batch_decode, continuous, pressure | 2.84%, 1.87%, 1.85%, 1.91% | up to 3.38% |
-  | 321 gates, nothing cut: long_prefill | 0.283% | – |
-  | GEMMs cut so no piece runs over ~0.1 ms (median 389–390, up to 10,630 gates per step) | 3.71–15.66% | – |
+    (8 gates per place, which gives the tightest intervals; one gate per place agrees.) The first measurement,
+    1.16–2.33 µs in `baseline/tables.py`, alternated whole variants over only 7 rounds and came out low.
+  - **Share of vLLM's execute time** (GPU B / GPU A of the recheck):
 
-  These are likely low: they don't count overlap between vLLM's kernels that a gate prevents. Attention isn't cut;
-  for a 30,000-token context it is one kernel per layer, and a pause would wait for it.
+    | Gate rule | Central estimate |
+    |---|---|
+    | 321 gates, nothing cut: single_decode | 3.58–3.95% |
+    | 321 gates, nothing cut: batch_decode, continuous, pressure | 2.29–2.54%, 2.06–2.34%, 2.21–2.43% |
+    | 321 gates, nothing cut: long_prefill | 0.35–0.39% |
+    | GEMMs cut so no piece runs over ~0.1 ms (median 389–390, up to 10,630 gates per step) | 3.71–15.66% (first measurement, not rechecked) |
+
+  - **These are likely still low:** they don't count overlap between vLLM's kernels that a gate prevents. Attention
+    isn't cut; for a 30,000-token context it is one kernel per layer, and a pause would wait for it. Upper estimates
+    against the burst ceilings were not recomputed.
 - **Memory.** The prover's ledger, digest array and previous checkpoints are challenged (4.0, 4.0 and 20.0 MiB). The
   20.0 MiB staging buffer is declared.
 
@@ -272,27 +294,38 @@ From `tables.py` sections 5 and 9.
 **During KV-writing steps.** The forward pass parked 26–150 µs after the challenge arrived. The witness clock read
 2.057–2.266 ms from nonce to reply, and the forward pass stayed frozen in every case.
 
-**Measured against an idle challenge** (`tables.py` section 9). Stand-in forward as a CUDA graph; 30 challenges per row;
-warm idle median 1.923 ms. The forward-cost column is relative to the stand-in, not to serving.
+**Measured against an idle challenge.** Stand-in forward as a CUDA graph; 30 challenges per row; warm idle median
+1.923 ms.
+- Pause and response come from `tables.py` section 9.
+- The forward cost is relative to the stand-in, not to serving, and comes from `anomalies/tables.py` section 1. Those
+  are interleaved rounds at the power cap, median with 95% interval; the 25-token rows are three repeats of the
+  original sequence.
 
 | Step | GEMM pieces, gates | Pause median / max (µs) | Response median / max (× idle) | Forward cost of cutting and gates |
 |---|---|---|---|---|
-| decode, 25 tokens | 1, per layer | 85 / 179 | 1.06 / 1.12 | +3.2% |
-| decode, 25 tokens | 1, per GEMM and KV write | 45 / 95 | 1.06 / 1.12 | +4.0% |
-| 1,024 tokens | 1 per GEMM | 376 / 635 | 1.45 / 1.65 | +3.5% |
-| 1,024 tokens | 4 per GEMM | 112 / 174 | 1.24 / 1.33 | +2.3% |
-| 2,048 tokens | 1 per GEMM | 489 / 1,151 | 1.54 / 1.91 | +0.9% |
-| 2,048 tokens | 8 per GEMM | 67 / 179 | 1.33 / 1.40 | +19.7% |
-| 2,048 tokens | 16 per GEMM | 49 / 83 | 1.11 / 1.18 | +5.4% |
-| 8,192 tokens | 32 per GEMM | 113 / 187 | 1.19 / 1.25 | +17.1% |
+| decode, 25 tokens | 1, per layer | 85 / 179 | 1.06 / 1.12 | +2.6% / +4.1% / +4.5% |
+| decode, 25 tokens | 1, per GEMM and KV write | 45 / 95 | 1.06 / 1.12 | +3.4% / +2.0% / +3.3% |
+| 1,024 tokens | 1 per GEMM | 376 / 635 | 1.45 / 1.65 | −0.03% (−0.46 to +0.38) |
+| 1,024 tokens | 4 per GEMM | 112 / 174 | 1.24 / 1.33 | +7.20% (6.71 to 7.72) |
+| 2,048 tokens | 1 per GEMM | 489 / 1,151 | 1.54 / 1.91 | +0.41% (−0.04 to +1.02) |
+| 2,048 tokens | 8 per GEMM | 67 / 179 | 1.33 / 1.40 | +9.50% (8.83 to 9.94) |
+| 2,048 tokens | 16 per GEMM | 49 / 83 | 1.11 / 1.18 | +6.72% (6.38 to 7.24) |
+| 8,192 tokens | 32 per GEMM | 113 / 187 | 1.19 / 1.25 | +16.66% (16.26 to 16.79) |
+
+The first measurement timed each variant separately against its own uncut reference, and was off by up to 10 points.
+For example, it gave +19.7% for 2,048 tokens in 8 pieces, because that reference had been taken while the card was
+still below its power cap (140.8 ms instead of 155.9 ms). `tables.py` section 9 still prints those first values.
 
 Two limits apply:
 - Without cutting, a pause waits for the running GEMM.
 - After large steps the GPU sits at its power cap, its clock drops, and random reads slow with it. With cut GEMMs,
   responses take 1.11–1.33× idle at the median and up to 1.40×, against a target of 1.10.
 
-The 8-piece cut of the 2,048-token step costs more than the 16-piece cut. One reason is probably that the cuBLAS kernel
-chosen for that shape is slower; this has not been checked.
+At the power cap, the 2,048-token step cut into 8 pieces costs more than into 16 (+9.50% against +6.72% with gates). The
+cause is the power cap, not a slow kernel:
+- The 16-piece GEMMs leave some SMs idle (Nsight kernel view, `anomalies/results/a1_nsys.json`), so the forward draws
+  less power and runs at a higher capped clock: NVML reads 1,155–1,200 MHz against 915.
+- On a rested card the order flips: +8.30% for 8 pieces against +9.81% for 16, without gates.
 
 ### 5. Honest provers, commit updates, evidence, kept history (measured)
 From `tables.py` section 6.
@@ -393,7 +426,8 @@ This experiment only redirected page-table entries: it shows what timing sees, n
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh` | the context floor over process starts; setup-only account checks |
 | `scripts/pause_graph.py`, `relocate.py` | gates in the stand-in forward pass; relocation timing (two NVLink peers) |
 | `baseline/` | ceilings (`ceilings.py`), commit cost by token count (`commit_cost.py`), gate cost (`gates.py`), vLLM's efficiency (`vllm_efficiency.py`), the estimate tables (`tables.py`); rows in `baseline/results/` |
-| `tables.py` | every other table of this README, from `results/` |
+| `tables.py` | the other tables of this README, from `results/` |
+| `anomalies/` | rechecks of three first-version numbers with interleaved rounds and logged clocks and power: the forward cost of cutting GEMMs and of gates (`a1_cut.py`, `a1_seq.py`), the commit time per step (`a2_commit.py`, `a2_replay.py`), the cost per gate at every size (`a3_gates.py`, `a3_estimate.py`); Nsight kernel views (`*_nsys.py`); `tables.py` prints them from `anomalies/results/` (`*_under_nsys.json`: profiled runs, for the kernel views only) |
 | `results/` | `vllm_trace/` (startup, per-step rows, writes), `vllm_survey/<configuration>/`, `harness/{final,unbatched,batched_sampled,batched_no_workspace}/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json` and `sanitizer_logs/`, `offline_verify.json`, `tests/` |
 
 ## Running it
@@ -424,6 +458,9 @@ scripts/ctx_floor_runs.sh GPU runs/ctx/floor_shard_limits1k 5 --load-shard
 CUDA_VISIBLE_DEVICES=GPU python scripts/pause_graph.py runs/pause_graph
 CUDA_VISIBLE_DEVICES=GPU_A,GPU_B python scripts/relocate.py runs/relocate.json   # B: A's NVLink peer
 GPU_UUID=GPU bash baseline/run_gpu.sh ceilings baseline/ceilings.py               # likewise gates.py, commit_cost.py
+python anomalies/tables.py                          # CPU: the rechecks
+CUDA_VISIBLE_DEVICES=GPU python anomalies/a1_cut.py --rounds 50 --reps 3 --rested-rounds 15 \
+    --variants 1,1g,4,8,8g,16,16g,32 --out a1_cut.json                       # each recheck row records its command
 ```
 
 The other three harness rows differ by their options: `unbatched` without `--batch`; `batched_sampled` with
@@ -458,6 +495,20 @@ exact command, the SHA-256 of the script and of every module in `src/`, and the 
     predate batching with the workspace chain on.
 - **Placeholders.** In the shipped copies of rows and logs, absolute local paths are replaced by `<STUDY>`,
   `<POE_MODEL_CACHE>`, `<VLLM_CACHE_ROOT>` and `<TMPDIR>`. Nothing else changed.
+- **Comments left as they were measured.** A few comments refer to working notes that are not part of the repository
+  ("PLAN.md", "the review's cases"), or to "the decode branch", the decode-phase inference-verification code whose
+  BLAKE3 rounds `src/b3k.py` follows (Pearl Research Labs' code; see the repository's `THIRD_PARTY.md`). They are
+  unchanged, so that the files match the hashes in the rows.
+- **Rechecks after the first version** (`anomalies/`). Three numbers of the first version were rechecked with
+  interleaved rounds:
+  - the forward cost of cutting GEMMs and of gates;
+  - the commit time per step;
+  - the cost per gate.
+
+  The first rows stay as they were measured. `tables.py` section 9 and `baseline/tables.py` still print the first
+  values (for example gate shares of 1.85–2.84%); this README cites the rechecks where they differ. The rechecks ran
+  with exactly the shipped `src/` and `baseline/` modules; their rows' SHA-256 values match. Their Nsight reports
+  (287 MB, with local paths) are not shipped; the `*_nsys.json` rows hold what was taken from them.
 - **vLLM's efficiency row was recomputed from the shipped trace,** so its input hashes match the files here.
 - **No job scheduler.** Every run started only after the free-GPU check; the job id in the rows is empty.
 - **Not shipped:** the evidence files (17 MB per run, written by the harness) and the per-step rows of the four survey

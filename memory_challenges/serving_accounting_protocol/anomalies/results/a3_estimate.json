@@ -1,0 +1,113 @@
+{
+ "kind": "anomaly3_gate_estimate",
+ "date_utc": "2026-12-14T18:04:16Z",
+ "command": "python anomalies/a3_estimate.py anomalies/results/a3_gates.json anomalies/results/a3_gates_gpu87.json --out a3_estimate.json",
+ "script_sha256": {
+  "anomalies/a3_estimate.py": "d1d6a075332550535bed6da72bae0defa42ed7018042d34ab29ba6a10ab3f094",
+  "baseline/common.py": "674c24cae22f75056d01ceb5d4425d2a1f81afc0cdf81a21874d2e7db1be80a9",
+  "anomalies/acommon.py": "fc3c70d7dfeb8399e34033bcf509b4ad134104eb44eb340793c7566fa6bab420",
+  "baseline/model.py": "c1df8daddee6b642ee910f402b064a956b53e26a3b99b260f6d9255143785393",
+  "baseline/tables.py": "934e328063282ce415f19870d229f3669fe22699c00f98611567c32018fc6954",
+  "anomalies/results/a3_gates.json": "7064fe8408a616df2c48c2277651e096baf3d2d0fa900f7153bb1745742756f3",
+  "anomalies/results/a3_gates_gpu87.json": "489d5125694375c3a85604c7bf5e987f3403ee0477833a0f46ea2a0ec7a05bde",
+  "baseline/results/gates.json": "6f0eacba56e1d00ef43231c55c3c26e3c6f9023349f3656425355c9dd4cc93ac",
+  "baseline/vllm_efficiency.py": "6b480c7be64b842d8038fdd0a23a0438b89a0e014b854b4de4cbe53e69573000"
+ },
+ "gpu": null,
+ "python": "3.12.16",
+ "numpy": "2.3.5",
+ "method": {
+  "rule": "321 gates per step (nothing cut), cost per gate interpolated in log n as baseline/tables.py; percent of vLLM's execute time (results/vllm_trace)",
+  "rows": [
+   "anomalies/results/a3_gates.json",
+   "anomalies/results/a3_gates_gpu87.json"
+  ]
+ },
+ "by_workload": {
+  "single_decode": {
+   "steps": 512,
+   "exec_ms": 10806.875,
+   "shipped": 306.4460405864568,
+   "a3_gates:g1:median": 387.7963275909424,
+   "a3_gates:g1:lo": 382.73728942871094,
+   "a3_gates:g1:hi": 393.4626159667969,
+   "a3_gates:gK:median": 387.3747012615204,
+   "a3_gates:gK:lo": 386.1055977344513,
+   "a3_gates:gK:hi": 388.8945052623749,
+   "a3_gates_gpu87:g1:median": 417.42959117889404,
+   "a3_gates_gpu87:g1:lo": 406.38644218444824,
+   "a3_gates_gpu87:g1:hi": 425.7154312133789,
+   "a3_gates_gpu87:gK:median": 427.1614681482315,
+   "a3_gates_gpu87:gK:lo": 423.53656005859375,
+   "a3_gates_gpu87:gK:hi": 432.6806628704071
+  },
+  "long_prefill": {
+   "steps": 35,
+   "exec_ms": 7254.906,
+   "shipped": 20.55068501341269,
+   "a3_gates:g1:median": 26.460193232996303,
+   "a3_gates:g1:lo": 24.559946571847306,
+   "a3_gates:g1:hi": 28.075438392816814,
+   "a3_gates:gK:median": 25.501249474677074,
+   "a3_gates:gK:lo": 25.29332493954537,
+   "a3_gates:gK:hi": 25.81554502909621,
+   "a3_gates_gpu87:g1:median": 28.578112777707357,
+   "a3_gates_gpu87:g1:lo": 25.684306907347302,
+   "a3_gates_gpu87:g1:hi": 31.283168430088953,
+   "a3_gates_gpu87:gK:median": 28.191033692980877,
+   "a3_gates_gpu87:gK:lo": 27.764896546019756,
+   "a3_gates_gpu87:gK:hi": 28.828289819435515
+  },
+  "batch_decode": {
+   "steps": 258,
+   "exec_ms": 8575.331,
+   "shipped": 160.4397326518309,
+   "a3_gates:g1:median": 196.77884895781452,
+   "a3_gates:g1:lo": 192.44240303228517,
+   "a3_gates:g1:hi": 202.7177705744814,
+   "a3_gates:gK:median": 196.74421173080907,
+   "a3_gates:gK:lo": 195.36218547808022,
+   "a3_gates:gK:hi": 198.69519922044074,
+   "a3_gates_gpu87:g1:median": 217.0311318515619,
+   "a3_gates_gpu87:g1:lo": 207.9307695668249,
+   "a3_gates_gpu87:g1:hi": 228.51934410444554,
+   "a3_gates_gpu87:gK:median": 217.8378671233307,
+   "a3_gates_gpu87:gK:lo": 214.01080088225112,
+   "a3_gates_gpu87:gK:hi": 220.84566400626144
+  },
+  "continuous": {
+   "steps": 1838,
+   "exec_ms": 66693.40599999999,
+   "shipped": 1230.5986859847794,
+   "a3_gates:g1:median": 1376.145841054243,
+   "a3_gates:g1:lo": 1283.5402470255963,
+   "a3_gates:g1:hi": 1492.06381690369,
+   "a3_gates:gK:median": 1406.3022367410829,
+   "a3_gates:gK:lo": 1393.0473406493575,
+   "a3_gates:gK:hi": 1422.017180737002,
+   "a3_gates_gpu87:g1:median": 1561.010570105412,
+   "a3_gates_gpu87:g1:lo": 1453.7022214132764,
+   "a3_gates_gpu87:g1:hi": 1667.928446919584,
+   "a3_gates_gpu87:gK:median": 1545.9698775604995,
+   "a3_gates_gpu87:gK:lo": 1516.3843017071852,
+   "a3_gates_gpu87:gK:hi": 1576.2582500398987
+  },
+  "pressure": {
+   "steps": 2803,
+   "exec_ms": 96498.73500000002,
+   "shipped": 1844.61229686439,
+   "a3_gates:g1:median": 2134.2379627116816,
+   "a3_gates:g1:lo": 2078.056697113234,
+   "a3_gates:g1:hi": 2210.4783881046,
+   "a3_gates:gK:median": 2140.941016878263,
+   "a3_gates:gK:lo": 2126.748901969715,
+   "a3_gates:gK:hi": 2160.4005483796886,
+   "a3_gates_gpu87:g1:median": 2342.5984101576646,
+   "a3_gates_gpu87:g1:lo": 2250.836209378484,
+   "a3_gates_gpu87:g1:hi": 2455.1520194993604,
+   "a3_gates_gpu87:gK:median": 2346.2856665587815,
+   "a3_gates_gpu87:gK:lo": 2306.6382188512534,
+   "a3_gates_gpu87:gK:hi": 2379.4660605431495
+  }
+ }
+}
