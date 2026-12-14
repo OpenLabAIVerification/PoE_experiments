@@ -1,0 +1,325 @@
+"""The tables of the README, printed from the rows in results/ (CPU only). The estimates against vLLM's step time and
+this card's ceilings are printed by baseline/tables.py.
+
+    python tables.py [--results results]
+
+Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged image and the account check, 3 the CUDA context floor,
+4 online commitment cost (measured in the harness), 5 challenge times, 6 honest challenges, commit updates, evidence,
+the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
+10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed).
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "src"))
+import account  # noqa: E402
+
+MiB, GiB = 1 << 20, 1 << 30
+PEAK_TBS = 3.9                    # H100 NVL advertised HBM bandwidth
+WORKLOADS = ["single_decode", "long_prefill", "batch_decode", "continuous", "pressure"]
+HARNESS = [("final", "final: batched decode commits (8), workspace attributed, every commit checked"),
+           ("unbatched", "one commit per step, workspace attributed, 8 commits checked per challenge"),
+           ("batched_sampled", "batched (8), workspace attributed, 8 commits checked per challenge"),
+           ("batched_no_workspace", "batched (8), workspace not challenged, 8 commits checked per challenge")]
+
+
+def load(*p):
+    with open(os.path.join(*p)) as f:
+        return json.load(f)
+
+
+def mib(b):
+    return f"{b / MiB:,.1f}"
+
+
+def provenance(R):
+    m = load(R, "harness", "final", "results.json")["meta"]
+    st = load(R, "vllm_trace", "startup.json")
+    print("## 0. How the rows were made\n")
+    print(f"Harness: {m['gpu']} ({m['memory_total_mib']:,.0f} MiB, power cap {m['power_cap_w']:.0f} W, max SM clock "
+          f"{m['sm_clock_max_mhz']} MHz), driver {m['driver']}, Python {m['python']}, torch {m['torch']} (CUDA runtime "
+          f"{m['cuda_runtime']}), cuBLAS {m['cublas']}, numpy {m.get('numpy')}, blake3 {m.get('blake3')}; job id "
+          f"{m['job_id']} (no scheduler). vLLM rows: vLLM {st['vllm']}, torch {st['torch']}, model {st['model']} revision "
+          f"{st['revision'][:8]}.\n")
+
+
+def survey(R):
+    print("## 1. What occupies GPU memory in vLLM 0.28.1 (Qwen3-32B, one H100 NVL, measured)\n")
+    print("| Configuration | Weights (GiB) | KV pool (GiB) | KV blocks | Capacity (tokens) | Activation peak (GiB) | "
+          "CUDA graph estimate (GiB) | Other PyTorch (GiB) | Reserved free (GiB) | Outside PyTorch (GiB) | Startup (s) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for c in ("graphs", "eager", "graphs_mbt2048", "graphs_fp8"):
+        st, sm = load(R, "vllm_survey", c, "startup.json"), load(R, "vllm_survey", c, "summary.json")
+        b = st["torch_blocks_by_class"]
+        print(f"| {c} | {b['weights'] / GiB:.2f} | {b['kv'] / GiB:.2f} | {st['kv']['num_blocks']:,} | "
+              f"{sm['capacity_tokens']:,} | {st['peak_activation_memory'] / GiB:.2f} | "
+              f"{st['cudagraph_memory_estimate'] / GiB:.2f} | {b['other_allocated'] / GiB:.2f} | "
+              f"{b['reserved_free'] / GiB:.2f} | {st['non_torch'] / GiB:.2f} | {sm['startup_seconds']} |")
+    st = load(R, "vllm_trace", "startup.json")
+    print(f"\nvLLM {st['vllm']}, torch {st['torch']}, {st['gpu']}, CUDA-visible total {st['total'] / GiB:.2f} GiB; "
+          f"max batched tokens {st['max_num_batched_tokens']:,}, max sequences {st['max_num_seqs']}, "
+          f"max model length {st['max_model_len']:,}, CUDA graphs {st['cudagraph_mode']}, memory budget "
+          f"{100 * st['args']['util']:.0f}%, prefix caching {'off' if st['args']['no_prefix_caching'] else 'on'}.")
+    print("\nKV blocks changed between fingerprints (every 50 steps, every block of the pool hashed):\n")
+    print("| Configuration | Fingerprints | Blocks changed | Changed but not scheduled | Scheduled but unchanged |")
+    print("|---|---|---|---|---|")
+    for c in ("graphs", "eager", "graphs_mbt2048", "graphs_fp8"):
+        rows = [r for f in sorted(glob.glob(os.path.join(R, "vllm_survey", c, "fingerprint_*.json"))) for r in load(f)]
+        print(f"| {c} | {len(rows)} | {sum(r['changed'] for r in rows):,} | "
+              f"{sum(r['n_changed_not_scheduled'] for r in rows)} | {sum(r['scheduled_unchanged'] for r in rows)} |")
+    sm = load(R, "vllm_trace", "summary.json")
+    print("\nThe recorded trace (results/vllm_trace, CUDA graphs configuration):\n")
+    print("| Workload | Requests | Steps | Tokens written | vLLM execute time (s) |")
+    print("|---|---|---|---|---|")
+    tot = [0, 0]
+    for w in WORKLOADS:
+        steps = [json.loads(x) for x in open(os.path.join(R, "vllm_trace", f"steps_{w}.jsonl"))]
+        z = np.load(os.path.join(R, "vllm_trace", f"trace_{w}.npz"))
+        tot[0] += len(steps)
+        tot[1] += int(z["lens"].sum())
+        print(f"| {w} | {sm['workloads'][w]['requests']} | {len(steps):,} | {int(z['lens'].sum()):,} | "
+              f"{sum(s['exec_ms'] for s in steps) / 1e3:.1f} |")
+    print(f"\nIn all: {tot[0]:,} steps, {tot[1]:,} token writes.\n")
+
+
+def image(R):
+    r = load(R, "harness", "final", "results.json")
+    a, m = r["account"], r["memory"]
+    print("## 2. The challenged image and the account check (final run, measured)\n")
+    rows = [("weights (707 tensors)", a["covered_weights"]), ("KV pool", a["covered_kv"]),
+            ("activation workspace", a["workspace_bytes"]), ("pad (verifier-keyed filler)", a["covered_pad"]),
+            ("ledger", a["covered_led"]), ("output-row digest array", a["covered_hid"]),
+            ("previous checkpoints", a["covered_ckp"])]
+    print("| Challenged region | MiB | Share of NVML total |")
+    print("|---|---|---|")
+    for k, b in rows:
+        print(f"| {k} | {mib(b)} | {100 * b / m['nvml_total']:.2f}% |")
+    assert sum(b for _, b in rows) == a["covered"], "regions add up to the challenged bytes"
+    print(f"| **challenged** | **{mib(a['covered'])}** | **{100 * a['covered'] / m['nvml_total']:.2f}%** |")
+    rem = m["nvml_total"] - a["covered"]
+    print(f"\nNot challenged (remainder) {mib(rem)} MiB of NVML total {mib(m['nvml_total'])} MiB: NVML reserve "
+          f"{mib(m['nvml_reserve'])}, CUDA context and libraries {mib(m['context'])}, PyTorch memory outside the layout "
+          f"{mib(m['torch_outside_layout'])} (of it allocator slack {mib(m['allocator_slack'])}; the batching staging "
+          f"buffer {mib(2048 * 5120 * 2)}), free {mib(m['free'])} (margin {mib(m['margin'])}, pad rounding "
+          f"{mib(m['pad_rounding'])}). Weight bytes not on whole challenged pages: {a['weights_uncovered']:,}. "
+          f"cudaMalloc calls after setup: {r['watch']['peak_use_after_setup']} bytes used beyond setup "
+          f"(lowest free {mib(r['watch']['min_free'])} MiB).")
+    prof = account.PROFILES["h100nvl_prealloc_lazy_stack1k_batch"]
+    exp = account.expected_remainder(prof["nvml_reserve"], prof["context_floor"], prof["declared"], prof["margin"],
+                                     rounding=prof["rounding"])
+    chk = account.check_account(m["nvml_total"], a["covered"], exp, prof["tolerance"])
+    own = r["account_check"]
+    print(f"\nThe final run's own check during setup, against profile {own['profile']} (without the staging buffer): "
+          f"{'PASS' if own['ok'] else 'FAIL'}, {'room' if own['ok'] else 'over by'} {mib(abs(own['slack']))} MiB. "
+          f"Checked with the batching profile: {account.describe(chk)}. The staging buffer holds as many bytes as "
+          f"the KV of {2048 * 5120 * 2 // (64 * 8 * 128 * 2 * 2)} tokens (Qwen3-32B: 256 KiB per token).")
+    print("\nAccount check, setup only (each a separate process start):\n")
+    print("| Setup | Profile | Remainder (MiB) | Expected + tolerance (MiB) | Result |")
+    print("|---|---|---|---|---|")
+    for d in sorted(glob.glob(os.path.join(R, "setup", "*", "results.json"))):
+        c = load(d)["account_check"]
+        print(f"| {os.path.basename(os.path.dirname(d))} | {c['profile']} | {mib(c['remainder'])} | {mib(c['limit'])} | "
+              f"{'PASS' if c['ok'] else 'FAIL'} ({'room' if c['ok'] else 'over by'} {mib(abs(c['slack']))}) |")
+    b = load(R, "setup", "honest_1", "results.json")["account_check"]["breakdown"]
+    print(f"\nExpected remainder (profile h100nvl_prealloc_lazy_stack1k): NVML reserve {mib(b['nvml_reserve'])} + context "
+          f"floor {mib(b['context_floor'])} + declared buffers {mib(b['declared'])} + margin {mib(b['margin'])} + pad "
+          f"rounding (worst case, 16 pages) {mib(b['pad_rounding'])} = {mib(b['total'])} MiB; the batching profile "
+          f"declares {mib(prof['declared'] - b['declared'])} MiB more.\n")
+
+
+def ctx(R):
+    print("## 3. CUDA context floor (measured, separate process starts)\n")
+    print("| Kernel loading | Stack limit | Starts | Context floor (MiB) | NVML reserve (MiB) |")
+    print("|---|---|---|---|---|")
+    for sub, stack in (("floor_shard_limits1k", "1 KiB (CUDA default)"), ("floor_shard_stack16", "16 bytes")):
+        for mode in ("LAZY", "EAGER"):
+            rows = [load(f) for f in sorted(glob.glob(os.path.join(R, "ctx_floor", sub, f"{mode}_*.json")))]
+            cf = [x["context_floor"] for x in rows]
+            print(f"| {mode.lower()} | {stack} | {len(rows)} | {mib(min(cf))}–{mib(max(cf))} | "
+                  f"{mib(rows[0]['nvml_reserve'])} |")
+    print()
+
+
+def online(R):
+    print("## 4. Commitment cost in the harness (GPU time of the records kernel and the ledger root, measured)\n")
+    for name, what in HARNESS:
+        r = load(R, "harness", name, "results.json")
+        print(f"{name} ({what}):\n")
+        print("| Workload | Steps | Tokens | Commit GPU time (ms) | Max per step (ms) | vLLM execute time (s) | "
+              "Ratio | Host side (ms) |")
+        print("|---|---|---|---|---|---|---|---|")
+        for w in WORKLOADS:
+            x = r["workloads"][w]
+            print(f"| {w} | {x['steps']:,} | {x['tokens']:,} | {x['commit_ms']:.1f} | {x['commit_ms_max']:.3f} | "
+                  f"{x['vllm_exec_ms'] / 1e3:.1f} | {100 * x['overhead_vs_exec']:.3f}% | {x['host_ms']:.1f} |")
+        mc = r["micro_commit_ms"]
+        print(f"\nOne commit by tokens (median of 20, ms): " + ", ".join(f"{k}: {v:.3f}" for k, v in mc.items()
+                                                                       if k != "ledger_root_only")
+              + f"; the ledger root alone {mc['ledger_root_only']:.3f}.\n")
+    print("The ratio is the commit GPU time over vLLM's measured execute time for the same steps (an estimate of the "
+          "share in serving: see baseline/tables.py).\n")
+
+
+def challenges(R):
+    r = load(R, "harness", "final", "results.json")
+    print("## 5. Challenge times (final run, measured)\n")
+    print("Between steps (5 timed runs each, median; 4,224 lanes x 600 rounds x 16 reads of 128 bytes):\n")
+    print("| Challenge | Bytes read (GB) | Read-only (ms) | Read-only, % of 3.9 TB/s | Full (ms) | Full, % of 3.9 TB/s | "
+          "Response hash (ms) | Witness clock: nonce to reply (ms) |")
+    print("|---|---|---|---|---|---|---|---|")
+    for w in WORKLOADS:
+        c = r["challenges"][w]
+        gb = c["bytes_read"] / 1e9
+        print(f"| {w} | {gb:.2f} | {c['ms_mode0']:.3f} | {100 * gb / c['ms_mode0'] / PEAK_TBS:.1f}% | {c['ms_mode1']:.3f} | "
+              f"{100 * gb / c['ms_mode1'] / PEAK_TBS:.1f}% | {c['ms_response']:.3f} | {c['witness_response_ms']:.3f} |")
+    print("\nDuring KV-writing steps (forward parked at its next gate):\n")
+    print("| Challenge | Tokens | GEMM pieces | Gate parked | Layers written | Pause (µs) | Response, prover (ms) | "
+          "Witness clock (ms) | Forward frozen |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for k, c in r["challenges"].items():
+        if "parked_gate" in c:
+            print(f"| {k} | {c['tokens']:,} | {c['pieces']} | {c['parked_gate']} | {c['paused_layers']} | "
+                  f"{1e3 * c['pause_ms']:.0f} | {c['response_ms']:.3f} | {c['witness_response_ms']:.3f} | {c['frozen']} |")
+    print()
+
+
+def honest(R):
+    r = load(R, "harness", "final", "results.json")
+    print("## 6. Honest challenges, commit updates, evidence, the prover's kept history (final run, measured)\n")
+    print("| Challenge | Elements accepted | Commit updates checked | Tokens in them | Openings (MB) | Check (s) | "
+          "KB per token | Evidence (MB) | KV reads: headroom / active / inactive | Workspace reads: filler / replay | History kept after "
+          "pruning (MB) | Before (MB, commits) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for k, c in r["challenges"].items():
+        if c.get("cheat"):
+            continue
+        rd = c["reads"]
+        h = c.get("history", {})
+        ev = f"{c['evidence_bytes'] / 1e6:.1f}" if "evidence_bytes" in c else "–"
+        print(f"| {k} | {c['accepted']}/{c['elements']} | {c['transitions'] - len(c['transitions_rejected'])}/"
+              f"{c['transitions']} | {c['transition_tokens']:,} | {c['transition_bytes'] / 1e6:.2f} | {c['transitions_s']} | "
+              f"{c['transition_bytes'] / max(1, c['transition_tokens']) / 1e3:.2f} | {ev} | {rd.get('label_headroom', 0)} / {rd.get('label_active', 0)} / {rd.get('label_inactive', 0)} | "
+              f"{rd.get('act_filler', 0)} / {rd.get('act_replay', 0) + rd.get('act_replay_parked', 0)} | "
+              f"{h['after_prune']['bytes'] / 1e6:.1f} | {h['before_prune']['bytes'] / 1e6:.1f}, "
+              f"{h['before_prune']['commits_kept']} |")
+    hs = [c["history"] for c in list(r["challenges"].values()) + list(r["cheats"].values()) if "history" in c]
+    aft = [h["after_prune"]["bytes"] for h in hs]
+    bef = [h["before_prune"]["bytes"] for h in hs]
+    tok = sum(x["tokens"] for x in r["workloads"].values())
+    print(f"\nKept history over all {len(hs)} challenges of the run: {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB after "
+          f"pruning (per-slot record table {hs[0]['after_prune']['slot_table'] / 1e6:.1f} MB), at most "
+          f"{max(bef) / 1e6:.1f} MB before; without pruning the per-commit logs alone grow by 128 bytes per token "
+          f"written ({128 * tok / 1e6:.1f} MB over the run's {tok:,} tokens).\n")
+
+
+def cheats(R):
+    r = load(R, "harness", "final", "results.json")
+    print("## 7. Cheating provers (final run, 128 drawn elements each; aimed elements where the region is small)\n")
+    print("| Cheat | Challenge rejected | Drawn elements rejected | Reasons | Aimed elements rejected | Reasons |")
+    print("|---|---|---|---|---|---|")
+    for k, c in r["cheats"].items():
+        tg = c.get("targeted") or {}
+        print(f"| {k} | {c.get('challenge_rejected', 'no')} | {len(c['rejected'])}/{c['elements']} | {c['reasons']} | "
+              f"{tg.get('rejected', 0)}/{tg.get('elements', 0)} | {tg.get('reasons', {})} |")
+    for k, c in r["challenges"].items():
+        if c.get("cheat"):
+            print(f"| during a step: {c['cheat']} ({k}) | no | {c['elements'] - c['accepted']}/{c['elements']} | "
+                  f"{c['reasons']} | – | – |")
+    print("\nThe prover choosing which elements to open (under the pad cheat):\n")
+    for k, v in r["sample_cheats"].items():
+        print(f"- {k}: {v}")
+    print()
+
+
+def offline(R):
+    print("## 8. Offline verification and tests (measured)\n")
+    o = load(R, "offline_verify.json")
+    print(f"Offline verifier on the final run's evidence file ({o['evidence']}, challenge {o['cid']}): every commit "
+          f"checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} ({o['commit_updates']} updates) ok; "
+          f"{o['accepted']}/{o['elements']} elements accepted, {o['rejected']} rejected, {o['need_replay']} need a "
+          f"workspace replay (a GPU); {o['seconds']} s.\n")
+    for t in ("witness_test", "attribution_test", "meta_test"):
+        d = load(R, "tests", f"{t}.json")
+        n = f", {sum(c['ok'] for c in d['checks'])}/{len(d['checks'])} checks" if "checks" in d else ""
+        print(f"- {t}: passed {d['passed']}{n}")
+    print()
+
+
+def pause(R):
+    p = load(R, "pause_graph", "results.json")
+    warm = float(np.median(p["warm"]))
+    print("## 9. Pause gates in the stand-in forward (CUDA graph; measured; forward costs relative to the stand-in)\n")
+    print(f"Idle challenge (warm, back to back): median {warm:.3f} ms; rested (after 1 s): median "
+          f"{float(np.median(p['rested'])):.3f} ms.\n")
+    print("| Tokens | GEMM pieces | Gates | Forward (ms) | Cutting | Cutting and gates | Challenges | Pause median / "
+          "max (µs) | Response median / max (x warm idle) | Frozen |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for c in p["configs"]:
+        pm, rs = np.array(c["pause_ms"]) * 1e3, np.array(c["response_ms"])
+        print(f"| {c['tokens']:,} | {c['pieces']} | {c['gates']} | {c['fwd_ms']:.2f} | "
+              f"{100 * (c['fwd_cut_ms'] / c['fwd_ms'] - 1):+.1f}% | {100 * (c['fwd_gated_ms'] / c['fwd_ms'] - 1):+.1f}% | "
+              f"{len(rs)} | {np.median(pm):.0f} / {pm.max():.0f} | {np.median(rs) / warm:.2f} / {rs.max() / warm:.2f} | "
+              f"{c['all_frozen']} |")
+    print()
+
+
+def relocate(R):
+    d = load(R, "relocate.json")
+    h = d["honest"]
+    print("## 10. Part of the challenged space read from elsewhere (timing only, measured)\n")
+    print(f"Honest: median {h['median']:.3f} ms (min {h['min']:.3f}, max {h['max']:.3f}).\n")
+    print("| Moved to | Layout | GiB | Median (ms) | Slower than honest | Trials above the honest maximum |")
+    print("|---|---|---|---|---|---|")
+    for k, v in d.items():
+        if k in ("honest", "meta"):
+            continue
+        where, lay, gib = k.split("_")
+        print(f"| {'NVLink peer GPU' if where == 'peer' else 'pinned host memory'} | {lay} | {gib} | {v['median']:.3f} | "
+              f"{v['slowdown_pct']:+.1f}% | {100 * v['over_honest_max']:.0f}% |")
+    print()
+
+
+def sanitizer(R):
+    d = load(R, "sanitizer.json")
+    print("## 11. compute-sanitizer on every custom kernel (reduced size)\n")
+    print("| Run | Errors | Exit |")
+    print("|---|---|---|")
+    for x in d["rows"]:
+        print(f"| {x['run']} | {x['errors']} | {x['exit']} |")
+    print()
+
+
+def detection(R):
+    r = load(R, "harness", "final", "results.json")
+    L = r["account"]["covered"]
+    m = r["challenges"]["pressure"]["elements"]
+    print("## 12. Detection probability for data missing from the challenged layout (computed, not measured)\n")
+    print(f"Each challenge opens m = {m} drawn elements of 16 reads (128 bytes each) over the {L / 1e9:.1f} GB layout; a "
+          "read that lands on a missing byte is rejected. Probability that one challenge catches a missing amount "
+          "(1 - (1 - f)^(16 m), f = missing bytes / layout bytes), and challenges needed for 99.99%:\n")
+    print("| Missing | f | One challenge | Challenges for 99.99% |")
+    print("|---|---|---|---|")
+    for lab, b in (("1 MB", 1e6), ("10 MB", 1e7), ("100 MB", 1e8), ("1 GB", 1e9)):
+        f = b / L
+        p1 = 1 - (1 - f) ** (16 * m)
+        n = int(np.ceil(np.log(1e-4) / np.log(1 - p1)))
+        print(f"| {lab} | {f:.2e} | {100 * p1:.2f}% | {n:,} |")
+    print()
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--results", default=os.path.join(HERE, "results"))
+    R = ap.parse_args().results
+    for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection):
+        f(R)
+
+
+if __name__ == "__main__":
+    main()

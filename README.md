@@ -51,6 +51,11 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
    [`honest_cost/transform_overhead/`](honest_cost/transform_overhead/)
 7. **Inspection v3's false-alarm check is in-sample** (scored on the sets its thresholds were fitted on, counted per
    statistic); its 10⁻³ per commit is a model-based target. [`cheating/inspection/`](cheating/inspection/)
+8. **The serving accounting protocol is an emulation** (added 2026-12-14). Its harness replays vLLM's recorded steps
+   with stand-in KV bytes and a stand-in forward pass; no proof system is built (the proof's statement is checked in
+   the clear); its shares of serving time are estimates against vLLM's step times, not a run inside vLLM; the pause
+   gates are its largest online cost; and a GPU's NVLink domain is not yet challenged as a whole.
+   [`memory_challenges/serving_accounting_protocol/`](memory_challenges/serving_accounting_protocol/)
 
 ## Decisions
 | Date | Decision |
@@ -63,6 +68,7 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 | 2026-12-07 | Call the neuron-side Kronecker-product transform FlatQuant in the documentation; file and row names keep `kron`. |
 | 2026-12-07 | Follow the AI Verification Observatory's conventions: `AGENTS.md`; code Apache-2.0, text and data CC BY 4.0. Host names, the node IP and GPU UUIDs replaced by labels in every file and release asset; a new history. |
 | 2026-12-07 | Move into the AI Verification Observatory: `ai-verification-observatory/PoE_experiments` is the working repository from now on. |
+| 2026-12-14 | Add the serving accounting protocol as an emulation: the verifier sees only commitments, every commit's update is checked at each challenge (the prover's history stays bounded), the activation workspace is challenged as it is and attributed offline, and the batching staging buffer is declared rather than challenged. |
 
 ## Layout
 The studies follow the argument in three steps: what the rotation costs an honest prover, what a cheater gains and how
@@ -94,6 +100,7 @@ it shows, and how timed memory challenges catch a cheater who freed memory.
 | [`memory_challenges/lane_chain/`](memory_challenges/lane_chain/) | A lane-chained challenge without a global barrier, optimised for cache hardness: how close to the read-only time, and the final design |
 | [`memory_challenges/comparison/`](memory_challenges/comparison/) | How do two external memory-challenge designs compare with ours, like for like on the same H100? |
 | [`memory_challenges/serving/`](memory_challenges/serving/) | The challenge during busy vLLM serving: how fast can inference pause, what are the response times by serving phase, and what does an interruptible DeepGEMM change? |
+| [`memory_challenges/serving_accounting_protocol/`](memory_challenges/serving_accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, claims checkable offline; its online cost estimated against vLLM's step time |
 
 [`common/`](common/) holds the modules used by more than one study (below).
 
@@ -112,9 +119,9 @@ message naming the variable when one is needed and unset. The READMEs write them
 
 | Variable | What it points to | Needed by |
 |---|---|---|
-| `POE_MODEL_CACHE` | a Hugging Face hub cache with the model snapshots (e.g. `~/.cache/huggingface/hub`) | code that reads safetensors files directly: challenge reads, the decode step, inspection calibration |
+| `POE_MODEL_CACHE` | a Hugging Face hub cache with the model snapshots (e.g. `~/.cache/huggingface/hub`) | code that reads safetensors files directly: the serving accounting protocol's harness, challenge reads, the decode step, inspection calibration |
 | `POE_DECLARED_DIR` | the root of the declared tables (about 47 GB each, written by `memory_challenges/declared_table/`) | the challenge, the packed-format kernels, the generator |
-| `POE_SCRATCH` | a local disk for large intermediate outputs (quantised models in transit, export streams, the inference red team's data sets) | every quality and cheating GPU job |
+| `POE_SCRATCH` | a local disk for large intermediate outputs (quantised models in transit, export streams, the inference red team's data sets) | every quality and cheating GPU job; the serving accounting protocol's kernel builds |
 | `CUTLASS_DIR` | a CUTLASS 4.8.1 checkout (headers only) | the block-FP8 GEMM comparison |
 | `EMULATOR_SRC` | a clone of github.com/NaciCankaya/hardware_rounding_error_predictor at commit 3f7cdf7 | the detectability cross-hardware check |
 | `POE_VLLM_VENV` | the root of a Python 3.12 venv with `vllm==0.34.0` (torch 2.14.0+cu130) | the serving study (vLLM runs, the interruptible DeepGEMM) |

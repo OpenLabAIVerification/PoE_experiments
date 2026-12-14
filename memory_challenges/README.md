@@ -26,6 +26,10 @@ honest prover is in [`../honest_cost/transform_overhead/`](../honest_cost/transf
    like for like on the same H100 against their read-only time.
 6. **In deployment.** [`serving/`](serving/): the lane-chained challenge during busy vLLM serving: how fast inference
    pauses, response times by serving phase, host and network paths, and an interruptible DeepGEMM.
+7. **All of memory, while serving.** [`serving_accounting_protocol/`](serving_accounting_protocol/): an accounting
+   protocol for every byte of a serving GPU (weights, active and inactive KV, headroom, activation workspace, the
+   rest), emulated in a harness that replays vLLM's steps; per-step commitments, a challenge that parks the forward
+   pass, offline checks of every claim, the account of what is not challenged, and the online cost against vLLM.
 
 Both challenge families are kept on purpose: the tile designs came out of the iterative red-blue exercise, the
 lane chain out of optimising for a different target (cache hardness).
