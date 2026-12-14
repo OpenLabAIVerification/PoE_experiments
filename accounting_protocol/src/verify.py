@@ -17,6 +17,7 @@ checked against the commitment of the region it lies in:
              root: it is the reply it received before), the page tail and, before any challenge, verifier filler
 Then the fold gives the next state; after C rounds it must equal the checkpoint opened under the response root.
 """
+import functools
 import struct
 
 import blake3
@@ -32,6 +33,18 @@ SLOT = 4096
 
 class Reject(Exception):
     pass
+
+
+def _malformed(f):
+    """SPEC 8, amendment 6: anything malformed or missing in what an entry point is given (a missing key, a wrong type,
+    a short byte string, a witness record that has only its nonce) is a rejection, never an exception."""
+    @functools.wraps(f)
+    def g(*a, **k):
+        try:
+            return f(*a, **k)
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError, ArithmeticError, struct.error) as e:
+            raise Reject(f"malformed evidence ({type(e).__name__}: {e})") from None
+    return g
 
 
 HID, BS = 5120, 16
@@ -95,34 +108,51 @@ def parked_end(n, gate):
     return act_end(n, min(gate % 1000, act_pieces(n)))
 
 
-def check_record(pub, el, witness, s, ci, cand, leaf, t_max, t_exact=None, every_commit=False):
-    """One record opening: chunk → KV digest (path) → record = H(KV ‖ output digest ‖ header naming slot s), equal to
-    the ledger leaf (if given), entry write_i of the step list chained by the witness at step write_t. With every
-    commit's update checked, a record equal to its ledger leaf under Λ_T needs nothing more: every entry of Λ_T was
-    set by a checked commit."""
+def announced_forwards(chrec):
+    """The forwards of the steps announced before the reply (SPEC 6.3): fid(T+1, j) -> (tokens, gate to replay to).
+    All but the last have finished (None); the last one stopped at the stated gate (None: gate -1, finished too)."""
+    lists, g = chrec.get("announced") or [], chrec.get("gate")
+    last = g if g is not None and g >= 0 else None
+    return {fid(chrec["t"] + 1, j): (len(sl) // 8, last if j == len(lists) - 1 else None) for j, sl in enumerate(lists)}
+
+
+def stair_at_reply(chrec):
+    """The workspace's last-writer map the reply answers for (SPEC 8.3): the map at T, then the footprint of each
+    announced forward in order (as verify_transition applies a commit's forwards), the last one's up to its gate."""
+    st = chrec["stair"]
+    for f, (n, stop) in sorted(announced_forwards(chrec).items()):
+        st = stair_update(st, parked_end(n, stop), f)
+    return st
+
+
+def check_record(pub, el, witness, s, ci, cand, leaf, t_new=None):
+    """One record opening: chunk → KV digest (path) → record = H(KV ‖ output digest ‖ header naming slot s). A record
+    the ledger names (leaf: its entry under Λ_T) must equal the leaf; with every commit's update checked that is all,
+    every entry of Λ_T was set by a checked commit. A new record of an announced step (leaf None) must be entry write_i
+    of the record list of commit t_new (T+1), chained by the witness."""
     K = pub["keys"]["rec"]
+    if not isinstance(cand["chunk"], bytes) or len(cand["chunk"]) != 1024:
+        raise Reject("record opening: not a 1 KiB chunk")
     cv = b3k.chunk_cv_ref(K, cand["chunk"], ci)
     kvdig = b3k.root_from_path(K, cv, ci, cand["record_path"], root=True)
     h = cand["hdr"]
     if h["slot"] != s:
         raise Reject("record names another slot")
     rec = b3k.record_from_digests(K, kvdig, cand["hiddig"], b3k.header(h["req"], h["pos"], h["tok"], h["slot"]))
-    if leaf is not None and rec != leaf:
-        raise Reject("record opening")
-    if every_commit and leaf is not None:
-        return h
-    t_, i_ = cand["write_t"], cand["write_i"]
-    if t_exact is not None and t_ != t_exact:
-        raise Reject("new record not from the running step")
-    if not 0 < t_ <= t_max:
-        raise Reject("write step after the challenge")
-    st = el["steps"][t_]
-    if st["msg"][32 * i_:32 * i_ + 32] != rec:
-        raise Reject("record not in its step's list")
-    D = blake3.blake3(st["msg"], key=pub["keys"]["dstep"]).digest()
-    R = chain_value(pub, st["R_prev"], t_, st["n"], D, st["L"], st["W"])
-    if R != witness[t_] or st["R_prev"] != witness[t_ - 1]:
-        raise Reject("step not in the witness's chain")
+    if leaf is not None:
+        if rec != leaf:
+            raise Reject("record opening")
+    else:
+        t_, i_ = cand["write_t"], cand["write_i"]
+        if t_new is None or t_ != t_new:
+            raise Reject("new record not from the commit of the announced steps")
+        st = el["steps"][t_]
+        if st["msg"][32 * i_:32 * i_ + 32] != rec:
+            raise Reject("record not in its step's list")
+        D = blake3.blake3(st["msg"], key=pub["keys"]["dstep"]).digest()
+        R = chain_value(pub, st["R_prev"], t_, st["n"], D, st["L"], st["W"])
+        if R != witness[t_] or st["R_prev"] != witness[t_ - 1]:
+            raise Reject("step not in the witness's chain")
     return h
 
 
@@ -137,18 +167,7 @@ def _slot_set(sl):
     return set(np.frombuffer(sl, dtype="<i8").tolist())
 
 
-def verify_inflight(pub, chrec, witness, sched):
-    """The running step's slot list, chained before its forward (S_{T+1,0} after R_T). sched: (t, j) -> S_{t,j} as
-    the witness logged them. Returns the slot set."""
-    if chrec.get("inflight") is None:
-        return set()
-    T = chrec["t"]
-    sl = chrec["inflight_slots"]
-    if sched.get((T + 1, 0)) != sched_commitment(pub["keys"]["chain"], witness[T], T + 1, 0, sl):
-        raise Reject("running step's slot list not chained before the forward")
-    return _slot_set(sl)
-
-
+@_malformed
 def check_sample(pub, wrec, elements):
     """The elements must be exactly the witness's draw from nonce2: same count, same (lane, segment) in the same
     order, repeats included. Otherwise the prover chose what gets checked."""
@@ -160,22 +179,27 @@ def check_sample(pub, wrec, elements):
             raise Reject(f"sample: element {i} is not the drawn one")
 
 
+@_malformed
 def challenge_record(pub, wrec, extras, chain, sched=None):
     """The challenge as the verifier uses it. Every field the witness logged comes from the witness: nonce, kind, the
-    commit index and reply it bound (response root, gate), whether a step was in flight when the nonce went out, the
+    commit index and reply it bound (response root, gate), whether steps were announced before the reply, the
     previous challenge's response root. extras: the prover's private openings behind the witness's commitments
     (inputs of the proof, never shown to the verifier): commit T's opening (n, D_T, Λ_T, W_T and the last-writer map;
-    checked here against R_T), slot lists (checked here against the schedule commitments), the last commit's records
-    (checked by active_requests).
-    A reply for the commit after the nonce (batched decode steps committed at the challenge): their slot lists were
-    announced before the nonce; reads whose record comes from that commit must name one of those slots."""
+    checked here against R_T), the announced slot lists (checked here against the schedule commitments), the last
+    commit's records (checked by active_requests).
+    The reply states T, the last commit the witness logged before the reply (SPEC 8.1; t_issue). Steps announced for
+    commit T+1 before the reply (SPEC 6.3; batched decode steps waiting for their commit are announced steps whose forward has
+    finished): every one's slot list (extras["announced"], in order), the lists disjoint (a batch is committed before
+    any of its slots is written again), and the gate of the last one (-1: it has finished too)."""
     K = pub["keys"]["chain"]
-    T0 = wrec["t_issue"]
-    rec = dict(nonce=wrec["nonce"], kind=wrec["kind"], t=wrec["t"], t_issue=T0, response=wrec["response"],
+    t = wrec["t"]
+    if t != wrec["t_issue"]:
+        raise Reject("the reply states another commit than the last one the witness logged before it")
+    rec = dict(nonce=wrec["nonce"], kind=wrec["kind"], t=t, t_issue=t, response=wrec["response"],
                inflight=wrec["inflight"], prev_response=wrec["prev_response"],
                last_step=extras["last_step"])
     # the ledger root Λ_T and the workspace's last-writer map W_T come from commit T in the witness's chain
-    t, hd = wrec["t"], extras["head"]
+    hd = extras["head"]
     if t == 0:
         if hd["L"] != ledger_root0(pub) or hd["stair"]:
             raise Reject("ledger before any commit")
@@ -183,37 +207,37 @@ def challenge_record(pub, wrec, extras, chain, sched=None):
         raise Reject("commit T's opening is not the chain's")
     if stair_hash(pub, hd["stair"]) != hd["W"]:
         raise Reject("last-writer map")
-    rec.update(ledger_root=hd["L"], W=hd["W"], stair=[tuple(x) for x in hd["stair"]], sched_log=sched or {},
-               every_commit=wrec.get("mt") == 0)
+    rec.update(ledger_root=hd["L"], W=hd["W"], stair=[tuple(x) for x in hd["stair"]], sched_log=sched or {})
     if wrec["inflight"] is not None:
-        if wrec["pending"] != 1:
-            raise Reject("several steps in flight: not supported by this verifier")
-        sl = extras["inflight_slots"]
-        if wrec["sched"][0] != sched_commitment(K, chain[T0], T0 + 1, 0, sl):
-            raise Reject("running step's slot list not chained before the forward")
-        rec.update(gate=wrec["gate"], inflight_slots=sl, inflight_set=_slot_set(sl))
-    elif wrec["t"] == T0 + 1:
-        lists = extras.get("announced") or []
-        if len(lists) != wrec["pending"]:
+        k, lists, g = wrec["pending"], list(extras["announced"]), wrec["gate"]
+        if wrec["inflight"] != t + 1 or k < 1 or len(lists) != k or len(wrec["sched"]) != k:
             raise Reject("announced steps: count")
-        late = set()
+        if g is None or g < -1:
+            raise Reject("announced steps: the reply states no gate")
+        sets = []
         for j, sl in enumerate(lists):
-            if wrec["sched"][j] != sched_commitment(K, chain[T0], T0 + 1, j, sl):
+            if wrec["sched"][j] != sched_commitment(K, chain[t], t + 1, j, sl):
                 raise Reject("announced slot list")
-            late |= _slot_set(sl)
-        rec["late_slots"] = late
+            sets.append({s for s in _slot_set(sl) if s >= 0})
+        if sum(map(len, sets)) != len(set().union(*sets)):
+            raise Reject("announced steps write the same slot (a batch is committed before its slots are written again)")
+        rec.update(gate=g, announced=lists, inflight_slots=lists[-1], inflight_set=set().union(*sets),
+                   finished_set=set().union(*sets[:-1]))
     rec["n0"], rec["n1"] = challenge_words(rec)
     return rec
 
 
+@_malformed
 def check_transitions(pub, wrec, ops):
-    """The commits whose update the prover must open are the witness's draw from the commits since the previous
-    challenge (witness.draw_commits), in that order."""
-    want = witness_mod.draw_commits(wrec["nonce2"], wrec["mt"], wrec["t_prev"], wrec["t"])
-    if [op["t"] for op in ops] != want:
-        raise Reject("transitions: not the drawn commits")
+    """Every commit since the previous challenge, in order (v1: mt = 0, witness.draw_commits gives all of them). The
+    element checks rely on it: a record the ledger names under Λ_T needs nothing more than its ledger entry."""
+    if wrec["mt"] != 0:
+        raise Reject("v1 checks every commit's update (mt = 0)")
+    if [op["t"] for op in ops] != witness_mod.draw_commits(wrec["nonce2"], 0, wrec["t_prev"], wrec["t"]):
+        raise Reject("transitions: not every commit since the previous challenge")
 
 
+@_malformed
 def verify_transition(pub, op, chain, sched):
     """One commit on its own: its records (→ D_t) name the slots they went to; the ledger chunks those slots lie in,
     opened one after the other in the trees from Λ_{t-1} to Λ_t, must turn Λ_{t-1} into Λ_t when each entry is set to
@@ -312,11 +336,13 @@ def _label(stats, active, lab):
         stats["label_" + lab] = stats.get("label_" + lab, 0) + 1
 
 
+@_malformed
 def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=frozenset(), act_oracle=None):
     """witness: the chain values the witness logged, index = step (0 = genesis). active: active_requests' result; if
     given, every KV read is labelled from what it opened (counted in stats as label_*): headroom (the ledger has no
-    record for the slot), active (its record's request wrote in commit T, or the slot is being written by the running
-    step), inactive (any other request). Nothing the prover states enters a label."""
+    record for the slot), active (its record's request wrote in commit T, or the slot is being written by an announced
+    step), inactive (any other request). Nothing the prover states enters a label. inflight: the announced steps' slots
+    (chrec["inflight_set"])."""
     G, C, npages = pub["G"], pub["C"], pub["npages"]
     L_, k = el["lane"], el["seg"]
     n0, n1 = challenge_words(chrec)
@@ -354,13 +380,9 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                 # the setup filler. The attribution fixes the bytes: the verifier computes them and folds them; the
                 # output checkpoint decides whether memory held them. If the prover also sent bytes, they must agree.
                 f_ = rd["owner"]
-                inf_f = fid(chrec["inflight"]) if chrec.get("inflight") is not None else None
-                if "stair" in chrec:                                 # deterministic: the last writer at T (or the parked step)
-                    if inf_f is not None and c * 1024 < parked_end(len(chrec["inflight_slots"]) // 8, chrec.get("gate")):
-                        want = inf_f
-                    else:
-                        want = stair_owner(chrec["stair"], c)
-                    if f_ != want:
+                ann = announced_forwards(chrec)
+                if "stair" in chrec:                                 # deterministic: the last writer the reply answers for
+                    if f_ != stair_owner(stair_at_reply(chrec), c):
                         raise Reject("activation attribution (not the last writer)")
                 if f_ < 0:
                     exp = b3k.fill_ref(fkeys["pad"], b3k.TAG_ACT, c * 1024, 1024)
@@ -369,10 +391,8 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     ch = exp
                     stats["act_filler"] = stats.get("act_filler", 0) + 1
                 else:
-                    if f_ == inf_f:                                  # the parked step: its slot list fixes n
-                        n_ = len(chrec["inflight_slots"]) // 8
-                        g_ = chrec.get("gate", -1)
-                        stop = g_ if g_ >= 0 else None
+                    if f_ in ann:                                    # an announced step: its slot list fixes n; the last
+                        n_, stop = ann[f_]                           # one is replayed to its gate
                     else:                                            # a finished forward, tied to the witness's chain
                         b = rd["bind"]
                         t_, j_ = fid_split(f_)
@@ -395,7 +415,7 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     if ch is not None and ch != exp:
                         raise Reject("activation attribution (replay)")
                     ch = exp
-                    k_ = "act_replay_parked" if f_ == inf_f and stop is not None else "act_replay"
+                    k_ = "act_replay_parked" if stop is not None else "act_replay"
                     stats[k_] = stats.get(k_, 0) + 1
             elif reg["kind"] == "pad":
                 if ch != b3k.fill_ref(fkeys["pad"], b3k.TAG_BUF, c * 1024, 1024):
@@ -416,9 +436,13 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                 leaf = rd["ledger_chunk"][(s * 32) % 1024:(s * 32) % 1024 + 32]
                 ci = l * (SLOT // 1024) + within // 1024
                 if rd.get("inflight") and pl is not None:
-                    # forward parked: exactly one version per read, fixed by the layer
-                    if l < pl:
-                        check_record(pub, el, witness, s, ci, rd["new"], None, chrec["inflight"], t_exact=chrec["inflight"])
+                    # announced steps: exactly one version per read. A finished forward's slots hold its new record at
+                    # every layer (as at gate -1); the last step's, below its gate's layer count; the content at T above
+                    if l < (chal_kb.layers_of_gate(-1) if s in chrec.get("finished_set", ()) else pl):
+                        if rd.get("new") is None:
+                            raise Reject("announced step's slot: the new record is required here (a finished step, or "
+                                         "below the gate)")
+                        check_record(pub, el, witness, s, ci, rd["new"], None, chrec["inflight"])
                         ch_ = rd["new"]["chunk"]
                         stats["inflight_new"] = stats.get("inflight_new", 0) + 1
                     else:
@@ -427,7 +451,7 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                                 raise Reject("old version: ledger says filler")
                             ch_ = b3k.fill_ref(fkeys["kvfill"], b3k.TAG_KV, c * 1024, 1024)
                         else:
-                            check_record(pub, el, witness, s, ci, rd["old"], leaf, chrec["t"], every_commit=chrec.get("every_commit", False))
+                            check_record(pub, el, witness, s, ci, rd["old"], leaf)
                             ch_ = rd["old"]["chunk"]
                         stats["inflight_old"] = stats.get("inflight_old", 0) + 1
                     _label(stats, active, "active")                 # being written by the running step
@@ -442,9 +466,9 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                             raise Reject("old version: ledger says filler")
                         old_ch = b3k.fill_ref(fkeys["kvfill"], b3k.TAG_KV, c * 1024, 1024)
                     else:
-                        check_record(pub, el, witness, s, ci, rd["old"], leaf, chrec["t"], every_commit=chrec.get("every_commit", False))
+                        check_record(pub, el, witness, s, ci, rd["old"], leaf)
                         old_ch = rd["old"]["chunk"]
-                    check_record(pub, el, witness, s, ci, rd["new"], None, chrec["inflight"], t_exact=chrec["inflight"])
+                    check_record(pub, el, witness, s, ci, rd["new"], None, chrec["inflight"])
                     _label(stats, active, "active")                 # being written by the running step
                     stats["kv_inflight"] = stats.get("kv_inflight", 0) + 1
                     blocks.append((old_ch[off % 1024:off % 1024 + 128], rd["new"]["chunk"][off % 1024:off % 1024 + 128]))
@@ -465,27 +489,8 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     rec = b3k.record_from_digests(pub["keys"]["rec"], kvdig, rd["hiddig"], b3k.header(h["req"], h["pos"], h["tok"], h["slot"]))
                     if rec != leaf:
                         raise Reject("record opening")
-                    if chrec.get("every_commit"):
-                        # every commit's update is checked (this challenge: the commits since the previous one; earlier
-                        # ones by earlier challenges): every entry of Λ_T is a record a chained, announced step wrote
-                        if active is not None:
-                            _label(stats, active, "active" if h["req"] in active else "inactive")
-                        stats["kv_record"] = stats.get("kv_record", 0) + 1
-                        blocks.append(ch[off % 1024:off % 1024 + cm.RB])
-                        continue
-                    # the record was committed online at step write_t: entry write_i of that step's digest list, chained
-                    t_, i_ = rd["write_t"], rd["write_i"]
-                    if not 0 < t_ <= chrec["t"]:
-                        raise Reject("write step after the challenge")
-                    if t_ > chrec.get("t_issue", t_) and s not in chrec.get("late_slots", ()):
-                        raise Reject("record from a commit after the nonce, for a slot not announced before it")
-                    st = el["steps"][t_]
-                    if st["msg"][32 * i_:32 * i_ + 32] != rec:
-                        raise Reject("record not in its step's list")
-                    D = blake3.blake3(st["msg"], key=pub["keys"]["dstep"]).digest()
-                    R = chain_value(pub, st["R_prev"], t_, st["n"], D, st["L"], st["W"])
-                    if R != witness[t_] or st["R_prev"] != witness[t_ - 1]:
-                        raise Reject("step not in the witness's chain")
+                    # every commit's update is checked (this challenge: the commits since the previous one; earlier
+                    # ones by earlier challenges): every entry of Λ_T is a record a chained, announced step wrote
                     if active is not None:
                         _label(stats, active, "active" if h["req"] in active else "inactive")
                     stats["kv_record"] = stats.get("kv_record", 0) + 1
@@ -601,6 +606,7 @@ def _assign(x, blocks, cand, K, x_out, stats):
     raise Reject("slot being written: neither old nor new content")
 
 
+@_malformed
 def active_requests(pub, chrec, witness):
     """The requests that wrote in commit T (its records, opened privately, must give the chained step digest D_T):
     the 'active' label of a sampled slot. Returns a set of request ids."""
@@ -633,6 +639,7 @@ def key_commitment(keys):
     return blake3.blake3(b"prover keys" + b"".join(keys[k] for k in KEY_NAMES)).digest()
 
 
+@_malformed
 def check_public(public, wlog):
     """Nothing in the public record or the witness's log beyond the fields above (no slot list, label, record,
     token or key)."""
@@ -649,6 +656,7 @@ def check_public(public, wlog):
         raise Reject("schedule commitments")
 
 
+@_malformed
 def statement(public, private):
     """The proof's view: public inputs plus the private ones (keys checked against the published commitment, per-tensor
     weight digests against the weights root)."""

@@ -1,29 +1,47 @@
 """The witness: the online party that receives the prover's per-step commitments, issues challenges and draws the
-offline sample. In deployment it is the verifier's agent next to the prover (honest, sees no plaintext); the offline
-verifier trusts its log, not the prover's.
+offline sample. In deployment it is the verifier's agent next to the prover (honest, sees no plaintext), a separate
+process (witness_proc.py); the offline verifier trusts its log, not the prover's.
 
 What it receives, all 32-byte commitments, logged with arrival times:
   - R_0 at setup; R_t after every commit t (t = 1, 2, ... in order);
   - S_{t,j} before the forward of every engine step: the slot list of the j-th step that commit t will cover
     (unbatched: j = 0 only; batched decode: j = 0 .. k-1).
-What it sends: a challenge (nonce from its own secret, challenge kind). What it takes back: the reply (commit index
-T it refers to, parked gate, response root). The ledger root and the workspace's last-writer map at T are in R_T. Only after binding the reply does it draw nonce2, from its
-secret and the reply; the elements the prover must open are draw(nonce2, m, ...), in that order, with repeats.
+What it sends: a challenge (nonce from its own secret, challenge kind). What it takes back: the reply (commit index T it refers to, parked gate, response root). The ledger root and
+the workspace's last-writer map at T are in R_T. Only after logging the reply does it draw nonce2, from its secret and
+the reply; the elements the prover must open are draw(nonce2, m, ...), in that order, with repeats.
 
-State at the moment of the nonce, as the witness saw it (the prover cannot choose it):
-  T_issue = last commit received; pending = how many steps S_{T_issue+1, j} were announced without their commit.
-A reply may refer to T_issue, or to T_issue + 1 if that commit arrived between nonce and reply and its steps were all
-announced before the nonce (a batched prover committing its pending decode steps at the challenge). With T_issue and
-pending > 0, the announced steps are in flight: their slots read as old (ledger at T) or new (record in commit T+1),
-the layer fixed by the gate for the running step.
+It checks framing only (lengths and types, SPEC 6.1) and logs every message in the format of SPEC 6.5 (entries; or,
+in the separate process, sink): indices, order and whether the reply fits its view are checked offline, from the log
+(witness_log.py, SPEC 8.1). One challenge is open at a time; a reply that fits no open challenge is logged as stray;
+with reply_timeout_ns, a challenge without a reply in time is logged as missed.
+
+State at the reply, as the witness logged it (SPEC 8.1; amendment 3): T = commits logged before the reply; pending =
+how many steps S_{T+1, j} were announced before it without their commit. The reply refers to T, never to a commit not
+yet logged; the prover answers for its own state (the commits it has sent, the steps announced since). With pending > 0, the announced steps are in flight: their slots read as old (ledger at T) or new (record in
+commit T+1), the layer fixed by the gate for the running step.
 """
 import hashlib
+import json
 import struct
 import time
 
+VERSION = "accounting-witness/1"
+# messages on the wire (SPEC 6.2): a type byte, then a body of fixed size
+FRAMES = {b"G": struct.Struct("<32s"),          # prover -> witness: R_0
+          b"S": struct.Struct("<QI32s"),        #   announcement: t, j, S_{t,j}
+          b"C": struct.Struct("<Q32s"),         #   commit: t, R_t
+          b"R": struct.Struct("<Q64s")}         #   reply: challenge id, reply_bytes
+NONCE = struct.Struct("<Q32s16s")               # witness -> prover, after b"N": challenge id, nonce, kind
+DRAW = struct.Struct("<Q32s")                   #   after b"D": challenge id, nonce2
+
 
 class ProtocolError(Exception):
-    """A message the witness refuses (out of order, wrong commit index, reply without challenge)."""
+    """A message the witness refuses: wrong length or type (framing only), or a second challenge while one is open."""
+
+
+def encoded(entry):
+    """One log line: JSON, ASCII, keys sorted, no spaces (the second source's witness.encoded)."""
+    return json.dumps(entry, sort_keys=True, separators=(",", ":")).encode("ascii") + b"\n"
 
 
 def draw(nonce2: bytes, m: int, nlanes: int, G: int, nck: int):
@@ -58,89 +76,148 @@ def reply_bytes(t: int, gate, kind: str, response: bytes) -> bytes:
 
 
 class Witness:
-    def __init__(self, secret: bytes, genesis: bytes, m: int, kind: str = "lane128", clock=time.perf_counter, mt: int = 8):
+    def __init__(self, secret: bytes, genesis, m: int, kind: str = "lane128", clock=time.monotonic_ns, mt: int = 0,
+                 rate_hz: float = 1.0, reply_timeout_ns=None, test: bool = True, sink=None, send=None):
+        """clock: nanoseconds (times are logged since the witness started). genesis: R_0 (None: it arrives as a
+        message). mt: 0, every commit's update is checked (v1). test: the schedule is not the Poisson process (in
+        process, the caller issues). sink(entry): every entry as it is logged (else kept in entries). send(frame):
+        the messages to the prover (nonce, draw) on the wire; in process, issue and reply return them."""
+        if mt:
+            raise ValueError("v1 checks every commit's update (mt = 0)")
         self._key = hashlib.blake2b(secret, digest_size=32, person=b"witness".ljust(16, b"\0")).digest()
         self.m, self.mt, self.kind, self.clock = m, mt, kind, clock
-        self.chain, self.chain_time = [genesis], [clock()]
-        self.sched = {}                     # (t, j) -> S_{t,j}
-        self.sched_time = {}
-        self.challenges = []
-        self._open = None
+        self.reply_timeout_ns, self.sink, self.send = reply_timeout_ns, sink, send
+        self.origin = clock()
+        self.entries, self.ncid, self.open = [], 0, None     # open: (challenge id, nonce time)
+        self._state = (None, None)
+        self._log(dict(type="plan", version=VERSION, rate_hz=rate_hz, kind=kind, m=m, reply_timeout_ns=reply_timeout_ns,
+                       test=test))
+        if genesis is not None:
+            self.genesis(genesis)
 
-    # ---- online messages from the prover ----
-    def commit(self, t: int, R: bytes):
-        if t != len(self.chain):
-            raise ProtocolError(f"commit {t} out of order (next is {len(self.chain)})")
+    def now(self):
+        return self.clock() - self.origin
+
+    def _log(self, entry):
+        self.sink(entry) if self.sink is not None else self.entries.append(entry)
+
+    def _arrival(self, entry, now):
+        """A prover message, logged with its arrival time."""
+        now = self.now() if now is None else now
+        self.expire(now)
+        entry["t_ns"] = now
+        self._log(entry)
+
+    # ---- online messages from the prover: framing only; order and indices are checked offline (witness_log) ----
+    def genesis(self, R: bytes, now=None):
         if len(R) != 32:
-            raise ProtocolError("commit size")
-        self.chain.append(R)
-        self.chain_time.append(self.clock())
+            raise ProtocolError("genesis size")
+        self._arrival(dict(type="genesis", R=R.hex()), now)
 
-    def schedule(self, t: int, j: int, S: bytes):
+    def commit(self, t: int, R: bytes, now=None):
+        if not 0 <= t < 1 << 64 or len(R) != 32:
+            raise ProtocolError("commit framing")
+        self._arrival(dict(type="commit", t=t, R=R.hex()), now)
+
+    def schedule(self, t: int, j: int, S: bytes, now=None):
         """Slot-list commitment of the j-th step of commit t, before that step's forward."""
-        if t != len(self.chain):
-            raise ProtocolError(f"schedule for commit {t}, but the next commit is {len(self.chain)}")
-        if (t, j) in self.sched or (j > 0 and (t, j - 1) not in self.sched) or len(S) != 32:
-            raise ProtocolError(f"schedule ({t}, {j}) out of order")
-        self.sched[(t, j)] = S
-        self.sched_time[(t, j)] = self.clock()
+        if not 0 <= t < 1 << 64 or not 0 <= j < 1 << 32 or len(S) != 32:
+            raise ProtocolError("announcement framing")
+        self._arrival(dict(type="sched", t=t, j=j, S=S.hex()), now)
+
+    def receive(self, frame: bytes, now=None):
+        """One prover message as framed on the wire (FRAMES): what the separate process reads."""
+        st = FRAMES.get(frame[:1])
+        if st is None or len(frame) != 1 + st.size:
+            raise ProtocolError("framing: unknown type or wrong length")
+        f = st.unpack(frame[1:])
+        on = dict(G=self.genesis, S=self.schedule, C=self.commit, R=self.receive_reply)[frame[:1].decode()]
+        return on(*f, now=now)
 
     def pending(self, t: int) -> int:
+        """Announcements logged for commit t."""
         j = 0
         while (t, j) in self.sched:
             j += 1
         return j
 
     # ---- challenges ----
-    def issue(self):
-        """A new challenge: (challenge id, nonce). The witness notes the state it saw when sending it."""
-        if self._open is not None:
+    def issue(self, scheduled_ns=None):
+        """A new challenge: (challenge id, nonce). The nonce depends on the witness's key and the challenge id only,
+        not on anything received. scheduled_ns: the arrival it serves."""
+        now = self.now()
+        self.expire(now)
+        if self.open is not None:
             raise ProtocolError("previous challenge still open")
-        cid = len(self.challenges)
+        cid = self.ncid
         nonce = hashlib.blake2b(b"nonce" + struct.pack("<Q", cid), key=self._key, digest_size=32).digest()
-        T = len(self.chain) - 1
-        t_prev = self.challenges[-1]["t"] if self.challenges else 0
-        rec = dict(cid=cid, nonce=nonce, kind=self.kind, m=self.m, mt=self.mt, t_issue=T, t_prev=t_prev,
-                   pending=self.pending(T + 1), time_issue=self.clock())
-        self.challenges.append(rec)
-        self._open = rec
+        t = self.now()
+        if self.send is not None:
+            self.send(b"N" + NONCE.pack(cid, nonce, self.kind.encode().ljust(16, b"\0")))
+        self._log(dict(type="nonce", cid=cid, nonce=nonce.hex(), scheduled_ns=t if scheduled_ns is None else scheduled_ns,
+                       t_ns=t))
+        self.ncid, self.open = cid + 1, (cid, t)
         return cid, nonce
 
-    def reply(self, cid: int, t: int, gate, response: bytes) -> bytes:
-        """Bind the reply, then draw nonce2 from the witness's secret and the reply. Returns nonce2."""
-        now = self.clock()
-        rec = self._open
-        if rec is None or rec["cid"] != cid:
-            raise ProtocolError("reply without an open challenge")
-        T = rec["t_issue"]
-        if t == T + 1:
-            # the commit after T must have arrived after the nonce, covering only steps announced before it
-            if rec["pending"] == 0 or len(self.chain) - 1 < T + 1 or self.chain_time[T + 1] < rec["time_issue"]:
-                raise ProtocolError("reply refers to a commit not announced before the nonce")
-            if self.pending(T + 1) != rec["pending"]:
-                raise ProtocolError("steps announced after the nonce")
-        elif t != T:
-            raise ProtocolError(f"reply refers to commit {t}; the challenge saw {T}")
-        rb = reply_bytes(t, gate, rec["kind"], response)
+    def reply(self, cid: int, t: int, gate, response: bytes, now=None):
+        """Log the reply, then draw nonce2 from the witness's secret and the reply. Returns nonce2 (None: the reply
+        fits no open challenge and is logged as stray)."""
+        if len(response) != 32 or not 0 <= t < 1 << 64 or not (gate is None or -(1 << 63) < gate < 1 << 63):
+            raise ProtocolError("reply framing")
+        return self.receive_reply(cid, reply_bytes(t, gate, self.kind, response), now)
+
+    def receive_reply(self, cid: int, rb: bytes, now=None):
+        now = self.now() if now is None else now
+        self.expire(now)
+        if self.open is None or self.open[0] != cid:
+            self._arrival(dict(type="stray", raw=(b"R" + FRAMES[b"R"].pack(cid, rb)).hex()), now)
+            return None
+        self._arrival(dict(type="reply", cid=cid, reply=rb.hex()), now)
+        self.open = None
         nonce2 = hashlib.blake2b(b"draw" + struct.pack("<Q", cid) + rb, key=self._key, digest_size=32).digest()
-        rec.update(t=t, gate=gate, response=response, nonce2=nonce2, time_reply=now,
-                   response_ms=1e3 * (now - rec["time_issue"]),
-                   inflight=T + 1 if (t == T and rec["pending"] > 0) else None)
-        self._open = None
+        t = self.now()
+        if self.send is not None:
+            self.send(b"D" + DRAW.pack(cid, nonce2))
+        self._log(dict(type="draw", cid=cid, nonce2=nonce2.hex(), t_ns=t))
         return nonce2
 
-    # ---- for the offline verifier ----
+    def expire(self, now=None):
+        """The open challenge is closed and logged as missed once reply_timeout_ns has passed since its nonce."""
+        if self.open is not None and self.reply_timeout_ns is not None:
+            now = self.now() if now is None else now
+            if now - self.open[1] > self.reply_timeout_ns:
+                self._log(dict(type="missed", cid=self.open[0], t_ns=now))
+                self.open = None
+
+    def deadline(self):
+        return None if self.open is None or self.reply_timeout_ns is None else self.open[1] + self.reply_timeout_ns
+
+    # ---- for the offline verifier: the rules over the log (witness_log, SPEC 8.1) ----
+    def _view(self):
+        import witness_log
+        if self._state[0] != len(self.entries):
+            self._state = (len(self.entries), witness_log.state(self.entries))
+        return self._state[1]
+
+    @property
+    def chain(self):
+        """Chain values as logged, index t (0: genesis), after the order rules."""
+        return self._view()["chain"]
+
+    @property
+    def sched(self):
+        """(t, j) -> S_{t,j} as logged, after the order rules."""
+        return self._view()["sched"]
+
     def record(self, cid: int) -> dict:
-        """The challenge as the witness logged it: nonce, kind, m, commit index, reply, nonce2, whether steps were in
-        flight (and how many), the schedule commitments the verifier needs to check their slot lists, and the previous
-        challenge's response root (the checkpoints that challenge left in the buffer this one reads)."""
-        rec = dict(self.challenges[cid])
-        T = rec["t_issue"]
-        rec["sched"] = [self.sched[(T + 1, j)] for j in range(rec["pending"])]
-        rec["prev_response"] = self.challenges[cid - 1].get("response") if cid > 0 else None
-        return rec
+        """The challenge as the witness logged it, after the order and reply rules (witness_log.challenge_record):
+        nonce, kind, m, commit index, reply, nonce2, whether steps were in flight (and how many), the schedule
+        commitments the verifier needs to check their slot lists, and the previous challenge's response root (the
+        checkpoints that challenge left in the buffer this one reads)."""
+        import witness_log
+        return witness_log.challenge_record(self.entries, cid)
 
     def log(self) -> dict:
-        """Everything the offline verifier receives from the witness (no secret)."""
-        return dict(chain=list(self.chain), sched=dict(self.sched), challenges=[self.record(c) for c in
-                                                                                range(len(self.challenges))])
+        """Everything the offline verifier receives from the witness (no secret): witness_log.log_view."""
+        import witness_log
+        return witness_log.log_view(self.entries)

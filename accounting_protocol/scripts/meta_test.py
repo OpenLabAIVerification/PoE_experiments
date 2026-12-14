@@ -32,7 +32,17 @@ def steps(img, n_steps, rng):
         img.step(w)
 
 
+def transitions(img, T):
+    """Every commit's update up to T, each once: the verifier relies on it (a record the ledger names under Λ_T needs
+    nothing more than its entry). The prover's chain and announcements stand in for the witness's log here."""
+    pub = img.proof_view()
+    for u in range(getattr(img, "checked_to", 0) + 1, T + 1):
+        verify.verify_transition(pub, img.transition_opening(u), img.chainlog, img.schedlog)
+    img.checked_to = max(getattr(img, "checked_to", 0), T)
+
+
 def check(img, ch, picks=None, m=48, expect_reject=False, tag=""):
+    transitions(img, ch["t"])
     ev = img.evidence(ch, f"{tag}-picks".encode(), m, picks=picks)
     pub = img.proof_view()
     # the challenge as the prover saw it (no witness in this test): Λ_T and the last-writer map from commit T's opening
@@ -68,6 +78,7 @@ def picks_for(img, ch, tg, k=6):
 
 def main():
     rng = np.random.default_rng(1)
+    torch.manual_seed(1)               # the random ledger entries of the cheat below (torch.randint on the GPU)
     img = image(True)
     acc = img.account()
     print(f"meta image: npages {img.npages}, regions {[(r['kind'], r['pages']) for r in img.regions if r['kind'] != 'w']}, "

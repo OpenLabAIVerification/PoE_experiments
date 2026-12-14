@@ -24,6 +24,10 @@ def no_replay(t, n, stop):
 
 d = pickle.load(open(sys.argv[1], "rb"))
 wl, cid, pv, fkeys = d["witness"], d["cid"], d["private"], d["verifier_keys"]
+if "witness_log" in d:                                # the witness's own log: its view and the rules of SPEC 8.1
+    import witness_log
+    wl = witness_log.log_view(d["witness_log"])
+    wl["challenges"][cid] = witness_log.challenge_record(d["witness_log"], cid)
 t0 = time.time()
 verify.check_public(d["public"], wl)                  # nothing but commitments and sizes in what is public
 pub = verify.statement(d["public"], pv)               # keys against the commitment, digests against the weights root
@@ -47,9 +51,8 @@ for el in ev["elements"]:
         bad.append((el["lane"], el["seg"], str(e)))
 print(f"public part: commitments and sizes only; keys match the commitment; sample = the witness's draw "
       f"({len(ev['elements'])} elements); "
-      + (f"every commit's update since the previous challenge ok (commits {wrec['t_prev'] + 1}..{wrec['t']}, {len(ops)}; "
-         f"the ledger root before them was established by the previous challenge's check); " if wrec["mt"] == 0 else
-         f"{len(ops)} drawn commit updates ok; ")
+      + f"every commit's update since the previous challenge ok (commits {wrec['t_prev'] + 1}..{wrec['t']}, {len(ops)}; "
+      f"the ledger root before them was established by the previous challenge's check); "
       + f"{ok} accepted, {len(bad)} rejected, {replay} "
       f"need a workspace replay; reads (labels as the verifier derived them) {stats}; {time.time() - t0:.1f} s; "
       f"rejected {bad[:5]}")

@@ -1,6 +1,6 @@
 # Requirements and how each one is checked
 
-Status: 2026-12-14. No row has been checked against the amended protocol yet.
+Status: 2026-12-14. The tests marked (extend) for the witness, verifier and prover changes (R2, R3, R6, R7, C1, C2, G2) exist and pass: the witness test on a CPU; the attribution test, the meta test and a quick harness run on one GPU (development runs, not recorded rows). No measurement row yet.
 
 Section numbers refer to `SPEC.md`. Existing tests are reused: the scripts in `scripts/` are named where they already
 cover a row, and **(extend)** marks a case to add to an existing script. **(new)** marks a test for which neither
@@ -12,7 +12,7 @@ stated.
 | ID | Requirement | Mechanism | Test or measurement |
 |---|---|---|---|
 | R1 | Every class of memory has its own answer: weights, active KV, inactive KV, headroom, activation workspace, the rest | §3, §3.1, §8.3, §9 | `scripts/run_harness.py` (every region kind read and checked, the workspace challenged as it is; the account check); `scripts/meta_test.py` (the prover's own regions); `scripts/setup_batch.sh` (inflated contexts fail) |
-| R2 | No choice for the prover: however memory is challenged, it cannot choose how to respond or what to read or leave out | §6.3, §6.4, §8.1–8.3 | `scripts/run_harness.py`: the cheating provers and the three sample cheats; `scripts/attribution_test.py`; **(extend)** `scripts/witness_test.py`: slots announced after the nonce rejected from the log |
+| R2 | No choice for the prover: however memory is challenged, it cannot choose how to respond or what to read or leave out | §6.3, §6.4, §8.1–8.3 | `scripts/run_harness.py`: the cheating provers and the three sample cheats; `scripts/attribution_test.py` (a finished announced step must open its new record; a wrong gate is rejected); **(extend)** `scripts/witness_test.py`: the reply's commit and announced steps are read from the log at the reply, and a reply that names an unlogged commit is rejected. Remaining choice: when to reply, and so at which real gate (each try costs one response time within the deadline) |
 | R3 | Provable in zero knowledge in three stages (setup; online commitments and challenges; offline claims each checkable on their own, without the whole history) | §4, §5, §8 | `scripts/verify_offline.py` on a saved evidence file; `scripts/attribution_test.py` (every commit checked, with pruning); `verify.check_public`; **(new)** a small evidence file shipped so the offline check runs on a CPU |
 | R4 | Low online overhead | §5, §6.3 | measurement: paired bare and instrumented runs, both orders, two boards, prefill and decode reported separately |
 | R5 | Low storage for evidence and metadata | §10 | `scripts/run_harness.py` (history before and after pruning, evidence and opening sizes); measurement: the storage table per GPU-day |
@@ -35,7 +35,7 @@ stated.
 |---|---|---|---|
 | M | Verified dynamic VRAM coverage, time-averaged over non-weight bytes | §11 | the coverage accounting of the second source, reused; **(new)** the totals from the verifier's samples agree with it; measurement: coverage table over 30 minutes, mixed and saturating workloads, default and small-step profiles |
 | G1 | Static filler must not score | §11 | **(new)** filler and pad get no credit in either computation |
-| G2 | No cherry-picked timestamps; no stalling until after a challenge | §6.1, §6.3 | the witness process's schedule test, reused from the second source; **(extend)** `scripts/attribution_test.py`: a challenge at every gate of a step, with and without batched steps pending; **(extend)** `scripts/witness_test.py`: announcement in transit, commit in transit |
+| G2 | No cherry-picked timestamps; no stalling until after a challenge | §6.1, §6.3 | the witness process's schedule test, reused from the second source; **(extend)** `scripts/attribution_test.py`: a challenge at every gate of a step, with and without batched steps pending; **(extend)** `scripts/witness_test.py`: a table of what was logged before the nonce and between nonce and reply, with the stated commit and gate, accepted or rejected |
 | T | 30-minute trace per evaluation | – | measurement only |
 | D | A memory-accounting and challenge plugin for vLLM | §7 | deliverable: the vLLM engine with a version check |
 

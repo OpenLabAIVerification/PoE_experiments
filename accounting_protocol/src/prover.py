@@ -265,7 +265,6 @@ class Image:
         self.slot_hid = np.zeros((self.nslots, 32), dtype=np.uint8)
         self.slot_rp = np.zeros((self.nslots, 2), dtype=np.int64)
         self.slot_step = np.zeros(self.nslots, dtype=np.int64)
-        self.every_commit = False                    # the witness checks every commit's update (no old step lists)
         self._led_base = (0, None)                   # ledger after commit u0 (None: all zero), for transition openings
         self.pruned_to = 0                           # per-commit logs before this commit are gone (see prune)
         self.host_s = 0.0
@@ -614,9 +613,8 @@ class Image:
 
     def prune(self, T):
         """After the challenge at commit T has been answered and its evidence built: with every commit's update
-        checked, nothing before T is needed except the commits the workspace's last-writer map still names (their
+        checked (v1), nothing before T is needed except the commits the workspace's last-writer map still names (their
         chain values bind workspace reads) and the ledger after T (the base of the next window's openings)."""
-        assert self.every_commit, "pruning needs every commit's update checked"
         if T <= self.pruned_to:
             return
         base = self.ledger_at(T)
@@ -720,17 +718,14 @@ class Image:
         self.ledger_root = self.ledger_root_now()
         self.ledlog, self.Wlog, self.stairlog = {0: self.ledger_root}, {0: vf.stair_hash(self._kp, [])}, {0: []}
         self._led_cache = None
-        ec = self.every_commit
         # per slot, the contents of the record the ledger names (KV digest, output-row digest, request, position, the
         # engine step that wrote it): what a KV read opens. Bounded by the pool, not by the history.
         self.slot_kvd = np.zeros((self.nslots, 32), dtype=np.uint8)
         self.slot_hid = np.zeros((self.nslots, 32), dtype=np.uint8)
         self.slot_rp = np.zeros((self.nslots, 2), dtype=np.int64)
         self.slot_step = np.zeros(self.nslots, dtype=np.int64)
-        self.every_commit = False                    # the witness checks every commit's update (no old step lists)
         self._led_base = (0, None)                   # ledger after commit u0 (None: all zero), for transition openings
         self.pruned_to = 0                           # per-commit logs before this commit are gone (see prune)
-        self.every_commit = ec
         self.host_s = 0.0
 
     def announce(self, slots: np.ndarray, j: int = 0):
@@ -754,17 +749,40 @@ class Image:
         self.pend, self.pend_n, self.pend_steps, self.pend_nsteps = [], 0, 0, []
         return ms
 
+    def _join(self, writes, decode_only):
+        """The batching rule: a decode step (<= 256 tokens) joins the pending batch; the batch is committed first if
+        the step does not join (a larger step), or the batch is full, or the staging buffer would overflow, or the step
+        writes one of the batch's slots again. Returns (joins, GPU ms of that commit)."""
+        n = writes.shape[0]
+        batch = self.batch_k > 0 and decode_only and n <= 256
+        if self.pend_n and (not batch or self.pend_steps >= self.batch_k or self.pend_n + n > self.stage.shape[0]
+                            or self.pend_mask[writes[:, 2]].any()):
+            return batch, self.flush()
+        return batch, 0.0
+
+    def _stage(self, writes):
+        """A batched decode step after its forward: its output rows to the staging buffer, its writes to the pending
+        batch (committed by flush). Returns the copy's GPU time (ms)."""
+        n = writes.shape[0]
+        e0, e1 = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        e0.record()
+        self.stage[self.pend_n:self.pend_n + n].copy_(self.hidden[:n])
+        e1.record()
+        e1.synchronize()
+        self.pend.append(writes)
+        self.pend_nsteps.append(np.full(n, self.nstep, dtype=np.int64))
+        self.pend_mask[writes[:, 2]] = True
+        self.pend_n += n
+        self.pend_steps += 1
+        return e0.elapsed_time(e1)
+
     def step(self, writes: np.ndarray, decode_only=False):
         """One engine step's online work; returns the GPU time it added (ms)."""
         n = writes.shape[0]
         self.nstep += 1
         if n == 0:
             return 0.0
-        ms = 0.0
-        batch = self.batch_k > 0 and decode_only and n <= 256
-        if self.pend_n and (not batch or self.pend_steps >= self.batch_k or self.pend_n + n > self.stage.shape[0]
-                            or self.pend_mask[writes[:, 2]].any()):
-            ms += self.flush()
+        batch, ms = self._join(writes, decode_only)
         j = self.pend_steps if batch else 0                  # this step's place in the commit it goes into
         self.announce(writes[:, 2], j)
         slots_t = self._slots_dev(writes) if self.prealloc else torch.from_numpy(writes[:, 2]).cuda()
@@ -778,17 +796,7 @@ class Image:
             self.simulate_forward(slots_t, n)
         if not batch:
             return ms + self._commit_and_chain(writes, self.hidden[:n])
-        e0, e1 = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-        e0.record()
-        self.stage[self.pend_n:self.pend_n + n].copy_(self.hidden[:n])
-        e1.record()
-        e1.synchronize()
-        self.pend.append(writes)
-        self.pend_nsteps.append(np.full(n, self.nstep, dtype=np.int64))
-        self.pend_mask[writes[:, 2]] = True
-        self.pend_n += n
-        self.pend_steps += 1
-        return ms + e0.elapsed_time(e1)
+        return ms + self._stage(writes)
 
     # ---------------- a challenge during a step that writes KV ----------------
     def act_init(self, n, pieces, seed_t, ws=None):
@@ -914,27 +922,30 @@ class Image:
         return 1e3 * (t1 - t0), ev[0].elapsed_time(ev[1])
 
     def step_with_pause(self, writes, nonce, delay_s, pieces=1, cheat_zero=False, cheat_gate=0, cheat_reply=0, fine=True,
-                        graph=True, kind="lane128", issue=None, reply=None):
+                        graph=True, kind="lane128", issue=None, reply=None, decode_only=False, at_gate=None):
         """One engine step whose forward writes KV layer by layer; a challenge arrives after delay_s: the forward parks
         at its next gate, the challenge runs alone, the reply names how many KV layers the step had written, then the
         forward resumes. The step's slot list is chained before the forward; its records after it.
         The parked gate's position enters the challenge's nonce before anything is read (chal_kb.gate_nonce).
+        Batching as in step (decode_only): a decode step joins the pending batch as step j of commit T+1; the pending
+        steps' forwards have finished (several announced steps in flight, SPEC 6.3). The commit of the step (with its
+        batch) comes after the reply.
         cheat_gate: run the challenge as if parked that many gate ids later (the layer count follows);
         cheat_reply: run it with the true position but state another one in the reply.
         issue, reply: the witness's calls (nonce = None): issue() when the challenge arrives gives (id, nonce);
-        reply(id, T, gate, response root, ledger root) right after the reply gives nonce2."""
+        reply(id, T, gate, response root) right after the reply gives nonce2.
+        at_gate (a test): no timed park; the forward runs eagerly up to that gate and stops there (forward_proxy's
+        stop_at: every kernel before the gate has run, none after it), the challenge runs, then the forward runs again
+        from its start (the stand-in forward is deterministic: the same bytes)."""
         import blake3
         n = writes.shape[0]
-        self.flush()
+        batch, _ = self._join(writes, decode_only)            # a step that does not join commits the batch first
         self.nstep += 1
         T = self.t
-        sl_bytes = self.announce(writes[:, 2], 0)
-        snap = dict(T=T, led=self.ledger.cpu().numpy().tobytes(), slots=writes[:, 2].copy(),
-                    last_t=self.last_t.copy(), last_i=self.last_i.copy(), labels=self.labels().tobytes(),
-                    old_tab=self.slot_rows(writes[:, 2]),
-                    last_step=self.last_step_records(), sched_bytes=sl_bytes)
-        if self.meta_chain:                                    # what the ledger and digest pages hold at T
-            snap.update(led_region=self.led_region.cpu().numpy().tobytes(), hid_region=self.hid_region.cpu().numpy().tobytes())
+        j = self.pend_steps if batch else 0
+        sl_bytes = self.announce(writes[:, 2], j)
+        ann = [self.schedslots[(T + 1, i)] for i in range(j + 1)]
+        snap = self._snapshot(T, ann)
         cki = self._ck_info()
         slots_t = self._slots_dev(writes) if self.prealloc else torch.from_numpy(writes[:, 2]).cuda()
         ctl = self.pause_ctl()
@@ -952,8 +963,10 @@ class Image:
                     kv3[:, slots_t] = 0
             torch.cuda.synchronize()
         g = None
-        seed = vf.fid(T + 1) if self.ws_chain else None
-        if graph and self.prealloc:                            # every GEMM shape was warmed at setup; persistent pool
+        seed = vf.fid(T + 1, j) if self.ws_chain else None
+        if at_gate is not None:
+            pass
+        elif graph and self.prealloc:                          # every GEMM shape was warmed at setup; persistent pool
             g = self._capture(slots_t, n, ctl, pieces, fine, seed)
             if WATCH is not None:
                 WATCH.note_free(f"step_with_pause: graph of {n} tokens captured")
@@ -973,12 +986,16 @@ class Image:
         t_launch = time.perf_counter()
         with torch.cuda.stream(sA):
             ef[0].record()
-            if g is not None:
+            if at_gate is not None:
+                self.forward_proxy(slots_t, n, pieces=pieces, seed_t=seed, stop_at=at_gate)
+            elif g is not None:
                 self.act_init(n, pieces, seed)                 # outside the graph (seeded generator), same stream
                 g.replay()
             else:
                 self.forward_proxy(slots_t, n, ctl=ctl, pieces=pieces, fine=fine, seed_t=seed)
             ef[1].record()
+        if at_gate is not None:
+            ef[1].synchronize()                                # the forward stands at the gate
         while time.perf_counter() < t_launch + delay_s:
             pass
         cid = None
@@ -989,31 +1006,51 @@ class Image:
         while c[1] == 0 and not ef[1].query():
             pass
         t_park = time.perf_counter()
-        gid = int(c[1]) - 1
+        gid = int(c[1]) - 1 if at_gate is None else at_gate
         used = gid + cheat_gate if gid >= 0 else gid
         n0, n1, resp, ev = self.respond(chal_kb.gate_nonce(nonce, used), kind)
         stated = used + cheat_reply
         t1 = time.perf_counter()
         nonce2 = reply(cid, T, stated, resp) if reply is not None else None
-        still = int(c[1]) - 1 == gid                           # nothing on the forward's stream moved meanwhile
+        still = at_gate is not None or int(c[1]) - 1 == gid   # nothing on the forward's stream moved meanwhile
+        f = vf.fid(T + 1, j)
         if self.ws_chain:                                      # bookkeeping after the reply (not timed): owner map as parked
-            self.fwdlog[vf.fid(T + 1)] = n
-            self.act_mark(vf.fid(T + 1), n, gid if gid >= 0 else None)
+            self.fwdlog[f] = n
+            self.act_mark(f, n, gid if gid >= 0 else None)
             snap["act_owner"] = self.act_owner.copy()
         c[0] = 0
+        if at_gate is not None:                                # the rest of the forward (again from its start)
+            with torch.cuda.stream(sA):
+                self.forward_proxy(slots_t, n, pieces=pieces, seed_t=seed)
         torch.cuda.synchronize()
         del g
         self._rotate_ck(resp)                                  # the forward has resumed and finished: no deadlock
         if self.ws_chain:
-            self.act_mark(vf.fid(T + 1), n)                    # the step finished: all of its footprint is its own
-            self.cur_fwds.append((vf.fid(T + 1), n))
-        ms_rec = self._commit_and_chain(writes, self.hidden[:n])
+            self.act_mark(f, n)                                # the step finished: all of its footprint is its own
+            self.cur_fwds.append((f, n))
+        if batch:                                              # commit T+1: the pending steps and this one
+            self._stage(writes)
+            ms_rec = self.flush()
+        else:
+            ms_rec = self._commit_and_chain(writes, self.hidden[:n])
         return dict(n0=n0, n1=n1, response=resp, ms_chain=ev[0].elapsed_time(ev[1]), ms_response=ev[1].elapsed_time(ev[2]),
                     response_ms=1e3 * (t1 - t0), pause_ms=1e3 * (t_park - t0), parked_gate=gid, frozen=still, nonce=nonce,
                     gate=stated, kind=kind,
-                    ms_step=ef[0].elapsed_time(ef[1]), ms_records=ms_rec, t=T, inflight=T + 1,
+                    ms_step=ef[0].elapsed_time(ef[1]), ms_records=ms_rec, t=T, inflight=T + 1, announced=ann,
                     inflight_slots=sl_bytes, paused_layers=chal_kb.layers_of_gate(stated, L), labels=snap["labels"],
                     last_step=snap["last_step"], cid=cid, nonce2=nonce2, head=self.head(T), **cki), snap
+
+    def _snapshot(self, T, announced):
+        """The state at T that the announced steps' commit will change, taken before it: the ledger, the slots' last
+        writes and record contents (announced: the steps' slot lists in order; run: the last one's), the labels, the
+        last commit's records; meta_chain: what the ledger and digest pages hold. Evidence opens old versions from it."""
+        slots = np.concatenate([np.frombuffer(sl, dtype="<i8") for sl in announced])
+        snap = dict(T=T, led=self.ledger.cpu().numpy().tobytes(), slots=slots, run=np.frombuffer(announced[-1], dtype="<i8"),
+                    last_t=self.last_t.copy(), last_i=self.last_i.copy(), labels=self.labels().tobytes(),
+                    old_tab=self.slot_rows(slots), last_step=self.last_step_records())
+        if self.meta_chain:
+            snap.update(led_region=self.led_region.cpu().numpy().tobytes(), hid_region=self.hid_region.cpu().numpy().tobytes())
+        return snap
 
     def streams(self):
         """The forward's stream and the challenge's high-priority stream, made once (each new stream would get its own
@@ -1023,7 +1060,7 @@ class Image:
             self._streams = (torch.cuda.Stream(priority=lo), torch.cuda.Stream(priority=hi))
         return self._streams
 
-    def old_record_evidence(self, s, t_o, i_o, l, sub, snap=None):
+    def old_record_evidence(self, s, l, sub, snap=None):
         """A slot's record from before the running step, rebuilt by replaying the stand-in forward that wrote it (in a
         real deployment: by replaying the inference step, as the decode branch does)."""
         kvd_o, hid_o, req_o, pos_o, nst = self.rec_of(s, snap)
@@ -1045,11 +1082,8 @@ class Image:
             cv = torch.empty(L * SLOT // 1024, 8, dtype=torch.int32, device="cuda")
             b3k.ext().chunk_cvs(buf.data_ptr(), len(rows), self.kt["rec"], cv)
             rpath = b3k.path_from_levels(b3k.gpu_levels(cv, self.kt["rec"]), ci)
-        out = dict(chunk=rows[1024 * ci:1024 * ci + 1024], record_path=rpath, hiddig=hid_o,
-                   hdr=dict(req=req_o, pos=pos_o, tok=token_of(req_o, pos_o), slot=int(s)))
-        if not self.every_commit:                     # the record's place in its step list (sampled commit updates)
-            out.update(write_t=t_o, write_i=i_o)
-        return out
+        return dict(chunk=rows[1024 * ci:1024 * ci + 1024], record_path=rpath, hiddig=hid_o,
+                    hdr=dict(req=req_o, pos=pos_o, tok=token_of(req_o, pos_o), slot=int(s)))
 
     def new_record_evidence(self, s, l, sub):
         t_, i_ = int(self.last_t[s]), int(self.last_i[s])
@@ -1063,8 +1097,8 @@ class Image:
             rpath = b3k.path_from_levels(b3k.gpu_levels(sc, self.kt["rec"]), ci)
         _, hid_n, req_n, pos_n, _ = self.rec_of(s)
         o = l * self.layer_bytes + s * SLOT + sub * 1024
-        # the running step's record: committed right after the step (commit T+1, in the next window), opened through
-        # that commit's step list
+        # an announced step's record: committed after the reply (commit T+1, in the next window), opened through that
+        # commit's step list
         return dict(chunk=self.kv[o:o + 1024].cpu().numpy().tobytes(), record_path=rpath, hiddig=hid_n,
                     write_t=t_, write_i=i_, hdr=dict(req=req_n, pos=pos_n, tok=token_of(req_n, pos_n), slot=int(s)))
 
@@ -1093,27 +1127,37 @@ class Image:
         return out
 
     # ---------------- challenge ----------------
-    def challenge(self, nonce: bytes, mode=1, kind="lane128", protocol=True):
-        """Reply: (T, response root); the ledger root Λ_T went into the chain with commit T. Decode steps waiting for a batched commit are committed first (their slot lists went to the witness before
-        their forwards: "announced", for the verifier). protocol=False: a timing run outside the protocol (no witness,
-        no evidence): it writes the checkpoint buffer the next challenge overwrites anyway and swaps nothing."""
+    def challenge(self, nonce: bytes, mode=1, kind="lane128", protocol=True, cid=None, reply=None):
+        """Reply: (T, response root); the ledger root Λ_T went into the chain with commit T. Decode steps waiting for a
+        batched commit are announced steps whose forwards have finished (SPEC 6.3, amendment 3): the reply states T
+        and gate -1 (effective nonce chal_kb.gate_nonce(nonce, -1)); they are committed after the reply, and the state
+        at T they change is kept first (out["snap"], for evidence). reply(cid, T, gate, response root): the witness's
+        call, made right after the response (gives out["nonce2"]). protocol=False: a timing run outside the protocol
+        (no witness, no evidence): it writes the checkpoint buffer the next challenge overwrites anyway and swaps
+        nothing."""
         e = [torch.cuda.Event(enable_timing=True) for _ in range(3)]
         nb = self.chal.ck.numel() * 8
         rs = self._root_scratch(nb)
-        announced = [self.schedslots[(self.t + 1, j)] for j in range(self.pend_steps)] if (self.pend_n and protocol) else []
-        ms_flush = self.flush() if (self.batch_k and protocol) else 0.0   # timing runs leave protocol state alone
+        T = self.t
+        announced = [self.schedslots[(T + 1, j)] for j in range(self.pend_steps)] if (self.pend_n and protocol) else []
+        gate = -1 if announced else None
         cki = self._ck_info() if (mode == 1 and protocol) else {}
         e[0].record()
-        n0, n1 = self.chal_of(kind).run(nonce, mode)
+        n0, n1 = self.chal_of(kind).run(nonce if gate is None else chal_kb.gate_nonce(nonce, gate), mode)
         e[1].record()
         b3k.ext().root(self.chal.ck.data_ptr(), nb, self.kt["resp"], rs, self.root_out)
         e[2].record()
         resp = self.root_out.cpu().numpy().tobytes()
+        nonce2 = reply(cid, T, gate, resp) if reply is not None else None
         labels = self.labels()                 # the prover's own count (not sent; the verifier labels sampled reads)
-        out = dict(n0=n0, n1=n1, nonce=nonce, kind=kind, response=resp, ms_flush=ms_flush, ms_chain=e[0].elapsed_time(e[1]),
-                   ms_response=e[1].elapsed_time(e[2]), t=self.t,
-                   chain=self.chainlog[self.t], labels=labels.tobytes(), last_step=self.last_step_records(),
-                   announced=announced, head=self.head(self.t))
+        out = dict(n0=n0, n1=n1, nonce=nonce, kind=kind, response=resp, ms_flush=0.0, ms_chain=e[0].elapsed_time(e[1]),
+                   ms_response=e[1].elapsed_time(e[2]), t=T,
+                   chain=self.chainlog[T], labels=labels.tobytes(), last_step=self.last_step_records(),
+                   announced=announced, head=self.head(T), cid=cid, nonce2=nonce2)
+        if announced:
+            out.update(gate=gate, inflight=T + 1, inflight_slots=announced[-1], paused_layers=chal_kb.layers_of_gate(gate, L),
+                       snap=self._snapshot(T, announced))
+            out["ms_flush"] = self.flush()     # commit T+1, after the reply
         if cki:
             out.update(cki)
             self._rotate_ck(resp)
@@ -1164,8 +1208,11 @@ class Image:
     def evidence(self, ch, nonce2: bytes, m: int, snap=None, picks=None):
         """Openings for m elements (lane, segment) drawn by nonce2 after the response. Pass 1 replays the elements and
         collects their reads; pass 2 builds each touched tree once (into preallocated scratch) and attaches paths.
-        picks: explicit (lane, segment) list instead of the draw (tests of rules on small regions, find_elements)."""
+        picks: explicit (lane, segment) list instead of the draw (tests of rules on small regions, find_elements).
+        snap: the state at T of step_with_pause, or (None) challenge's, if batched steps were pending."""
         t0 = time.time()
+        if snap is None:
+            snap = ch.get("snap")
         S, C, G, nl = self.chal.S, self.chal.C, self.G, self.chal.nlanes
         NCK = S // C
         if picks is None:
@@ -1186,6 +1233,7 @@ class Image:
             owner = self.act_owner if snap is None or "act_owner" not in snap else snap["act_owner"]
         led_host = self.ledger.cpu().numpy().tobytes() if snap is None else snap["led"]
         inflight = set() if snap is None else set(snap["slots"].tolist())
+        run = inflight if snap is None or "run" not in snap else set(snap["run"].tolist())     # the last announced step
         cm = chal_kb.kind(ch.get("kind"))
         K = cm.fold_keys(ch["n1"])
         els, wreads, kvreads = [], {}, []
@@ -1266,9 +1314,10 @@ class Image:
             rd["ledger_chunk"] = led_host[1024 * lc:1024 * lc + 1024]
             rd["ledger_path"] = b3k.path_from_levels(llev, lc)
             if rd.get("inflight") and ch.get("paused_layers") is not None:
-                # forward parked: layers below paused_layers hold the step's new record, the others the old content
+                # announced steps: a finished one's slots hold its new record at every layer; the last one's below
+                # paused_layers (its gate), the old content above
                 rd["chunk"] = None
-                if rd["layer"] < ch["paused_layers"]:
+                if rd["layer"] < (ch["paused_layers"] if s in run else L):
                     rd["new"] = self.new_record_evidence(s, rd["layer"], rd["sub"])
                     t_n = rd["new"]["write_t"]
                     if t_n not in el["steps"]:
@@ -1276,11 +1325,7 @@ class Image:
                 elif led_host[32 * s:32 * s + 32] == bytes(32):
                     rd["old"] = dict(filler=True)
                 else:
-                    rd["old"] = self.old_record_evidence(s, int(snap["last_t"][s]), int(snap["last_i"][s]), rd["layer"],
-                                                         rd["sub"], snap)
-                    t_o = rd["old"].get("write_t")
-                    if t_o is not None and t_o not in el["steps"]:
-                        el["steps"][t_o] = self.step_open(t_o)
+                    rd["old"] = self.old_record_evidence(s, rd["layer"], rd["sub"], snap)
                 continue
             if rd.get("inflight"):
                 # both candidates: the slot's content before the step (filler, or its old record rebuilt by replay)
@@ -1289,11 +1334,7 @@ class Image:
                 if led_host[32 * s:32 * s + 32] == bytes(32):
                     rd["old"] = dict(filler=True)
                 else:
-                    rd["old"] = self.old_record_evidence(s, int(snap["last_t"][s]), int(snap["last_i"][s]), rd["layer"],
-                                                         rd["sub"], snap)
-                    t_o = rd["old"].get("write_t")
-                    if t_o is not None and t_o not in el["steps"]:
-                        el["steps"][t_o] = self.step_open(t_o)
+                    rd["old"] = self.old_record_evidence(s, rd["layer"], rd["sub"], snap)
                 rd["new"] = self.new_record_evidence(s, rd["layer"], rd["sub"])
                 t_n = rd["new"]["write_t"]
                 if t_n not in el["steps"]:
@@ -1313,11 +1354,6 @@ class Image:
             _, hid_s, req_s, pos_s, _ = self.rec_of(s)
             rd["hiddig"] = hid_s if self.kv_hiddig_from_log else self.hiddig[s].cpu().numpy().tobytes()
             rd["hdr"] = dict(req=req_s, pos=pos_s, tok=token_of(req_s, pos_s), slot=int(s))
-            if not self.every_commit:                 # sampled commit updates: the record's place in its step list
-                t_, i_ = int(self.last_t[s]), int(self.last_i[s])
-                rd.update(write_t=t_, write_i=i_)
-                if t_ not in el["steps"]:
-                    el["steps"][t_] = self.step_open(t_)
         del rec_lev
         if mreads:                                              # meta_chain regions (uses llev, then reuses buf)
             self._meta_openings(mreads, ch, snap, led_host, llev, buf, cm)

@@ -1,0 +1,230 @@
+"""The rules over the witness's log, checked offline (SPEC 8.1; amendments 1 and 3 of section 13).
+
+The witness logs every message and checks framing only (witness.Witness). Indices, order and the reply's fit to the
+witness's view are checked here, from the log alone. A log is a list of entries in the format of SPEC 6.5
+(Witness.entries) or a sealed file (read). Every violation raises verify.Reject.
+
+    state(log)                  the order rules; chain values, announcements, each challenge's view
+    view(log, cid)              the witness's view of one challenge, from the log up to its draw
+    challenge_record(log, cid)  view + the reply rules, in the shape verify.challenge_record takes
+    log_view(log)               chain values, announcements and every challenge's record (Witness.log())
+    read(path, receipt)         the strict reader of a sealed file
+
+NEW code (neither source has these rules), except read: adapted from the second source's strict readers (branch
+codex/dynamic-hbm-qwen3-32b at ac2b665, dynamic_hbm/q32/src/hbm32/witness.py: Record, layer_clock.py: LayerLog)."""
+import hashlib
+import json
+import os
+import struct
+
+import witness as W
+from verify import Reject
+
+FIELDS = {"plan": ("version", "rate_hz", "kind", "m", "reply_timeout_ns", "test"),
+          "genesis": ("R", "t_ns"),
+          "sched": ("t", "j", "S", "t_ns"),
+          "commit": ("t", "R", "t_ns"),
+          "nonce": ("cid", "nonce", "scheduled_ns", "t_ns"),
+          "reply": ("cid", "reply", "t_ns"),
+          "missed": ("cid", "t_ns"),
+          "draw": ("cid", "nonce2", "t_ns"),
+          "stray": ("raw", "t_ns")}
+HEX = dict(R=32, S=32, nonce=32, nonce2=32, reply=64, raw=1 + W.FRAMES[b"R"].size)   # bytes behind each hex field
+COUNTS = {"t", "j", "m", "cid", "scheduled_ns", "t_ns"}
+PROVER = {"genesis", "sched", "commit", "reply", "stray"}          # the prover's messages
+
+
+def _hex(v, n):
+    try:
+        return isinstance(v, str) and len(bytes.fromhex(v)) == n and bytes.fromhex(v).hex() == v
+    except ValueError:
+        return False
+
+
+def _entry(e):
+    """Framing of one entry: a known type, exactly its fields, counts as non-negative integers, bytes as lowercase hex
+    of the right length, a plan of this version."""
+    if not isinstance(e, dict) or e.get("type") not in FIELDS or set(e) != {"type", *FIELDS[e["type"]]}:
+        raise Reject(f"witness log: malformed entry {str(e)[:80]}")
+    for k, v in e.items():
+        if (k in COUNTS and (type(v) is not int or v < 0)) or (k in HEX and not _hex(v, HEX[k])):
+            raise Reject(f"witness log: field {k} of a {e['type']} entry")
+    if e["type"] == "plan" and (e["version"] != W.VERSION or not isinstance(e["kind"], str)
+                                or type(e["test"]) is not bool
+                                or type(e["rate_hz"]) not in (int, float) or not e["rate_hz"] > 0
+                                or not (e["reply_timeout_ns"] is None or type(e["reply_timeout_ns"]) is int
+                                        and e["reply_timeout_ns"] > 0)):
+        raise Reject("witness log: plan")
+
+
+def entries(log):
+    """A log given as entries or as the path of a sealed file."""
+    return read(log) if isinstance(log, (str, os.PathLike)) else list(log)
+
+
+def state(log, upto=None):
+    """The order rules over the log (its first upto entries): the plan first, once; the prover's genesis before any
+    other prover message, once; commits for t = 1, 2, ... in order, each preceded by its announcements (t, 0), (t, 1),
+    ..., (t, k-1), k >= 1, in that order, all logged after commit t-1 (k > 1: decode steps committed together);
+    challenge ids 0, 1, ..., one open at a time, each reply or miss for the open challenge, each draw right after its
+    reply; times never decreasing. Returns the plan, the chain values (index t), the announcements {(t, j): S_{t,j}}
+    and per challenge the witness's view (as view): T and the announced steps as logged before its reply."""
+    E = entries(log)[:upto]
+    if not E:
+        raise Reject("witness log: empty")
+    _entry(E[0])
+    if E[0]["type"] != "plan":
+        raise Reject("witness log: no plan first")
+    chain, sched, chs = [], {}, []
+    T, k, op, last, sch = 0, 0, None, 0, 0               # k: announcements logged for commit T+1
+    prev = (0, None)                     # the latest challenge with a logged reply: its T and response root
+    for i, e in enumerate(E[1:], 1):
+        _entry(e)
+        ty = e["type"]
+        if ty == "plan":
+            raise Reject("witness log: a second plan")
+        if e["t_ns"] < last:
+            raise Reject("witness log: time goes backwards")
+        last = e["t_ns"]
+        if ty in PROVER:
+            if (ty == "genesis") == bool(chain):
+                raise Reject("witness log: the prover's genesis is not its first message, or comes twice")
+        if ty == "genesis":
+            chain.append(bytes.fromhex(e["R"]))
+        elif ty == "sched":
+            if (e["t"], e["j"]) != (T + 1, k):
+                raise Reject(f"announcement ({e['t']}, {e['j']}) out of order (next is ({T + 1}, {k}))")
+            sched[(e["t"], e["j"])] = bytes.fromhex(e["S"])
+            k += 1
+        elif ty == "commit":
+            if e["t"] != T + 1 or not k:
+                raise Reject(f"commit {e['t']} out of order or not announced (last commit {T})")
+            chain.append(bytes.fromhex(e["R"]))
+            T, k = T + 1, 0
+        elif ty == "nonce":
+            if op is not None or e["cid"] != len(chs) or not sch <= e["scheduled_ns"] <= e["t_ns"]:
+                raise Reject(f"witness log: nonce {e['cid']} (open challenge, id or schedule)")
+            sch = e["scheduled_ns"]
+            op = dict(cid=e["cid"], nonce=bytes.fromhex(e["nonce"]), scheduled_ns=sch, time_issue=e["t_ns"], T=None,
+                      pending=None, S=None, genesis=None, t_prev=prev[0], prev_response=prev[1], reply=None,
+                      time_reply=None, missed=False, nonce2=None)
+            chs.append(op)
+        elif ty in ("reply", "missed"):
+            if op is None or e["cid"] != op["cid"]:
+                raise Reject(f"witness log: {ty} for challenge {e['cid']}, which is not open")
+            if ty == "reply":                  # the state is read at the reply (SPEC 8.1)
+                op.update(reply=bytes.fromhex(e["reply"]), time_reply=e["t_ns"], T=T, pending=k,
+                          S=[sched[(T + 1, j)] for j in range(k)], genesis=bool(chain))
+                prev = (op["T"], op["reply"][32:])
+            else:
+                op["missed"] = True
+            op = None
+        elif ty == "draw":
+            if E[i - 1]["type"] != "reply" or E[i - 1]["cid"] != e["cid"]:
+                raise Reject(f"witness log: draw {e['cid']} not right after its reply")
+            chs[e["cid"]]["nonce2"] = bytes.fromhex(e["nonce2"])
+    return dict(plan=E[0], chain=chain, sched=sched, challenges=chs, T=T, pending=k, open=op)
+
+
+def view(log, cid):
+    """The witness's view of challenge cid, from the log up to its draw (a later violation does not touch it): T (the
+    commits logged before the reply), pending (the announcements for commit T+1 logged before it; announced: pending
+    >= 1) and S (their commitments, in order); entries logged between the nonce and the reply are ordinary entries
+    and count. Also the reply (t, gate, kind, response root), nonce2, the response time (the reply's arrival minus the
+    nonce's send time, on the witness's clock), t_prev and prev_response (the latest earlier challenge with a logged
+    reply: its T and response root). T, pending and S are None without a reply."""
+    E = entries(log)
+    end = next((i for i, e in enumerate(E) if isinstance(e, dict) and e.get("type") in ("draw", "missed")
+                and e.get("cid") == cid), len(E) - 1)
+    st = state(E, end + 1)
+    if not 0 <= cid < len(st["challenges"]):
+        raise Reject(f"witness log: no challenge {cid}")
+    v = dict(st["challenges"][cid], kind=st["plan"]["kind"], m=st["plan"]["m"])
+    if v["reply"] is not None:
+        t, g = struct.unpack_from("<Qq", v["reply"])
+        v.update(t=t, gate=None if g == W.NO_GATE else g, reply_kind=v["reply"][16:32], response=v["reply"][32:],
+                 response_ms=(v["time_reply"] - v["time_issue"]) / 1e6)
+    return v
+
+
+def check_reply(v):
+    """The reply rules (SPEC 8.1, amendment 3): a reply and its draw are logged; the reply names the challenge's kind
+    and states t = T, the commits logged before it (never a commit not yet logged). Nothing announced for T+1 before
+    the reply (pending = 0): no gate. Announced (pending >= 1): a gate id or -1."""
+    if v["missed"]:
+        raise Reject(f"challenge {v['cid']} missed: no reply within reply_timeout_ns")
+    if v["reply"] is None:
+        raise Reject(f"challenge {v['cid']}: no reply logged")
+    if v["nonce2"] is None:
+        raise Reject(f"challenge {v['cid']}: no draw logged after the reply")
+    if not v["genesis"]:
+        raise Reject(f"challenge {v['cid']}: reply before the prover's genesis")
+    if v["reply_kind"] != v["kind"].encode().ljust(16, b"\0"):
+        raise Reject(f"challenge {v['cid']}: the reply names another challenge kind")
+    if v["t"] != v["T"]:
+        raise Reject(f"challenge {v['cid']}: the reply states commit {v['t']}; the witness had logged {v['T']} "
+                     f"before the reply")
+    if not v["pending"] and v["gate"] is not None:
+        raise Reject(f"challenge {v['cid']}: a gate stated, but no step was announced before the reply")
+    if v["pending"] and (v["gate"] is None or v["gate"] < -1):
+        raise Reject(f"challenge {v['cid']}: step {v['T'] + 1} announced before the reply, but no gate or -1")
+
+
+def _record(v):
+    """The challenge as verify.challenge_record takes it (verify.WITNESS_FIELDS); mt = 0: every commit is checked."""
+    check_reply(v)
+    T, k = v["T"], v["pending"]
+    return dict(cid=v["cid"], nonce=v["nonce"], kind=v["kind"], m=v["m"], mt=0, t_issue=T, t_prev=v["t_prev"],
+                pending=k, time_issue=v["time_issue"], t=v["t"], gate=v["gate"], response=v["response"],
+                nonce2=v["nonce2"], time_reply=v["time_reply"], response_ms=v["response_ms"],
+                inflight=T + 1 if k else None, sched=list(v["S"]), prev_response=v["prev_response"])
+
+
+def challenge_record(log, cid):
+    """Challenge cid as the verifier uses it: the witness's view after the order and reply rules."""
+    return _record(view(log, cid))
+
+
+def log_view(log):
+    """Everything the verifier takes from the witness's log (what Witness.log() returned): chain values,
+    announcements, and per challenge its record; a challenge that breaks a reply rule, was missed or is open keeps
+    only the fields of its nonce (verifying it then fails)."""
+    st = state(log)
+    out = []
+    for c in st["challenges"]:
+        v = dict(c, kind=st["plan"]["kind"], m=st["plan"]["m"])
+        try:
+            out.append(_record(view(log, c["cid"])) if c["reply"] is not None else _record(v))
+        except Reject:
+            out.append(dict(cid=c["cid"], nonce=c["nonce"], kind=v["kind"], m=v["m"], mt=0, time_issue=c["time_issue"]))
+    return dict(chain=st["chain"], sched=st["sched"], challenges=out)
+
+
+def read(path, receipt=None):
+    """The sealed file: canonical lines (witness.encoded), the close line last with the count of earlier lines and
+    SHA-256 over them (the receipt; if given, it must equal it), nothing after it. Returns the entries before the
+    close line; their fields and order are checked by state. Adapted from the second source's Record and LayerLog."""
+    seal, out, closed = hashlib.sha256(), [], None
+    with open(path, "rb") as f:
+        for line in f:
+            if closed is not None:
+                raise Reject("witness log: data after the close line")
+            try:
+                item = json.loads(line)
+            except ValueError:
+                raise Reject("witness log: a line is not JSON") from None
+            if not isinstance(item, dict) or W.encoded(item) != line:
+                raise Reject("witness log: noncanonical line")
+            if item.get("type") == "close":
+                if set(item) != {"type", "entries", "sha256"} or item["entries"] != len(out) or \
+                        item["sha256"] != seal.hexdigest():
+                    raise Reject("witness log: seal")
+                closed = item
+                continue
+            seal.update(line)
+            out.append(item)
+    if closed is None:
+        raise Reject("witness log: not sealed")
+    if receipt is not None and closed["sha256"] != receipt:
+        raise Reject("witness log: not the file of this receipt")
+    return out

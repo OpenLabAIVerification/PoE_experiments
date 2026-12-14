@@ -216,15 +216,16 @@ def run_targeted(img, ch, tev, fkeys, labinfo, inflight, log, label):
     return out
 
 
-def run_mid(img, writes, tag, m, fkeys, log, cheat=None):
+def run_mid(img, writes, tag, m, fkeys, log, cheat=None, dec=False):
     """A challenge during a step whose forward writes KV layer by layer: the forward parks at its next gate, the
-    challenge runs alone, the reply states how many layers the step had written."""
+    challenge runs alone, the reply states how many layers the step had written. dec: a decode step, which joins the
+    pending batch (the batch's earlier steps are announced steps that have finished)."""
     n = writes.shape[0]
     est_ms = (0.059 * n + 10.6) * (1.0 if pieces_for(n) == 1 else 1.2)      # gated forward, runs/pause_graph
     ch, snap = img.step_with_pause(writes, None, delay_s=float(np.random.default_rng(n).uniform(0.2, 0.7)) *
                                    est_ms / 1e3, pieces=pieces_for(n), cheat_zero=cheat == "zero",
                                    cheat_gate=4000 if cheat == "layers" else 0, cheat_reply=4000 if cheat == "reply" else 0,
-                                   kind=KIND, issue=WIT.issue, reply=WIT.reply)
+                                   kind=KIND, issue=WIT.issue, reply=WIT.reply, decode_only=dec)
     mark(f"{tag}: step with challenge")
     ev = img.evidence(ch, ch["nonce2"], m, snap)
     mark(f"{tag}: evidence")
@@ -239,14 +240,16 @@ def run_mid(img, writes, tag, m, fkeys, log, cheat=None):
     reasons = {}
     for _, _, r in bad:
         reasons[r] = reasons.get(r, 0) + 1
-    out = dict(tokens=n, pieces=pieces_for(n), parked_gate=ch["parked_gate"], paused_layers=ch["paused_layers"],
+    out = dict(tokens=n, announced=len(ch["announced"]), pieces=pieces_for(n), parked_gate=ch["parked_gate"],
+               paused_layers=ch["paused_layers"],
                pause_ms=ch["pause_ms"], response_ms=ch["response_ms"], ms_chain=ch["ms_chain"], ms_step=ch["ms_step"],
                ms_records=ch["ms_records"], frozen=ch["frozen"], elements=m, accepted=ok, reasons=reasons, reads=stats,
                cheat=cheat, verify_s=round(time.time() - t0, 2), evidence_s=round(ev["seconds"], 2), **info)
     what = {None: "", "zero": " (CHEAT: slots zeroed before the forward)",
             "layers": " (CHEAT: challenge run and reply as if parked 4 layers later)",
             "reply": " (CHEAT: reply states a gate 4 layers later than the challenge used)"}[cheat]
-    log(f"  challenge during step {tag}{what}: {n} tokens, GEMMs in {pieces_for(n)} piece(s); forward parked at gate "
+    log(f"  challenge during step {tag}{what}: {n} tokens, step {len(ch['announced'])} of {len(ch['announced'])} announced "
+        f"for commit {ch['t'] + 1}, GEMMs in {pieces_for(n)} piece(s); forward parked at gate "
         f"{ch['parked_gate']}, reply states gate {ch['gate']} ({ch['paused_layers']} layers) after {1e3 * ch['pause_ms']:.0f} µs, frozen {ch['frozen']}; "
         f"response {ch['response_ms']:.3f} ms (chain {ch['ms_chain']:.3f}; witness clock {info['witness_response_ms']:.3f}); "
         f"sample {'= draw' if info['sample_ok'] else 'REJECTED'}; commit updates "
@@ -272,9 +275,7 @@ def mark(tag):
 
 
 def after_challenge(img, T, out, log):
-    """Every commit checked: the prover drops what no later proof needs, and reports what it keeps."""
-    if not img.every_commit:
-        return
+    """Every commit checked (v1): the prover drops what no later proof needs, and reports what it keeps."""
     before = img.history_bytes()
     img.prune(T)
     after = img.history_bytes()
@@ -300,9 +301,9 @@ def run_challenge(img, tag, m, fkeys, log, targets=None, pre_final=None):
     if pre_final is not None:
         pre_final()
     cid, nonce = WIT.issue()                                   # the protocol challenge: nonce from the witness
-    ch = img.challenge(nonce, 1, KIND)
-    nonce2 = WIT.reply(cid, ch["t"], None, ch["response"])   # bound, then the witness draws
-    out.update(ms_chain=ch["ms_chain"], ms_response=ch["ms_response"])
+    ch = img.challenge(nonce, 1, KIND, cid=cid, reply=WIT.reply)   # the reply is bound, then the witness draws
+    nonce2 = ch["nonce2"]
+    out.update(ms_chain=ch["ms_chain"], ms_response=ch["ms_response"], announced=len(ch["announced"]))
     mark(f"{tag}: challenges")
     ev = img.evidence(ch, nonce2, m)
     mark(f"{tag}: evidence")
@@ -312,14 +313,16 @@ def run_challenge(img, tag, m, fkeys, log, targets=None, pre_final=None):
     t0 = time.time()
     wrec, chrec, labinfo, info = witness_view(img, cid, ch, ev, log, tag)
     out.update(info)
-    ok, bad, stats = verify_elements(pub, chrec, fkeys, ev["elements"], labinfo, frozenset()) if chrec else \
+    inflight = chrec.get("inflight_set", frozenset()) if chrec else frozenset()
+    ok, bad, stats = verify_elements(pub, chrec, fkeys, ev["elements"], labinfo, inflight) if chrec else \
         (0, [(el["lane"], el["seg"], info["record_rejected"]) for el in ev["elements"]], {})
     mark(f"{tag}: verification")
     out.update(elements=m, accepted=ok, rejected=bad, reads=stats, evidence_s=round(ev["seconds"], 2),
                verify_s=round(time.time() - t0, 2), evidence_bytes=len(pickle.dumps(ev["elements"])),
                bytes_read=img.chal.bytes_read())
     gb = img.chal.bytes_read() / 1e9
-    log(f"  challenge {tag}: read-only {out['ms_mode0']:.3f} ms ({100 * gb / out['ms_mode0'] / 3.9:.1f}% of 3.9 TB/s), "
+    log(f"  challenge {tag}" + (f" ({out['announced']} batched steps announced, gate -1)" if out["announced"] else "") +
+        f": read-only {out['ms_mode0']:.3f} ms ({100 * gb / out['ms_mode0'] / 3.9:.1f}% of 3.9 TB/s), "
         f"full {out['ms_mode1']:.3f} ms ({100 * gb / out['ms_mode1'] / 3.9:.1f}%), response hash {ch['ms_response']:.3f} ms; "
         f"witness clock {info['witness_response_ms']:.3f} ms; sample {'= draw' if info['sample_ok'] else 'REJECTED'}; "
         f"commit updates {info['transitions'] - len(info['transitions_rejected'])}/{info['transitions']} ok "
@@ -327,7 +330,7 @@ def run_challenge(img, tag, m, fkeys, log, targets=None, pre_final=None):
         f"{ok}/{m} elements accepted {stats}; prover's own KV slot count headroom/active/inactive (not verified) {out['prover_label_counts']}; evidence {out['evidence_s']} s, {out['evidence_bytes'] / 1e6:.1f} MB; verify {out['verify_s']} s"
         + (f"; REJECTED {bad[:3]}" if bad else ""))
     if img.meta_chain and chrec:
-        out["targeted"] = run_targeted(img, chrec, tev, fkeys, labinfo, frozenset(), log,
+        out["targeted"] = run_targeted(img, chrec, tev, fkeys, labinfo, inflight, log,
                                        "new regions" if targets is None else "cheated ranges")
     after_challenge(img, ch["t"], out, log)
     return out, ch, ev, dict(cid=cid, wrec=wrec, chrec=chrec, labinfo=labinfo)
@@ -344,9 +347,6 @@ def main():
     ap.add_argument("--C", type=int, default=1)
     ap.add_argument("--mid", type=int, default=0, help="challenges during steps that write KV (long prefill, continuous, pressure)")
     ap.add_argument("--batch", type=int, default=0, help="commit decode steps k at a time")
-    ap.add_argument("--commit-sample", type=int, default=0,
-                    help="commit updates checked per challenge: 0 = every commit since the previous challenge (the prover "
-                         "then drops older step lists); k > 0 = k drawn ones (the prover keeps every step list)")
     ap.add_argument("--kind", default="lane128", choices=["lane128", "kb"], help="challenge: 128-byte reads or 1 KiB reads")
     ap.add_argument("--ws-chain", action="store_true", help="challenge the activation workspace as it is; attribute reads offline")
     ap.add_argument("--meta-chain", action="store_true", help="challenge the ledger, the output-digest array and the "
@@ -472,9 +472,8 @@ def main():
     img.reset_online()
     img.set_batching(a.batch)
     b3k.ext().fill(img.kv.data_ptr(), img.kv.numel(), 0, img.kt["kvfill"], b3k.TAG_KV)
-    WIT = witness.Witness(b"witness secret (harness)", img.chainlog[0], m=a.elements, kind=KIND, mt=a.commit_sample)
-    img.every_commit = a.commit_sample == 0
-    img.link = WIT                                             # from here on: R_t and S_{t,j} go to the witness
+    WIT = witness.Witness(b"witness secret (harness)", img.chainlog[0], m=a.elements, kind=KIND)   # every commit checked
+    img.link = WIT                                            # from here on: R_t and S_{t,j} go to the witness
     mark("reset after micro steps")
     for wname in WORKLOADS:
         tr = load_trace(a.trace, wname)
@@ -486,7 +485,7 @@ def main():
         mids = mid_steps(wname, tr) if a.mid else {}
         for k_, (writes, exec_ms, step_ms, dec) in enumerate(tr):
             if k_ in mids:
-                o_ = run_mid(img, writes, f"{wname}_step{k_}", a.elements, fkeys, log, cheat=mids[k_])
+                o_ = run_mid(img, writes, f"{wname}_step{k_}", a.elements, fkeys, log, cheat=mids[k_], dec=dec)
                 res["challenges"][f"{wname}_step{k_}" + (f"_cheat_{mids[k_]}" if mids[k_] else "")] = o_
                 cm.append(o_["ms_records"])
                 ex.append(exec_ms)
@@ -519,7 +518,7 @@ def main():
             ops = LAST_OPS[v["cid"]]
             # public: what an untrusted verifier sees; private: the proof's inputs (keys, openings, every byte read)
             verify.check_public(img.public(), WIT.log())
-            pickle.dump(dict(public=img.public(), witness=WIT.log(), cid=v["cid"],
+            pickle.dump(dict(public=img.public(), witness=WIT.log(), witness_log=WIT.entries, cid=v["cid"],
                              private=dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev),
                              verifier_keys=fkeys), open(f"{a.out}/evidence_{wname}.pkl", "wb"))
     # cheating provers: each touches its own memory, gives the best evidence it can, and is undone afterwards
@@ -547,13 +546,13 @@ def main():
         """The prover chooses what gets checked, under a real cheat (the pad's first quarter overwritten): it drops
         the drawn elements that fail, swaps them for elements that pass, or opens a sample of its own draw. Each
         version's elements pass one by one; only the sample check can catch it."""
-        pub = img.proof_view()
+        pub, inf = img.proof_view(), v["chrec"].get("inflight_set", frozenset())
         # the cheater's spare elements, opened while memory still holds what the challenge read (verification replays
         # use the pad's start as scratch)
         alt = img.evidence(ch, b"a draw the prover chose", 4 * a.elements)
-        _, bad, _ = verify_elements(pub, v["chrec"], fkeys, ev["elements"], v["labinfo"], frozenset())
+        _, bad, _ = verify_elements(pub, v["chrec"], fkeys, ev["elements"], v["labinfo"], inf)
         badset = {(l_, s_) for l_, s_, _ in bad}
-        _, abad, _ = verify_elements(pub, v["chrec"], fkeys, alt["elements"], v["labinfo"], frozenset())
+        _, abad, _ = verify_elements(pub, v["chrec"], fkeys, alt["elements"], v["labinfo"], inf)
         abadset = {(l_, s_) for l_, s_, _ in abad}
         good = [el for el in alt["elements"] if (el["lane"], el["seg"]) not in abadset]
         it = iter(good)
@@ -563,7 +562,7 @@ def main():
                         own_draw=good[len(badset):len(badset) + a.elements])
         res["sample_cheats"] = dict(drawn_rejected=len(bad))
         for name, els in versions.items():
-            ok_, bad_, _ = verify_elements(pub, v["chrec"], fkeys, els, v["labinfo"], frozenset())
+            ok_, bad_, _ = verify_elements(pub, v["chrec"], fkeys, els, v["labinfo"], inf)
             try:
                 verify.check_sample(pub, v["wrec"], els)
                 verdict = "accepted"
@@ -629,7 +628,9 @@ def main():
     perm = np.random.default_rng(7).permutation(img.nslots)
     # (1) KV rewritten in 2,048 slots and fresh records put into the ledger, but never chained online. Best evidence:
     #     the true new header, the record spliced into the step list it claims (that list's chained hash then differs)
-    sl = np.array([s_ for s_ in perm if img.last_t[s_] != img.t][:2048])   # it leaves the last step's log alone
+    # it leaves alone the step logs later proofs open: from the last challenge's T (the next commit update's previous
+    # state) on
+    sl = np.array([s_ for s_ in perm if img.last_t[s_] < img.pruned_to][:2048])
     sv = save(sl)
     dm_save = {}
     st_t = idx(sl, 1)
@@ -764,10 +765,14 @@ def main():
         b3k.ext().fill(r.data_ptr() + img.ck_bytes, mp["ck"] * P - img.ck_bytes, img.ck_bytes, img.kt["pad"], b3k.TAG_CKP)
         torch.cuda.synchronize()
         del ck_keep
-    # (11) batched decode: slots written and committed after the nonce without being announced before it. One honest
+    # (11) batched decode: slots written, and committed after the reply, without being announced. One honest
     #      decode step is announced and left waiting for its commit; right before the challenge the cheater adds
     #      writes to ~2,000 other slots to that step (new KV, not in its announced slot list); the commit after the
-    #      nonce carries records for all of them. Reads of those slots open a record from that commit: rejected.
+    #      reply carries records for all of them. The reply states T and gate -1 (the step announced and finished): the
+    #      other slots are no announced step's, so their reads must open the record the ledger names at T, and memory
+    #      holds other bytes: rejected (record opening, KV filler). The next challenge checks that commit's update: its
+    #      records name slots no step announced, rejected (commit update). The engine then writes those slots again in
+    #      an announced step, so that the control starts from a state every check accepts.
     if a.batch:
         free_ = np.array([s_ for s_ in perm if img.last_t[s_] != img.t][:2048])
         dec = np.stack([np.full(32, 5), np.arange(32), free_[:32]], 1)
@@ -785,6 +790,8 @@ def main():
             img.pend_n += len(extra)
             torch.cuda.synchronize()
         cheat(f"unannounced_{len(extra)}_slots_committed_after_the_nonce", "cheat_unannounced", pre_final=unannounced)
+        cheat(f"unannounced_{len(extra)}_slots_commit_update", "cheat_unannounced_commit")
+        img.step(np.stack([np.full(len(extra), 11), np.arange(len(extra)), extra], 1))
 
     # (6) control: after undoing every cheat, an honest challenge again
     cheat("control_after_restore", "control")
