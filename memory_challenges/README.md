@@ -26,10 +26,11 @@ honest prover is in [`../honest_cost/transform_overhead/`](../honest_cost/transf
    like for like on the same H100 against their read-only time.
 6. **In deployment.** [`serving/`](serving/): the lane-chained challenge during busy vLLM serving: how fast inference
    pauses, response times by serving phase, host and network paths, and an interruptible DeepGEMM.
-7. **All of memory, while serving.** [`serving_accounting_protocol/`](serving_accounting_protocol/): an accounting
-   protocol for every byte of a serving GPU (weights, active and inactive KV, headroom, activation workspace, the
-   rest), emulated in a harness that replays vLLM's steps; per-step commitments, a challenge that parks the forward
-   pass, offline checks of every claim, the account of what is not challenged, and the online cost against vLLM.
+7. **All of memory, while serving.** [`../accounting_protocol/`](../accounting_protocol/), at the repository's top
+   level: an accounting protocol for every byte of a serving GPU (weights, active and inactive KV, headroom,
+   activation workspace, the rest), emulated in a harness that replays vLLM's steps; per-step commitments, a challenge
+   that parks the forward pass, offline checks of every claim, the account of what is not challenged, and the online
+   cost against vLLM.
 
 Both challenge families are kept on purpose: the tile designs came out of the iterative red-blue exercise, the
 lane chain out of optimising for a different target (cache hardness).
@@ -46,7 +47,7 @@ as `serving/` does. Times are as each study measured them, on the GPU named.
 | Lane chain, mode 15 | [`lane_chain/`](lane_chain/) | 4,224 independent lanes × 600 dependent rounds × 8 or 16 random 128-byte blocks; addresses from mix64 of the previous round's sum | E4M3 → FP16 tensor-core product with key tiles, a keyed sum over the FP32 output bits; keyed BLAKE3 of the lane records | finite E4M3 codes only | H100 SXM, 48,000 MiB: 1,033 µs (B = 8), 1,912 µs (B = 16), 1.046× and 1.029× the read-only chain; recomputed bit for bit on a second H100 | `read_physics/`; optimised for cache hardness |
 | Lane chain, slices and lean modes | [`lane_chain/`](lane_chain/), H100 NVL update | as mode 15, the memory split into 8 slices | as mode 15, in fewer instructions; the same addresses and reply bit for bit | finite E4M3 codes only | H100 NVL, 82.125 GiB, B = 16, full SM clock: 73.8% of 3.9 TB/s with the hash (read-only chain 81.6%) | mode 15 |
 | Lane chain in a serving engine | [`serving/`](serving/) | as mode 15, over a 16 GiB filler region beside vLLM | as mode 15; the responder runs inside the vLLM engine | finite E4M3 codes only | H100 SXM, B = 16, round trip on one node: median 1,864 µs with the engine idle, 2,048 µs while serving | mode 15 (its kernels, copied) |
-| Lane chain through a page table | [`serving_accounting_protocol/`](serving_accounting_protocol/) (`src/chal.py`) | 4,224 lanes × 600 rounds × 16 random 128-byte blocks over every region of memory, through a page table of 2 MiB pages, in 16 slices; a checkpoint after every C rounds | keyed 64-bit integer multiply-add over the words, then mix64; keyed BLAKE3 of the checkpoints | any | H100 NVL, 5.19 GB: 1.851–1.875 ms, 71.0–71.9% of 3.9 TB/s (read-only 82.0–82.8%) | the lane chain and its slices; an integer operation so that any bytes can be read |
-| The same with 1 KiB reads | [`serving_accounting_protocol/`](serving_accounting_protocol/) (`src/chal_kb.py`) | as above, 2 reads of 1 KiB per lane and round | as above | any | checked against the host replay and with compute-sanitizer; timings not in the published rows | the page-table chain; less sensitive to the SM clock after large forward steps |
+| Lane chain through a page table | [`../accounting_protocol/`](../accounting_protocol/) (`src/chal.py`) | 4,224 lanes × 600 rounds × 16 random 128-byte blocks over every region of memory, through a page table of 2 MiB pages, in 16 slices; a checkpoint after every C rounds | keyed 64-bit integer multiply-add over the words, then mix64; keyed BLAKE3 of the checkpoints | any | H100 NVL, 5.19 GB: 1.851–1.875 ms, 71.0–71.9% of 3.9 TB/s (read-only 82.0–82.8%) | the lane chain and its slices; an integer operation so that any bytes can be read |
+| The same with 1 KiB reads | [`../accounting_protocol/`](../accounting_protocol/) (`src/chal_kb.py`) | as above, 2 reads of 1 KiB per lane and round | as above | any | checked against the host replay and with compute-sanitizer; timings not in the published rows | the page-table chain; less sensitive to the SM clock after large forward steps |
 
 Two external designs, ported and timed like for like against ours: [`comparison/`](comparison/).

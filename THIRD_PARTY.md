@@ -4,7 +4,7 @@
 `memory_challenges/read_physics/core_b3.py`, `b3_u32.py`, `b3_u64.py`, `b3_u128.py` and `b3_bulk.py`, and
 `memory_challenges/lane_chain/lane_chain_kernels.cuh`, `cache_hard_kernels.cuh` and
 `memory_challenges/serving/serve_challenge_kernels.cuh`, and the CUDA sources in
-`memory_challenges/serving_accounting_protocol/src/b3k.py` (also compiled into `src/chal.py`), contain the
+`accounting_protocol/src/b3k.py` (also compiled into `src/chal.py`), contain the
 BLAKE3 round and message permutation of Pearl Research Labs' CUDA code
 (github.com/pearl-research-labs/pearl, `miner/pearl-gemm/csrc/blake3/blake3.cuh`, commit d7c517d), used verbatim on
 plain register arrays. Licence of that repository:

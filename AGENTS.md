@@ -42,9 +42,9 @@ python memory_challenges/committed_formats/kernels/tables.py
 python memory_challenges/committed_formats/packed/tables.py
 python memory_challenges/comparison/tables.py
 python memory_challenges/serving/serving_tables.py
-python memory_challenges/serving_accounting_protocol/tables.py
-python memory_challenges/serving_accounting_protocol/baseline/tables.py
-python memory_challenges/serving_accounting_protocol/anomalies/tables.py
+python accounting_protocol/tables.py
+python accounting_protocol/baseline/tables.py
+python accounting_protocol/anomalies/tables.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms
 ```
 The analysis notebooks (`*/analysis.ipynb`, `honest_cost/quality_residual_rotation/*.ipynb`) rerun on a CPU from the
@@ -55,7 +55,8 @@ rows. GPU commands are in each study's README ("Running it").
 |---|---|
 | `honest_cost/` | what the transforms cost an honest prover: quality (residual rotation, neuron side) and kernel overhead |
 | `cheating/` | what a cheater must store and compute (`overhead/`), whether a bypass shows (`detectability/`), inspection of committed weights (`inspection/`) |
-| `memory_challenges/` | the declared table, committed formats, read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving, an accounting protocol for all of memory while serving |
+| `memory_challenges/` | the declared table, committed formats, read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving |
+| `accounting_protocol/` | an accounting protocol for all of a serving GPU's memory, emulated on one H100 NVL |
 | `common/` | modules used by more than one study; `corpus/` the prompt text |
 
 ## Knowledge base

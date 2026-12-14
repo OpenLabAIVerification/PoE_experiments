@@ -55,7 +55,7 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
    with stand-in KV bytes and a stand-in forward pass; no proof system is built (the proof's statement is checked in
    the clear); its shares of serving time are estimates against vLLM's step times, not a run inside vLLM; the pause
    gates are its largest online cost; and a GPU's NVLink domain is not yet challenged as a whole.
-   [`memory_challenges/serving_accounting_protocol/`](memory_challenges/serving_accounting_protocol/)
+   [`accounting_protocol/`](accounting_protocol/)
 
 ## Decisions
 | Date | Decision |
@@ -72,7 +72,8 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 
 ## Layout
 The studies follow the argument in three steps: what the rotation costs an honest prover, what a cheater gains and how
-it shows, and how timed memory challenges catch a cheater who freed memory.
+it shows, and how timed memory challenges catch a cheater who freed memory. The accounting protocol then accounts for
+all of a serving GPU's memory, with the memory challenge as one part.
 
 **Honest cost**
 | Folder | Question |
@@ -100,7 +101,11 @@ it shows, and how timed memory challenges catch a cheater who freed memory.
 | [`memory_challenges/lane_chain/`](memory_challenges/lane_chain/) | A lane-chained challenge without a global barrier, optimised for cache hardness: how close to the read-only time, and the final design |
 | [`memory_challenges/comparison/`](memory_challenges/comparison/) | How do two external memory-challenge designs compare with ours, like for like on the same H100? |
 | [`memory_challenges/serving/`](memory_challenges/serving/) | The challenge during busy vLLM serving: how fast can inference pause, what are the response times by serving phase, and what does an interruptible DeepGEMM change? |
-| [`memory_challenges/serving_accounting_protocol/`](memory_challenges/serving_accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, claims checkable offline; its online cost estimated against vLLM's step time |
+
+**All of memory**
+| Folder | Question |
+|---|---|
+| [`accounting_protocol/`](accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, claims checkable offline; its online cost estimated against vLLM's step time |
 
 [`common/`](common/) holds the modules used by more than one study (below).
 

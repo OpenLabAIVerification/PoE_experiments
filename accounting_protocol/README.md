@@ -127,7 +127,7 @@ each forward pass in order.
   GEMM (or GEMM piece) and every KV write. The gate's position is appended to the nonce before anything is read.
 - The challenge then reads the whole layout as one chain: 4,224 lanes, 600 rounds, 16 dependent random 128-byte reads
   per round, addresses from a keyed fold of the data just read, through a page table, in 16 contiguous slices (see
-  `../lane_chain/`). Workspace and KV pages are read as they are, including live activations of the parked step.
+  `../memory_challenges/lane_chain/`). Workspace and KV pages are read as they are, including live activations of the parked step.
 - The reply is 64 bytes: the commit index, the gate, the challenge kind, and the root over every lane's state after
   every round. The witness binds the reply and only then draws the elements.
 
@@ -385,7 +385,7 @@ This experiment only redirected page-table entries: it shows what timing sees, n
   About 0.5 GiB moved to host memory is not caught by timing.
 - **Pause gates are the largest online cost** (estimate above), and attention isn't interruptible here. Interruptible
   kernels would remove both the cutting cost and the attention wait. The serving study measured an interruptible
-  DeepGEMM inside vLLM 0.34.0 (`../serving/`).
+  DeepGEMM inside vLLM 0.34.0 (`../memory_challenges/serving/`).
 - **The gate is bound into the nonce but checked only statistically.** A consistent lie about the parked position is
   caught when a read lands in the affected rows (7/128 here). It buys no capacity, since both versions are committed
   content.
@@ -509,6 +509,8 @@ exact command, the SHA-256 of the script and of every module in `src/`, and the 
   values (for example gate shares of 1.85–2.84%); this README cites the rechecks where they differ. The rechecks ran
   with exactly the shipped `src/` and `baseline/` modules; their rows' SHA-256 values match. Their Nsight reports
   (287 MB, with local paths) are not shipped; the `*_nsys.json` rows hold what was taken from them.
+- **Moved after the measurements.** Until commit b6af0d8 this folder was
+  `memory_challenges/serving_accounting_protocol/`. Nothing in it changed except two links to its former neighbours.
 - **vLLM's efficiency row was recomputed from the shipped trace,** so its input hashes match the files here.
 - **No job scheduler.** Every run started only after the free-GPU check; the job id in the rows is empty.
 - **Not shipped:** the evidence files (17 MB per run, written by the harness) and the per-step rows of the four survey
