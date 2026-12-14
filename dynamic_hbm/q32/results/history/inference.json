@@ -1,0 +1,50 @@
+{
+  "elements": 10,
+  "proven": 10,
+  "failed": [],
+  "batches": [
+    {
+      "op": "embed",
+      "layer": 0,
+      "elements": 1,
+      "proven": 1,
+      "bundle": 0,
+      "seconds": 3.83222595,
+      "proof_bytes": 21510284
+    },
+    {
+      "op": "rms1",
+      "layer": 0,
+      "elements": 1,
+      "proven": 1,
+      "bundle": 0,
+      "seconds": 0.0,
+      "proof_bytes": 0
+    },
+    {
+      "op": "v",
+      "layer": 0,
+      "elements": 8,
+      "proven": 8,
+      "bundle": 0,
+      "seconds": 0.0,
+      "proof_bytes": 0
+    }
+  ],
+  "proofs": 1,
+  "seconds": 3.954868793487549,
+  "preparation_s": 0.39557473600143567,
+  "second_receipt": "0ba59eb4d3832f05c797f8ab220ffa10b9b4b90cedf839d051aead750ce3a6f4",
+  "coordinates": [
+    944,
+    974,
+    776,
+    775,
+    916,
+    982,
+    866,
+    1005
+  ],
+  "binary_sha256": "7f9922478e96cd247eca66e93a03820aa1124273f73a7f07e57d40c3c0e717ff",
+  "patch_sha256": "a5d9d05f458f06f6f111313568b49b45b55c3f7b2015d366cb592481c6adb6c5"
+}

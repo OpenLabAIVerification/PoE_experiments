@@ -1,0 +1,14 @@
+/cache/
+/scratch/
+/private/
+/logs/
+/build/
+/.venv*/
+*.pyc
+__pycache__/
+.pytest_cache/
+/dist/qwen3-hbm/
+/q32/zk/
+/q32/results/**/proofs/
+/q32/results/**/*.bin
+/q32/results/**/*.key

@@ -1,0 +1,24 @@
+{
+  "device": "NVIDIA H100 NVL",
+  "forward_rows": 16,
+  "synthetic": {
+    "scalars": 10485760,
+    "rows": 2048,
+    "division_diff": 0,
+    "division_rows_diff": 0,
+    "multiply_diff": 7,
+    "multiply_rows_diff": 6,
+    "fused_diff": 8,
+    "fused_rows_diff": 6
+  },
+  "embeddings": {
+    "scalars": 777912320,
+    "rows": 151936,
+    "division_diff": 0,
+    "division_rows_diff": 0,
+    "multiply_diff": 1225,
+    "multiply_rows_diff": 799,
+    "fused_diff": 767,
+    "fused_rows_diff": 492
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "seconds": 1800.0,
+  "cuts": 41012,
+  "writes_before_last": 3062494,
+  "full_history_steps": 36916,
+  "minimum_tokens_for_70": 91932,
+  "active_mean_B": 27260685104.361656,
+  "active_mean": 0.7918297032009568,
+  "demand": {
+    "seconds": 1800.0,
+    "mean_active_rows": 103991.26092667258,
+    "mean_concurrent": 15.649397998122222,
+    "active_rows_per_active_request": 6645.0646177668,
+    "fraction": 0.7918297032009568,
+    "seconds_above_or_equal_70": 1731.191558447,
+    "first_70_s": 30.310895123,
+    "later_dips": 30,
+    "longest_later_dip_s": 7.687348717,
+    "below_after_first_s": 38.49754643,
+    "after_warmup": {
+      "omitted_s": 180.0,
+      "fraction": 0.7993472639701669,
+      "time_above_or_equal_70": 0.9797449424537037
+    },
+    "excluding_next_releases": {
+      "fraction": 0.7912161023245647,
+      "time_above_or_equal_70": 0.9609202206838889
+    },
+    "nvml": {
+      "nonweight_B": 34960791552,
+      "fraction": 0.7797502257297191,
+      "time_above_or_equal_70": 0.9505211623327777
+    }
+  },
+  "first_70_s": 30.310895123,
+  "fraction_time_at_least_70": 0.9617730880261111,
+  "active_quantiles": {
+    "p01": 0.44053797309658616,
+    "p05": 0.7112675021592438,
+    "p50": 0.8076427981611017,
+    "p95": 0.8443060714682793,
+    "p99": 0.8554916059414348
+  },
+  "origin_eligibility": {
+    "32": {
+      "active_share": 0.02482851863230725,
+      "stale_share": 0.00016164113418447,
+      "assigned_share": 0.0205544507443733,
+      "average_older_B": 32296404484.93166,
+      "active_older_B": 26583842676.31855,
+      "eligible_fraction_of_all_slots": 0.020280120192464307
+    },
+    "128": {
+      "active_share": 0.09381890934586774,
+      "stale_share": 0.0035458684532394752,
+      "assigned_share": 0.07817716039508571,
+      "average_older_B": 30396343435.27807,
+      "active_older_B": 24703117359.849304,
+      "eligible_fraction_of_all_slots": 0.07713376673672037
+    },
+    "512": {
+      "active_share": 0.35632050764255235,
+      "stale_share": 0.04077186314646198,
+      "assigned_share": 0.3016449075944934,
+      "average_older_B": 23027679849.667248,
+      "active_older_B": 17547143949.291744,
+      "eligible_fraction_of_all_slots": 0.29761899539620285
+    },
+    "1024": {
+      "active_share": 0.678037714516137,
+      "stale_share": 0.09847356276640057,
+      "assigned_share": 0.5776157405480196,
+      "average_older_B": 13927770565.394817,
+      "active_older_B": 8776912480.05618,
+      "eligible_fraction_of_all_slots": 0.5699065759069144
+    },
+    "2048": {
+      "active_share": 1.0,
+      "stale_share": 0.9677913617340587,
+      "assigned_share": 0.99441915959825,
+      "average_older_B": 184023582.64606693,
+      "active_older_B": 0.0,
+      "eligible_fraction_of_all_slots": 0.9811471164639355
+    },
+    "4096": {
+      "active_share": 1.0,
+      "stale_share": 1.0,
+      "assigned_share": 1.0,
+      "average_older_B": 0.0,
+      "active_older_B": 0.0,
+      "eligible_fraction_of_all_slots": 0.986653472023129
+    },
+    "8192": {
+      "active_share": 1.0,
+      "stale_share": 1.0,
+      "assigned_share": 1.0,
+      "average_older_B": 0.0,
+      "active_older_B": 0.0,
+      "eligible_fraction_of_all_slots": 0.986653472023129
+    }
+  }
+}

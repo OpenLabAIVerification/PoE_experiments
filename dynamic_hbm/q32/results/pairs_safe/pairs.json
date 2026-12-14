@@ -1,0 +1,441 @@
+{
+  "profile": {
+    "blocks": 7168,
+    "batch": 16,
+    "tokens": 128,
+    "context": 4096,
+    "graph": true,
+    "prefix": false
+  },
+  "info": {
+    "device": "NVIDIA H100 NVL",
+    "device_index": 2,
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda": "12.9",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+  },
+  "image": {
+    "order": [
+      "large_weights",
+      "kv",
+      "pad",
+      "small_weights"
+    ],
+    "big": 65522892800,
+    "kv": 30064771072,
+    "pad": 3271557120,
+    "small": 1353728,
+    "weights": "93eea90560cb022463c3a415c620f776db1ff98009d2dcb98cd89d43ff8f7c33",
+    "packing": "22e8cdc08cf9768523fe26ecf039b53c276d0354773ef5051bc9cf129289a52f",
+    "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+    "slots": 114688,
+    "total": 98860574720,
+    "issuer": "92a25ff1249a616d0568d360f531f930dddc94d02c6b333147cd0f465fa757e0",
+    "issuer_size": 34359738368
+  },
+  "workload": "compact",
+  "window": 128,
+  "quiet": false,
+  "pairs": [
+    {
+      "pair": 0,
+      "seed": 9126,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.3773001169902273,
+        "outputs": 11030,
+        "seconds": 28.67400264,
+        "rate": 384.6690027367592,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.4683745820075274,
+        "outputs": 11030,
+        "seconds": 29.239426184,
+        "rate": 377.23038511732784,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 32,
+          "steps": 941,
+          "writes": 69639,
+          "terminal": "3f8b555f486a6300d3b3febd6c1d45d8d062bd7eda583bb8a9e1c61250e14532",
+          "receipt": "9d5e03d3f81730d9ec48d5e51188aa56870f8b601c1c439be7e0bc9858998b34"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.9337709996149144
+    },
+    {
+      "pair": 1,
+      "seed": 9127,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.452395731001161,
+        "outputs": 10422,
+        "seconds": 30.978282711,
+        "rate": 336.42923648247546,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 31,
+          "steps": 983,
+          "writes": 76224,
+          "terminal": "d66e49f6dbebc768eb68bac248b8cc7e91b9583da2a96335a7a6f001f43ce662",
+          "receipt": "89da8b0c05ddfd1bdb3cfe7c1a0e60769b618dff1c37894a9973c383825fdc8c"
+        }
+      },
+      "base": {
+        "initialize_s": 1.3965165870031342,
+        "outputs": 10422,
+        "seconds": 30.505598251,
+        "rate": 341.64220987399773,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.5258575319030077
+    },
+    {
+      "pair": 2,
+      "seed": 9128,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.3959780699806288,
+        "outputs": 10560,
+        "seconds": 30.234723828,
+        "rate": 349.26728817084535,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.9638421580311842,
+        "outputs": 10560,
+        "seconds": 30.63951125,
+        "rate": 344.65301727030646,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 22,
+          "steps": 958,
+          "writes": 77095,
+          "terminal": "e496c3921d49b1e34cadfb32de3a16fad53844fadf529643dabc5de98965eec7",
+          "receipt": "51493596e80f491c29a7b6a435a5de2ac318b692818da8fb1d277d8232781d1e"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.3211288479675232
+    },
+    {
+      "pair": 3,
+      "seed": 9129,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.4602634400362149,
+        "outputs": 10540,
+        "seconds": 31.194255712,
+        "rate": 337.882721014735,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 51,
+          "steps": 938,
+          "writes": 85071,
+          "terminal": "98b8329dc75cc9d3aa505d592e1a4f9637f94cf2344148e337ad5df8dfccf045",
+          "receipt": "1450f62f7ebe801a91cad8f39fc508bfab7333a297cc3ed7bd001ab41367fa4f"
+        }
+      },
+      "base": {
+        "initialize_s": 1.403847998008132,
+        "outputs": 10540,
+        "seconds": 30.705375477,
+        "rate": 343.2623713686561,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.567212372411031
+    },
+    {
+      "pair": 4,
+      "seed": 9130,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.4078717770171352,
+        "outputs": 11105,
+        "seconds": 29.038091875,
+        "rate": 382.42870942772646,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.4664018269977532,
+        "outputs": 11105,
+        "seconds": 29.498827062,
+        "rate": 376.4556460722913,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 34,
+          "steps": 963,
+          "writes": 66529,
+          "terminal": "6c6add71759370e2ff2d8c46b15868d3602a7a73f1f2e7a7480e8284da90d375",
+          "receipt": "4a6a08057308226e5defde1d86ffd622aff1dd16f06e8c9be3d1281fea2fa99e"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.5618762943748088
+    },
+    {
+      "pair": 5,
+      "seed": 9131,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.4340508690220304,
+        "outputs": 10844,
+        "seconds": 31.662804819,
+        "rate": 342.4838722276684,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 29,
+          "steps": 1005,
+          "writes": 78222,
+          "terminal": "fd07101c3047642d876f05281a858e3d30fbda221846ab136ee073a1a8da5561",
+          "receipt": "53e81a4f9b0fdc5eb121d490a0300cfbb69f5221f30eae6cecdda601b5fecea8"
+        }
+      },
+      "base": {
+        "initialize_s": 1.3891882949974388,
+        "outputs": 10844,
+        "seconds": 31.264693377,
+        "rate": 346.84491765965737,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.2573473647574773
+    },
+    {
+      "pair": 6,
+      "seed": 9132,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.3830606690025888,
+        "outputs": 10916,
+        "seconds": 30.011887837,
+        "rate": 363.72253752535573,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.458293383999262,
+        "outputs": 10916,
+        "seconds": 30.541091676,
+        "rate": 357.4200986593443,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 27,
+          "steps": 971,
+          "writes": 73114,
+          "terminal": "002607a8aeaa213f9d62ff7ae770fba6d86a6d0262a0f45d69a63e10a4f6d61d",
+          "receipt": "6ee575b1af86575bb65114861acc6de655ed213e6ec3a8bd0e5019472ab8237a"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.7327600618017969
+    },
+    {
+      "pair": 7,
+      "seed": 9133,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.4545404520467855,
+        "outputs": 11753,
+        "seconds": 30.168241073,
+        "rate": 389.5818775632468,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 27,
+          "steps": 947,
+          "writes": 75600,
+          "terminal": "b777bc005e0a903b81a5b9fd10df72a5d593584934a000cfe516e258b607d0a9",
+          "receipt": "2a189eec0e879a780d65c1c685c6b4c978850add0e009ae28c927692ea22253e"
+        }
+      },
+      "base": {
+        "initialize_s": 1.3768928870558739,
+        "outputs": 11753,
+        "seconds": 29.812958492,
+        "rate": 394.2245451136222,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.1776708497532318
+    },
+    {
+      "pair": 8,
+      "seed": 9134,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.3702255300013348,
+        "outputs": 11469,
+        "seconds": 30.677365946,
+        "rate": 373.85869504534287,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.4456315350253135,
+        "outputs": 11469,
+        "seconds": 31.06287253,
+        "rate": 369.2189120282882,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 24,
+          "steps": 957,
+          "writes": 80308,
+          "terminal": "6053b18e687b8f2c44129d3b52b47d2eb3f5b2296d5155a7f97cea559c57bb0f",
+          "receipt": "c5aea0f5a3655ed91f44aa3471f64380e99b83029e5790c8e6db0e58aeebeeb6"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.2410525898005287
+    },
+    {
+      "pair": 9,
+      "seed": 9135,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.4454735860344954,
+        "outputs": 10895,
+        "seconds": 29.639496338,
+        "rate": 367.5838440625529,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 40,
+          "steps": 942,
+          "writes": 72094,
+          "terminal": "c3b485cda1cec9f2181059a047bfa25600cee1e851a49e98dfa106830741fce6",
+          "receipt": "da56b00ddf2aeb01aa6f20db1e146602b2b1bb12fd5902f2ade3214c42b959d1"
+        }
+      },
+      "base": {
+        "initialize_s": 1.3893032430205494,
+        "outputs": 10895,
+        "seconds": 29.101010402,
+        "rate": 374.3856261173402,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.816785042023894
+    },
+    {
+      "pair": 10,
+      "seed": 9136,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base": {
+        "initialize_s": 1.3901562860119157,
+        "outputs": 11454,
+        "seconds": 31.569273487,
+        "rate": 362.8211464770222,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "online": {
+        "initialize_s": 1.4587309359922074,
+        "outputs": 11454,
+        "seconds": 32.103705457,
+        "rate": 356.7812449357784,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 26,
+          "steps": 1006,
+          "writes": 79976,
+          "terminal": "ef5e41d3459d37b0cc4403af423c82400c184e971b14167406852be5833b1360",
+          "receipt": "35f5c681130f791ae6f1766c10e512124dd381c00c4c0a6534530e9b507633db"
+        }
+      },
+      "outputs_match": true,
+      "loss_pct": 1.664704937926298
+    },
+    {
+      "pair": 11,
+      "seed": 9137,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online": {
+        "initialize_s": 1.4604498260305263,
+        "outputs": 10834,
+        "seconds": 30.103217669,
+        "rate": 359.8950822840692,
+        "free": 92864512,
+        "peak_reserved": 99052683264,
+        "evidence": {
+          "answers": 25,
+          "steps": 969,
+          "writes": 71860,
+          "terminal": "f1a0dc00214aa0c944b4ffe98acfd33fee983ef52b77801a444651b67f9d57e9",
+          "receipt": "7a2c315e576fb252454d8baf49b09ec3a1a03e5f8cb810adef5f6c437a0c93b7"
+        }
+      },
+      "base": {
+        "initialize_s": 1.38185207801871,
+        "outputs": 10834,
+        "seconds": 29.711555809,
+        "rate": 364.63926930134863,
+        "free": 92864512,
+        "peak_reserved": 99052683264
+      },
+      "outputs_match": true,
+      "loss_pct": 1.301063109952294
+    }
+  ],
+  "median_loss_pct": 1.5438669131389082
+}

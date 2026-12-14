@@ -1,0 +1,14 @@
+{
+  "seconds": 1800.0,
+  "nonweight_B": 34427459584,
+  "after_first_until_last": 0.7771830502995623,
+  "above_70": 0.9395443438683333,
+  "prompt_only": 0.6884999359587055,
+  "generated_input_only": 0.08868311434085666,
+  "rounded_inward": 0.7419343258756538,
+  "max_milestones": 7,
+  "milestones": 2727,
+  "period": 32,
+  "measured_active": 0.7917028687069985,
+  "source": "e3c451264ae09d9b34a766f593b63c1957774ee792ac321fca2824e9bf848988"
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "after_cut": 64,
+    "condition": "host",
+    "relocated": true,
+    "backing": {
+      "local": 32895926272,
+      "host": 524288000
+    },
+    "free_before_buffer": 623443968,
+    "free": 99155968,
+    "elapsed_ns": 165285612
+  },
+  {
+    "after_cut": 192,
+    "condition": "local",
+    "relocated": true,
+    "backing": {
+      "local": 33420214272
+    },
+    "free_before_buffer": 101253120,
+    "free": 101253120,
+    "elapsed_ns": 122184540
+  }
+]

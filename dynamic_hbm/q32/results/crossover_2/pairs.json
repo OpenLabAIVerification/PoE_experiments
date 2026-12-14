@@ -1,0 +1,89 @@
+{
+  "profile": {
+    "blocks": 7968,
+    "batch": 16,
+    "tokens": 128,
+    "context": 4096,
+    "graph": false,
+    "prefix": true
+  },
+  "info": {
+    "device": "NVIDIA H100 NVL",
+    "device_index": 2,
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda": "12.9",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+  },
+  "image": {
+    "order": [
+      "large_weights",
+      "kv",
+      "pad",
+      "small_weights"
+    ],
+    "big": 65522892800,
+    "kv": 33420214272,
+    "pad": 50331648,
+    "small": 1353728,
+    "weights": "93eea90560cb022463c3a415c620f776db1ff98009d2dcb98cd89d43ff8f7c33",
+    "packing": "22e8cdc08cf9768523fe26ecf039b53c276d0354773ef5051bc9cf129289a52f",
+    "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+    "slots": 127488,
+    "total": 98994792448,
+    "issuer": "92a25ff1249a616d0568d360f531f930dddc94d02c6b333147cd0f465fa757e0",
+    "issuer_size": 34359738368
+  },
+  "workload": "compact",
+  "window": 128,
+  "quiet": false,
+  "bare": true,
+  "reps": 72,
+  "order": "base",
+  "pairs": [
+    {
+      "pair": 0,
+      "seed": 8123,
+      "order": [
+        "base",
+        "online"
+      ],
+      "base_preallocated": 99002320896,
+      "base": {
+        "initialize_s": 9.60018951445818e-07,
+        "outputs": 792650,
+        "seconds": 1913.566172555,
+        "rate": 414.2265950184785,
+        "free": 168296448,
+        "peak_reserved": 99061071872
+      },
+      "online_preallocated": 99076770816,
+      "online": {
+        "initialize_s": 8.839698585972656,
+        "outputs": 792650,
+        "seconds": 1942.473041286,
+        "rate": 408.06229129194605,
+        "free": 96993280,
+        "peak_reserved": 99132375040,
+        "setup_details": {
+          "check_issuer_s": 0.8962741210125387,
+          "initial_fill_s": 1.375902522006072,
+          "initial_readback_s": 6.255006769031752
+        },
+        "evidence": {
+          "answers": 2014,
+          "steps": 56286,
+          "writes": 5513682,
+          "terminal": "027f285b399f4ca4e66cffc0091964b180403d99a705b257139ac319b17be1a4",
+          "receipt": "987a98648fe78f90210e161b9e74b80d722055e1968194942f18d13593b33954"
+        },
+        "final_check_s": 0.41356132295913994
+      },
+      "outputs_match": true,
+      "loss_pct": 1.4881477434488422
+    }
+  ],
+  "median_loss_pct": 1.4881477434488422
+}

@@ -1,0 +1,19 @@
+{
+  "circuit": "edge",
+  "compile_s": 46.592416877,
+  "constraints": 5509534,
+  "max_rss_KiB": 11789800,
+  "maxprocs": 64,
+  "negative_s": 34.452013936,
+  "private_bytes": 12784,
+  "proof_bytes": 164,
+  "prove_s": 2.833806319,
+  "public_bytes": 352,
+  "public_sha256": "42d835ca0edb12103b61622c9703c270283ec11af8e5789b090b6cdc033209fb",
+  "rejected_private_changes": 61,
+  "setup_s": 32.050751444,
+  "solve_s": 1.101543145,
+  "verify_s": 0.000993391,
+  "vk_bytes": 3148,
+  "vk_sha256": "2259803d41b8218bd81433220e35d22e94054c07088b80afb34a78ff0bbd37f6"
+}

@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much GPU memory is accounted for? · Qwen3-32B</title>
+<style>
+:root{--ink:#172e31;--muted:#516568;--paper:#f7f7f0;--line:#cbd5cf;--card:#fffefa;--deep:#005e53;--active:#006e62;--stale:#8bc5b9;--pad:#ebc57e;--gap:#c45c36;--sand:#f3e7d6;--read:#b9d1da;--soft:#ecf2ed;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{max-width:1150px;padding:0 40px;margin:auto}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.04;letter-spacing:-.04em}
+h1{font-size:clamp(44px,6.2vw,79px);max-width:970px;text-wrap:balance;margin:32px 0 17px}
+h2{font-size:clamp(33px,4vw,47px);max-width:830px}
+h3{font-size:17px;font-weight:650;line-height:1.36;letter-spacing:-.02em}
+#intervalLimit,#pauseCheck{margin-bottom:24px}
+a{color:inherit;text-underline-offset:4px}a:hover{color:var(--active)}
+header>p,p.lead{max-width:780px;font-size:18px;line-height:1.47;color:var(--muted)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:23px 0;border-bottom:1px solid var(--ink)}
+.tag,.number,.micro{font:600 11px/1.5 var(--mono);letter-spacing:.085em;text-transform:uppercase}
+.tag{display:inline-flex;align-items:center;gap:10px}.mark{width:26px;height:20px;background:repeating-linear-gradient(90deg,var(--deep) 0 5px,transparent 5px 7px);transform:skew(-10deg)}
+nav{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;font-weight:600}nav a{text-decoration:none}
+section{padding:42px 0 46px;border-bottom:1px solid var(--line)}
+header{padding-bottom:8px}
+.number{color:var(--deep);margin-bottom:11px}
+.lead{margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap}
+.panel{padding:24px 26px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:22px}
+.status{background:var(--ink);color:#fffefa;padding:25px 28px;border-radius:8px;display:grid;grid-template-columns:repeat(3,1fr);margin:28px 0 0;gap:20px}
+.status>div+div{border-left:1px solid #486366;padding-left:28px}
+.status b{display:block;font:normal clamp(31px,4.1vw,48px)/1.16 Georgia,serif;letter-spacing:-.04em}
+.status div:nth-child(2) b{color:#f3c991}
+.status span{display:block;font-size:13px;color:#cadad7;margin-top:6px}
+label,.label{min-width:0;font-size:13px;color:var(--muted);font-weight:550;display:flex;flex-direction:column;gap:5px}
+select{font-size:14px;line-height:1.3;font-family:inherit;font-weight:600;padding:11px 33px 11px 13px;border:1px solid #adbfba;background-color:var(--card);color:var(--ink);border-radius:5px;max-width:100%;min-height:44px}
+select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #d88a42;outline-offset:3px}
+input[type=range]{accent-color:var(--active);cursor:pointer;width:100%;margin:0;height:26px}
+input[type=checkbox]{accent-color:var(--deep);height:18px;width:18px;flex:none;margin:0}
+small,.note{font-size:13px;color:var(--muted);line-height:1.55}
+strong{font-weight:650}.note{margin-top:12px}
+.breakout{margin:20px 0 0;border-left:3px solid var(--gap);padding:3px 0 3px 17px;max-width:890px;color:#394f51;font-size:15px}
+.breakout strong{color:var(--ink)}
+.legend{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:21px 0 12px}
+.legend>div{border-top:1px solid var(--line);padding-top:10px}
+.legend span,.swatch{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+.legend b{display:block;font-size:26px;font-weight:540;letter-spacing:-.03em}
+i.dot{width:11px;height:11px;display:inline-block;background:var(--c);border-radius:2px;flex-shrink:0}
+#area{display:block;width:100%;height:218px;touch-action:pan-y;cursor:crosshair}
+#scrub{padding-left:39px;padding-right:10px}
+#details{padding:10px 0 0;font:13px/1.6 var(--mono);min-height:30px}
+#about{margin-top:4px}
+.row .controls{display:flex;gap:15px;align-items:end;flex-wrap:wrap}
+#bars{margin-top:20px}
+.barrow{display:grid;grid-template-columns:155px 1fr;gap:20px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.bar{display:grid;grid-template-columns:1fr 60px 85px;align-items:center;font:13px/1.5 var(--mono);text-align:right}
+.track{display:block;background:var(--soft);height:11px;border-radius:2px;overflow:hidden}
+.track i{display:block;width:var(--value);height:100%;background:var(--c);border-radius:2px}
+.bar strong{font-weight:600}.bar+.bar{margin-top:5px}
+.flexkey{display:flex;flex-wrap:wrap;gap:15px;align-items:center}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+.split .panel{min-width:0}
+.focusnum{font:normal clamp(32px,3.8vw,48px)/1.18 Georgia,serif;color:var(--deep);letter-spacing:-.035em;margin:10px 0}
+.mini{font-size:13px;color:var(--muted);display:block}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-size:14px;margin-top:18px}
+th,td{text-align:right;border-top:1px solid var(--line);padding:10px 7px;vertical-align:middle}
+th{text-align:right;color:var(--muted);font-size:12px;font-weight:600}
+td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}
+td:first-child{font-weight:600}td{font-variant-numeric:tabular-nums}
+tr.sel td{background-color:#e7f2eb}tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--active);padding-left:9px}
+.check{display:flex;flex-direction:row;align-items:center;gap:10px;margin:12px 0;min-height:27px}
+.subrow{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-bottom:1px solid var(--line);padding:9px 0}
+.subrow b{font-weight:600;white-space:nowrap}
+.mute{color:var(--muted)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0}
+.grid3 div{border-top:1px solid var(--ink);padding-top:12px;font-size:14px}
+.fig{font:400 31px/1.3 Georgia,serif;color:var(--deep);display:block;letter-spacing:-.025em}
+#deadlineNote{margin:17px 0 0;padding:14px 16px;background:var(--soft);font-size:14px;border-radius:5px}
+.rule{margin:18px 0;border-top:1px solid var(--line)}
+.pairValue{font-size:clamp(23px,3vw,34px);line-height:1.25;color:var(--deep);font-family:Georgia,serif}
+.pairStats{margin:14px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.pairStats>div{border-top:1px solid var(--ink);padding-top:10px}
+.pairStats span{display:block}
+.softBox{margin:16px 0 0;padding:13px 15px;font-size:14px;border-radius:4px;background:var(--soft)}
+.scopeBar{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:6px;align-items:center;font-size:13px}
+.scopeBar .track{height:8px}
+.ceilingGrid{margin-top:19px;display:grid;grid-template-columns:1fr 1fr;gap:12px 38px;align-items:center}
+.ceilingGrid>div{min-width:0}
+#curve{display:block;width:100%;height:207px}
+#curveSummary{color:var(--ink);font-size:15px;margin-top:8px}
+@media (max-width:760px){.ceilingGrid{grid-template-columns:1fr}}
+@media (max-width:370px){.top nav{font-size:12px;gap:10px}}
+@media (max-width:520px){.scopeBar{grid-template-columns:1fr;font-size:inherit;gap:3px}.scopeBar .track{height:6px}.pairStats{gap:10px}.pairStats span{font-size:12px}}
+.outside{color:#a44925}
+.until{padding:12px 0 0;font-size:15px}
+footer{padding-top:23px;padding-bottom:58px;font-size:13px;line-height:1.7;color:var(--muted)}
+footer a{color:var(--ink);margin-right:15px}
+@media (max-width:760px){header,main,footer{padding-left:21px;padding-right:21px}section{padding:31px 0}.panel{padding:19px 17px}.top{align-items:flex-start;flex-direction:column;padding:17px 0;gap:12px}nav{gap:13px}.split{grid-template-columns:1fr;gap:0}.status{gap:13px;padding:17px}.status>div+div{padding-left:13px}.status b{font-size:29px}.legend{grid-template-columns:1fr 1fr}.legend b{font-size:23px}.barrow{grid-template-columns:1fr;gap:8px}.barrow h3{display:inline}.barrow small{margin-left:7px}.grid3{gap:12px}.fig{font-size:26px}.bar{grid-template-columns:1fr 59px 74px}table{font-size:13px}th,td{padding:9px 4px}#area{height:185px}}
+@media (max-width:500px){body{font-size:15px}header>p,p.lead{font-size:16px}.status{grid-template-columns:1fr;gap:10px}.status div{display:flex;align-items:center;justify-content:space-between;gap:12px}.status>div+div{border:0;border-top:1px solid #49635e;padding:10px 0 0}.status span{margin:0;text-align:right;font-size:12px;max-width:48%}.status b{font-size:27px;white-space:nowrap}.grid3{grid-template-columns:1fr}.fig{display:inline-block;margin-right:8px}.row .controls,.row label:not(.check){width:100%}.row{gap:13px}select{font-size:16px;width:100%}.panel{margin-top:16px}#details{font-size:12px}.legend span{font-size:12px}.barrow small{margin:0;display:block}.row .controls{flex-direction:column;align-items:stretch}.swatch{font-size:12px}.minitable td,.minitable th{font-size:12px}.minitable th{line-height:1.25}}
+@media (max-width:370px){header,main,footer{padding-left:13px;padding-right:13px}.panel{padding:15px 11px}h1{font-size:38px}.status b{font-size:25px}.tag{font-size:10px}nav{gap:10px}select{font-size:14px}.minitable td,.minitable th{font-size:11px;padding:9px 2px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{background:#fff;font-size:12px}nav,select,input{display:none!important}.panel,.status{break-inside:avoid}*{print-color-adjust:exact}section{padding:18px 0}}
+</style>
+</head>
+<body>
+<header>
+<div class="top"><div class="tag"><span class="mark"></span> Qwen3-32B &nbsp;·&nbsp; H100 NVL &nbsp;·&nbsp; BF16</div>
+<nav aria-label="Sections"><a href="#map">Memory</a><a href="#speed">Speed</a><a href="#timing">Deadlines</a><a href="#bound">Limits</a><a href="#costs">Cost</a></nav></div>
+<h1>How much GPU memory can we verify?</h1>
+<p id="headline">We assigned values to 98.99 of the 99.95 GB visible to CUDA at each step boundary. The gap still exceeds the size of a 2,000-token KV history. In a separate snapshot test, all 600 replies met the indexed deadline with 500 MiB held in host RAM.</p>
+<div class="status">
+<div><b>65.52 GB</b><span>Model weights</span></div>
+<div><b>956.9 MB</b><span>Outside the assigned image</span></div>
+<div><b>524.3 MB</b><span>KV for 2,000 unshared tokens</span></div>
+</div>
+</header>
+<main>
+<section id="map">
+<div class="number">01 &nbsp; / &nbsp; Memory accounting</div>
+<div class="row"><h2>Which bytes came from inference?</h2>
+<label>Serving configuration<select id="profile"></select></label></div>
+<p class="lead" id="reading"></p>
+<div class="panel">
+<div class="row"><div><h3>Non-weight memory over 30 minutes</h3><div id="about" class="mini"></div></div><div class="micro">Byte-time averages</div></div>
+<div class="legend" id="legend"></div>
+<svg id="area" role="img" aria-label="Stacked area of active, stale, fill and unassigned memory over 30 minutes"></svg>
+<div id="scrub"><input id="time" type="range" min="0" max="179" value="60" aria-label="Inspect a ten-second bin"></div>
+<div id="details" aria-live="polite"></div>
+<p class="note">Select a point or use the slider. Each interval shows the average over ten seconds. The dashed line marks 70% active KV. Stale KV is the latest value left in a released slot. Fill includes unwritten cache slots and the separate pad.</p>
+<p class="note" id="demand"></p>
+</div>
+<div class="panel">
+<div class="row"><h3>How far back must the prover look?</h3>
+<label>Write history in steps<select id="age"><option>32</option><option>128</option><option>512</option><option>1024</option><option>2048</option><option selected>4096</option><option>8192</option></select></label></div>
+<div class="grid3">
+<div><span class="fig" id="liveAge"></span>of active KV had an origin in this window.</div>
+<div><span class="fig" id="inactiveAge"></span>of stale KV had an origin in this window.</div>
+<div><span class="fig" id="older"></span>of recorded KV was older, averaged over time.</div></div>
+<p class="note">These shares measure how often a fixed history window contains the last write at a random time. They depend on the speed of slot reuse and the lengths of live requests.</p>
+</div>
+<div class="panel" id="unbound" hidden>
+<div class="row"><h3>How long do the same blocks stay idle?</h3>
+<div class="controls"><label>Interval<select id="idleTime"></select></label>
+<label>Start measuring<select id="skip"><option value="0">With startup</option><option value="180" selected>After 3 minutes</option></select></label></div></div>
+<div class="pairStats" id="idleStats" aria-live="polite"></div>
+<p class="note" id="idleGroups"></p>
+<p class="note">Only complete blocks that stayed unbound for the entire interval count. Their contents remain subject to the challenge. A 16-token block covers 4 MiB across all layers. Each possible window start has equal weight.</p>
+</div>
+<p class="breakout" id="transferable"></p>
+</section>
+<section id="speed">
+<div class="number">02 &nbsp; / &nbsp; Challenge bandwidth</div>
+<h2>How much does the response cost?</h2>
+<p class="lead">Both bars use the advertised 3.9 TB/s as their denominator. Full replies include the floating-point work, the raw-byte calculation, BLAKE3 and return of the digest.</p>
+<div class="panel">
+<div class="row">
+<div class="flexkey"><span class="swatch"><i class="dot" style="--c:var(--read)"></i>Read control</span><span class="swatch"><i class="dot" style="--c:var(--active)"></i>Full response</span></div>
+<label>Measurement conditions<select id="rate"><option>92 GiB · 10 ms gaps</option><option>92 GiB · back-to-back</option><option>Qwen · direct · 30 ms gaps</option><option>Qwen · indexed · 30 ms gaps</option></select></label>
+</div>
+<div id="bars"></div>
+<p class="note" id="thermal"></p>
+</div>
+<div class="split">
+<div class="panel"><h3 id="clockTitle">When serving mixed requests</h3><table id="delays" class="minitable"><thead><tr><th>Median</th><th>Reply</th><th>From timer</th></tr></thead><tbody></tbody></table>
+<p class="note">The witness withholds the nonce until the next committed cut. The second clock includes that wait. Separate medians need not add.</p></div>
+<div class="panel"><h3>When could a probe observe a change?</h3>
+<label style="margin-top:12px">Duration of a fixed change<select id="duration"></select></label>
+<div class="focusnum" id="chance"></div><p class="mini" id="chanceDetail"></p></div>
+</div>
+<div class="panel" id="pause" hidden>
+<div class="row"><h3>Can a challenge arrive partway through a forward?</h3>
+<label>Latency statistic<select id="pauseStat"><option value="median">Median</option><option value="p95">95th percentile</option><option value="p99">99th percentile</option><option value="high">Maximum</option></select></label></div>
+<p class="note" id="pauseInfo"></p>
+<table id="pauseTimes" class="minitable"><thead><tr><th>Elapsed time</th><th>Wait for step</th><th>Pause every 4 layers</th></tr></thead><tbody></tbody></table>
+<p class="note">The witness chooses the nonce after the GPU reports its position. Timer times include that exchange. Both trials use a local witness. Their GPU and host paths differ.</p>
+<p class="softBox" id="pauseCheck"></p>
+<div class="row"><h3>How much KV could change before a later draw?</h3>
+<label>Additional full forwards<select id="delaySteps"><option>0</option><option selected>1</option><option>2</option><option>4</option><option>8</option></select></label></div>
+<div class="pairStats" id="delayedKV" aria-live="polite"></div>
+<p class="note">Mean KV exposed to overwrites per pending draw, counting each layer piece only once. The paused run also finishes the interrupted forward. This is a storage estimate. The witness did not introduce an artificial delay. <a href="docs/retention.md">What to keep</a> · <a href="docs/claude-comparison.md">Which messages block?</a></p>
+</div>
+</section>
+<section id="localCheck" hidden>
+<div class="panel">
+<div class="row"><h3>Can one interval stand on its own?</h3>
+<label>Recording<select id="intervalRun"></select></label></div>
+<p class="note" id="intervalNote"></p>
+<div class="pairStats" id="intervalSize" aria-live="polite"></div>
+<p class="note" id="intervalLimit"></p>
+<h3>Would changing 16 KiB change the reply?</h3>
+<table id="sensitivity" class="minitable"><thead><tr><th>Recipe</th><th>Trials with a change</th><th>Digest changed</th></tr></thead><tbody></tbody></table>
+<p class="note">Across the full recording, a private replay replaced the first scheduled token’s last four completed layers with their previous values on a separate copy. Only trials where the bytes differed are counted. The witness saw no plaintext. This measures sensitivity to one fixed change. It gives no general detection guarantee.</p>
+<p class="note"><a href="docs/layer-window.md">Private interval</a> · <a href="docs/layer-reach.md">What the challenge read</a> · <a href="standalone/README.md">Run the prototype</a></p>
+</div>
+</section>
+<section id="timing">
+<div class="number">03 &nbsp; / &nbsp; Physical residence</div>
+<h2>Can timing distinguish missing HBM?</h2>
+<div class="panel" id="inService" hidden>
+<div class="row"><h3>Live inference with 500 MiB of KV in host memory</h3>
+<label>Elapsed time<select id="clock"><option value="witness">Nonce to reply</option><option value="total">Timer to reply</option><option value="work">Local call</option></select></label></div>
+<p class="note" id="liveMix"></p>
+<table id="serving" class="minitable"><thead><tr><th>Late replies</th><th>Limit</th><th>Local</th><th>Host</th></tr></thead><tbody></tbody></table>
+<p class="note" id="rank"></p>
+<p class="breakout" id="liveEffect"></p>
+<div class="rule"></div>
+<div class="row"><h3>How often did a time window contain a late reply?</h3>
+<label>Window within one placement<select id="interval"></select></label></div>
+<div class="pairStats" id="windowStats" aria-live="polite"></div>
+<p class="note" id="overlap"></p>
+<p class="note">Pick a stable interval, then a start time uniformly within it. A probe must fit from timer arrival through reply. Lateness here always uses the nonce clock. The calculation uses actual timings and gives each paired block equal weight.</p>
+<p id="rankWindows" class="softBox" hidden></p>
+</div>
+<div class="panel" id="routed" hidden>
+<div class="row"><h3>Choosing the scope during live inference</h3>
+<label>Read pattern<select id="routeLabel"><option value="chunk_c2">Chunk with checkpoints</option><option value="scatter">Scatter</option><option value="bulk">Bulk</option></select></label></div>
+<p class="note" id="routeSetup"></p>
+<div class="pairStats" id="routeScores" aria-live="polite"></div>
+<table id="routeTable" class="minitable"><thead><tr><th>Nonce to reply</th><th>Whole image</th><th>KV + pad</th></tr></thead><tbody></tbody></table>
+<p class="softBox" id="routeEffect"></p>
+<p class="note" id="routeLimit"></p>
+</div>
+<div class="panel" id="ceiling" hidden>
+<div class="row"><h3>Would tighter deadlines help?</h3>
+<div class="controls">
+<label>Live study<select id="ceilingStudy"><option value="whole_image">Whole image</option><option value="random_scope">Nonce selects scope</option></select></label>
+<label>Clock<select id="ceilingClock"><option value="nonce">Nonce to reply</option><option value="timer">Timer to reply</option></select></label>
+</div></div>
+<p class="note">Give each recipe and scope its best fixed deadline with hindsight. Choose how many fully local replies the witness may reject. The curve shows the most mixed replies it could have flagged on the same observations.</p>
+<div class="ceilingGrid">
+<div>
+<div class="row"><label for="falseBudget">Allowed local rejection rate</label><strong id="budgetLabel"></strong></div>
+<input type="range" min="0" max="100" step="1" value="1" id="falseBudget">
+<div aria-live="polite">
+<div class="focusnum" id="curveRate"></div>
+<p id="curveSummary"></p>
+<p class="note" id="curveHalf"></p>
+</div></div>
+<div><div class="mini">Maximum mixed replies flagged</div>
+<svg id="curve" role="img" aria-label="Maximum share of mixed replies flagged for each allowed share of local rejections"></svg>
+<div class="mini" style="text-align:center">Local rejection budget</div></div>
+</div>
+<p class="note">The dashed line shows equal rates in the two conditions. This <a href="docs/deadline-overlap.md">retrospective limit</a> applies to single replies on this sample. The original deadlines stay unchanged.</p>
+</div>
+<div class="panel" id="manySizes" hidden>
+<div class="row"><h3>How much host memory was visible in live timings?</h3>
+<div class="controls">
+<label>Interval<select id="windowSize"></select></label>
+<label>Event in interval<select id="windowEvent">
+<option value="1">At least one late</option><option value="2">At least two late</option><option value="0">Any complete reply</option>
+</select></label></div></div>
+<p class="note" id="sizeSetup"></p>
+<table id="manyTable" class="minitable"><thead><tr><th>KV on host</th><th>Late / total</th><th>Late replies</th><th>Intervals with event</th></tr></thead><tbody></tbody></table>
+<p class="softBox" id="sizeDifference"></p>
+<p class="note">Each row covers 7,680 inference steps. Late replies use all measured questions at those cuts. For the last column, pick a stable interval at random within one placement and require the complete probe to fit inside. Blocks have equal weight. The 95% intervals below the table describe differences in late reply rates across 12 blocks.</p>
+</div>
+<div class="panel" id="scope" hidden>
+<div class="row"><h3>Does concentrating probes on KV help?</h3>
+<label>Late rate by recipe<select id="recipe"><option value="mix">Serving mix</option><option value="bulk">Bulk</option><option value="scatter">Scatter</option><option value="chunk_c2">Chunk with checkpoints</option></select></label></div>
+<p class="note" id="scopeSource"></p>
+<table id="scopeTable" class="minitable"><thead><tr><th>KV on host</th><th>Whole image</th><th>KV + pad</th></tr></thead><tbody></tbody></table>
+<div class="softBox" id="scopeNote" aria-live="polite"></div>
+<p class="note">Each recipe and scope uses a separate p99 from 400 local timings. The table shows held-out rates over 200 replies per cell and recipe. Each mix weights bulk, scatter and checkpointed chunk 1, 10 and 19 times per 30 in expectation. The KV-only scope leaves the weights unchecked.</p>
+<div id="reach" hidden>
+<div class="rule"></div>
+<div class="row"><h3>How much of the 500 MiB did sparse reads reach?</h3>
+<label>Sparse recipe<select id="laneRecipe"><option value="chunk_c2">Chunk with checkpoints</option><option value="scatter">Scatter</option></select></label></div>
+<table id="sparseReach" class="minitable"><thead><tr><th>Per reply, mean</th><th>Whole image</th><th>KV + pad</th></tr></thead><tbody></tbody></table>
+<div class="row" style="margin-top:16px"><label for="draws">Consecutive replies on the same snapshot</label><strong id="drawLabel"></strong></div>
+<input type="range" min="1" max="20" value="10" id="draws" step="1">
+<div id="cumulative" class="pairStats" aria-live="polite"></div>
+<p class="note">Cumulative share of the 500 MiB touched at least once. We traced the first reply of each kind per block in a separate replay. The 80 answers matched the originals. These are logical addresses on a frozen snapshot. They do not measure bus traffic.</p>
+</div>
+</div>
+<h3 style="margin-top:24px">Isolated snapshot of the short workload</h3>
+<p class="lead">The same Qwen snapshot was read with some bytes held outside the device. All answers matched local replay. A late reply exceeded that recipe’s frozen local p99.</p>
+<div class="panel">
+<div class="row">
+<div class="controls">
+<label>External storage<select id="placement"><option value="host">Host RAM</option><option value="peer">Second GPU</option></select></label>
+<label>Local calibration<select id="baseline"><option value="direct">Direct</option><option value="indexed">Indexed</option></select></label>
+<label>Displaced size<select id="size"><option value="100">100 MiB</option><option value="250">250 MiB</option><option selected value="500">500 MiB</option><option value="1024">1 GiB</option><option value="2048">2 GiB</option></select></label></div>
+<div class="micro">Late replies per 200 tests</div></div>
+<table id="timings" class="minitable"><thead><tr><th>Recipe</th><th>Limit</th><th>Local</th><th>Displaced</th></tr></thead><tbody></tbody></table>
+<div id="deadlineNote"></div>
+<div class="rule"></div><div class="row"><h3>How much might repeated probes tell us?</h3><label>Probes<select id="count"><option>10</option><option>30</option><option selected>60</option><option>300</option><option>1800</option></select></label></div>
+<p class="until" id="forecast"></p>
+<p class="note">This illustration assumes independent, stationary observations and treats observed fractions as true rates. The probe mix is 1 bulk, 10 scatter and 19 checkpointed chunk probes per 30 in expectation. Block-to-block variation and new conditions can invalidate the forecast. These are isolated measurements on a fixed snapshot.</p>
+</div>
+</section>
+<section id="bound">
+<div class="number">04 &nbsp; / &nbsp; Conditional storage bound</div>
+<h2>How much room is left for uncertainty?</h2>
+<p class="lead">Start with the larger cache. Suppose every missing byte must cross an independently capped link after the nonce, with no remote computation or regeneration. Vary that assumption below.</p>
+<div class="split">
+<div class="panel"><h3>Assumptions</h3>
+<label style="margin-top:14px">What to charge<select id="cost"><option value="gap">Settled cut</option><option value="conservative" selected>Largest in-flight batch</option></select></label>
+<label class="check"><input type="checkbox" id="board">Include the 533.3 MB NVML reserve</label>
+<label class="check"><input type="checkbox" id="context">Assume the 552.4 MB CUDA context is irreducible</label>
+<div class="row"><label for="link">External bandwidth cap</label><strong id="linkValue"></strong></div>
+<input type="range" min="0" max="200" value="0" id="link" step="1" aria-label="Bandwidth in tenths of a GB per second">
+<small id="bulkLimit"></small></div>
+<div class="panel"><h3>Conditional upper bound at one cut</h3>
+<div id="boundValue" class="focusnum"></div>
+<div id="sum"></div>
+<p class="note" id="budgetRead"></p>
+</div>
+</div>
+<p class="breakout">The slider assumes a complete, correct bulk answer and a binding physical transfer limit. A fast reply alone cannot establish either requirement.</p>
+</section>
+<section id="costs">
+<div class="number">05 &nbsp; / &nbsp; Serving overhead</div>
+<div class="row"><h2>What did the checks cost?</h2>
+<label>Matched comparison<select id="serviceProfile"></select></label></div>
+<p class="lead" id="matched"></p>
+<div class="grid3">
+<div><span id="bare" class="fig"></span>Generated tokens per second with the bare service.</div>
+<div><span id="online" class="fig"></span>Generated tokens per second with commitments and challenges.</div>
+<div><span id="serviceLoss" class="fig"></span>Throughput loss during inference, using total time for each condition.</div>
+</div>
+<p class="breakout" id="coldLoss"></p>
+<p class="note" id="honestDelay" hidden></p>
+</section>
+</main>
+<footer><a href="REPORT.md">Read the report</a><a href="docs/storage.md">Storage assumptions</a><a href="README.md">Reproduce the measurements</a>
+<p class="note">Research question 4.3 · Local witness · Synthetic requests · 14 December 2026. Units are decimal except MiB and GiB. All measurements used by this page are embedded locally.</p></footer>
+<script id="data" type="application/json">__REPORT__</script>
+<script>
+"use strict";
+const d=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const fmt=(x,n=1)=>Number(x).toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n});
+const pct=(x,n=1)=>fmt(100*x,n)+"%";
+const decimal=(b)=>b>=1e9?fmt(b/1e9,3)+" GB":fmt(b/1e6,1)+" MB";
+const txt=(id,v)=>$(id).textContent=v;
+const labels=["Active KV","Stale KV","Prescribed fill","Outside image"];
+const colors=["#006e62","#8bc5b9","#ebc57e","#c45c36"];
+const recipes={bulk:"Bulk",scatter:"Scatter",chunk:"Chunk",chunk_c2:"Chunk + records"};
+const full=["bulk","scatter","chunk_c2"];
+if(d.kv && d.traces.extended){
+ const successes=tag=>{
+  const cells=full.map(k=>d.kv.timing[k+"/witness"][tag]);
+  const total=cells.reduce((a,v)=>a+v.n,0);
+  return (total-cells.reduce((a,v)=>a+v.late,0))+" of "+total;
+ };
+ txt("headline","Active KV averaged "+fmt(d.traces.extended.average[0],2)+"% of non-weight capacity. In a separate live test, the service kept 500 MiB of KV in host memory and reused that much GPU space. It met "+successes("host")+" deadlines, compared with "+successes("local")+" when fully local.");
+}
+const trace=()=>d.traces[$("profile").value];
+for(const [id,item] of Object.entries(d.traces))$("profile").add(new Option(item.name,id));
+function layout(){
+ const t=trace(),a=t.average,config=t.config;
+ txt("reading","Active KV averaged "+fmt(a[0],2)+"% of non-weight memory and met the 70% target for "+pct(t.above)+" of the time. Including inactive rows, "+fmt(a[0]+a[1],2)+"% had a recorded KV origin.");
+ txt("about",fmt(t.nonweight/1e9,2)+" GB · "+fmt(config.blocks,0)+" blocks · "+fmt(config.context,0)+" context limit · "+fmt(t.probes,0)+" probes");
+ const g=t.demand;
+ const ramp=g.first_70_s===null?"This workload never reached 70%.":"The service first reached 70% at "+fmt(g.first_70_s,1)+" s and spent "+fmt(g.below_after_first_s,1)+" s below it afterward.";
+ txt("demand","The service averaged "+fmt(g.mean_concurrent,1)+" concurrent requests and "+fmt(g.mean_active_rows,0)+" active positions. "+ramp+" Counting the board reserve in the denominator puts active KV at "+pct(g.nvml.fraction,2)+".");
+ $("legend").innerHTML=labels.map((label,j)=>'<div><span><i class="dot" style="--c:'+colors[j]+'"></i>'+label+'</span><b>'+fmt(a[j],2)+'%</b></div>').join("");
+ let text="The plot uses private log reconciliation and GPU replay. A recorded origin does not prove that the bytes stayed in HBM.";
+ if(d.outputs && $("profile").value==="extended")text+=" Counting only the time between the first and last generated tokens gives "+pct(d.outputs.after_first_until_last,2)+" live demand without using any allocator data.";
+ txt("transferable",text);
+ plot();age();idle();
+}
+for(const w of [0,1,5,10,20,30,60,120,300,600])$("idleTime").add(new Option(w?w+" s":"Instant",w,false,w===10));
+function idle(){
+ const groups=d.idle?.[$("profile").value]?.[$("skip").value];
+ $("unbound").hidden=!groups;
+ if(!groups)return;
+ const w=$("idleTime").value,[mean,share]=groups["1"][w],coarse=groups["32"][w];
+ const bytes=x=>x===0?"0 B":x<1e6?fmt(x/1000,1)+" kB":decimal(x);
+ $("idleStats").innerHTML='<div><div class="pairValue">'+bytes(mean)+'</div><span class="mini">unbound throughout, on average</span></div><div><div class="pairValue">'+pct(share,2)+'</div><span class="mini">of windows had at least 500 MiB</span></div>';
+ txt("idleGroups","Requiring complete aligned groups of 32 blocks reduces the average to "+bytes(coarse[0])+". The largest such total was "+bytes(coarse[2])+". Each group spans 2 MiB per layer.");
+}
+$("idleTime").onchange=idle;
+$("skip").onchange=idle;
+function age(){
+ const a=trace().age[$("age").value];
+ txt("liveAge",pct(a.active_share,2));
+ txt("inactiveAge",pct(a.stale_share,2));
+ txt("older",a.average_older_B===0?"0 B":decimal(a.average_older_B));
+}
+$("age").onchange=age;
+const svgNS="http://www.w3.org/2000/svg";
+function element(tag,attrs,text,parent=$("area")){
+ const x=document.createElementNS(svgNS,tag);
+ for(const [k,v]of Object.entries(attrs))x.setAttribute(k,v);
+ if(text!==undefined)x.textContent=text;
+ parent.appendChild(x);return x;
+}
+function plot(){
+ const svg=$("area"),W=svg.clientWidth,H=svg.clientHeight;
+ const data=trace().series,N=data.length;
+ svg.replaceChildren();svg.setAttribute("viewBox","0 0 "+W+" "+H);
+ const left=39,right=W-10,bot=H-24,top=6,s=(right-left)/N;
+ const y=p=>bot-p*(bot-top)/100;
+ let bottom=Array(N).fill(0);
+ for(let color=0;color<4;color++){
+  const upper=bottom.map((v,i)=>v+data[i][color]);
+  let line="M"+left+" "+y(upper[0]);
+  for(let i=0;i<N;i++)line+=" V"+y(upper[i])+" H"+(left+s*(i+1));
+  for(let i=N-1;i>=0;i--)line+=" V"+y(bottom[i])+" H"+(left+s*i);
+  element("path",{d:line+" Z",fill:colors[color]});bottom=upper;
+ }
+ const font={"font-size":11,"font-family":"monospace",fill:"#516568"};
+ for(const p of [0,25,50,75,100]){
+  element("line",{x1:left,x2:right,y1:y(p),y2:y(p),stroke:"#fff","stroke-opacity":.38});
+  element("text",{...font,x:left-6,y:y(p)+4,"text-anchor":"end"},p+"%");
+ }
+ element("line",{x1:left,x2:right,y1:y(70),y2:y(70),stroke:"#fff","stroke-width":3,"stroke-opacity":.8,"stroke-dasharray":"6 5"});
+ element("line",{x1:left,x2:right,y1:y(70),y2:y(70),stroke:"#193335","stroke-width":1,"stroke-dasharray":"6 5"});
+ for(let m=0;m<=30;m+=W<450?10:5){
+  const align=m===30?"end":m===0?"start":"middle";
+  element("text",{...font,x:left+s*m*6,y:H-5,"text-anchor":align},m===30?"30 min":m);
+ }
+ const i=Number($("time").value),at=left+(i+.5)*s;
+ element("line",{x1:at,x2:at,y1:top,y2:bot,stroke:"#fff","stroke-width":4});
+ element("line",{x1:at,x2:at,y1:top,y2:bot,stroke:"#172e31","stroke-width":1.8});
+ const stamp=i=>String(Math.floor(i/6)).padStart(2,"0")+":"+String((i%6)*10).padStart(2,"0");
+ const caption=stamp(i)+"–"+stamp(i+1)+"   "+data[i].map((v,j)=>labels[j]+" "+fmt(v*trace().nonweight/1e11,2)+" GB").join("  ·  ");
+ txt("details",caption);$("time").setAttribute("aria-valuetext",caption);
+}
+$("area").addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||e.buttons===1)probe(e)});
+$("area").addEventListener("pointerdown",probe);
+function probe(e){
+ const b=$("area").getBoundingClientRect();
+ $("time").value=Math.floor((e.clientX-b.left-39)*180/(b.width-49));plot();
+}
+$("time").oninput=plot;
+$("profile").onchange=layout;
+new ResizeObserver(plot).observe($("area"));
+function bars(){
+ const set=d.rates[$("rate").selectedIndex];
+ const captions={bulk:"Entire image",scatter:"16 × 128 B per round",chunk:"1 KiB per round",chunk_c2:"Checkpoints every two rounds"};
+ let html="";
+ for(const [k,values]of Object.entries(set)){
+  html+='<div class="barrow"><div><h3>'+recipes[k]+'</h3><small>'+captions[k]+'</small></div><div>';
+  for(const [i,row]of values.entries())html+='<div class="bar"><span class="track"><i style="--c:'+(i?"var(--active)":"var(--read)")+';--value:'+row.pct+'%"></i></span><strong>'+fmt(row.pct,1)+'%</strong><span>'+fmt(row.ms,2)+' ms</span></div>';
+  html+="</div></div>";
+ }
+ $("bars").innerHTML=html;
+ const v=set.bulk[1];
+ txt("thermal",v.n+" repetitions per bar. For the full bulk response, median sampled power was "+fmt(v.watts,0)+" W and median SM clock was "+fmt(v.sm,0)+" MHz on a 400 W board. Sparse read controls use a cheaper dependency and may follow different addresses. Rates use requested bytes, including repeats.");
+}
+if(d.scope){
+ $("rate").add(new Option("Long · whole image · 30 ms gaps"));
+ $("rate").add(new Option("Long · KV + pad · 30 ms gaps"));
+}
+$("rate").onchange=bars;
+if(d.traces.extended)txt("clockTitle","While serving long contexts");
+document.querySelector("#delays tbody").innerHTML=full.map(k=>"<tr><td>"+recipes[k]+"</td><td>"+fmt(d.witness[k].witness_ms.median,2)+" ms</td><td>"+fmt(d.witness[k].total_ms.median,2)+" ms</td></tr>").join("");
+for(const [i,v]of d.temporal.all.scenarios.entries())$("duration").add(new Option(v.seconds+" s",i,false,v.seconds===1));
+function chance(){
+ const i=Number($("duration").value);
+ txt("chance",pct(d.temporal.all.scenarios[i].measured,2));
+ const span=String(Math.round(1000*d.temporal.all.scenarios[i].seconds));
+ const extra=d.layers?" In the separate layer-pause run, "+pct(d.layers.evaluation[1].observed_windows_ms[span].issued_ns,2)+" included a timer arrival and nonce.":"";
+ txt("chanceDetail","of possible start times in the original run included both a timer arrival and its nonce. For bulk alone the share was "+pct(d.temporal.bulk.scenarios[i].measured,2)+"."+extra+" These are opportunities to observe, before checking correctness or latency.");
+}
+$("duration").onchange=chance;
+function timing(){
+ const s=d.scores[$("placement").value][$("baseline").value],m=Number($("size").value);
+ const c=s.cells.find(x=>x.mib===m);
+ const read=(k,b)=>s.timing.find(r=>r.mib===b&&r.label===k).late;
+ document.querySelector("#timings tbody").innerHTML=full.map(k=>"<tr><td>"+recipes[k]+"</td><td>"+fmt(s.limits[k],3)+" ms</td><td>"+read(k,0)+"</td><td>"+read(k,m)+"</td></tr>").join("");
+ const [a,b]=c.paired_delta_block95;
+ $("deadlineNote").innerHTML="With the serving mix, <strong>"+pct(s.local,2)+"</strong> of local replies and <strong>"+pct(c.mix,2)+"</strong> of displaced replies were late. The difference was "+fmt(100*c.delta,2)+" percentage points. The 95% paired bootstrap interval across 20 measurement blocks runs from "+fmt(100*a,2)+" to "+fmt(100*b,2)+" points."+(a<=0&&b>=0?" It includes zero.":"");
+ const f=c.descriptive_iid.find(x=>x.n===Number($("count").value));
+ const prob=x=>(x>0&&x<.00005)?"under 0.005%":(x<1&&x>.99995)?"over 99.995%":pct(x,2);
+ $("forecast").innerHTML="Flagging at least <strong>"+f.threshold+" late "+(f.threshold===1?"reply":"replies")+"</strong> in "+fmt(f.n,0)+" probes would flag "+prob(f.local)+" of local trials and "+prob(f.treatment)+" of displaced trials in this model."+(c.mix===0?" No lateness was observed here. The fitted zero cannot rule out rare events.":"");
+}
+for(const id of ["placement","baseline","size","count"])$(id).onchange=timing;
+function service(){
+ if(!d.kv)return;
+ $("inService").hidden=false;
+ const {local,host}=d.kv.arms,how=$("clock").value;
+ txt("liveMix","The same service alternated local and mixed placement over 20 paired blocks. Total active KV averaged "+pct(local.active_fraction)+" and "+pct(host.active_fraction)+" of non-weight capacity respectively. Of the 500 MiB in host memory, "+fmt(host.confirmed.selected_active_mean_B/1048576)+" MiB were active on average during confirmed placement. Counting only GPU-resident active KV and dropping transition steps gives "+pct(host.confirmed.local_active_fraction_full_denominator)+" for the mixed condition.");
+ document.querySelector("#serving tbody").innerHTML=full.map(k=>{
+  const s=d.kv.timing[k+"/"+how],rate=g=>g.late+" / "+g.n;
+  return "<tr><td>"+recipes[k]+"</td><td>"+fmt(s.deadline_ms,2)+" ms</td><td>"+rate(s.local)+"</td><td>"+rate(s.host)+"</td></tr>";
+ }).join("");
+ const f=k=>fmt(k.generated_s);
+ txt("rank","How often did a mixed-placement reply take longer than a local reply? "+full.map(k=>recipes[k]+" "+pct(d.kv.timing[k+"/"+how].auc,1)).join(" · ")+". This compares all pairs of observations for each recipe. Ties count half.");
+ txt("liveEffect","The local service generated "+f(local)+" tokens/s. Mixed placement generated "+f(host)+" tokens/s. Both rates include time spent switching placement. Deadlines came from a separate 30-minute long-context trace. All "+fmt(d.kv.all_replayed,0)+" replies matched an independent full replay.");
+}
+$("clock").onchange=service;
+function interval(){
+ const win=d.kv.windows.find(x=>x.seconds===Number($("interval").value));
+ const [lo,hi]=win.late.paired_delta_block95;
+ $("windowStats").innerHTML=[["local","All local"],["host","500 MiB off GPU"]].map(([key,title])=>
+  "<div><h3>"+title+"</h3><div class='pairValue'>"+pct(win.late[key],2)+"</div><span class='mini'>at least one late reply</span><span class='mini'>"+pct(win.late_twice[key],2)+" had two or more</span></div>"
+ ).join("");
+ txt("overlap","Across "+win.pairs+" paired blocks, the difference was "+fmt(100*win.late.delta,2)+" percentage points. The 95% resampling interval was "+fmt(lo*100,2)+" to "+fmt(hi*100,2)+" points. In the host condition, "+pct(win.completed.host,2)+" of windows contained a complete probe, including "+pct(win.bulk.host,2)+" with a bulk reply.");
+ const r=d.ranks?.find(w=>w.seconds===win.seconds);
+ $("rankWindows").hidden=!r;
+ if(r){
+  const falseFlags=d.false_flags.map(v=>pct(v[win.seconds],2));
+  txt("rankWindows","A second rule adds up small delays using each reply’s rank relative to a local reference. It flagged "+pct(r.local.mean,2)+" of local windows and "+pct(r.host.mean,2)+" of mixed windows. Rates on other fully local runs were "+falseFlags.join(", ")+". These overlapping windows share observations.");
+ }
+}
+if(d.kv){
+ for(const w of d.kv.windows)if(w.pairs)$("interval").add(new Option(w.seconds+" seconds",w.seconds,false,w.seconds===10));
+ $("interval").onchange=interval;
+ interval();
+}
+function manySizes(){
+ const a=d.sizes,now=a.windows[$("windowSize").value],event=+$("windowEvent").value;
+ const labels=n=>+n===0?"All local":fmt(n,0)+" MiB";
+ document.querySelector("#manyTable tbody").innerHTML=Object.entries(a.samples).map(([mib,v])=>
+  "<tr"+(mib==="500"?' class="sel"':"")+"><td>"+labels(mib)+"</td><td>"+v.late+" / "+v.n+
+  "</td><td>"+pct(v.late/v.n,2)+"</td><td>"+pct(now[mib][event],2)+"</td></tr>").join("");
+ const diff=k=>{
+  const r=a.samples[k].excess,[lo,hi]=r.paired_block95;
+  return labels(k)+" gave "+fmt(100*r.estimate,2)+" points ("+fmt(100*lo,2)+" to "+fmt(100*hi,2)+")";
+ };
+ txt("sizeDifference","Change from all local in percentage points. "+diff("500")+" and "+diff("1024")+".");
+}
+if(d.sizes && Object.keys(d.sizes.windows).length){
+ $("manySizes").hidden=false;
+ for(const s of Object.keys(d.sizes.windows))$("windowSize").add(new Option(s+" seconds",s,false,s==="10"));
+ const active=Math.min(...Object.values(d.sizes.samples).map(s=>s.active));
+ txt("sizeSetup","In a separate run, each nonce chose one of the two scopes. The witness scored "+fmt(d.sizes.scored,0)+" replies with the same six fixed limits. Even after excluding the first step of each placement, active KV on the GPU averaged at least "+pct(active,2)+" of non-weight capacity in every condition.");
+ $("windowEvent").onchange=manySizes;
+ $("windowSize").onchange=manySizes;
+ manySizes();
+}
+function scopes(){
+ const s=d.scope,k=$("recipe").value;
+ const cols=["joint","dynamic"];
+ const row=(n,tag)=>{
+  const v=s.samples[tag+"/"+n][k];
+  const color=tag==="joint"?"var(--deep)":"var(--gap)";
+  return "<td><div class='scopeBar'><div class='track'><i style='--c:"+color+";--value:"+(100*v)+"%'></i></div><span>"+pct(v,2)+"</span></div></td>";
+ };
+ const sizes=[0,...Object.keys(s.treatment_effects).map(Number).sort((a,b)=>a-b)];
+ document.querySelector("#scopeTable tbody").innerHTML=sizes.map(n=>"<tr"+(n===500?' class="sel"':"")+"><td>"+(n?fmt(n,0)+" MiB":"All local")+"</td>"+cols.map(tag=>row(n,tag)).join("")+"</tr>").join("");
+ const moved=fmt(s.displaced["500"].active/1048576)+" MiB of the 500 MiB held on the host were active.";
+ if(k==="mix"){
+  const effect=s.treatment_effects["500"].dynamic_minus_joint,[lo,hi]=effect.paired_block95;
+  txt("scopeNote",moved+" Subtract each scope’s local rate, then compare the increases. The KV + pad increase minus the whole-image increase was "+fmt(effect.mean*100,2)+" percentage points. The 95% interval across 20 paired blocks was "+fmt(lo*100,2)+" to "+fmt(hi*100,2)+" points.");
+ }else{
+  const limits=cols.map(tag=>fmt(s.deadlines_ns[tag+"/"+k]/1e6,3)+" ms");
+  txt("scopeNote",moved+" Local deadlines for "+recipes[k].toLowerCase()+" were "+limits[0]+" for the whole image and "+limits[1]+" for KV + pad. The same indexed lookup was used throughout.");
+ }
+}
+function routed(){
+ const study=d.routed,k=$("routeLabel").value,delta=study.dynamic_minus_joint[k];
+ const pair=["joint","dynamic"].map(t=>study.cells[t+"/"+k]);
+ if(!delta){
+  txt("routeScores","No comparison. At least one condition had no observations.");
+  document.querySelector("#routeTable tbody").innerHTML="";
+  txt("routeEffect","");
+  return;
+ }
+ $("routeScores").innerHTML=pair.map((q,i)=>"<div><h3>"+(i?"KV + pad":"Whole image")+"</h3><div class='pairValue'>"+pct(q.auc.estimate,1)+"</div><span class='mini'>chance that mixed placement took longer in a random pair of replies</span></div>").join("");
+ const rows=[
+  ["Median, all local",q=>fmt(q.local.ms.median,3)+" ms"],
+  ["Median, 500 MiB on host",q=>fmt(q.host.ms.median,3)+" ms"],
+  ["Local p99 limit",q=>fmt(q.deadline_ms,3)+" ms"],
+  ["Late, all local",q=>q.local.late+" / "+q.local.n],
+  ["Late, 500 MiB on host",q=>q.host.late+" / "+q.host.n],
+ ];
+ document.querySelector("#routeTable tbody").innerHTML=rows.map(([t,f])=>"<tr><td>"+t+"</td>"+pair.map(v=>"<td>"+f(v)+"</td>").join("")+"</tr>").join("");
+ const [lo,hi]=delta.auc.paired_block95;
+ txt("routeEffect","A 50% chance indicates no preference in the pairwise comparison. The KV + pad probability minus the whole-image probability was "+fmt(100*delta.auc.estimate,2)+" percentage points. The 95% resampling interval was "+fmt(100*lo,2)+" to "+fmt(100*hi,2)+" points.");
+}
+if(d.routed){
+ const s=d.routed, g=s.first_1800s_gaps.placement.joint_bulk;
+ $("routed").hidden=false;
+ txt("routeSetup","In a separate experiment the nonce selected one scope for each challenge. A local run on the same board set the limits. We scored "+fmt(s.scored,0)+" replies in 20 paired blocks with the same 500 MiB placement change. Ties count half.");
+ txt("routeLimit","The narrower scope leaves the weights unchecked. Across the first 30 minutes there were "+g.n+" whole-image bulk arrivals. The longest gap between them, including the edges of the recording, was "+fmt(g.largest_s,1)+" s.");
+ $("routeLabel").onchange=routed;
+ routed();
+}
+function ceiling(){
+ const s=d.ceiling[$("ceilingStudy").value][$("ceilingClock").value];
+ const budget=+$("falseBudget").value,limit=Math.floor(budget*s.local/100);
+ const best=s.max_host_by_local_budget,n=best[limit],half=s.at_least_host_percent["50"].min_local;
+ txt("budgetLabel",budget+"%");
+ $("falseBudget").setAttribute("aria-valuetext",budget+"% of local replies");
+ txt("curveRate",pct(n/s.host,2));
+ txt("curveSummary","At most "+n+" of "+s.host+" mixed replies could be flagged with at most "+limit+" of "+s.local+" local replies rejected.");
+ txt("curveHalf","Flagging at least half the mixed replies would require rejecting "+half+" of "+s.local+" local replies ("+pct(half/s.local,2)+").");
+ const svg=$("curve"),W=svg.clientWidth,H=svg.clientHeight;
+ svg.replaceChildren();svg.setAttribute("viewBox","0 0 "+W+" "+H);
+ const draw=(name,attrs,text)=>element(name,attrs,text,svg);
+ const x=q=>42+q*(W-59),y=q=>H-24-q*(H-35);
+ const font={"font-size":11,"font-family":"monospace",fill:"#516568"};
+ for(const p of [0,25,50,75,100]){
+  draw("line",{x1:x(0),x2:x(1),y1:y(p/100),y2:y(p/100),stroke:"#dce4de"});
+  draw("text",{...font,x:x(0)-7,y:y(p/100)+4,"text-anchor":"end"},p+"%");
+  draw("text",{...font,x:x(p/100),y:H-6,"text-anchor":"middle"},p+"%");
+ }
+ draw("line",{x1:x(0),x2:x(1),y1:y(0),y2:y(1),stroke:"#7e9189","stroke-dasharray":"5 4","stroke-width":1.5});
+ let line="M"+x(0)+" "+y(best[0]/s.host);
+ for(let i=1;i<=s.local;i++)if(best[i]!==best[i-1])line+=" H"+x(i/s.local)+" V"+y(best[i]/s.host);
+ draw("path",{d:line+" H"+x(1),fill:"none",stroke:"#006e62","stroke-width":2.5});
+ draw("circle",{cx:x(limit/s.local),cy:y(n/s.host),r:5.5,stroke:"#fffefa","stroke-width":1.5,fill:"#c45c36"});
+}
+if(d.ceiling){
+ $("ceiling").hidden=false;
+ if(!d.ceiling.random_scope)$("ceilingStudy").remove(1);
+ for(const id of ["ceilingClock","ceilingStudy","falseBudget"])$(id).oninput=ceiling;
+ window.addEventListener("resize",ceiling);
+ ceiling();
+}
+if(d.scope){
+ const s=d.scope;
+ $("scope").hidden=false;
+ txt("scopeSource","A snapshot at step "+fmt(s.step,0)+" of the long-context service. Two scopes use the same KV, with "+decimal(s.sizes.joint)+" in the whole image and "+decimal(s.sizes.dynamic)+" in KV + pad. All "+fmt(s.n,0)+" controls and answers matched all-local replay. Timings exclude inference.");
+ $("recipe").onchange=scopes;
+ scopes();
+}
+function reach(){
+ const n=Number($("draws").value);
+ const x=["joint","dynamic"].map(t=>d.footprints[t+"/"+$("laneRecipe").value]);
+ const mib=x=>fmt(x/1048576,1)+" MiB";
+ const rows=[
+  ["Distinct bytes reached", v=>mib(v.selected)],
+  ["Of those, active KV", v=>mib(v.active)],
+  ["Lanes that hit the subset",v=>pct(v.lane,2)],
+  ["Distinct share of all reads",v=>pct(v.unique,2)]
+ ];
+ document.querySelector("#sparseReach tbody").innerHTML=rows.map(([t,f])=>"<tr><td>"+t+"</td>"+x.map(v=>"<td>"+f(v)+"</td>").join("")+"</tr>").join("");
+ txt("drawLabel",n+(n===1?" reply":" replies"));
+ $("draws").setAttribute("aria-valuetext",$("drawLabel").textContent);
+ $("cumulative").innerHTML=x.map((v,i)=>"<div><span class='mini'>"+(i?"KV + pad":"Whole image")+"</span><div class='pairValue'>"+pct(v.curve[n-1],2)+"</div></div>").join("");
+}
+if(d.footprints){
+ $("reach").hidden=false;
+ $("draws").oninput=reach;
+ $("laneRecipe").onchange=reach;
+ reach();
+}
+txt("bulkLimit","0–20 GB/s. The example uses the full "+fmt(d.deadline*1000,2)+" ms live bulk deadline and allows transfer to overlap local computation.");
+function budget(){
+ const t=d.traces.extended||d.traces.expanded,base=t[$("cost").value],nv=$("board").checked?533331968:0,ctx=$("context").checked?d.context:0;
+ const cap=Number($("link").value)/10,external=cap*1e9*d.deadline;
+ const amount=base+nv-ctx+external;
+ txt("linkValue",fmt(cap,1)+" GB/s");
+ txt("boundValue",decimal(amount));
+ $("boundValue").classList.toggle("outside",amount>=1e9);
+ const parts=[["Outside image",t.gap],["In flight",base-t.gap],["Board reserve",nv],["Assumed unavailable",-ctx],["Transfer allowance",external]];
+ $("sum").innerHTML=parts.filter(([k,v])=>v!==0||k==="Transfer allowance").map(([k,v])=>'<div class="subrow"><span>'+k+'</span><b>'+(v<0?"−":"")+decimal(Math.abs(v))+"</b></div>").join("");
+ txt("budgetRead",["1 GB","524.3 MB","250 MB"].map((k,i)=>{const lim=[1e9,524288000,250e6][i];return amount<lim?"Below "+k+" by "+decimal(lim-amount)+".":amount===lim?"At "+k+".":"Above "+k+" by "+decimal(amount-lim)+"."}).join(" ")+(ctx?" The clean-context measurement is an assumption about other implementations.":""));
+ $("link").setAttribute("aria-valuetext",$("linkValue").textContent);
+}
+for(const id of ["cost","board","context","link"])$(id).oninput=budget;
+function pauseCosts(){
+ const L=d.layers,stat=$("pauseStat").value;
+ const ms=v=>fmt(v[stat],2)+" ms";
+ const rows=[["Timer to nonce",v=>v.all.wait_ms], ...full.map(k=>[recipes[k]+" from timer",v=>v.recipes[k].end_to_end_ms])];
+ document.querySelector("#pauseTimes tbody").innerHTML=rows.map(([name,t])=>"<tr><td>"+name+"</td>"+L.evaluation.map(g=>"<td>"+ms(t(g))+"</td>").join("")+"</tr>").join("");
+ const n=$("delaySteps").value;
+ $("delayedKV").innerHTML=L.delayed.map((a,i)=>"<div><h3>"+(i?"Layer pause":"Settled step")+"</h3><div class='pairValue'>"+fmt(a[n].mean/1048576,2)+" MiB</div><span class='mini'>maximum "+fmt(a[n].high/1048576,2)+" MiB</span></div>").join("");
+}
+function intervalCheck(){
+ const x=d.intervals[$("intervalRun").value];
+ txt("intervalNote","A private CPU check reproduced all "+fmt(x.replies,0)+" memory replies and checked "+fmt(x.writes,0)+" KV writes in steps "+fmt(x.start+1,0)+"–"+fmt(x.end,0)+". It needed no earlier steps.");
+ $("intervalSize").innerHTML=[["Witness packet",fmt(x.packet/1e3,1)+" KB"],["Private opening",fmt(x.private/1e9,2)+" GB"]].map(([label,v])=>"<div><span class='mini'>"+label+"</span><div class='scopeValue'>"+v+"</div></div>").join("");
+ txt("intervalLimit","Add "+fmt(x.static/1e9,2)+" GB of fixed model and issuer inputs. A full GPU replay prepared the opening. The CPU check assumes a valid starting state and does not recompute the model.");
+ document.querySelector("#sensitivity tbody").innerHTML=x.changes.map(([k,a,b])=>"<tr><td>"+k+"</td><td>"+fmt(a,0)+"</td><td>"+fmt(b,0)+"</td></tr>").join("");
+}
+if(Object.keys(d.intervals).length){
+ $("localCheck").hidden=false;
+ for(const [id,x] of Object.entries(d.intervals))$("intervalRun").add(new Option(x.name,id));
+ $("intervalRun").onchange=intervalCheck;
+ intervalCheck();
+}
+if(d.layers){
+ const L=d.layers;
+ $("pause").hidden=false;
+ txt("pauseInfo","First 30 minutes on the same long-context workload. "+fmt(L.evaluation[0].all.count,0)+" random probes at settled steps on GPU 0 and "+fmt(L.evaluation[1].all.count,0)+" with layer pauses on GPU "+L.board+".");
+ txt("pauseCheck","In the full run, "+fmt(L.interior,0)+" of "+fmt(L.matched,0)+" replies came from inside a forward. A separate replay matched all replies and checked "+fmt(L.checked,0)+" individual 4 KiB layer pieces. The service waited for no routine acknowledgements across "+fmt(L.forecasts,0)+" forwards.");
+ $("pauseStat").onchange=pauseCosts;
+ $("delaySteps").onchange=pauseCosts;
+ pauseCosts();
+}
+for (const [k,v] of [["high","Long contexts"],["gated","Layer pauses"],["mixed","Mixed lengths"]]) if(d[k]) $("serviceProfile").add(new Option(v,k));
+function costs(){
+ const a=d[$("serviceProfile").value];
+ if(!a){$("costs").hidden=true;return;}
+ txt("matched",fmt(a.outputs_per_arm,0)+" generated tokens in each condition. The outputs matched exactly across "+a.pairs+(a.pairs===1?" full pair":" full pairs")+". The witness received "+fmt(a.answers,0)+" replies. The random timer was set to one arrival per second on average.");
+ txt("bare",fmt(a.base_tokens_s));
+ txt("online",fmt(a.online_tokens_s));
+ txt("serviceLoss",fmt(a.pooled_loss_pct,2)+"%");
+ const losses=a.losses.length===1?"One pair provides a point estimate only.":"The two individual losses were "+a.losses.map(x=>fmt(x,2)+"%").join(" and ")+".";
+ txt("coldLoss","Charging setup gives "+fmt(a.including_per_leg_setup_pct,2)+"% loss. Including the final diagnostic check gives "+fmt(a.including_final_check_pct,2)+"%. Both comparisons start with an already loaded model. "+losses);
+ $("honestDelay").hidden=!(d.clocks && a===d.high);
+ if(!$("honestDelay").hidden){
+  const then=d.clocks.map(c=>c.late+"/"+fmt(c.n,0)+" ("+c.board+")");
+  txt("honestDelay","With the same nonce deadlines, late replies on fully local runs numbered "+then.join(", ")+". Of the late replies, "+d.clocks.reduce((x,c)=>x+c.outside,0)+" included at least 1 ms in the local call outside the timed GPU work. The first GPU 0 run has no completed bare comparison and contributes only to this timing check.");
+ }
+}
+$("serviceProfile").onchange=costs;
+costs();
+layout();bars();chance();timing();budget();service();
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "profile": {
+    "blocks": 7968,
+    "batch": 16,
+    "tokens": 128,
+    "context": 8192,
+    "graph": false,
+    "prefix": true
+  },
+  "info": {
+    "device": "NVIDIA H100 NVL",
+    "device_index": 0,
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda": "12.9",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+  },
+  "image": {
+    "order": [
+      "large_weights",
+      "kv",
+      "pad",
+      "small_weights"
+    ],
+    "big": 65522892800,
+    "kv": 33420214272,
+    "pad": 50331648,
+    "small": 1353728,
+    "weights": "93eea90560cb022463c3a415c620f776db1ff98009d2dcb98cd89d43ff8f7c33",
+    "packing": "22e8cdc08cf9768523fe26ecf039b53c276d0354773ef5051bc9cf129289a52f",
+    "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+    "slots": 127488,
+    "total": 98994792448,
+    "issuer": "92a25ff1249a616d0568d360f531f930dddc94d02c6b333147cd0f465fa757e0",
+    "issuer_size": 34359738368
+  },
+  "workload": "extended",
+  "window": 128,
+  "quiet": false,
+  "bare": true,
+  "reps": 32,
+  "order": "online",
+  "pairs": [
+    {
+      "pair": 0,
+      "seed": 8350,
+      "order": [
+        "online",
+        "base"
+      ],
+      "online_preallocated": 99076787200,
+      "online": {
+        "initialize_s": 9.226598246954381,
+        "outputs": 797574,
+        "seconds": 2369.664620814,
+        "rate": 336.57674296796756,
+        "free": 67698688,
+        "peak_reserved": 99161735168,
+        "setup_details": {
+          "check_issuer_s": 0.91430817800574,
+          "initial_fill_s": 1.451552576967515,
+          "initial_readback_s": 6.59248159598792
+        },
+        "evidence": {
+          "answers": 2384,
+          "steps": 53081,
+          "writes": 3876416,
+          "terminal": "1ad72907aff4fae55077e532dd6edf595cff821214fc9461a83311e9bbb13d9c",
+          "receipt": "f8e760a8b34d3517ae8b317ddf63e2473faaae90966924ddd229d647d5c9632c"
+        },
+        "final_check_s": 0.4562128520337865
+      },
+      "base_preallocated": 99002337280,
+      "base": {
+        "initialize_s": 1.9599683582782745e-06,
+        "outputs": 797574,
+        "seconds": 2338.495379241,
+        "rate": 341.062893294605,
+        "free": 139001856,
+        "peak_reserved": 99090432000
+      },
+      "outputs_match": true,
+      "loss_pct": 1.315344006878616
+    }
+  ],
+  "median_loss_pct": 1.315344006878616
+}
