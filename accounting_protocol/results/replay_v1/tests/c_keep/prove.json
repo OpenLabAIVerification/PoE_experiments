@@ -1,0 +1,3638 @@
+{
+ "trace": "results/vllm_trace_v1_w30_prefill",
+ "workload": "mixed",
+ "unit": "prefill",
+ "steps": 12,
+ "commits": 12,
+ "replay": {
+  "unit": "prefill",
+  "kv_age": 0,
+  "ws_age": 0
+ },
+ "rate_hz": 20.0,
+ "challenges": [
+  {
+   "cid": 0,
+   "step": 0,
+   "t": 0,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.697,
+   "ms_records": 3.089,
+   "prover_ns": {
+    "received": 50875840,
+    "launch": 89147361,
+    "start": 91180711,
+    "park": 91187711,
+    "reply": 93340091,
+    "end": 804000412
+   },
+   "witness_response_ms": 42.7179
+  },
+  {
+   "cid": 1,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 115386489,
+    "start": 804126323,
+    "reply": 806172593
+   },
+   "witness_response_ms": 691.261
+  },
+  {
+   "cid": 2,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 806441095,
+    "start": 817758942,
+    "reply": 819815731
+   },
+   "witness_response_ms": 13.5938
+  },
+  {
+   "cid": 3,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 820049373,
+    "start": 832261719,
+    "reply": 834296938
+   },
+   "witness_response_ms": 14.3955
+  },
+  {
+   "cid": 4,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 834533320,
+    "start": 845273512,
+    "reply": 847322161
+   },
+   "witness_response_ms": 12.9178
+  },
+  {
+   "cid": 5,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 847524403,
+    "start": 858036872,
+    "reply": 860073221
+   },
+   "witness_response_ms": 12.7331
+  },
+  {
+   "cid": 6,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 860271423,
+    "start": 870279988,
+    "reply": 872309597
+   },
+   "witness_response_ms": 12.1783
+  },
+  {
+   "cid": 7,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 872507699,
+    "start": 930440626,
+    "reply": 932627607
+   },
+   "witness_response_ms": 60.2688
+  },
+  {
+   "cid": 8,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 932981080,
+    "start": 942436939,
+    "reply": 944462348
+   },
+   "witness_response_ms": 11.7437
+  },
+  {
+   "cid": 9,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 944662090,
+    "start": 953977898,
+    "reply": 955980127
+   },
+   "witness_response_ms": 11.4563
+  },
+  {
+   "cid": 10,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 956178419,
+    "start": 965004122,
+    "reply": 967030061
+   },
+   "witness_response_ms": 10.9921
+  },
+  {
+   "cid": 11,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 967230363,
+    "start": 975868705,
+    "reply": 977883084
+   },
+   "witness_response_ms": 10.7991
+  },
+  {
+   "cid": 12,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 978094136,
+    "start": 986868679,
+    "reply": 988888428
+   },
+   "witness_response_ms": 10.943
+  },
+  {
+   "cid": 13,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 989091340,
+    "start": 997767602,
+    "reply": 999791111
+   },
+   "witness_response_ms": 10.8494
+  },
+  {
+   "cid": 14,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 999996053,
+    "start": 1055327005,
+    "reply": 1057519026
+   },
+   "witness_response_ms": 57.6982
+  },
+  {
+   "cid": 15,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 1057803439,
+    "start": 1066867764,
+    "reply": 1068920134
+   },
+   "witness_response_ms": 11.2861
+  },
+  {
+   "cid": 16,
+   "step": 1,
+   "where": "between steps",
+   "t": 1,
+   "gate": null,
+   "prover_ns": {
+    "received": 1069138606,
+    "start": 1078000989,
+    "reply": 1080027819
+   },
+   "witness_response_ms": 11.0408
+  },
+  {
+   "cid": 17,
+   "step": 1,
+   "t": 1,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.421,
+   "ms_records": 3.06,
+   "prover_ns": {
+    "received": 1097717906,
+    "launch": 1169778676,
+    "start": 1171663084,
+    "park": 1171670714,
+    "reply": 1173715813,
+    "end": 1884483755
+   },
+   "witness_response_ms": 76.2542
+  },
+  {
+   "cid": 18,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1175356239,
+    "start": 1886340803,
+    "reply": 1888375202
+   },
+   "witness_response_ms": 714.5235
+  },
+  {
+   "cid": 19,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1888614104,
+    "start": 1897492368,
+    "reply": 1899502867
+   },
+   "witness_response_ms": 11.071
+  },
+  {
+   "cid": 20,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1899706849,
+    "start": 1910008276,
+    "reply": 1912105496
+   },
+   "witness_response_ms": 12.5422
+  },
+  {
+   "cid": 21,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1912311768,
+    "start": 1971956751,
+    "reply": 1974175622
+   },
+   "witness_response_ms": 62.0451
+  },
+  {
+   "cid": 22,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1974486095,
+    "start": 1983574991,
+    "reply": 1985606490
+   },
+   "witness_response_ms": 11.3043
+  },
+  {
+   "cid": 23,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1985945383,
+    "start": 1994683346,
+    "reply": 1996711435
+   },
+   "witness_response_ms": 10.9593
+  },
+  {
+   "cid": 24,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 1996969477,
+    "start": 2006317746,
+    "reply": 2008338665
+   },
+   "witness_response_ms": 11.5476
+  },
+  {
+   "cid": 25,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2008549377,
+    "start": 2017427931,
+    "reply": 2019457410
+   },
+   "witness_response_ms": 11.0532
+  },
+  {
+   "cid": 26,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2019659802,
+    "start": 2028355554,
+    "reply": 2030368563
+   },
+   "witness_response_ms": 10.8474
+  },
+  {
+   "cid": 27,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2030572285,
+    "start": 2039402688,
+    "reply": 2041412947
+   },
+   "witness_response_ms": 10.9862
+  },
+  {
+   "cid": 28,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2041610499,
+    "start": 2098205393,
+    "reply": 2100410364
+   },
+   "witness_response_ms": 58.9756
+  },
+  {
+   "cid": 29,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2100693767,
+    "start": 2109866313,
+    "reply": 2111932283
+   },
+   "witness_response_ms": 11.3992
+  },
+  {
+   "cid": 30,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2112158155,
+    "start": 2121065349,
+    "reply": 2123086428
+   },
+   "witness_response_ms": 11.0893
+  },
+  {
+   "cid": 31,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2123284630,
+    "start": 2132120564,
+    "reply": 2134144833
+   },
+   "witness_response_ms": 10.9958
+  },
+  {
+   "cid": 32,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2134340675,
+    "start": 2143173188,
+    "reply": 2145188257
+   },
+   "witness_response_ms": 10.989
+  },
+  {
+   "cid": 33,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2145385989,
+    "start": 2154222402,
+    "reply": 2156243401
+   },
+   "witness_response_ms": 10.9966
+  },
+  {
+   "cid": 34,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2156442843,
+    "start": 2212954637,
+    "reply": 2215161508
+   },
+   "witness_response_ms": 58.8872
+  },
+  {
+   "cid": 35,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2215527591,
+    "start": 2224675328,
+    "reply": 2226738147
+   },
+   "witness_response_ms": 11.3886
+  },
+  {
+   "cid": 36,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2226955189,
+    "start": 2235865153,
+    "reply": 2237896362
+   },
+   "witness_response_ms": 11.0868
+  },
+  {
+   "cid": 37,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2238105064,
+    "start": 2247035869,
+    "reply": 2249071488
+   },
+   "witness_response_ms": 11.1134
+  },
+  {
+   "cid": 38,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2249281010,
+    "start": 2258167504,
+    "reply": 2260207753
+   },
+   "witness_response_ms": 11.0719
+  },
+  {
+   "cid": 39,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2260410135,
+    "start": 2269261969,
+    "reply": 2271285678
+   },
+   "witness_response_ms": 11.015
+  },
+  {
+   "cid": 40,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2271487070,
+    "start": 2280297263,
+    "reply": 2282311092
+   },
+   "witness_response_ms": 10.9613
+  },
+  {
+   "cid": 41,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2282506094,
+    "start": 2291331837,
+    "reply": 2293350976
+   },
+   "witness_response_ms": 10.9844
+  },
+  {
+   "cid": 42,
+   "step": 2,
+   "where": "between steps",
+   "t": 2,
+   "gate": null,
+   "prover_ns": {
+    "received": 2346800111,
+    "start": 2349783479,
+    "reply": 2351962460
+   },
+   "witness_response_ms": 5.7277
+  },
+  {
+   "cid": 43,
+   "step": 2,
+   "t": 2,
+   "gate": 3036,
+   "parked_gate": 3036,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.253,
+   "ms_records": 2.888,
+   "prover_ns": {
+    "received": 2501198939,
+    "launch": 2440340234,
+    "start": 2501266149,
+    "park": 2501348390,
+    "reply": 2503485960,
+    "end": 3182400102
+   },
+   "witness_response_ms": 2.5182
+  },
+  {
+   "cid": 44,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 2544620629,
+    "start": 3184791764,
+    "reply": 3186912984
+   },
+   "witness_response_ms": 642.8381
+  },
+  {
+   "cid": 45,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3187150627,
+    "start": 3196078891,
+    "reply": 3198144560
+   },
+   "witness_response_ms": 11.1684
+  },
+  {
+   "cid": 46,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3198340982,
+    "start": 3207436398,
+    "reply": 3209477767
+   },
+   "witness_response_ms": 11.2771
+  },
+  {
+   "cid": 47,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3209683099,
+    "start": 3218591243,
+    "reply": 3220611092
+   },
+   "witness_response_ms": 11.0712
+  },
+  {
+   "cid": 48,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3220804474,
+    "start": 3229857260,
+    "reply": 3231890349
+   },
+   "witness_response_ms": 11.2275
+  },
+  {
+   "cid": 49,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3232090381,
+    "start": 3291201019,
+    "reply": 3293407450
+   },
+   "witness_response_ms": 61.5007
+  },
+  {
+   "cid": 50,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3293694703,
+    "start": 3302698558,
+    "reply": 3304712297
+   },
+   "witness_response_ms": 11.1703
+  },
+  {
+   "cid": 51,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3304931969,
+    "start": 3313794712,
+    "reply": 3315811971
+   },
+   "witness_response_ms": 11.0369
+  },
+  {
+   "cid": 52,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3316021163,
+    "start": 3324736846,
+    "reply": 3326733835
+   },
+   "witness_response_ms": 10.854
+  },
+  {
+   "cid": 53,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3327007677,
+    "start": 3335755000,
+    "reply": 3337769539
+   },
+   "witness_response_ms": 10.9768
+  },
+  {
+   "cid": 54,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3338024041,
+    "start": 3346869755,
+    "reply": 3348878124
+   },
+   "witness_response_ms": 11.0372
+  },
+  {
+   "cid": 55,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3349145836,
+    "start": 3358015460,
+    "reply": 3360026509
+   },
+   "witness_response_ms": 11.0557
+  },
+  {
+   "cid": 56,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3360228431,
+    "start": 3416795325,
+    "reply": 3419017006
+   },
+   "witness_response_ms": 58.9552
+  },
+  {
+   "cid": 57,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3419331359,
+    "start": 3428629937,
+    "reply": 3430683036
+   },
+   "witness_response_ms": 11.5604
+  },
+  {
+   "cid": 58,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3430924748,
+    "start": 3440072105,
+    "reply": 3442108124
+   },
+   "witness_response_ms": 11.3532
+  },
+  {
+   "cid": 59,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3442433357,
+    "start": 3451161610,
+    "reply": 3453171659
+   },
+   "witness_response_ms": 10.9379
+  },
+  {
+   "cid": 60,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3453370580,
+    "start": 3462268164,
+    "reply": 3464280624
+   },
+   "witness_response_ms": 11.0523
+  },
+  {
+   "cid": 61,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3464481975,
+    "start": 3473352779,
+    "reply": 3475362098
+   },
+   "witness_response_ms": 11.0173
+  },
+  {
+   "cid": 62,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3475560440,
+    "start": 3484462114,
+    "reply": 3486477353
+   },
+   "witness_response_ms": 11.0552
+  },
+  {
+   "cid": 63,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3486671985,
+    "start": 3551474947,
+    "reply": 3553691418
+   },
+   "witness_response_ms": 67.2015
+  },
+  {
+   "cid": 64,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 3553985011,
+    "start": 3563229298,
+    "reply": 3565284847
+   },
+   "witness_response_ms": 11.4539
+  },
+  {
+   "cid": 65,
+   "step": 3,
+   "t": 3,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.379,
+   "ms_records": 2.878,
+   "prover_ns": {
+    "received": 3610184411,
+    "launch": 3651954036,
+    "start": 3653935984,
+    "park": 3682015590,
+    "reply": 3684134110,
+    "end": 4400231422
+   },
+   "witness_response_ms": 74.1944
+  },
+  {
+   "cid": 66,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 3684628564,
+    "start": 4402469083,
+    "reply": 4404511612
+   },
+   "witness_response_ms": 720.2083
+  },
+  {
+   "cid": 67,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4404765145,
+    "start": 4413518767,
+    "reply": 4415556327
+   },
+   "witness_response_ms": 11.0559
+  },
+  {
+   "cid": 68,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4415766859,
+    "start": 4424791904,
+    "reply": 4426857543
+   },
+   "witness_response_ms": 11.2336
+  },
+  {
+   "cid": 69,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4427058185,
+    "start": 4486913270,
+    "reply": 4489108981
+   },
+   "witness_response_ms": 62.2149
+  },
+  {
+   "cid": 70,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4489413714,
+    "start": 4498988174,
+    "reply": 4501043494
+   },
+   "witness_response_ms": 11.8227
+  },
+  {
+   "cid": 71,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4501282796,
+    "start": 4510296301,
+    "reply": 4512309050
+   },
+   "witness_response_ms": 11.2027
+  },
+  {
+   "cid": 72,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4512513042,
+    "start": 4521495557,
+    "reply": 4523501456
+   },
+   "witness_response_ms": 11.1322
+  },
+  {
+   "cid": 73,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4523702458,
+    "start": 4532611702,
+    "reply": 4534625051
+   },
+   "witness_response_ms": 11.0592
+  },
+  {
+   "cid": 74,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4534824283,
+    "start": 4543739587,
+    "reply": 4545742136
+   },
+   "witness_response_ms": 11.0599
+  },
+  {
+   "cid": 75,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4545973448,
+    "start": 4554794801,
+    "reply": 4556808850
+   },
+   "witness_response_ms": 11.002
+  },
+  {
+   "cid": 76,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4557019982,
+    "start": 4613583547,
+    "reply": 4615773997
+   },
+   "witness_response_ms": 58.9211
+  },
+  {
+   "cid": 77,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4616082200,
+    "start": 4625467389,
+    "reply": 4627518528
+   },
+   "witness_response_ms": 11.6353
+  },
+  {
+   "cid": 78,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4627731180,
+    "start": 4636793406,
+    "reply": 4638811885
+   },
+   "witness_response_ms": 11.2417
+  },
+  {
+   "cid": 79,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4639022867,
+    "start": 4647793450,
+    "reply": 4649806149
+   },
+   "witness_response_ms": 10.9309
+  },
+  {
+   "cid": 80,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4650014351,
+    "start": 4658971885,
+    "reply": 4660974734
+   },
+   "witness_response_ms": 11.1015
+  },
+  {
+   "cid": 81,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4661174936,
+    "start": 4670044610,
+    "reply": 4672037829
+   },
+   "witness_response_ms": 11.0056
+  },
+  {
+   "cid": 82,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4672240020,
+    "start": 4681154525,
+    "reply": 4683164024
+   },
+   "witness_response_ms": 11.0657
+  },
+  {
+   "cid": 83,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4683467126,
+    "start": 4740870179,
+    "reply": 4743039979
+   },
+   "witness_response_ms": 59.7568
+  },
+  {
+   "cid": 84,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4743329932,
+    "start": 4752647620,
+    "reply": 4754693609
+   },
+   "witness_response_ms": 11.5684
+  },
+  {
+   "cid": 85,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4754922071,
+    "start": 4764085028,
+    "reply": 4766122177
+   },
+   "witness_response_ms": 11.364
+  },
+  {
+   "cid": 86,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4766371079,
+    "start": 4775399285,
+    "reply": 4777438624
+   },
+   "witness_response_ms": 11.2543
+  },
+  {
+   "cid": 87,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4777645756,
+    "start": 4786612930,
+    "reply": 4788641920
+   },
+   "witness_response_ms": 11.137
+  },
+  {
+   "cid": 88,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4788839632,
+    "start": 4797780446,
+    "reply": 4799803345
+   },
+   "witness_response_ms": 11.1147
+  },
+  {
+   "cid": 89,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4800015297,
+    "start": 4808870531,
+    "reply": 4810883480
+   },
+   "witness_response_ms": 11.0081
+  },
+  {
+   "cid": 90,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4811081152,
+    "start": 4867708546,
+    "reply": 4869927277
+   },
+   "witness_response_ms": 59.0192
+  },
+  {
+   "cid": 91,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4870221590,
+    "start": 4879442797,
+    "reply": 4881482326
+   },
+   "witness_response_ms": 11.4328
+  },
+  {
+   "cid": 92,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4881695348,
+    "start": 4890731574,
+    "reply": 4892767103
+   },
+   "witness_response_ms": 11.2477
+  },
+  {
+   "cid": 93,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4893031815,
+    "start": 4901936500,
+    "reply": 4903960799
+   },
+   "witness_response_ms": 11.1108
+  },
+  {
+   "cid": 94,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4904161670,
+    "start": 4913104945,
+    "reply": 4915126784
+   },
+   "witness_response_ms": 11.1027
+  },
+  {
+   "cid": 95,
+   "step": 4,
+   "where": "between steps",
+   "t": 4,
+   "gate": null,
+   "prover_ns": {
+    "received": 4915417777,
+    "start": 4924296451,
+    "reply": 4926328490
+   },
+   "witness_response_ms": 11.0822
+  },
+  {
+   "cid": 96,
+   "step": 4,
+   "t": 4,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.645,
+   "ms_records": 2.881,
+   "prover_ns": {
+    "received": 5001124566,
+    "launch": 5066026519,
+    "start": 5067992978,
+    "park": 5100894268,
+    "reply": 5103034298,
+    "end": 5819061270
+   },
+   "witness_response_ms": 102.1499
+  },
+  {
+   "cid": 97,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5103513243,
+    "start": 5821290281,
+    "reply": 5823334100
+   },
+   "witness_response_ms": 720.1694
+  },
+  {
+   "cid": 98,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5823589723,
+    "start": 5832275095,
+    "reply": 5834267044
+   },
+   "witness_response_ms": 10.8728
+  },
+  {
+   "cid": 99,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5834471406,
+    "start": 5843413310,
+    "reply": 5845463259
+   },
+   "witness_response_ms": 11.1383
+  },
+  {
+   "cid": 100,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5845669171,
+    "start": 5854537375,
+    "reply": 5856580394
+   },
+   "witness_response_ms": 11.0552
+  },
+  {
+   "cid": 101,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5856779666,
+    "start": 5865720911,
+    "reply": 5867735950
+   },
+   "witness_response_ms": 11.0968
+  },
+  {
+   "cid": 102,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5867957522,
+    "start": 5876858326,
+    "reply": 5878871985
+   },
+   "witness_response_ms": 11.0555
+  },
+  {
+   "cid": 103,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5879070787,
+    "start": 5937858052,
+    "reply": 5940045913
+   },
+   "witness_response_ms": 61.1309
+  },
+  {
+   "cid": 104,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5940338735,
+    "start": 5949395481,
+    "reply": 5951408300
+   },
+   "witness_response_ms": 11.2573
+  },
+  {
+   "cid": 105,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5951616042,
+    "start": 5960631817,
+    "reply": 5962628716
+   },
+   "witness_response_ms": 11.1585
+  },
+  {
+   "cid": 106,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5962831388,
+    "start": 5971732032,
+    "reply": 5973731531
+   },
+   "witness_response_ms": 11.0457
+  },
+  {
+   "cid": 107,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5973983243,
+    "start": 5982815026,
+    "reply": 5984832026
+   },
+   "witness_response_ms": 11.0225
+  },
+  {
+   "cid": 108,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5985032317,
+    "start": 5994019922,
+    "reply": 5996027101
+   },
+   "witness_response_ms": 11.134
+  },
+  {
+   "cid": 109,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 5996226043,
+    "start": 6005133617,
+    "reply": 6007116876
+   },
+   "witness_response_ms": 11.0343
+  },
+  {
+   "cid": 110,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6007318268,
+    "start": 6064419467,
+    "reply": 6066616648
+   },
+   "witness_response_ms": 59.4798
+  },
+  {
+   "cid": 111,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6066904690,
+    "start": 6076059197,
+    "reply": 6078079496
+   },
+   "witness_response_ms": 11.3333
+  },
+  {
+   "cid": 112,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6078279488,
+    "start": 6087262533,
+    "reply": 6089256722
+   },
+   "witness_response_ms": 11.115
+  },
+  {
+   "cid": 113,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6089460154,
+    "start": 6098541159,
+    "reply": 6100544878
+   },
+   "witness_response_ms": 11.2386
+  },
+  {
+   "cid": 114,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6100770500,
+    "start": 6109632654,
+    "reply": 6111633113
+   },
+   "witness_response_ms": 11.0206
+  },
+  {
+   "cid": 115,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6111834835,
+    "start": 6120788509,
+    "reply": 6122794138
+   },
+   "witness_response_ms": 11.1114
+  },
+  {
+   "cid": 116,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6123005940,
+    "start": 6179346882,
+    "reply": 6181543773
+   },
+   "witness_response_ms": 58.7228
+  },
+  {
+   "cid": 117,
+   "step": 5,
+   "where": "between steps",
+   "t": 5,
+   "gate": null,
+   "prover_ns": {
+    "received": 6181881286,
+    "start": 6191190074,
+    "reply": 6193238713
+   },
+   "witness_response_ms": 11.5617
+  },
+  {
+   "cid": 118,
+   "step": 5,
+   "t": 5,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.402,
+   "ms_records": 2.883,
+   "prover_ns": {
+    "received": 6223885163,
+    "launch": 6283413395,
+    "start": 6285347543,
+    "park": 6285352163,
+    "reply": 6287408563,
+    "end": 7001993701
+   },
+   "witness_response_ms": 63.77
+  },
+  {
+   "cid": 119,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 6292949755,
+    "start": 7004373183,
+    "reply": 7006443373
+   },
+   "witness_response_ms": 714.0185
+  },
+  {
+   "cid": 120,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7006680435,
+    "start": 7015284716,
+    "reply": 7017311155
+   },
+   "witness_response_ms": 10.8066
+  },
+  {
+   "cid": 121,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7017512947,
+    "start": 7026695654,
+    "reply": 7028758633
+   },
+   "witness_response_ms": 11.3898
+  },
+  {
+   "cid": 122,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7028992226,
+    "start": 7037915350,
+    "reply": 7039958869
+   },
+   "witness_response_ms": 11.1198
+  },
+  {
+   "cid": 123,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7040165791,
+    "start": 7099343820,
+    "reply": 7101545551
+   },
+   "witness_response_ms": 61.5507
+  },
+  {
+   "cid": 124,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7101875314,
+    "start": 7111216062,
+    "reply": 7113251871
+   },
+   "witness_response_ms": 11.6025
+  },
+  {
+   "cid": 125,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7113468523,
+    "start": 7122481288,
+    "reply": 7124495758
+   },
+   "witness_response_ms": 11.1743
+  },
+  {
+   "cid": 126,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7124730460,
+    "start": 7133677814,
+    "reply": 7135693363
+   },
+   "witness_response_ms": 11.1387
+  },
+  {
+   "cid": 127,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7135925395,
+    "start": 7144866270,
+    "reply": 7146867239
+   },
+   "witness_response_ms": 11.1037
+  },
+  {
+   "cid": 128,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7147062211,
+    "start": 7156076926,
+    "reply": 7158071155
+   },
+   "witness_response_ms": 11.1508
+  },
+  {
+   "cid": 129,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7158268026,
+    "start": 7167288992,
+    "reply": 7169294931
+   },
+   "witness_response_ms": 11.1673
+  },
+  {
+   "cid": 130,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7169493262,
+    "start": 7178420927,
+    "reply": 7180420156
+   },
+   "witness_response_ms": 11.0656
+  },
+  {
+   "cid": 131,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7180617747,
+    "start": 7257800976,
+    "reply": 7260064158
+   },
+   "witness_response_ms": 79.6033
+  },
+  {
+   "cid": 132,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7260389931,
+    "start": 7269988421,
+    "reply": 7272040361
+   },
+   "witness_response_ms": 11.8774
+  },
+  {
+   "cid": 133,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7272265293,
+    "start": 7281400299,
+    "reply": 7283417768
+   },
+   "witness_response_ms": 11.312
+  },
+  {
+   "cid": 134,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7283625050,
+    "start": 7292685096,
+    "reply": 7294695445
+   },
+   "witness_response_ms": 11.2083
+  },
+  {
+   "cid": 135,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7294902727,
+    "start": 7303956232,
+    "reply": 7305956921
+   },
+   "witness_response_ms": 11.198
+  },
+  {
+   "cid": 136,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7306154193,
+    "start": 7315139208,
+    "reply": 7317134007
+   },
+   "witness_response_ms": 11.1177
+  },
+  {
+   "cid": 137,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7317329628,
+    "start": 7326491385,
+    "reply": 7328488624
+   },
+   "witness_response_ms": 11.2978
+  },
+  {
+   "cid": 138,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7328687206,
+    "start": 7386574812,
+    "reply": 7388768893
+   },
+   "witness_response_ms": 60.2784
+  },
+  {
+   "cid": 139,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 7389099836,
+    "start": 7398570226,
+    "reply": 7400619795
+   },
+   "witness_response_ms": 11.711
+  },
+  {
+   "cid": 140,
+   "step": 6,
+   "t": 6,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.719,
+   "ms_records": 2.902,
+   "prover_ns": {
+    "received": 7414245814,
+    "launch": 7491025139,
+    "start": 7492966237,
+    "park": 7535084565,
+    "reply": 7537191795,
+    "end": 8254511178
+   },
+   "witness_response_ms": 123.5163
+  },
+  {
+   "cid": 141,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 7537673819,
+    "start": 8256985002,
+    "reply": 8259054581
+   },
+   "witness_response_ms": 721.7233
+  },
+  {
+   "cid": 142,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8259370884,
+    "start": 8268133537,
+    "reply": 8270175446
+   },
+   "witness_response_ms": 10.9885
+  },
+  {
+   "cid": 143,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8270371738,
+    "start": 8279404453,
+    "reply": 8281462483
+   },
+   "witness_response_ms": 11.237
+  },
+  {
+   "cid": 144,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8281680545,
+    "start": 8341464530,
+    "reply": 8343647340
+   },
+   "witness_response_ms": 62.1634
+  },
+  {
+   "cid": 145,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8343983723,
+    "start": 8353403162,
+    "reply": 8355402751
+   },
+   "witness_response_ms": 11.6013
+  },
+  {
+   "cid": 146,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8355628143,
+    "start": 8364627708,
+    "reply": 8366628227
+   },
+   "witness_response_ms": 11.1712
+  },
+  {
+   "cid": 147,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8366863129,
+    "start": 8375779794,
+    "reply": 8377782633
+   },
+   "witness_response_ms": 11.097
+  },
+  {
+   "cid": 148,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8377995705,
+    "start": 8386918309,
+    "reply": 8388918628
+   },
+   "witness_response_ms": 11.0651
+  },
+  {
+   "cid": 149,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8389122980,
+    "start": 8398104224,
+    "reply": 8400103373
+   },
+   "witness_response_ms": 11.12
+  },
+  {
+   "cid": 150,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8400301975,
+    "start": 8409197539,
+    "reply": 8411188728
+   },
+   "witness_response_ms": 11.0269
+  },
+  {
+   "cid": 151,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8411393190,
+    "start": 8469155855,
+    "reply": 8471336066
+   },
+   "witness_response_ms": 60.1019
+  },
+  {
+   "cid": 152,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8471636109,
+    "start": 8481367021,
+    "reply": 8483401040
+   },
+   "witness_response_ms": 11.967
+  },
+  {
+   "cid": 153,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8483614392,
+    "start": 8492867129,
+    "reply": 8494889158
+   },
+   "witness_response_ms": 11.43
+  },
+  {
+   "cid": 154,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8495185741,
+    "start": 8504125646,
+    "reply": 8506135745
+   },
+   "witness_response_ms": 11.1154
+  },
+  {
+   "cid": 155,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8506332946,
+    "start": 8515419782,
+    "reply": 8517434591
+   },
+   "witness_response_ms": 11.2446
+  },
+  {
+   "cid": 156,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8517635243,
+    "start": 8526558817,
+    "reply": 8528557916
+   },
+   "witness_response_ms": 11.0643
+  },
+  {
+   "cid": 157,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 8528760968,
+    "start": 8537868164,
+    "reply": 8539884163
+   },
+   "witness_response_ms": 11.2678
+  },
+  {
+   "cid": 158,
+   "step": 7,
+   "t": 7,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.157,
+   "ms_records": 2.901,
+   "prover_ns": {
+    "received": 8638107391,
+    "launch": 8675408523,
+    "start": 8677345881,
+    "park": 8713115359,
+    "reply": 8715220589,
+    "end": 9432925756
+   },
+   "witness_response_ms": 77.4099
+  },
+  {
+   "cid": 159,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 8715724224,
+    "start": 9435446090,
+    "reply": 9437533550
+   },
+   "witness_response_ms": 722.1733
+  },
+  {
+   "cid": 160,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9437921024,
+    "start": 9446693816,
+    "reply": 9448752516
+   },
+   "witness_response_ms": 11.1659
+  },
+  {
+   "cid": 161,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9448991808,
+    "start": 9458141345,
+    "reply": 9460207974
+   },
+   "witness_response_ms": 11.3806
+  },
+  {
+   "cid": 162,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9460418796,
+    "start": 9469454981,
+    "reply": 9471480580
+   },
+   "witness_response_ms": 11.2095
+  },
+  {
+   "cid": 163,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9471682252,
+    "start": 9480793539,
+    "reply": 9482829208
+   },
+   "witness_response_ms": 11.2847
+  },
+  {
+   "cid": 164,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9483039670,
+    "start": 9492214316,
+    "reply": 9494223615
+   },
+   "witness_response_ms": 11.3312
+  },
+  {
+   "cid": 165,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9494421697,
+    "start": 9556144190,
+    "reply": 9558324771
+   },
+   "witness_response_ms": 64.0838
+  },
+  {
+   "cid": 166,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9558631464,
+    "start": 9568504687,
+    "reply": 9570557256
+   },
+   "witness_response_ms": 12.1043
+  },
+  {
+   "cid": 167,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9570786178,
+    "start": 9580153117,
+    "reply": 9582170186
+   },
+   "witness_response_ms": 11.5478
+  },
+  {
+   "cid": 168,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9582368738,
+    "start": 9591483094,
+    "reply": 9593496993
+   },
+   "witness_response_ms": 11.2676
+  },
+  {
+   "cid": 169,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9593750325,
+    "start": 9602675619,
+    "reply": 9604688088
+   },
+   "witness_response_ms": 11.1092
+  },
+  {
+   "cid": 170,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9604904420,
+    "start": 9613977726,
+    "reply": 9615991005
+   },
+   "witness_response_ms": 11.2455
+  },
+  {
+   "cid": 171,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9616190027,
+    "start": 9625279553,
+    "reply": 9627291072
+   },
+   "witness_response_ms": 11.2407
+  },
+  {
+   "cid": 172,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9627500964,
+    "start": 9636464649,
+    "reply": 9638470897
+   },
+   "witness_response_ms": 11.1227
+  },
+  {
+   "cid": 173,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9638674219,
+    "start": 9695730958,
+    "reply": 9697928639
+   },
+   "witness_response_ms": 59.4188
+  },
+  {
+   "cid": 174,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9698213942,
+    "start": 9707820132,
+    "reply": 9709878242
+   },
+   "witness_response_ms": 11.8449
+  },
+  {
+   "cid": 175,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9710099244,
+    "start": 9719267510,
+    "reply": 9721291270
+   },
+   "witness_response_ms": 11.3418
+  },
+  {
+   "cid": 176,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 9721516892,
+    "start": 9730688158,
+    "reply": 9732709707
+   },
+   "witness_response_ms": 11.358
+  },
+  {
+   "cid": 177,
+   "step": 8,
+   "t": 8,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.872,
+   "ms_records": 2.817,
+   "prover_ns": {
+    "received": 9762801031,
+    "launch": 9820538977,
+    "start": 9822508535,
+    "park": 9867789183,
+    "reply": 9869923813,
+    "end": 10588631910
+   },
+   "witness_response_ms": 107.3282
+  },
+  {
+   "cid": 178,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 9870422898,
+    "start": 10590960732,
+    "reply": 10592995491
+   },
+   "witness_response_ms": 722.9661
+  },
+  {
+   "cid": 179,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10593231433,
+    "start": 10602029697,
+    "reply": 10604014665
+   },
+   "witness_response_ms": 10.9565
+  },
+  {
+   "cid": 180,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10604211557,
+    "start": 10663983522,
+    "reply": 10666189132
+   },
+   "witness_response_ms": 62.1653
+  },
+  {
+   "cid": 181,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10666524345,
+    "start": 10675478450,
+    "reply": 10677483089
+   },
+   "witness_response_ms": 11.1591
+  },
+  {
+   "cid": 182,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10677682041,
+    "start": 10686633825,
+    "reply": 10688624084
+   },
+   "witness_response_ms": 11.0779
+  },
+  {
+   "cid": 183,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10688822726,
+    "start": 10697703850,
+    "reply": 10699699849
+   },
+   "witness_response_ms": 11.02
+  },
+  {
+   "cid": 184,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10699914421,
+    "start": 10708777344,
+    "reply": 10710773833
+   },
+   "witness_response_ms": 11.0279
+  },
+  {
+   "cid": 185,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10710988625,
+    "start": 10719907070,
+    "reply": 10721915399
+   },
+   "witness_response_ms": 11.0718
+  },
+  {
+   "cid": 186,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10722121100,
+    "start": 10730975364,
+    "reply": 10732981283
+   },
+   "witness_response_ms": 11.0004
+  },
+  {
+   "cid": 187,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10733217525,
+    "start": 10789098693,
+    "reply": 10791290474
+   },
+   "witness_response_ms": 58.2796
+  },
+  {
+   "cid": 188,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10791572436,
+    "start": 10800729263,
+    "reply": 10802755792
+   },
+   "witness_response_ms": 11.3521
+  },
+  {
+   "cid": 189,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10803090925,
+    "start": 10811867348,
+    "reply": 10813887617
+   },
+   "witness_response_ms": 10.9848
+  },
+  {
+   "cid": 190,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10814093379,
+    "start": 10823034783,
+    "reply": 10825050122
+   },
+   "witness_response_ms": 11.0949
+  },
+  {
+   "cid": 191,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10825252334,
+    "start": 10834299170,
+    "reply": 10836314129
+   },
+   "witness_response_ms": 11.2012
+  },
+  {
+   "cid": 192,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10836511371,
+    "start": 10845482645,
+    "reply": 10847498644
+   },
+   "witness_response_ms": 11.1313
+  },
+  {
+   "cid": 193,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10847702636,
+    "start": 10906423011,
+    "reply": 10908623582
+   },
+   "witness_response_ms": 61.0834
+  },
+  {
+   "cid": 194,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10908926935,
+    "start": 10918382124,
+    "reply": 10920438563
+   },
+   "witness_response_ms": 11.7073
+  },
+  {
+   "cid": 195,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10920667045,
+    "start": 10929726211,
+    "reply": 10931733690
+   },
+   "witness_response_ms": 11.2346
+  },
+  {
+   "cid": 196,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10931956382,
+    "start": 10940818676,
+    "reply": 10942827255
+   },
+   "witness_response_ms": 11.0187
+  },
+  {
+   "cid": 197,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10943029097,
+    "start": 10951958831,
+    "reply": 10953951730
+   },
+   "witness_response_ms": 11.0601
+  },
+  {
+   "cid": 198,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10954151412,
+    "start": 10963203767,
+    "reply": 10965215296
+   },
+   "witness_response_ms": 11.209
+  },
+  {
+   "cid": 199,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10965422708,
+    "start": 10974340582,
+    "reply": 10976350511
+   },
+   "witness_response_ms": 11.0817
+  },
+  {
+   "cid": 200,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10976556523,
+    "start": 10985541538,
+    "reply": 10987554697
+   },
+   "witness_response_ms": 11.1367
+  },
+  {
+   "cid": 201,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 10987876610,
+    "start": 11045235952,
+    "reply": 11047430422
+   },
+   "witness_response_ms": 59.7868
+  },
+  {
+   "cid": 202,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 11047721665,
+    "start": 11057284286,
+    "reply": 11059334235
+   },
+   "witness_response_ms": 11.7898
+  },
+  {
+   "cid": 203,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 11059570927,
+    "start": 11068741914,
+    "reply": 11070763083
+   },
+   "witness_response_ms": 11.3558
+  },
+  {
+   "cid": 204,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 11070985525,
+    "start": 11079956730,
+    "reply": 11081971199
+   },
+   "witness_response_ms": 11.1311
+  },
+  {
+   "cid": 205,
+   "step": 9,
+   "where": "between steps",
+   "t": 9,
+   "gate": null,
+   "prover_ns": {
+    "received": 11083881547,
+    "start": 11091169255,
+    "reply": 11093170694
+   },
+   "witness_response_ms": 9.7758
+  },
+  {
+   "cid": 206,
+   "step": 9,
+   "t": 9,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.277,
+   "ms_records": 2.882,
+   "prover_ns": {
+    "received": 11184978151,
+    "launch": 11180742821,
+    "start": 11185001522,
+    "park": 11219658189,
+    "reply": 11221753039,
+    "end": 11939391695
+   },
+   "witness_response_ms": 37.0494
+  },
+  {
+   "cid": 207,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 11222251423,
+    "start": 11942154782,
+    "reply": 11944215641
+   },
+   "witness_response_ms": 722.3366
+  },
+  {
+   "cid": 208,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 11944480383,
+    "start": 11998854327,
+    "reply": 12001071408
+   },
+   "witness_response_ms": 56.8387
+  },
+  {
+   "cid": 209,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12001353051,
+    "start": 12010874050,
+    "reply": 12012917070
+   },
+   "witness_response_ms": 11.7207
+  },
+  {
+   "cid": 210,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12013126562,
+    "start": 12022238228,
+    "reply": 12024253877
+   },
+   "witness_response_ms": 11.2692
+  },
+  {
+   "cid": 211,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12024451759,
+    "start": 12033652986,
+    "reply": 12035662325
+   },
+   "witness_response_ms": 11.3516
+  },
+  {
+   "cid": 212,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12035884187,
+    "start": 12044953672,
+    "reply": 12046955491
+   },
+   "witness_response_ms": 11.2279
+  },
+  {
+   "cid": 213,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12047153423,
+    "start": 12056144618,
+    "reply": 12058154217
+   },
+   "witness_response_ms": 11.1496
+  },
+  {
+   "cid": 214,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12058376719,
+    "start": 12067366844,
+    "reply": 12069371953
+   },
+   "witness_response_ms": 11.1526
+  },
+  {
+   "cid": 215,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12069574045,
+    "start": 12127661093,
+    "reply": 12129867574
+   },
+   "witness_response_ms": 60.477
+  },
+  {
+   "cid": 216,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12130155337,
+    "start": 12139658417,
+    "reply": 12141687706
+   },
+   "witness_response_ms": 11.6947
+  },
+  {
+   "cid": 217,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12141916638,
+    "start": 12151026584,
+    "reply": 12153044993
+   },
+   "witness_response_ms": 11.2914
+  },
+  {
+   "cid": 218,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12153257055,
+    "start": 12162385401,
+    "reply": 12164404640
+   },
+   "witness_response_ms": 11.2964
+  },
+  {
+   "cid": 219,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12164612492,
+    "start": 12173674088,
+    "reply": 12175690097
+   },
+   "witness_response_ms": 11.2216
+  },
+  {
+   "cid": 220,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12175894419,
+    "start": 12185059785,
+    "reply": 12187069924
+   },
+   "witness_response_ms": 11.3249
+  },
+  {
+   "cid": 221,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 12187273006,
+    "start": 12245945140,
+    "reply": 12248158721
+   },
+   "witness_response_ms": 61.0641
+  },
+  {
+   "cid": 222,
+   "step": 10,
+   "t": 10,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.586,
+   "ms_records": 2.779,
+   "prover_ns": {
+    "received": 12260405957,
+    "launch": 12381422450,
+    "start": 12383400908,
+    "park": 12383406288,
+    "reply": 12385441578,
+    "end": 13112126190
+   },
+   "witness_response_ms": 125.4477
+  },
+  {
+   "cid": 223,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 12385954562,
+    "start": 13115066007,
+    "reply": 13117182937
+   },
+   "witness_response_ms": 731.625
+  },
+  {
+   "cid": 224,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13117505651,
+    "start": 13126177872,
+    "reply": 13128214282
+   },
+   "witness_response_ms": 10.9138
+  },
+  {
+   "cid": 225,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13128429394,
+    "start": 13137734742,
+    "reply": 13139789711
+   },
+   "witness_response_ms": 11.5332
+  },
+  {
+   "cid": 226,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13140012893,
+    "start": 13149202500,
+    "reply": 13151231979
+   },
+   "witness_response_ms": 11.3651
+  },
+  {
+   "cid": 227,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13151439901,
+    "start": 13160455096,
+    "reply": 13162475175
+   },
+   "witness_response_ms": 11.1407
+  },
+  {
+   "cid": 228,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13162687307,
+    "start": 13232953961,
+    "reply": 13235128091
+   },
+   "witness_response_ms": 72.6375
+  },
+  {
+   "cid": 229,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13235414104,
+    "start": 13245413428,
+    "reply": 13247450948
+   },
+   "witness_response_ms": 12.2123
+  },
+  {
+   "cid": 230,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13247685680,
+    "start": 13257019958,
+    "reply": 13259024407
+   },
+   "witness_response_ms": 11.5031
+  },
+  {
+   "cid": 231,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13259229329,
+    "start": 13268341085,
+    "reply": 13270343684
+   },
+   "witness_response_ms": 11.2557
+  },
+  {
+   "cid": 232,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13270546826,
+    "start": 13279576751,
+    "reply": 13281578960
+   },
+   "witness_response_ms": 11.1812
+  },
+  {
+   "cid": 233,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13281789082,
+    "start": 13290823537,
+    "reply": 13292834306
+   },
+   "witness_response_ms": 11.1981
+  },
+  {
+   "cid": 234,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13293043058,
+    "start": 13302132614,
+    "reply": 13304131273
+   },
+   "witness_response_ms": 11.2321
+  },
+  {
+   "cid": 235,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13304335885,
+    "start": 13362702516,
+    "reply": 13364902747
+   },
+   "witness_response_ms": 60.7551
+  },
+  {
+   "cid": 236,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13365282210,
+    "start": 13375231694,
+    "reply": 13377275324
+   },
+   "witness_response_ms": 12.1701
+  },
+  {
+   "cid": 237,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13377488916,
+    "start": 13386805414,
+    "reply": 13388829953
+   },
+   "witness_response_ms": 11.4919
+  },
+  {
+   "cid": 238,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13389061515,
+    "start": 13398229641,
+    "reply": 13400241631
+   },
+   "witness_response_ms": 11.3545
+  },
+  {
+   "cid": 239,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13400446482,
+    "start": 13409545158,
+    "reply": 13411552777
+   },
+   "witness_response_ms": 11.2487
+  },
+  {
+   "cid": 240,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 13411761829,
+    "start": 13420823905,
+    "reply": 13422846224
+   },
+   "witness_response_ms": 11.2336
+  },
+  {
+   "cid": 241,
+   "step": 11,
+   "t": 11,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.684,
+   "ms_records": 2.883,
+   "prover_ns": {
+    "received": 13445692200,
+    "launch": 13509802525,
+    "start": 13511776434,
+    "park": 13545450521,
+    "reply": 13547575722,
+    "end": 14264148484
+   },
+   "witness_response_ms": 102.1207
+  },
+  {
+   "cid": 242,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 713.594
+  },
+  {
+   "cid": 243,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.0896
+  },
+  {
+   "cid": 244,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.2966
+  },
+  {
+   "cid": 245,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1514
+  },
+  {
+   "cid": 246,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1541
+  },
+  {
+   "cid": 247,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.2378
+  },
+  {
+   "cid": 248,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.121
+  },
+  {
+   "cid": 249,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 62.7447
+  },
+  {
+   "cid": 250,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.7315
+  },
+  {
+   "cid": 251,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1939
+  },
+  {
+   "cid": 252,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.2441
+  },
+  {
+   "cid": 253,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.0109
+  },
+  {
+   "cid": 254,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1054
+  },
+  {
+   "cid": 255,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1248
+  },
+  {
+   "cid": 256,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1109
+  },
+  {
+   "cid": 257,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 65.4976
+  },
+  {
+   "cid": 258,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 12.039
+  },
+  {
+   "cid": 259,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.3133
+  },
+  {
+   "cid": 260,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.2234
+  },
+  {
+   "cid": 261,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1866
+  },
+  {
+   "cid": 262,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.209
+  },
+  {
+   "cid": 263,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.1279
+  },
+  {
+   "cid": 264,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 59.9376
+  },
+  {
+   "cid": 265,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.5742
+  },
+  {
+   "cid": 266,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.2585
+  },
+  {
+   "cid": 267,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.186
+  },
+  {
+   "cid": 268,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 3.7971
+  },
+  {
+   "cid": 269,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.183
+  },
+  {
+   "cid": 270,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 61.216
+  },
+  {
+   "cid": 271,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 12.1115
+  },
+  {
+   "cid": 272,
+   "step": 12,
+   "where": "between steps (end)",
+   "t": 12,
+   "gate": null,
+   "witness_response_ms": 11.541
+  }
+ ],
+ "replay_s": 14.8,
+ "scrub": {
+  "kv_slots": 76048,
+  "kv_runs": 114,
+  "kv_bytes": 19935526912,
+  "kv_ms": 339.8345945160836,
+  "led_ms": 8.365503996610641,
+  "ws_bytes": 0,
+  "ws_scrubs": 0,
+  "ws_ms": 0.0,
+  "host_ms": 56.697375199291855,
+  "steps_with_kv": 10,
+  "restore_slots": 1488,
+  "restore_bytes": 390070272,
+  "inject_slots": 0
+ },
+ "policy": {
+  "reset_slots": 76048,
+  "restore_slots": 1488,
+  "steps_with_resets": 10,
+  "steps_with_restores": 1,
+  "same_step_shared_slots": 2976,
+  "host_ms_total": 147.8,
+  "host_ms_median": 8.869
+ },
+ "per_step": {
+  "commit_ms": {
+   "total": 34.844,
+   "median": 2.883,
+   "max": 3.089
+  },
+  "policy_ms": {
+   "total": 147.805,
+   "median": 8.869,
+   "max": 54.178
+  },
+  "step_wall_ms": {
+   "total": 9852.463,
+   "median": 827.535,
+   "max": 847.624
+  },
+  "n": {
+   "total": 98304.0,
+   "median": 8192.0,
+   "max": 8192.0
+  },
+  "resets": {
+   "total": 76048.0,
+   "median": 7336.0,
+   "max": 9696.0
+  },
+  "restores": {
+   "total": 1488.0,
+   "median": 0.0,
+   "max": 1488.0
+  },
+  "inject": {
+   "total": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  }
+ },
+ "kept_bytes": {
+  "nstep": 96,
+  "n": 96,
+  "n_inj": 96,
+  "rows": 2359296,
+  "recs": 3145728,
+  "resets": 608384,
+  "resets_lens": 96,
+  "restores": 35712,
+  "restores_lens": 96,
+  "release": 712,
+  "release_lens": 96,
+  "bind": 337760,
+  "bind_lens": 96,
+  "inject": 0,
+  "inject_lens": 96
+ },
+ "kept_bytes_total": 6488360,
+ "receipt": "3c864e388688d41b0fb1cf79ad38eb7e2c4a355ac5de1ff755a23a56dc559ce6",
+ "log_lines": {
+  "plan": 1,
+  "genesis": 1,
+  "sched": 12,
+  "nonce": 273,
+  "reply": 273,
+  "commit": 12,
+  "close": 1
+ },
+ "layout_commitment": "b5cce69e813455788359ae3d96f7ca4a1c513700cc35818f2cb6982a5b1de11f",
+ "witness_response_ms": {
+  "n": 273,
+  "median": 11.2407,
+  "p99": 722.219024,
+  "max": 731.625
+ },
+ "cheat": {
+  "name": "keep",
+  "step": 5,
+  "t": 6,
+  "slots": 6496
+ },
+ "setup_s": 20.0,
+ "meta": {
+  "date_utc": "2026-12-15T22:43:25Z",
+  "command": "scripts/run_replay.py prove runs/replay_v1/tests/c_keep --trace results/vllm_trace_v1_w30_prefill --workload mixed --steps 12 --rate 20 --cheat keep --cheat-at 5",
+  "script_sha256": {
+   "scripts/run_replay.py": "9619084986d20b46dda5c7f34822c81379db3489c5ecc4d2357f1d12b83231d7",
+   "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+   "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+   "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+   "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+   "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T22:44:18Z",
+  "files_changed_during_run": []
+ }
+}

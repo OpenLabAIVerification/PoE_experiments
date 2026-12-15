@@ -22,6 +22,14 @@ stand-ins. vLLM itself was observed, not modified, in separate runs: what occupi
 records over its real KV, and its bare serving time.
 
 ## Answer
+- **The revision of 2026-12-15 (night), run on emulated busy prefill and decode units (stand-ins for the model;
+  sections 21, 22):** no draw, an age limit on inactive content, and verification by replaying the committed inference
+  behind the memory and rerunning the whole challenge. Every verified challenge of four full runs was accepted and every
+  cheat tried was rejected. The age limit costs 5.18–6.28% of a prefill unit's traced engine time at `kv_age` 0 (resets
+  copied from host, if not overlapped) and 0.16–0.32% of a decode unit's at 256. The prover keeps 10.2–38.0 GB of
+  metadata per GPU-day. Replaying one challenge on the real model would take a median 2.8–4.8 s of one GPU on the
+  prefill unit and 14.1–16.2 s on the decode unit (estimated): about the cost of recomputing all the KV the image holds.
+  The bullets below are the harness on the colocated trace, before the revision.
 - **98.44% of the GPU's memory is challenged, and the remaining 1,494.0 MiB passes the account check on both boards
   with 29.4 MiB of room** (emulation, measured; `tables.py` section 2). Inflated CUDA contexts (64 and 256 MiB more)
   and loading every kernel at startup fail the check (setup rows, older code). Nothing is allocated after setup.
@@ -497,6 +505,44 @@ with no limit is 1.483 / 1.552 GB (median), up to 20,403 / 11,188 steps old; the
 PyTorch's allocator really places tensors and the CUDA graph pool. Not computed: scrubbing a reallocated block's stale
 tail too (a per-slot rule).
 
+### The revision on busy units: age limit and verification by replay (emulation with stand-ins; sections 21, 22)
+`scripts/run_replay.py` runs the revision of 2026-12-15 (night) (SPEC 13, amendments 11–17) over the traces of the
+emulated busy prefill and decode units (section 20), each unit on one H100 NVL. The prover applies the age limit
+(prefill `kv_age` 0, decode 256, `ws_age` 0), and commits each step's scheduler events, resets, restores and injected
+prompt KV; the witness runs as a separate process, with challenges at a Poisson rate of 1 Hz and no draw. The verifier
+then runs on the same board: one pass over all commitments, and for each verified challenge it rebuilds the image from
+the kept metadata, replaying only the replay set, and reruns the whole challenge over it. The KV rows and the forward
+are stand-ins. The verifier builds the prover's image, allocation for allocation (the prover's margin: 4 MiB), and
+keeps its own scratch in buffers the rerun overwrites, so it needs no more memory than the prover.
+
+- **Every verified challenge was accepted** (rows `replay_v1/{prefill,decode}_{mixed,saturating}`): prefill 409 of
+  409 (mixed) and 165 of 165 (saturating); decode 100 of 335 and 100 of 748 (random samples). Short runs
+  (`replay_v1/tests`): the honest ones were accepted, 139 and 42 challenges. Each cheat was rejected: a forward row
+  whose KV was replaced before its record, and resets neither announced nor done, by the pass over the commitments
+  (commit 6, the cheated step's); the old KV kept after an announced reset (both units) and other bytes put into a slot
+  that holds filler, at the first challenge after the cheat.
+- **Online cost (R4; shares of the traced engine time, section 20).** Host work per step, medians: the age-limit rule
+  0.44–8.86 ms, the commit 0.24–2.93 ms. The age limit's GPU work on the prefill unit (`kv_age` 0): 62.89–76.28 ms per
+  step before the forward, mostly resets copied from the host copy of the filler (384.7 and 1,096.2 GB, 1.65–1.74 GB/s
+  over the traced time), and 3.71–4.05 ms at the commit: 5.18–6.28% if none of it overlaps the forward. On the decode
+  unit (`kv_age` 256): 0.16–0.32%. Witness response, nonce to reply: median 2.4–3.2 ms. On the prefill unit, whose
+  steps are long, a challenge that arrives while the prover finishes a step that already had one waits for that step
+  (the harness parks a forward once; 136 and 62 queued): p99 689–713 ms there, 14–41 ms on the decode unit.
+- **Storage (R5).** The prover keeps 4.2–565.6 KB of metadata per step, 10.2–38.0 GB per GPU-day at the traced rates.
+  Records, 32 B per write, are 2.3–261.9 KB of it. The reset and restore lists (0.0–79.4 KB) could go: the verifier
+  recomputes them from the rule, and only checks the kept ones against it.
+- **The verifier (measured, with stand-ins).** The pass over all commitments: 1.6–25.5 s per run. Per challenge, the
+  protocol's own work (the replay set, cleaning the previous rebuild, the replayed rows' records, the closure check,
+  the digest array, the rerun): median 0.155–1.340 s; the stand-in inference: 0.366–1.629 s. The replay reaches back a
+  median of 3 steps (prefill, saturating) to 7,992 (decode, mixed): shared prefixes kept alive by hits take the replay
+  back to their first writer.
+- **The replay on the real model (estimated; section 22).** At a challenge the replay set's tokens, with a shared
+  prefix computed once, are 1.00–1.33 per slot that holds content: a replay recomputes about the KV the image holds.
+  At the prefill unit's own rate that takes a median 2.8–4.8 s of one GPU per challenge on the prefill unit, and
+  14.1–16.2 s on the decode unit, whose pool holds 23.2 GB of content at a median challenge. A decode `kv_age` of 64
+  changes nothing: the pool is held by live requests. With a challenge per second, only a sample of the challenges can
+  be replayed; replaying several challenges of one stretch together, which would share their replay, is not built.
+
 ### G1, G2. Filler does not score; no chosen timestamps (tested)
 - G1: `scripts/replay_test.py` (CPU, case 11) and the attribution test's section 1g (GPU) check that KV headroom, the
   pad and workspace filler get no credit (rows `tests/2026-12-15_layout/replay_test.json`, 11 of 11 checks, and
@@ -534,7 +580,8 @@ tail too (a per-slot rule).
   frozen and tested across boards. The NVLink domain must be challenged as a whole (one board here); about 0.5 GiB
   moved to host memory is not seen by timing.
 - **Weight tensors under one page** (5,023,744 B) are bound by digest only. **Same-step prefix sharing** (a hit on a
-  block filled in the same step) never occurred in the real traces; only `replay_test.py` tests its handling.
+  block filled in the same step) never occurred in the colocated traces; it occurs in the unit traces, and the replay
+  runs of section 21 accept it.
 - **Labels describe the sample, not every slot.** "Active" means the request wrote in the last commit (one step; up
   to 8 with commit grouping); a prefix-cached block read by a running request counts as inactive. The exact split comes from
   the scheduler (M). Committing block tables and releases per step would make the labels exact; not designed.
@@ -545,12 +592,14 @@ tail too (a per-slot rule).
 - **Each proof assumes the previous one was checked**; a missing proof breaks the chain until the ledger is opened
   whole. Proof work grows with tokens: with one commit per step a challenge after a whole workload checks up to 1,303
   commit updates (section 6).
-- **No age limit on residue.** Inactive KV and stale workspace bytes stay in HBM until reused, so explaining a byte
-  can need a step far back. The cost of a limit of N steps is computed above (section 19), not built.
+- **The age limit runs on the unit traces only.** The harness rows of the colocated trace have none: there inactive
+  KV and stale workspace bytes stay in HBM until reused (cost of a limit computed in section 19). The revision's runs
+  (section 21) use stand-ins; their restores are prefix-cache hits in the same slot, regenerated by the stand-in, not
+  copied back from host. Shared prefixes are not exempt (SPEC 14), so the replay can reach back thousands of steps.
 - **Workspace attribution needs deterministic kernels** and, for an old step, its inputs, including context KV
   overwritten since. Offline on a CPU such reads stay "need replay" (4 of 128 above).
-- **No timeouts, no chosen sample of challenges to prove.** The witness never closes a challenge as missed and the
-  prover has no `draw_timeout_ns` (Differences). What is kept beyond the metadata and the witness's log is a trade of storage against replay (R5). The
+- **No reply deadline.** The witness never closes a challenge as missed; reply times are reported instead (section
+  21). The revision's verifier replays every challenge or a random sample it draws offline (`verify --sample`). What is kept beyond the metadata and the witness's log is a trade of storage against replay (R5). The
   witness keeps its whole log. Privacy is structural, not proven. Stale KV keeps earlier users' data on the GPU.
 
 ## Files
@@ -569,6 +618,8 @@ tail too (a per-slot rule).
 | `scripts/vllm_memory.py`, `run_config.sh`, `run_survey.sh`, `vllm_w30_bare.py`, `run_w30_bare.sh` | the survey, the bare configuration runs, the bare 30-minute runs (vLLM environment) |
 | `scripts/witness_test.py`, `replay_test.py`, `offline_test.py`, `coverage_check.py` | CPU tests: the witness and its log; the event replay; offline verification on the shipped file; samples against the scheduler (M) |
 | `scripts/age_limit.py` | an age limit on inactive KV and workspace residue, computed on a CPU from the vLLM traces (row `results/age_limit/`) |
+| `src/agelimit.py`, `src/verify_replay.py`, `scripts/run_replay.py`, `run_replay_unit.sh`, `run_replay_tests.sh` | the revision of 2026-12-15 (night) on the unit traces: the age-limit rule (resets, restores, the replay set), the prover with resets, restores, injected rows and events in the chain, and the verifier that replays and reruns each challenge; one unit's full run, the short honest and cheating runs (rows `results/replay_v1/`) |
+| `scripts/replay_cost.py` | the replay's cost on the real model, estimated on a CPU from the unit traces (row `results/age_limit/replay_cost_units.json`) |
 | `scripts/attribution_test.py`, `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py`, `cheat_ctx_test.py`, `sanitize_*.sh`, `sanitizer_summary.py` | GPU tests on a small image; kernel checks against host replays; compute-sanitizer runs |
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh`, `pause_graph.py`, `relocate.py`, `gpu_free.sh` | context floor; setup-only account checks; gates in the stand-in forward; relocation timing; the free-GPU check |
 | `tables.py` | the tables of this README from `results/`; section 0 compares every row's recorded code with the shipped code |
@@ -585,7 +636,11 @@ tail too (a per-slot rule).
 - The tables of `results/vllm_trace_v1_30min/` need its `trace_{mixed,saturating}.npz` (48.2 and 32.4 MB), which
   are not committed: they are to be release assets of this branch once it is pushed. Its step rows ship compressed
   (`steps_{mixed,saturating}.jsonl.gz`; the table scripts read them as they are). A replay of the 30-minute trace with
-  the harness needs them expanded first (`gunzip -k`): `run_harness.py` reads `steps_<w>.jsonl`.
+  the harness needs them expanded first (`gunzip -k`): `run_harness.py` reads `steps_<w>.jsonl`. Likewise the unit
+  traces' `trace_{mixed,saturating}.npz` (`results/vllm_trace_v1_w30_prefill/`: 30.0 and 10.9 MB;
+  `results/vllm_trace_v1_w30_decode/`: 19.4 and 21.8 MB), which `age_limit.py`, `replay_cost.py` and `run_replay.py`
+  read. The replay runs' kept metadata (`kept.npz`, its size in section 21) and their key file are not committed
+  either: the verifier reads them, the tables do not.
 
 ```bash
 python tables.py; python baseline/tables.py; python anomalies/tables.py      # CPU: the tables of this README
@@ -595,6 +650,10 @@ python scripts/witness_test.py OUT.json; python scripts/replay_test.py OUT.json 
 python scripts/offline_test.py OUT.json                                         # CPU, on the shipped file
 python scripts/coverage_check.py --out results/coverage_check/2026-12-15/coverage_check.json  # CPU, M
 python scripts/age_limit.py --out results/age_limit/age_limit.json   # CPU: the age limit (needs the 30-minute npz files)
+python scripts/replay_cost.py --out results/age_limit/replay_cost_units.json   # CPU: the replay on the real model (estimate)
+scripts/run_replay_unit.sh GPU prefill mixed      # the revision on a unit trace: prove, then verify every challenge
+scripts/run_replay_unit.sh GPU decode mixed 100   # likewise, verifying a random sample of 100 challenges
+scripts/run_replay_tests.sh GPU q_prefill q_decode c_keep c_unannounced c_hide c_garbage c_keep_decode   # short runs
 scripts/sanitize_all.sh GPU                       # first: compute-sanitizer on every custom kernel (reduced size)
 CUDA_VISIBLE_DEVICES=GPU python scripts/run_harness.py runs/full_a --elements 128 --mid 1 --ws-chain \
     --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto
@@ -625,6 +684,19 @@ records its exact command, script and module hashes, and versions; the earlier h
 results/vllm_trace` and their own options.
 
 ## Differences from the measured code
+- **The revision of 2026-12-15 (night) runs in `scripts/run_replay.py` only**, on the unit traces (rows
+  `replay_v1/`). `run_harness.py` and the rows of sections 2–19 keep the protocol before it (draw, commit-update
+  openings, no age limit, no events in the chain); the modules they share were changed in place and the older paths
+  rechecked (`tests/2026-12-15_replay/`: attribution, metadata, witness, replay and offline tests). In
+  `run_replay.py`:
+  - the verifier checks every commitment from the first in one pass (SPEC 8.2 starts from the first replayed step,
+    with the ledger and map rebuilt there), then replays each challenge's window from the image as it rebuilt it;
+  - restores are prefix-cache hits in the same slot, regenerated by the stand-in instead of copied from a host copy;
+    a restore into another slot does not occur in the traces and is not implemented;
+  - the prover keeps the reset and restore lists, which the verifier compares with the rule's;
+  - a forward parks for one challenge; a challenge that arrives after that waits for the step to end;
+  - the witness's plan line still carries `m`, as 0 (SPEC 6.5 lists it for the earlier rows only);
+  - the decode runs verify a random sample of 100 challenges; the prefill runs and the short runs verify all.
 - **Reply is the default since 2026-12-15; hold (SPEC 6.4, amendment 5, superseded) is an option of the stall
   runs.** The full runs' prover does not wait for the draw: the in-process witness draws at once, and the openings are
   built after the step from snapshots and replays. Under `--policy hold` the prover parks until the draw and copies
@@ -689,11 +761,16 @@ results/vllm_trace` and their own options.
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2). The current profile,
   `h100nvl_prealloc_lazy_stack1k_meta`, was derived from it and measured without `--limits`
   (`setup/meta_honest_{1,2}`).
-- **Recorded code** (`tables.py` section 0; 88 of 221 row files record exactly the shipped code):
-  - The current rows (`harness/layout_board_{a,b}`, `challenge_stall/layout_r6_1hz_board_{a,b}`,
-    `offline_evidence_layout`: 15 row files), `setup/meta_honest_{1,2}`, the five rows in `tests/2026-12-15_layout/`,
-    `coverage_check` and `age_limit` record exactly the shipped code; the runs and tests took their hashes at the start
-    and found no file changed by the end (the current rows' `provenance.json` copies the run's).
+- **Recorded code** (`tables.py` section 0; 91 of 254 row files record exactly the shipped code):
+  - The revision's rows (`replay_v1/`: 22 row files), the rows in `tests/2026-12-15_replay/`, `coverage_check`,
+    `age_limit/age_limit_units.json` and `age_limit/replay_cost_units.json` record exactly the shipped code; the runs
+    and tests took their hashes at the start and found no file changed by the end.
+  - The harness rows of the layout commitment (`harness/layout_board_{a,b}`, `challenge_stall/layout_r6_1hz_board_{a,b}`,
+    `offline_evidence_layout`: 15 row files), `setup/meta_honest_{1,2}` and the five rows in `tests/2026-12-15_layout/`
+    record the code before the revision: `src/prover.py`, `verify.py`, `witness.py`, `witness_log.py`, `b3k.py` (its
+    self-test only; the kernels are unchanged) and `scripts/witness_test.py` differ. They took their hashes at the start
+    and found no file changed by the end (their `provenance.json` copies the run's). `age_limit/age_limit.json` records
+    the `scripts/age_limit.py` before the unit analysis was added to it.
   - The previous measurement (`harness/v1trace_setup_board_{a,b}`, `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`,
     `tests/2026-12-15/`) records the code before the layout commitment (`run_harness.py`, `verify_offline.py`,
     `account.py`, `prover.py`, `verify.py`, `witness.py`, `witness_log.py`, `witness_proc.py` and the tests differ);

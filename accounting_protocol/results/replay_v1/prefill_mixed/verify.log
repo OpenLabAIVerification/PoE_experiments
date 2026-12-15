@@ -1,0 +1,17 @@
+verifier image: setup 19 s, 47168 pages (record: 47168); filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 16.6}; free after setup 3 MiB
+verifying 409 of 409 challenges
+verdict: ACCEPTED (735.7 s)
+  window: median 266, max 487
+  replay_set: median 25, max 38
+  replay_rows: median 30613, max 35814
+  records: median 30613, max 35814
+  seconds replay_set: median 0.0015, max 0.0019
+  seconds clean: median 0.1394, max 0.1825
+  seconds kv_standin: median 0.7349, max 1.4369
+  seconds records: median 0.0114, max 0.0156
+  seconds inflight: median 0.0546, max 0.1147
+  seconds closure: median 0.0005, max 0.0018
+  seconds digests: median 0.0004, max 0.0009
+  seconds workspace_standin: median 0.7229, max 1.4251
+  seconds challenge: median 0.0021, max 0.0029
+done
