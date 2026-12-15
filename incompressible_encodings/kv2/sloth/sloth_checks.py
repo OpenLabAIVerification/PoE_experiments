@@ -11,6 +11,8 @@ Sections
  6. S2 partial route: compute the inner root, hint the outer layer (34 bits): 47% saved for 1 root per word.
  7. D (the cards' 4 KiB butterfly): invertible, and every 128-B probe depends on all 512 Sloth words of its block.
  8. Work per probe for each card and probe size (128 B, 1 KiB).
+ 9. Pair-sum rebuild (Amodo Design, 8 Dec 2026; see REPORT.md, addendum): a cheater that knows the plaintext keeps
+    c1 + c2 per pair of roots and rebuilds both with about 2 modular products per word.
 """
 import math
 import random
@@ -386,5 +388,100 @@ def main():
     print("  S1-64-D4K : 128 B probe = 512 roots (full drop) or 512 hint rebuilds (45% saved); 1 KiB: x4 blocks")
 
 
+# 9. Pair-sum rebuild. Credit: "Sloth-encoded data compresses 2x when the plaintext is known", Amodo Design Team,
+#    Amodo Design Notes, 8 Dec 2026 (https://amododesign.com/notes/memory-accounting-encoding-attack/), an update to
+#    their note "Memory Accounting" (24 Nov 2026); the attack was found by a reader of that note. Written here for
+#    p = 2^64 - 189 and sigma's sign rule: sigma(c) = q means c^2 = q (c even) or -q (c odd), so a cheater that knows
+#    q (the plaintext and the key) and s = c1 + c2 gets c1 - c2 = (c1^2 - c2^2) / s without any square root.
+INV2 = (P + 1) // 2
+PRODUCTS = [0]
+
+
+def mulp(a, b):
+    PRODUCTS[0] += 1
+    return a * b % P
+
+
+def inv_cost():
+    return min(sum(chain_cost_window(P - 2, k)) for k in (1, 2, 3, 4, 5))
+
+
+def batch_inverse(vals):
+    """Montgomery's trick: n inverses for 3(n - 1) products and one inversion."""
+    pre = [vals[0]]
+    for v in vals[1:]:
+        pre.append(mulp(pre[-1], v))
+    inv = pow(pre[-1], P - 2, P)
+    PRODUCTS[0] += inv_cost()
+    out = [0] * len(vals)
+    for i in range(len(vals) - 1, 0, -1):
+        out[i] = mulp(inv, pre[i - 1])
+        inv = mulp(inv, vals[i])
+    out[0] = inv
+    return out
+
+
+def pair_rebuild(q1, q2, s, g1, g2, s_inv=None):
+    a1 = q1 if g1 == 0 else (P - q1) % P
+    a2 = q2 if g2 == 0 else (P - q2) % P
+    d = mulp((a1 - a2) % P, s_inv if s_inv is not None else pow(s, P - 2, P))   # c1 - c2
+    c1 = (s + d) * INV2 % P                                                      # halving: a shift, not a product
+    return c1, (s - c1) % P
+
+
+def pair_section():
+    print("\n== 9. Pair-sum rebuild (Amodo Design, 8 Dec 2026): keep c1 + c2 per pair of roots")
+    trials, ok, unique = 20000, 0, 0
+    for _ in range(trials):
+        q1, q2 = rng.getrandbits(64), rng.getrandbits(64)     # q = x XOR k: known to a cheater holding x and k
+        if q1 >= P or q2 >= P:
+            continue
+        c1, c2 = sigma_inv(q1), sigma_inv(q2)
+        s = (c1 + c2) % P
+        if s == 0:
+            continue
+        ok += pair_rebuild(q1, q2, s, c1 & 1, c2 & 1) == (c1, c2)
+        sols = set()
+        for g1 in (0, 1):
+            for g2 in (0, 1):
+                r1, r2 = pair_rebuild(q1, q2, s, g1, g2)
+                if r1 & 1 == g1 and r2 & 1 == g2 and sigma(r1) == q1 and sigma(r2) == q2:
+                    sols.add((r1, r2))
+        unique += sols == {(c1, c2)}
+    print("one Sloth layer: rebuilt %d / %d with both parity bits kept; without them, exactly one parity guess "
+          "checks out in %d / %d" % (ok, trials, unique, trials))
+    print("  kept per pair: 64 bits + 2 parity bits of 128 -> saves %.1f%%; parity guessed (up to 4 tries, "
+          "checked by squaring) -> saves %.1f%%" % (100 * 62 / 128, 100 * 64 / 128))
+    # a whole 4 KiB block (S1-64-D4K's unit): 512 words, 256 pairs, one batched inversion
+    qs = [rng.randrange(P) for _ in range(512)]
+    cs = [sigma_inv(q) for q in qs]
+    sums = [(cs[2 * i] + cs[2 * i + 1]) % P for i in range(256)]
+    PRODUCTS[0] = 0
+    invs = batch_inverse(sums)
+    rebuilt = []
+    for i in range(256):
+        rebuilt += pair_rebuild(qs[2 * i], qs[2 * i + 1], sums[i], cs[2 * i] & 1, cs[2 * i + 1] & 1, invs[i])
+    print("4 KiB block, 512 words: rebuilt %s with %d modular products (one inversion = %d) -> %.3f per word; "
+          "one root = 70" % (rebuilt == cs, PRODUCTS[0], inv_cost(), PRODUCTS[0] / 512))
+    per_word = PRODUCTS[0] / 512
+    # S2-64: the outer layer's square is pi(inner root), not the plaintext
+    trials, ok, neg = 2000, 0, 0
+    for _ in range(trials):
+        x1, x2, k1, k2 = (rng.getrandbits(64) for _ in range(4))
+        v1, v2 = pi(sigma_inv(x1 ^ k1)), pi(sigma_inv(x2 ^ k2))     # one root each
+        if v1 >= P or v2 >= P or (x1 ^ k1) >= P or (x2 ^ k2) >= P:
+            continue
+        y1, y2 = sigma_inv(v1), sigma_inv(v2)
+        s = (y1 + y2) % P
+        ok += pair_rebuild(v1, v2, s, y1 & 1, y2 & 1) == (y1, y2)
+        neg += pair_rebuild(x1 ^ k1, x2 ^ k2, s, y1 & 1, y2 & 1) == (y1, y2)
+    print("S2-64: with the inner roots computed (1 root per word), rebuilt %d / %d; with q = x XOR k instead, %d / %d"
+          % (ok, trials, neg, trials))
+    per_b = (1 + per_word / 70) / (8 * 62 / 128)
+    print("  work per byte saved: full drop 2 roots / 8 B = %.3f roots/B; inner root + pair-sum (parity kept) "
+          "%.3f roots/B: no gain" % (2 / 8, per_b))
+
+
 if __name__ == "__main__":
     main()
+    pair_section()

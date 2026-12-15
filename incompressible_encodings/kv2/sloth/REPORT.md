@@ -10,6 +10,8 @@
 | **S2-64** | **survives with changes** (fallback) | 32 roots per 128-byte read make a prover that keeps KV in compact form 6–38× slower than the honest answer with BF16 weights (13–82× with FP8 weights). Plain committed KV gives about 1×. 0.12–1.8% of the image goes undetected at 1.31 T_h (central 0.40%). Needs no block structure and does not rest on the hint price. Risk: honest decode attention ×1.2–3.7 on compute, ×1.5–2.1 on power. | estimate (root cost from SXM pipe rates; NVL clocks, cap and step times measured) | S2-64 decode fused into vLLM's decode attention on the NVL, back to back at the 400 W cap (batch 64 at 1k, batch 1 at 32k). Above ×2 on attention, a batch-64 step costs more than ×1.35. |
 | **S2-64-D4K** | **killed** (S1-64-D4K dominates it; held in reserve) | Same block and tail restructuring as S1-64-D4K, at twice the encode cost and 1.5× the decode cost. Its lower undetected saving (0.005–0.11% of the image) buys nothing once S1-64-D4K is at or under the measured host-offload floor (0.54% of the image), which holds for a hint rebuild of at least 0.8 SM-clocks per word (phase-2 estimate 1.0–1.8; 5.0 as built). | estimate | the same hint-rebuild measurement; revive it if the result is below 0.8 SM-clocks per word |
 
+**Addendum (15 Dec 2026).** A cheaper rebuild of one Sloth layer, the pair-sum published by Amodo Design on 8 Dec 2026, changes the arguments behind two of these verdicts (estimates): S1-64-D4K's undetected saving roughly doubles, to S2-64's level, and S2-64-D4K's revival condition is met. S2-64 is not affected. See the addendum at the end.
+
 Terms used throughout:
 - **Image**: the challenged layout, 94,304 MiB (98.9 GB) on the NVL (measured, protocol README).
 - **T_h**: the honest answer of the accounting chain, 1.863 ms (measured range 1.851–1.875).
@@ -311,5 +313,44 @@ As S2-64 (per-token key, records over plain bytes, the verifier decodes), plus a
   - attention on compute and on power;
   - cheater per read, per round and over 600 rounds;
   - undetected saving by deadline, 1 KiB reads, hint sensitivity, baselines.
+- Section 9 of `sloth_checks.py` and C7 of `sloth_model.py` belong to the addendum below.
 
 Both run with `CUDA_VISIBLE_DEVICES="" python3 -I <script>`, standard library only.
+
+## Addendum (15 Dec 2026): the pair-sum rebuild
+**Credit.** The attack is from "Sloth-encoded data compresses 2× when the plaintext is known" (Amodo Design Team,
+Amodo Design Notes, 8 Dec 2026, https://amododesign.com/notes/memory-accounting-encoding-attack/), an update to their
+note "Memory Accounting" (24 Nov 2026, https://amododesign.com/notes/2026-11-24-memory-accounting/). Amodo's note says
+that a reader of that post found it. It was written against Amodo's own encoding, one Sloth root over p = 2⁸⁹ − 1;
+this addendum applies it to the cards here.
+
+**The attack.** A cheater that knows the plaintext and the key knows each root's square: σ(c) = q means c² = q for an
+even c and −q for an odd one. It keeps only s = c₁ + c₂ for each pair of words, plus the two parity bits. Then
+c₁ − c₂ = (c₁² − c₂²)/s, so both roots come back without a square root. With Montgomery's batch inversion, one
+inversion serves a whole block.
+
+**Checked on CPU** (`sloth_checks.out`, section 9):
+- One Sloth layer over p = 2⁶⁴ − 189: 20,000 of 20,000 pairs rebuilt. Without the parity bits, exactly one guess
+  passes the squaring check in 20,000 of 20,000, so they can be dropped at the price of up to four tries.
+- Kept: 66 of 128 bits per pair, 48.4% saved (50.0% with the parity guessed). The 34-bit hint of section 5 saves
+  46.9%.
+- A 4 KiB block (512 words) is rebuilt exactly with 1,107 modular products, 2.162 per word, its one inversion
+  included. The 34-bit hint costs 6–7 products plus an integer square root per word; a root costs 70.
+- S2-64: the outer layer's square is π of the inner root, not the plaintext. Using q = x XOR k rebuilds 0 of 2,000;
+  with the inner roots computed, 2,000 of 2,000. Per byte saved, this route costs 0.266 roots against 0.250 for a
+  full drop: no gain, as for the 34-bit hint (section 3).
+
+**Effect on the cards** (`sloth_model.out`, C1, C3 and C7; estimates, with the cost of one modular product taken as
+a root's cost / 70):
+- Rebuild per word: 0.23 / 0.62 / 0.99 SM-clocks (strong / central / weak profile), against 0.50 / 1.50 / 5.00 for the
+  34-bit hint.
+- **S1-64-D4K.** Undetected saving at 1.31 T_h, BF16 layout: 1.67% / 0.38% / 0.11% of the image, against 0.83% /
+  0.19% / 0.03% with the 34-bit hint. S2-64 gives 1.82% / 0.40% / 0.12%. The card loses its security advantage over
+  S2-64; what remains is its lower decode and encode cost.
+- **S2-64-D4K.** Section 4 revives it if a hint rebuild costs less than 0.8 SM-clocks per word. The pair-sum's
+  estimate is below that in the strong and central profiles, so the condition is met (estimate; measurement 2 of
+  section 7, done with the pair-sum, settles it). The pair-sum does not help against this card: like S2-64, it has π
+  between its roots.
+- **S2-64.** Not affected.
+- **Honest KV.** As with the 34-bit hint, a cheater that must also keep the compact plaintext saves nothing: 33 bits
+  per word plus at least 70% of the plaintext is more than the 64 stored bits.

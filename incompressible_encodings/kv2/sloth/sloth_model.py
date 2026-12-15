@@ -210,6 +210,12 @@ PROFILES = {
 #   one root on the SXM [M-SXM], scaled to 1.2-1.785 GHz); hint 5.0 SM-clk/word (as built, 7.3x the read [M-SXM]).
 SCRATCH = 80e6          # [E] unchallenged room for cached blocks: L2 (50 MB) + staging 20 MiB + margins
 HINT_SAVE = 30 / 64     # sloth_checks.py: 34 bits kept of 64
+# Pair-sum rebuild ("Sloth-encoded data compresses 2x when the plaintext is known", Amodo Design Team, 8 Dec 2026,
+# https://amododesign.com/notes/memory-accounting-encoding-attack/; found by a reader of their "Memory Accounting"
+# note): keep c1 + c2 per pair of words and both parity bits; rebuild a 4 KiB block with one batched inversion.
+PAIR_PRODUCTS = 2.162  # sloth_checks.out section 9: modular products per word (a root is 70) [E: cost per product
+                       # taken as c_root / 70]
+PAIR_SAVE = 62 / 128   # sloth_checks.out section 9: 66 of 128 bits kept per pair
 
 
 def cheater_time(card, strat, s_kv, layout, prof, probe=128):
@@ -234,6 +240,10 @@ def cheater_time(card, strat, s_kv, layout, prof, probe=128):
         w_hit = 512 * p["c_hint"]
         lat = 0.6 * p["lat"] + 1e-6
         save = HINT_SAVE * s_kv
+    elif card == "S1-64-D4K" and strat == "pairsum":
+        w_hit = 512 * p["c_root"] * PAIR_PRODUCTS / 70
+        lat = 0.6 * p["lat"] + 1e-6
+        save = PAIR_SAVE * s_kv
     elif card == "S1-64-D4K" and strat == "drop":
         w_hit = 512 * p["c_root"]
         lat = 0.5 * p["lat"] + 1e-6
@@ -287,10 +297,11 @@ def cheater_section():
     for prof in PROFILES:
         p = PROFILES[prof]
         hon = T_H / N_PROBES * SMS * p["f"]
-        for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "drop")):
+        for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "pairsum"), ("S1-64-D4K", "drop")):
             _, _, _, _, _, w = cheater_time(card, strat, 1e-6, "BF16 weights", prof)
             w_nc = {"S2-64": 32 * p["c_root"], "S2-64-D4K": 1024 * p["c_root"],
-                    "S1-64-D4K": 512 * (p["c_hint"] if strat == "hint" else p["c_root"])}[card]
+                    "S1-64-D4K": 512 * {"hint": p["c_hint"], "pairsum": p["c_root"] * PAIR_PRODUCTS / 70,
+                                        "drop": p["c_root"]}[strat]}[card]
             line("  %-7s %-10s %-4s per hit %7.0f SM-clk (%.2f ns whole GPU), Omega %6.0f; with first-hit cache %6.0f"
                  % (prof, card, strat, w_nc, w_nc / (SMS * p["f"]) * 1e9, w_nc / hon, w / hon))
         line("  %-7s S2-64 per KV round at s = 1 (BF16 layout): %.3g roots, %.1f us of whole GPU (round = 3.1 us)"
@@ -301,7 +312,7 @@ def cheater_section():
     for layout in F_KV:
         for prof in PROFILES:
             vals = []
-            for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "drop")):
+            for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "pairsum"), ("S1-64-D4K", "drop")):
                 t = cheater_time(card, strat, 1.0, layout, prof)[0]
                 vals.append("%s/%s x%.1f" % (card, strat, t / T_H))
             line("  %-13s %-7s %s" % (layout, prof, "; ".join(vals)))
@@ -311,7 +322,7 @@ def cheater_section():
                ("3 x 1.31 T_h", 3 * HONEST_MAX_OVER_MED * T_H)]
     for layout in F_KV:
         line("  " + layout)
-        for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "drop")):
+        for card, strat in (("S2-64", "drop"), ("S2-64-D4K", "drop"), ("S1-64-D4K", "hint"), ("S1-64-D4K", "pairsum"), ("S1-64-D4K", "drop")):
             for prof in PROFILES:
                 cells = []
                 for name, tgt in targets:
@@ -350,6 +361,13 @@ def cheater_section():
         line("  c_hint %.2f: saved %.3f%% of KV (%.3f%% of the image)" % (ch, 100 * save, 100 * si))
     PROFILES["strong"]["c_hint"] = saved
     line("  S2-64 strong at the same deadline, for comparison: see C3.")
+
+    line("\nC7. Pair-sum rebuild (Amodo Design, 8 Dec 2026), S1-64-D4K: SM-clk per word = c_root x %.3f / 70, against the"
+         " 34-bit hint and S2-64-D4K's revival threshold (0.8)" % PAIR_PRODUCTS)
+    for prof in PROFILES:
+        p = PROFILES[prof]
+        c = p["c_root"] * PAIR_PRODUCTS / 70
+        line("  %-7s pair-sum %.2f SM-clk/word (34-bit hint %.2f); below 0.8: %s" % (prof, c, p["c_hint"], c < 0.8))
 
 
 # ---------------------------------------------------------------------------------------------------------------

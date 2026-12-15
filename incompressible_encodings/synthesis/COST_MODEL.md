@@ -15,6 +15,14 @@
 
   For each design the larger of the two holes counts (T9).
 
+  A cheater against one layer of Sloth (wide Sloth, S1-64-D4K) uses the cheapest rebuild known: the pair-sum from
+  "Sloth-encoded data compresses 2× when the plaintext is known" (Amodo Design Team, Amodo Design Notes, 8 Dec 2026,
+  https://amododesign.com/notes/memory-accounting-encoding-attack/), an update to their note "Memory Accounting"
+  (24 Nov 2026, https://amododesign.com/notes/2026-11-24-memory-accounting/), which says a reader of that note found
+  it. The cheater keeps the sum of each pair of roots and rebuilds both with about 2 modular products per value
+  (`../kv2/sloth/REPORT.md`, addendum). S2-64 and S2-64-D4K are not affected: the permutation between their two roots
+  means the outer layer's square is not known without the inner root.
+
 The honest costs are **best cases**. They count only the decode work, after all the engineering fixes:
 - a fused decode-and-multiply kernel for small batches;
 - decoded panels kept in L2;
@@ -104,9 +112,9 @@ Sparse MoE expert GEMMs, with n tokens per pass, E experts and k_act active per 
 KV encoded at write: the referees' time per token written, t_enc, against the forward pass per token,
 (e_t + L·e_pair) / P, at context L.
 
-Rebuild after the challenge: a cheater frees a fraction s of the image between challenges. After the nonce it
-rebuilds at R bytes of stored data per second, and must finish within the deadline's slack. f is the fraction of
-each rebuilt word it actually freed (1 for a full drop, about one half when it keeps a hint). Rebuilding reads the
+Rebuild after the challenge: a cheater frees a fraction s of the image between challenges. After the nonce it rebuilds
+at R bytes of stored data per second, and must finish within the deadline's slack. f is the fraction of each rebuilt
+word it actually freed (1 for a full drop, about one half when it keeps a hint or a pair-sum). Rebuilding reads the
 kept part and writes the word, so memory traffic caps the rate:
 
     R_eff = min(R, BW / (2 − f))
@@ -263,10 +271,10 @@ of N sequences.
 | TBK-64 | 1900-3900 GB/s | 100% | 0.36-0.73% | 1.11-2.28% | not judged on this chain |
 | KVT-12 | 1900-3900 GB/s | 100% | 0.36-0.73% | 1.11-2.28% | <= 0.15 (bound), 0.05-0.08 (est.) at 1.10; <= 0.61 / 0.18-0.32 at 1.40 |
 | KVT-C | 1900-3900 GB/s | 100% | 0.36-0.73% | 1.11-2.28% | about half of KVT-12's (Omega doubles) |
-| Wide Sloth 256, cheap key (not built) | 318-514 GB/s | 49% | 0.03-0.05% | 0.09-0.15% | not judged on this chain |
-| Wide Sloth 256, Philox-10 (as built 7 Dec) | 318-514 GB/s | 49% | 0.03-0.05% | 0.09-0.15% | not judged on this chain |
-| Wide Sloth 512, cheap key (not built) | 159-329 GB/s | 50% | 0.01-0.03% | 0.05-0.10% | not judged on this chain |
-| S1-64-D4K | 253-2547 GB/s | 47% | 0.02-0.22% | 0.07-0.70% | 0.03-0.83 (central 0.19) |
+| Wide Sloth 256, cheap key (not built) | 695-2177 GB/s | 50% | 0.06-0.20% | 0.20-0.63% | not judged on this chain |
+| Wide Sloth 256, Philox-10 (as built 7 Dec) | 695-2177 GB/s | 50% | 0.06-0.20% | 0.20-0.63% | not judged on this chain |
+| Wide Sloth 512, cheap key (not built) | 274-1416 GB/s | 50% | 0.03-0.13% | 0.08-0.41% | not judged on this chain |
+| S1-64-D4K | 1282-2573 GB/s | 48% | 0.12-0.23% | 0.36-0.73% | 0.11-1.67 (central 0.38) |
 | S2-64 | 20-126 GB/s | 100% | 0.00-0.02% | 0.01-0.07% | 0.12-1.82 (central 0.40) |
 | S2-64-D4K (reserve) | 20-126 GB/s | 100% | 0.00-0.02% | 0.01-0.07% | 0.005-0.11 (central 0.03) |
 
@@ -277,12 +285,12 @@ of N sequences.
 | TBK-64 | rewrite bandwidth, as the keystream referee's refill: 1.9 TB/s (estimate) to 3.9 TB/s (bound); 7 Dec: pad generation is 1.6-1.9x faster than the read | 7 Dec synthesis (estimate): a cheater that stores nothing pays 64-74x per probe; regenerating everything is 1.6-1.9x faster than the read, so sparse challenges only |
 | KVT-12 | keystream referee: refill 1.9-3.9 TB/s | Omega >= 66 (bound), 124-222 (estimate); 3x too slow at m = 0.10 from s >= 3.5% (bound), 1.0-1.9% (estimate); idle integer capacity adds <= 0.23% (bound, phi = 0.15) |
 | KVT-C | keystream referee: refill 1.9-3.9 TB/s | Omega >= 132 (bound), 244-436 (estimate) at L = 13; 3x point 1.7% (bound), 0.5-0.9% (estimate) |
-| Wide Sloth 256, cheap key (not built) | hint rebuild 9.53x the read (B = 64) to 5.9x (fit, B -> inf), read 3.03 TB/s; measured on the SXM at 1,980 MHz, not power-limited (7 Dec record); keeps n/2 + 2 bits | full drop: bulk 190x the read (measured on the SXM), 12-32 us per hit (7 Dec estimate); hint: bulk 5.9-9.53x the read |
+| Wide Sloth 256, cheap key (not built) | pair-sum rebuild (Amodo Design, 8 Dec 2026), estimate: 4.4x the read (B = 64) to 1.4x (B -> inf), keeps n + 2 bits per pair; scaled from the full regeneration (190x the read, measured on the SXM, 7 Dec record) by product count, a root about 273 modular products and a rebuild 2 + 273/B per value. The 7 Dec hint, measured: 9.53x (B = 64) to 5.9x (fit, B -> inf), read 3.03 TB/s, SXM at 1,980 MHz, not power-limited; keeps n/2 + 2 bits | full drop: bulk 190x the read (measured on the SXM), 12-32 us per hit (7 Dec estimate); 7 Dec hint: bulk 5.9-9.53x the read; pair-sum: see the rate column |
 | Wide Sloth 256, Philox-10 (as built 7 Dec) | as above | as above |
-| Wide Sloth 512, cheap key (not built) | hint rebuild 19.1x the read (B = 64) to 9.2x (fit, B -> inf), read 3.03 TB/s; measured on the SXM at 1,980 MHz, not power-limited (7 Dec record); keeps n/2 + 2 bits | full drop: bulk 571x the read (measured on the SXM); hint: bulk 9.2-19.1x the read |
-| S1-64-D4K | hint rebuild 5.0-0.5 SM-clk/word at 1.2-1.785 GHz (kv2/sloth/sloth_model.py, weak to strong profile; estimate), capped by rewriting memory; keeps 34 of 64 bits | Omega 11-352 (hint cheater, 47% of the block saved); central 0.09 / 0.19 / 0.23 / 0.47% at 1.10 / 1.31 / 1.40 / 1.91 T_h |
-| S2-64 | two roots per word at 32.0-7.5 SM-clk per root, 1.2-1.785 GHz (kv2/sloth/sloth_model.py, weak to strong profile; estimate); SASH measured 7.6 G roots/s on the H200 (30 GB/s) | Omega 22-141; central 0.17 / 0.40 / 0.50 / 1.07% at 1.10 / 1.31 / 1.40 / 1.91 T_h; caught with a 3x margin above 3.4% (central) |
-| S2-64-D4K (reserve) | as S2-64 (at least) | Omega 344-4,503; central 0.01 / 0.03 / 0.04 / 0.08% at 1.10 / 1.31 / 1.40 / 1.91 T_h |
+| Wide Sloth 512, cheap key (not built) | pair-sum rebuild (Amodo Design, 8 Dec 2026), estimate: 11.1x the read (B = 64) to 2.1x (B -> inf), keeps n + 2 bits per pair; scaled from the full regeneration (571x the read, measured on the SXM, 7 Dec record) by product count, a root about 534 modular products and a rebuild 2 + 534/B per value. The 7 Dec hint, measured: 19.1x (B = 64) to 9.2x (fit, B -> inf), read 3.03 TB/s, SXM at 1,980 MHz, not power-limited; keeps n/2 + 2 bits | full drop: bulk 571x the read (measured on the SXM); 7 Dec hint: bulk 9.2-19.1x the read; pair-sum: see the rate column |
+| S1-64-D4K | pair-sum rebuild (Amodo Design, 8 Dec 2026) 0.99-0.23 SM-clk/word at 1.2-1.785 GHz (kv2/sloth/REPORT.md, addendum; weak to strong profile; estimate), capped by rewriting memory; keeps 66 of 128 bits per pair. The referee's 34-bit hint: 5.0-0.5 SM-clk/word | pair-sum cheater (kv2/sloth/REPORT.md, addendum): Omega 11-70, 48% of the block saved; central 0.17 / 0.38 / 0.48 / 1.01% at 1.10 / 1.31 / 1.40 / 1.91 T_h. The referee's 34-bit hint: 0.03-0.83 (central 0.19), central 0.09 / 0.19 / 0.23 / 0.47% at 1.10 / 1.31 / 1.40 / 1.91 T_h |
+| S2-64 | two roots per word at 32.0-7.5 SM-clk per root, 1.2-1.785 GHz (kv2/sloth/sloth_model.py, weak to strong profile; estimate); SASH measured 7.6 G roots/s on the H200 (30 GB/s) | Omega 22-141; central 0.17 / 0.40 / 0.50 / 1.07% at 1.10 / 1.31 / 1.40 / 1.91 T_h; caught with a 3x margin above 3.4% (central); the pair-sum gains nothing (the outer layer's square needs the inner root; kv2/sloth/REPORT.md, addendum) |
+| S2-64-D4K (reserve) | as S2-64 (at least) | Omega 344-4,503; central 0.01 / 0.03 / 0.04 / 0.08% at 1.10 / 1.31 / 1.40 / 1.91 T_h; the referee's condition for reviving it (a hint rebuild below 0.8 SM-clk/word) is met by the pair-sum's estimate in the strong and central profiles (kv2/sloth/REPORT.md, addendum) |
 
 ### T11. Check: the S2-64 decoder streaming 8 GiB on GPU-11 (demo/decoder/results/stream.json; _full = to a full-size output, _L2 = to a 16 MiB scratch); the model's floor assumes decode work at PJ(k) with no extra traffic
 
@@ -342,8 +350,11 @@ of N sequences.
   - **Which cheater wins.** For the keystreams it's the rebuild after the challenge, limited only by rewriting
     memory. For the Sloth designs it's the on-demand cheater (T9: compare the last column with the rebuild columns).
   - **Who computed what.** In T9 the keystream rebuild figures and all on-demand figures are the referees'
-    (`../kv2/`). The Sloth rebuild figures are computed here, from the referees' cheater profiles and the 7 Dec
-    rebuild measurements; no referee has checked them.
+    (`../kv2/`); the S1-64-D4K on-demand figures are the referee's model run with the pair-sum rebuild (its
+    addendum). The Sloth rebuild figures are computed here, from the referees' cheater profiles, the pair-sum's
+    product count and the 7 Dec measurements; no referee has checked them.
+  - **Wide Sloth's pair-sum rate is scaled, not measured.** It takes the 7 Dec full regeneration on the SXM and
+    scales it by the number of modular products (T10). The 7 Dec hint, which was measured, is slower.
   - **Wide Sloth on demand** was never judged on the accounting chain.
   - **The acceptable hole is undecided.** T9 sets each design's figures next to the hole that host offload already
     leaves.

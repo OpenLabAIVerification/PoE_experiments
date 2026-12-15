@@ -39,3 +39,10 @@ changing one 64-bit input word (low 32-bit half): 512 / 512 words reach all 32 p
   S2-64-D4K : 128 B probe = whole 4 KiB block = 512 words x 2 = 1,024 roots; 1 KiB read in vLLM's
               token-major layout spans 4 heads of one token = 4 blocks = 4,096 roots
   S1-64-D4K : 128 B probe = 512 roots (full drop) or 512 hint rebuilds (45% saved); 1 KiB: x4 blocks
+
+== 9. Pair-sum rebuild (Amodo Design, 8 Dec 2026): keep c1 + c2 per pair of roots
+one Sloth layer: rebuilt 20000 / 20000 with both parity bits kept; without them, exactly one parity guess checks out in 20000 / 20000
+  kept per pair: 64 bits + 2 parity bits of 128 -> saves 48.4%; parity guessed (up to 4 tries, checked by squaring) -> saves 50.0%
+4 KiB block, 512 words: rebuilt True with 1107 modular products (one inversion = 86) -> 2.162 per word; one root = 70
+S2-64: with the inner roots computed (1 root per word), rebuilt 2000 / 2000; with q = x XOR k instead, 0 / 2000
+  work per byte saved: full drop 2 roots / 8 B = 0.250 roots/B; inner root + pair-sum (parity kept) 0.266 roots/B: no gain

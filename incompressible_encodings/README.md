@@ -45,8 +45,11 @@ server while it serves?
   - **KV in decode** adds time on top in proportion to the live KV, for every design (T6).
 - **Security, estimated** (T9, T10). The keystreams leave a cheater the memory it can rewrite within the deadline's
   slack, as plain memory does. The Sloth designs limit that by computation. Against them, the larger hole is a cheater
-  that rebuilds on demand, which the KV referees costed (`kv2/`). How much undetected memory is acceptable is not
-  decided.
+  that rebuilds on demand, which the KV referees costed (`kv2/`). One layer of Sloth can be rebuilt cheaply by a
+  cheater that knows the plaintext: the pair-sum found by a reader of Amodo Design's "Memory Accounting" note and
+  published by Amodo on 8 Dec 2026 (credit and sources in `kv2/sloth/REPORT.md`, addendum). It doubles S1-64-D4K's
+  hole, to S2-64's level, and raises wide Sloth's; S2-64 is not affected. How much undetected memory is acceptable is
+  not decided.
 
 ## Parts
 | Folder | What | Status |
