@@ -51,8 +51,9 @@ records over its real KV, and its bare serving time.
   25,106–26,010 µs if it keeps memory as read until the draw (SPEC 6.4), of which 22,670–23,688 µs is copying the
   drawn reads out (section 14).
 - **Storage (R5), per GPU-day at vLLM's default rates:** records 4.93–7.55 GB and their contents 12.33–18.88 GB;
-  commit-update openings 34.55–52.90 GB; the drawn elements' evidence 374.12 GB if every challenge's were kept. Which
-  of these must be retained, and for how long, depends on when the sample of challenges to prove is drawn: open.
+  commit-update openings 34.55–52.90 GB; the drawn elements' evidence 374.12 GB if every challenge's were kept. Kept
+  indefinitely (the metadata a replay needs and the commitments sent to the witness; retention assumption of
+  2026-12-15): 2.83–4.13 GB, of which record headers 2.47–3.78 GB. The rest can be rebuilt by a replay.
 - **Coverage on vLLM over 30 minutes (M, T):** per step, 66.78% (mixed) and 67.36% (saturating) of the CUDA-visible
   non-weight bytes are credited to committed inference (active and inactive KV, declared activation); 26.16% is
   remainder, mostly memory vLLM leaves free or cached (P2). The verifier's sampled labels agree with the prover's
@@ -303,19 +304,24 @@ line to serving, with no overlap and no added CPU work.
 |---|---|---|---|---|
 | Records, 32 B per KV write | 4.93 GB | 6.67 GB | 7.55 GB | 4.95 GB |
 | Record contents, 80 B per write (for the openings) | 12.33 GB | 16.68 GB | 18.88 GB | 12.38 GB |
+| Record headers, 16 B per write (request, position, token, slot) | 2.47 GB | 3.34 GB | 3.78 GB | 2.48 GB |
+| Step boundaries, 4 B per step | 0.01 GB | 0.01 GB | 0.01 GB | 0.01 GB |
 | Commit-update openings, 224 B per token | 34.55 GB | 46.73 GB | 52.90 GB | 34.68 GB |
 | Drawn elements' evidence, 4.33 MB per challenge, if every challenge's is kept | 374.12 GB | 374.12 GB | 374.12 GB | 374.12 GB |
 | Witness log, per line type | 0.04–0.29 GB | 0.04–0.28 GB | 0.04–0.25 GB | 0.04–0.27 GB |
+| **Kept indefinitely:** headers, step boundaries, witness log | 2.84 GB | 3.72 GB | 4.13 GB | 2.83 GB |
 
 - The prover's kept history is pruned at every challenge: 10.8–14.3 MB after pruning (a per-slot record table of 7.8
   MB plus the commits the workspace map still names), at most 34.2 MB before, over the 48 challenges of both full
   runs (section 6); without pruning its per-commit logs would grow by 128 bytes per token written. The evidence file
   of one challenge, with the witness's whole log since genesis: 15.13 / 15.12 MB.
-- **What must be kept, and for how long, depends on when the sample of challenges to prove is drawn.** The drawn
-  elements' evidence is needed only for the challenges that are proven: if that sample is drawn at each challenge,
-  the others' evidence can be dropped at once; if later, every challenge's must be kept until then. The commit-update
-  openings are needed for every challenge's window, since each proof extends the previous one's (Limits): they must
-  be proven as they come, or kept until they are. This is a decision for the protocol, left open here.
+- **Retention (assumption of 2026-12-15):** the metadata a replay needs (each write's header, and the step
+  boundaries so that a replay runs the same batches) and the commitments sent to the witness (its log, which holds
+  the chain values) are kept indefinitely: 2.83–4.13 GB per GPU-day. Everything else follows from them by a replay of
+  the committed inference with the weights, the keys and the layout, assuming the replay is deterministic (SPEC 8.4):
+  the records and their contents, the commit-update openings, and a challenge's drawn elements (the memory at its
+  gate and its checkpoints). Those are kept until the challenges to prove are proven, or rebuilt then; keeping them
+  trades storage for replay compute. The rebuild is not implemented or timed here.
 - The 30-minute rates come from bare default runs (`results/vllm_config/w30_default_r*`) that ran on another GPU of
   the same host while the 30-minute tracing run was in progress.
 
@@ -441,7 +447,7 @@ differ by definition (the verifier's "active" is "wrote in the last commit"): ag
 - **Workspace attribution needs deterministic kernels** and, for an old step, its inputs, including context KV
   overwritten since. Offline on a CPU such reads stay "need replay" (3–4 of 128 above).
 - **No timeouts, no chosen sample of challenges to prove.** The witness never closes a challenge as missed and the
-  prover has no `draw_timeout_ns` (Differences). When the challenges to prove are drawn decides retention (R5). The
+  prover has no `draw_timeout_ns` (Differences). What is kept beyond the metadata and the witness's log is a trade of storage against replay (R5). The
   witness keeps its whole log. Privacy is structural, not proven. Stale KV keeps earlier users' data on the GPU.
 
 ## Files

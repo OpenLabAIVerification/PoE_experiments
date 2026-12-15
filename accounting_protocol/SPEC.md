@@ -377,6 +377,11 @@ Every engine reports, in bytes, for the storage table of the README (R5):
 | Evidence per challenge | prover, until proven | m elements |
 | Commit-update openings | prover, until proven | grows with tokens written since the previous challenge (open item) |
 | Witness log | witness | grows with steps (open item: a rolling head plus one snapshot per challenge) |
+| Record headers and step boundaries | prover | 16 B per write and 4 B per step |
+
+Retention (assumption of 2026-12-15): the metadata a replay needs (record headers, step boundaries) and the
+commitments sent to the witness (its log) are kept indefinitely. Everything else follows from them by a deterministic
+replay (8.4) with the weights, keys and layout, and is kept until the challenges to prove are proven, or rebuilt then.
 
 ## 11. The coverage metric
 
@@ -458,8 +463,8 @@ the draw, the labels, the account check.
   not identified (`scripts/vllm_trace_v1_tables.py`, section 3c).
 - Reply deadlines that transfer across boards (P3) and KV moved off the GPU while replies stay on time (P1): both
   parked (decided 2026-12-15). Challenging an NVLink domain as a whole.
-- Retention (section 10): which evidence and openings the prover keeps, and for how long, depends on when the sample
-  of challenges to prove is drawn (at each challenge, or later). Not decided here.
+- Retention (section 10): decided as an assumption (metadata for replay and the witness's log kept indefinitely);
+  rebuilding evidence by replay is neither implemented nor timed.
 - The timeouts of section 15: `reply_timeout_ns` is unset in every row (no challenge is closed as missed), and
   `draw_timeout_ns` is not implemented (the emulation waits up to 60 s for a draw).
 - Opening from what was copied while parked (section 6.4): the emulation copies the drawn reads out under

@@ -1297,8 +1297,21 @@ def storage(R):
               "GB/day"),
              ("Evidence of the drawn elements, if every challenge's is kept", f"{np.median(evb) / 1e6:.2f} MB per challenge",
               lambda c: np.median(evb) * DAY / 1e9, "GB/day")]
+    items[2:2] = [("Record headers (request, position, token, slot; what a replay needs)", "16 B per write",
+                   lambda c: 16 * c["tps"] * DAY / 1e9, "GB/day"),
+                  ("Step boundaries (writes per step, for a replay in the same batches)", "4 B per step",
+                   lambda c: 4 * c["sps"] * DAY / 1e9, "GB/day")]
     for name, unit, f, u in items:
         print(f"| {name} | {unit} | " + " | ".join(f"{f(c):,.2f} {u}" for c in cols.values()) + " |")
+    kept = [it for it in items if it[0].startswith(("Record headers", "Step boundaries", "Witness log"))]
+    print("\nKept indefinitely, under the retention assumption of 2026-12-15 (the metadata a replay needs and the "
+          "commitments sent to the witness; the witness's log holds those commitments, the chain values among them): "
+          "record headers, step boundaries and the witness's log lines, "
+          + ", ".join(f"{w} {sum(f(c) for _, _, f, _ in kept):,.2f} GB/day" for w, c in cols.items())
+          + ". Everything else follows from them by a replay of the committed inference (deterministic, SPEC 8.4) "
+          "with the weights, the keys and the layout: the records and their contents, the commit-update openings, "
+          "and a challenge's drawn elements (the memory at its gate, its checkpoints). Those are kept until the "
+          "challenges to prove are proven, or rebuilt then.")
     print(f"\nThe prover's kept history is not per day: it is pruned at every challenge. Over the {len(hon)} honest "
           f"challenges of {', '.join(runs)} (about a workload apart): {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB "
           f"after pruning, at most {max(bef) / 1e6:.1f} MB before. At one challenge per second the history between "
