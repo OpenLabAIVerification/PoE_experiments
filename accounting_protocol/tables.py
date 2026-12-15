@@ -12,8 +12,11 @@ the prover's kept history, 7 cheating provers, 8 offline verification and tests,
 (results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
 (results/coverage_check). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
-results/vllm_trace_v1 (the current result); sections 2 and 4-8 also print the earlier rows (results/harness/final and
-its siblings: older code, the trace results/vllm_trace), compactly and labelled as such.
+results/vllm_trace_v1 made with the verifier's setup record (results/harness/v1trace_setup_board_*: the current
+result), section 14 the stall runs made with it (results/challenge_stall/v1trace_setup_*); sections 2, 4-8, 14, 16 and
+17 print the runs on that trace made before it (v1trace_board_*, v1trace_r6_1hz_board_*: the previous measurement)
+compactly, and sections 2 and 4-8 the earlier rows (results/harness/final and its siblings: older code, the trace
+results/vllm_trace), compactly and labelled as such.
 """
 import argparse
 import collections
@@ -119,15 +122,15 @@ def code_vs_shipped(R):
 
 
 def provenance(R):
-    runs = v1_runs(R)
+    runs = v1_runs(R) or v1_prev(R)
     m = (next(iter(runs.values())) if runs else load(R, "harness", "final", "results.json"))["meta"]
     st = load(R, "vllm_trace", "startup.json")
     print("## 0. How the rows were made\n")
     print(f"Harness: {m['gpu']} ({m['memory_total_mib']:,.0f} MiB, power cap {m['power_cap_w']:.0f} W, max SM clock "
           f"{m['sm_clock_max_mhz']} MHz), driver {m['driver']}, Python {m['python']}, torch {m['torch']} (CUDA runtime "
           f"{m['cuda_runtime']}), cuBLAS {m['cublas']}, numpy {m.get('numpy')}, blake3 {m.get('blake3')}; job id "
-          f"{m['job_id']} (no scheduler). vLLM rows: vLLM {st['vllm']}, torch {st['torch']}, model {st['model']} revision "
-          f"{st['revision'][:8]}.\n")
+          f"{m['job_id'] or 'none (no scheduler)'}. vLLM rows: vLLM {st['vllm']}, torch {st['torch']}, model "
+          f"{st['model']} revision {st['revision'][:8]}.\n")
     code_vs_shipped(R)
 
 
@@ -170,7 +173,7 @@ def survey(R):
     print(f"\nIn all: {tot[0]:,} steps, {tot[1]:,} token writes.\n")
 
 
-def v1_runs(R):
+def v1_all(R):
     """The full harness runs on the trace of results/vllm_trace_v1 (their recorded trace), by name."""
     out = {}
     for f in sorted(glob.glob(os.path.join(R, "harness", "*", "results.json"))):
@@ -178,6 +181,26 @@ def v1_runs(R):
         if r.get("trace") == "results/vllm_trace_v1" and not r["meta"]["command"].count("--quick"):
             out[os.path.basename(os.path.dirname(f))] = r
     return out
+
+
+def v1_runs(R):
+    """The current result: the full runs on that trace made with the verifier's setup record (setup_sha256, computed
+    at setup; harness/v1trace_setup_board_*), by name."""
+    return {k: r for k, r in v1_all(R).items() if r.get("setup_sha256")}
+
+
+def v1_prev(R):
+    """The previous measurement: the full runs on that trace made before the setup record (harness/v1trace_board_*),
+    by name."""
+    return {k: r for k, r in v1_all(R).items() if not r.get("setup_sha256")}
+
+
+PREV = "the same trace, code before the fixes of 2026-12-15, no setup record"
+
+
+def prev_head(prev, sep=" / "):
+    """The opening of a section's compact line for the previous measurement."""
+    return f"Previous measurement ({sep.join(prev)}; {PREV})"
 
 
 def regions(a):
@@ -193,8 +216,8 @@ def image_v1(R):
     runs = v1_runs(R)
     if not runs:
         return
-    print("Full runs on the vLLM trace of results/vllm_trace_v1 (the current result). Challenged regions, MiB (share "
-          "of the NVML total):\n")
+    print("Full runs on the vLLM trace of results/vllm_trace_v1 with the verifier's setup record (the current result). "
+          "Challenged regions, MiB (share of the NVML total):\n")
     print("| Challenged region | " + " | ".join(runs) + " |")
     print("|---|" + "---|" * len(runs))
     for i, (k, _) in enumerate(regions(next(iter(runs.values()))["account"])):
@@ -223,6 +246,17 @@ def image_v1(R):
               f"{' (as at setup)' if r['account_end']['covered'] == a['covered'] else ''}. "
               f"Device memory used beyond setup: {r['watch']['peak_use_after_setup']} bytes (lowest free "
               f"{mib(r['watch']['min_free'])} MiB).\n")
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        cs = [r["account_check"] for r in ps]
+        print(f"{prev_head(prev)}: challenged {ab([mib(r['account']['covered']) for r in ps])} MiB "
+              f"({ab([100 * r['account']['covered'] / r['memory']['nvml_total'] for r in ps], '{:.2f}%')}), remainder "
+              f"{ab([mib(r['memory']['nvml_total'] - r['account']['covered']) for r in ps])} MiB (CUDA context and "
+              f"libraries {ab([mib(r['memory']['context']) for r in ps])}); account check against "
+              f"{ab([c['profile'] for c in cs])}: "
+              f"{ab([('PASS, room ' if c['ok'] else 'FAIL, over by ') + mib(abs(c['slack'])) for c in cs])} MiB; device "
+              f"memory used beyond setup {ab([r['watch']['peak_use_after_setup'] for r in ps])} bytes.\n")
 
 
 def image(R):
@@ -296,8 +330,8 @@ OLDER = "older code; the trace results/vllm_trace, no longer replayed"
 def current(R, what):
     """The section's heading line for the current runs: their names, in the order ' / ' separates their values."""
     runs = v1_runs(R)
-    print(f"Full runs on the trace of results/vllm_trace_v1 (the current result{what}); where the runs differ, "
-          f"{' / '.join(runs)}:\n")
+    print(f"Full runs on the trace of results/vllm_trace_v1 with the verifier's setup record (the current result{what}); "
+          f"where the runs differ, {' / '.join(runs)}:\n")
     return list(runs.values())
 
 
@@ -319,6 +353,15 @@ def online(R):
         print("The shares of serving time are in baseline/tables.py section 5 (over the bare wall time of vLLM's default "
               "configuration). These rows also hold a ratio over the tracing run's execute time; it is not printed, "
               "because that run's timing is not a result.\n")
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        mcs = [r["micro_commit_ms"] for r in ps]
+        print(f"{prev_head(prev)}: commit GPU time per workload (ms) " + ", ".join(
+            f"{w} {ab([r['workloads'][w]['commit_ms'] for r in ps], '{:.1f}')}" for w in WORKLOADS)
+            + f"; one commit of 1 and of 8,192 tokens {ab([m['1'] for m in mcs], '{:.3f}')} and "
+            f"{ab([m['8192'] for m in mcs], '{:.3f}')} ms, the ledger root alone "
+            f"{ab([m['ledger_root_only'] for m in mcs], '{:.3f}')} ms (median of 20).\n")
     print(f"Earlier rows ({OLDER}): commit GPU time per workload in ms (its ratio over that trace's vLLM execute time, "
           "an estimate); one commit of 1 and of 8,192 tokens and the ledger root alone (median of 20, ms):\n")
     print("| Row | " + " | ".join(WORKLOADS) + " | One commit: 1 / 8,192 tokens; root alone |")
@@ -360,6 +403,17 @@ def challenges(R):
                       f"{ab([1e3 * c['pause_ms'] for c in cs], '{:.0f}')} | {ab([c['response_ms'] for c in cs], '{:.3f}')} | "
                       f"{ab([c['witness_response_ms'] for c in cs], '{:.3f}')} | {ab([c['frozen'] for c in cs])} |")
         print()
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        bt = [r["challenges"][w] for r in ps for w in WORKLOADS]
+        md = [c for r in ps for c in r["challenges"].values() if "parked_gate" in c]
+        print(f"{prev_head(prev, ' and ')}: between steps read-only {span([c['ms_mode0'] for c in bt])} ms, full "
+              f"{span([c['ms_mode1'] for c in bt])} ms, response hash {span([c['ms_response'] for c in bt])} ms, "
+              f"witness clock {span([c['witness_response_ms'] for c in bt])} ms; during {len(md)} KV-writing steps "
+              f"pause {span([1e3 * c['pause_ms'] for c in md], '{:.0f}')} µs, response (prover) "
+              f"{span([c['response_ms'] for c in md])} ms, witness clock {span([c['witness_response_ms'] for c in md])} "
+              f"ms, forward frozen in {sum(bool(c['frozen']) for c in md)} of {len(md)}.\n")
     r = load(R, "harness", "final", "results.json")
     bt = [r["challenges"][w] for w in WORKLOADS]
     md = [c for c in r["challenges"].values() if "parked_gate" in c]
@@ -414,6 +468,18 @@ def honest(R):
               "openings, measured as their pickled size (a size only; the evidence file is gzip JSON, section 8). "
               "Challenges named <workload>_step<k> ran during step k, the forward parked; the others after the workload.\n")
         print(history_line(rs, " and ".join(v1_runs(R))) + "\n")
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        hon = [c for r in ps for c in r["challenges"].values() if not c.get("cheat")]
+        big = max(hon, key=lambda c: c["transition_tokens"])
+        print(f"{prev_head(prev, ' and ')}: {len(hon)} honest challenges, "
+              f"{sum(c['accepted'] == c['elements'] for c in hon)} of them with every element accepted; commit updates "
+              f"all ok in {sum(not c['transitions_rejected'] for c in hon)}; the largest window "
+              f"{big['transition_tokens']:,} tokens, {big['transition_bytes'] / 1e6:.2f} MB of openings, "
+              f"{big['transitions_s']} s to check; evidence "
+              f"{span([c['evidence_bytes'] / 1e6 for c in hon if c.get('evidence_bytes')], '{:.1f}')} MB. "
+              + history_line(ps, " and ".join(prev)) + "\n")
     r = load(R, "harness", "final", "results.json")
     hon = [c for c in r["challenges"].values() if not c.get("cheat")]
     big = max(hon, key=lambda c: c["transition_tokens"])
@@ -451,6 +517,27 @@ def cheats(R):
         for k in sc[0]:
             print(f"- {k}: {ab([s[k] for s in sc])}")
         print()
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+
+        def one(k):
+            cs = [r["cheats"][k] for r in ps]
+            tg = [c.get("targeted") or {} for c in cs]
+            if any(c.get("challenge_rejected") for c in cs):
+                return f"{k}: challenge rejected ({ab([c.get('challenge_rejected', 'no') for c in cs])})"
+            return (f"{k} {ab([str(len(c['rejected'])) + '/' + str(c['elements']) for c in cs])}"
+                    + (f" (aimed {ab([str(t.get('rejected', 0)) + '/' + str(t.get('elements', 0)) for t in tg])})"
+                       if any(tg) else ""))
+        sc = [r["sample_cheats"] for r in ps]
+        print(f"{prev_head(prev)}, drawn elements rejected (aimed elements in brackets): "
+              + "; ".join(one(k) for k in ps[0]["cheats"]) + "; during a step: " + "; ".join(
+                  f"{c0['cheat']} "
+                  f"{ab([str(r['challenges'][k]['elements'] - r['challenges'][k]['accepted']) + '/' + str(r['challenges'][k]['elements']) for r in ps])}"
+                  for k, c0 in ps[0]["challenges"].items() if c0.get("cheat"))
+              + "; the prover's own choice of elements: " + ", ".join(
+                  f"{k} {ab([s[k]['sample_check'].split(' (')[0] for s in sc])}" for k, v in sc[0].items()
+                  if isinstance(v, dict)) + ".\n")
     r = load(R, "harness", "final", "results.json")
     print(f"Earlier row (final: {OLDER}), drawn elements rejected: " + "; ".join(
         f"{k} {len(c['rejected'])}/{c['elements']}" if not c.get("challenge_rejected") else
@@ -470,19 +557,41 @@ def SETUP_NOTE(o):
 
 def offline(R):
     print("## 8. Offline verification and tests (measured)\n")
-    for name in v1_runs(R):
+    for name, r in v1_runs(R).items():
         p = os.path.join(R, "harness", name, "verify_offline.json")
         if not os.path.exists(p):
             continue
         o = load(p)
         ef = load(R, "harness", name, "provenance.json")["evidence_file"]
+        setup = (f", the verifier's setup record (checked: True; the SHA-256 the run computed at setup, the row's "
+                 f"{os.path.splitext(os.path.splitext(o['evidence'])[0])[0]}.setup) and the challenge id (--cid "
+                 f"{o['cid_required']})" if o.get("setup_checked") else SETUP_NOTE(o))
         print(f"{name}: the pressure challenge's evidence file ({o['evidence']}, challenge {o['cid']}, gzip JSON, "
               f"{ef['bytes'] / 1e6:.2f} MB; not shipped, its SHA-256 is in the row's provenance.json), verified by "
-              f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}){SETUP_NOTE(o)}: "
+              f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}){setup}: "
               f"{o['verdict']}; "
               f"every commit checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} "
               f"({o['commit_updates']} updates) ok; {o['accepted']}/{o['elements']} elements accepted, {o['rejected']} "
-              f"rejected, {o['need_replay']} need a workspace replay (a GPU here); {o['seconds']} s.\n")
+              f"rejected, {o['need_replay']} need a workspace replay (a GPU here); {o['seconds']} s.")
+        v = (r.get("evidence_file") or {}).get("verified_offline")
+        if v:
+            print(f"The run's own verification of the same file at the end of the pressure workload, with the receipt "
+                  f"and the setup record (checked: {v['setup_checked']}), the workspace reads replayed on the GPU: "
+                  f"{v['verdict']}; {v['accepted']}/{v['elements']} elements accepted, {v['rejected']} rejected, "
+                  f"{v['need_replay']} need a replay; {v['seconds']} s.")
+        print()
+    prev = v1_prev(R)
+    pv = {k: load(R, "harness", k, "verify_offline.json") for k in prev
+          if os.path.exists(os.path.join(R, "harness", k, "verify_offline.json"))}
+    if pv:
+        os_ = list(pv.values())
+        eb = [load(R, "harness", k, "provenance.json")["evidence_file"]["bytes"] / 1e6 for k in pv]
+        print(f"{prev_head(pv)}: the pressure challenge's evidence file ({ab(eb, '{:.2f}')} MB) verified on a CPU with "
+              f"the witness's receipt{SETUP_NOTE(os_[0])}: {ab([o['verdict'] for o in os_])}; commits "
+              f"{ab([str(o['window'][0]) + '..' + str(o['window'][1]) for o in os_])}; "
+              f"{ab([str(o['accepted']) + '/' + str(o['elements']) for o in os_])} elements accepted, "
+              f"{ab([o['rejected'] for o in os_])} rejected, {ab([o['need_replay'] for o in os_])} need a workspace "
+              f"replay; {ab([o['seconds'] for o in os_])} s.\n")
     o = load(R, "offline_verify.json")
     print(f"Earlier row (final: {OLDER}; results/offline_verify.json, evidence file {o['evidence']}, challenge "
           f"{o['cid']}): every commit checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} "
@@ -559,7 +668,7 @@ def sanitizer(R):
 
 
 def detection(R):
-    runs = v1_runs(R)
+    runs = v1_runs(R) or v1_prev(R)
     r = next(iter(runs.values())) if runs else load(R, "harness", "final", "results.json")
     L = r["account"]["covered"]
     m = r["challenges"]["pressure"]["elements"]
@@ -778,12 +887,55 @@ KINDS = ("during a forward, parked at its next gate", "during the forward's laun
          "during a step, its forward already done (gate -1)", "between steps")
 
 
+def stall_rows(R):
+    """The stall rows' stall.json files: the current ones (made with the verifier's setup record, setup_sha256), the
+    previous measurement (the trace of results/vllm_trace_v1, before the setup record), the older rest."""
+    cur, prev, old = [], [], []
+    for f in sorted(glob.glob(os.path.join(R, "challenge_stall", "*", "stall.json"))):
+        d = load(f)
+        (cur if d.get("setup_sha256") else prev if d.get("trace") == "results/vllm_trace_v1" else old).append(f)
+    return cur, prev, old
+
+
+FORWARD = KINDS[0]
+
+
+def stall_compact(f):
+    """A stall row in one paragraph: the intervals of the README's table, challenges during a forward."""
+    d = load(f)
+    cs = [c for c in d["challenges"] if c["arrived_during"] != "round end"]
+    ver = d["verification"]
+    ok = sum(1 for v in ver if not v.get("challenge_rejected") and not v.get("rejected"))
+
+    def sp(pol, a, b, kind=FORWARD, med=False):
+        x = [c["prover_ns"][b] - c["prover_ns"][a] for c in cs if c.get("policy", "reply") == pol and c["kind"] == kind
+             and a in c["prover_ns"] and b in c["prover_ns"]]
+        return f"{np.median(x) / 1e3:.0f}" if med else _spread(x, 1e3)
+
+    def med(pol, fn, kind=FORWARD):
+        x = [fn(c) for c in cs if c.get("policy", "reply") == pol and c["kind"] == kind]
+        return f"{np.median(x) / 1e3:.0f}"
+    wit = lambda c: c["witness_ns"]["reply"] - c["witness_ns"]["nonce"]                        # noqa: E731
+    asm = lambda c: c["prover_ns"]["openings"] - max(c["prover_ns"]["draw"], c["prover_ns"]["end"])  # noqa: E731
+    print(f"- {os.path.basename(os.path.dirname(f))} (`{d['meta']['command']}`): {len(d['challenges'])} challenges, "
+          f"verified from the sealed log: {ok}/{len(ver)} accepted; missed {d['missed']}, stray {d['stray']}. During a "
+          f"forward, µs, median (10th–90th percentile), n, prover's clock: reply: nonce received → serving resumes "
+          f"{sp('reply', 'received', 'resume')}, of it challenge starts → reply sent {sp('reply', 'start', 'reply')}; "
+          f"hold: nonce received → serving resumes {sp('hold', 'received', 'resume')}, of it reply sent → draw received "
+          f"{sp('hold', 'reply', 'draw')}, drawn reads copied out (copy_reads) "
+          f"{sp('hold', 'draw', 'copied')}. Medians: witness's clock, nonce sent → reply received, hold / reply "
+          f"{med('hold', wit)} / {med('reply', wit)}; evidence assembly, hold / reply {med('hold', asm)} / "
+          f"{med('reply', asm)}; between steps, nonce received → serving resumes, hold / reply "
+          f"{sp('hold', 'received', 'resume', KINDS[4], True)} / {sp('reply', 'received', 'resume', KINDS[4], True)}.")
+
+
 def stall(R):
-    runs = sorted(glob.glob(os.path.join(R, "challenge_stall", "*", "stall.json")))
-    if not runs:
+    cur, prev, old = stall_rows(R)
+    if not cur + prev + old:
         return
     print("## 14. Challenge stall with the witness as a separate process (emulation on one GPU, measured)\n")
-    for f in runs:
+
+    def full(f):
         d = load(f)
         m, ck = d["meta"], d["clock"]
         mid = (ck["origin_lo_ns"] + ck["origin_hi_ns"]) / 2           # the witness's start on the prover's clock
@@ -791,6 +943,8 @@ def stall(R):
         parked = KINDS[:3]
         ver = d["verification"]
         ok = sum(1 for v in ver if not v.get("challenge_rejected") and not v.get("rejected"))
+        how = (" with the receipt and the verifier's setup record (setup_sha256, computed at setup)"
+               if d.get("setup_sha256") else "")
         print(f"{os.path.basename(os.path.dirname(f))}: {m['gpu']}, power cap {m['power_cap_w']:.0f} W, driver "
               f"{m['driver']}, torch {m['torch']}; job id {m['job_id'] or 'none (no scheduler)'}; `{m['command']}`. "
               f"Load: the vLLM trace replayed {d['rounds']} times ({d['steps_per_workload'] or 'all'} steps of each of "
@@ -798,7 +952,7 @@ def stall(R):
               f"{d['batch']} at a time. The witness challenges on its own Poisson schedule (mean {d['rate_hz']} Hz), "
               f"{d['kind']}, m = {d['elements']}; {len(d['challenges'])} challenges, {len(d['challenges']) - len(cs)} "
               f"of them arrived while the harness did its per-round bookkeeping (left out below); missed "
-              f"{d['missed']}, stray {d['stray']}; verified from the sealed log: {ok}/{len(ver)} accepted. Clocks: "
+              f"{d['missed']}, stray {d['stray']}; verified from the sealed log{how}: {ok}/{len(ver)} accepted. Clocks: "
               f"CLOCK_MONOTONIC on one host; the witness's start placed on the prover's clock to within "
               f"{ck['width_us']:.0f} µs (one-way times below: midpoint, ± {ck['width_us'] / 2:.0f} µs). Policies, "
               f"rounds interleaved: hold (SPEC 6.4: a parked forward stays parked until the draw and the copy-out of "
@@ -902,6 +1056,18 @@ def stall(R):
                     if (v := [x for c in cp if c['round'] == r and c['kind'] == k
                               if (x := iv(c, 'received', 'resume')) is not None]))
                 for r in sorted({c["round"] for c in cp})) + ".\n")
+    for f in cur:
+        full(f)
+    if prev:
+        print(f"Previous measurement ({PREV}; the copy-out under hold then gathered each region's drawn chunks at once, "
+              f"through the step output rows):\n")
+        for f in prev:
+            stall_compact(f)
+        print()
+    if old and cur + prev:
+        print("Older rows:\n")
+    for f in old:
+        full(f)
 
 
 def offline_file(R):
@@ -989,6 +1155,18 @@ def remainder(R):
               f"Measured context {mib(r['memory']['context'])} MiB against the profile's floor "
               f"{mib(c['breakdown']['context_floor'])} MiB (the floor was measured with each step's forward captured "
               f"as one graph; the forward is now launched in parts, whose driver memory is reserved at setup).")
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        mm = lambda k: ab([mib(r["memory"][k]) for r in ps])           # noqa: E731
+        print(f"\n{prev_head(prev)}: remainder " + ab(
+            [f"{mib(r['memory']['nvml_total'] - r['account']['covered'])} MiB "
+             f"({100 * (r['memory']['nvml_total'] - r['account']['covered']) / (r['memory']['nvml_total'] - r['account']['weights_bytes']):.2f}%)"
+             for r in ps]) + f": NVML reserve {mm('nvml_reserve')}, CUDA context and libraries {mm('context')}, PyTorch "
+              f"outside the layout {mm('torch_outside_layout')} (allocator slack {mm('allocator_slack')}), free "
+              f"{mm('free')} (margin {mm('margin')}, pad rounding {mm('pad_rounding')}); account check against "
+              f"{ab([r['account_check']['profile'] for r in ps])}, room {ab([mib(r['account_check']['slack']) for r in ps])} "
+              f"MiB.")
     v = vllm_v1_remainder(R)
     c = v["classes"]
     bnw = v["board"] - v["W"]
@@ -1128,6 +1306,22 @@ def storage(R):
           " commits." + (" The evidence file for offline verification (one challenge with its openings and the "
           "witness's whole log since genesis, gzip JSON): " + ", ".join(f"{k} {b / 1e6:.2f} MB" for k, b in evf) + "."
           if evf else "") + "\n")
+    prev = v1_prev(R)
+    if prev:
+        ps = list(prev.values())
+        Lp = ps[0]["witness_log"]
+        hp = [c for r in ps for k, c in r["challenges"].items() if not c.get("cheat") and "history" in c]
+        opp = float(np.median([c["transition_bytes"] / c["transition_tokens"] for c in hp if c.get("transition_tokens")]))
+        evp = [c["evidence_bytes"] for c in hp if "evidence_bytes" in c]
+        print(f"{prev_head(prev, ', ')}: witness log lines "
+              + ", ".join(f"{t} {Lp[t]['bytes'] / Lp[t]['lines']:.0f} B" for t in ('commit', 'sched', 'nonce', 'reply', 'draw')
+                          if t in Lp) + f" ({next(iter(prev))}); commit-update openings {opp:,.0f} B per token; the drawn "
+              f"elements' evidence {np.median(evp) / 1e6:.2f} MB per challenge; over the {len(hp)} honest challenges "
+              f"{min(c['history']['after_prune']['bytes'] for c in hp) / 1e6:.1f}–"
+              f"{max(c['history']['after_prune']['bytes'] for c in hp) / 1e6:.1f} MB of history after pruning, at most "
+              f"{max(c['history']['before_prune']['bytes'] for c in hp) / 1e6:.1f} MB before; the evidence files "
+              + ", ".join(f"{k} {r['evidence_file']['bytes'] / 1e6:.2f} MB" for k, r in prev.items() if "evidence_file" in r)
+              + ".\n")
 
 
 def coverage_check(R):

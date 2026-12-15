@@ -14,14 +14,17 @@ harness runs (--harness DIR_OR_RESULTS_JSON, default: the four shipped full runs
    of cutting GEMMs into pieces, the central and upper estimates.
 5. The commit, gate and challenge costs of each harness run over the bare wall time of vLLM's default configuration
    (results/vllm_config, configuration A, warm rounds): first the current full runs on the trace of
-   results/vllm_trace_v1 (--harness-v1, default: every full run on that trace), then the --harness runs (older code,
-   the trace results/vllm_trace) compactly, next to the estimate over that trace's execute time.
+   results/vllm_trace_v1 (--harness-v1, default: the full runs on that trace made with the verifier's setup record),
+   then the previous measurement on that trace (--harness-v1-prev, default: those made before it) and the --harness
+   runs (older code, the trace results/vllm_trace) compactly, the latter next to the estimate over that trace's
+   execute time.
 
 Every percentage is an estimate: GPU time added by in-line kernels over vLLM's measured time, assuming the added
 kernels add no CPU work and overlap with nothing (see the study's README).
 
-    python baseline/tables.py [--harness results/harness/final ...] [--harness-v1 results/harness/v1trace_board_a ...]
-           [--trace results/vllm_trace] [--ceilings ...] [--commit ...] [--gates ...] [--json OUT]
+    python baseline/tables.py [--harness results/harness/final ...] [--harness-v1 results/harness/v1trace_setup_board_a ...]
+           [--harness-v1-prev results/harness/v1trace_board_a ...] [--trace results/vllm_trace] [--ceilings ...]
+           [--commit ...] [--gates ...] [--json OUT]
 """
 import argparse
 import glob
@@ -98,11 +101,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--harness", nargs="*", default=[os.path.join(C.ROOT, "results", "harness", n) for n in
                                                       ("final", "unbatched", "batched_sampled", "batched_no_workspace")])
-    ap.add_argument("--harness-v1", nargs="*", default=sorted(
-        os.path.dirname(f) for f in glob.glob(os.path.join(C.ROOT, "results", "harness", "*", "results.json"))
-        if json.load(open(f)).get("trace") == "results/vllm_trace_v1"
-        and "--quick" not in json.load(open(f))["meta"]["command"]),
-        help="full harness runs on the trace of results/vllm_trace_v1 (section 5 only: their steps are not --trace's)")
+    v1 = {os.path.dirname(f): json.load(open(f)) for f in
+          sorted(glob.glob(os.path.join(C.ROOT, "results", "harness", "*", "results.json")))}
+    v1 = {d: r for d, r in v1.items() if r.get("trace") == "results/vllm_trace_v1" and "--quick" not in r["meta"]["command"]}
+    ap.add_argument("--harness-v1", nargs="*", default=[d for d, r in v1.items() if r.get("setup_sha256")],
+                    help="full harness runs on the trace of results/vllm_trace_v1 (section 5 only: their steps are not "
+                    "--trace's); default: those made with the verifier's setup record (the current result)")
+    ap.add_argument("--harness-v1-prev", nargs="*", default=[d for d, r in v1.items() if not r.get("setup_sha256")],
+                    help="the previous measurement on that trace, printed compactly; default: the runs made before the "
+                    "setup record")
     ap.add_argument("--trace", default=M.default_trace())
     ap.add_argument("--ceilings", default=os.path.join(R, "ceilings.json"))
     ap.add_argument("--commit", default=os.path.join(R, "commit_cost.json"))
@@ -341,7 +348,8 @@ def main():
         cur = [load_harness(hp) for hp in a.harness_v1]
         if cur:
             cr = [costs(h) for h, _ in cur]
-            print(f"\nHarness runs on the trace of results/vllm_trace_v1 (the current result; where the runs differ, "
+            print(f"\nHarness runs on the trace of results/vllm_trace_v1 with the verifier's setup record (the current "
+                  f"result; where the runs differ, "
                   f"{' / '.join(C.rel(os.path.dirname(f)) for _, f in cur)}). Their commits follow that trace's steps "
                   "(vLLM's V1 runner with synchronous scheduling, configuration C of tables.py section 13, on the same "
                   "workloads token for token), so B's execute time is not their denominator; the gates are the section 4 "
@@ -357,6 +365,19 @@ def main():
                       f"{ab([pct(v['challenge_over_a']) for v in x])} | {ab([pct(v['total_over_a']) for v in x])} |")
             for (h, f), r in zip(cur, cr):
                 out["over_default"]["harness"][C.rel(f)] = r
+        prev = [load_harness(hp) for hp in a.harness_v1_prev]
+        if prev:
+            print("\nPrevious measurement on the same trace (code before the fixes of 2026-12-15, no setup record), "
+                  "range over the five workloads:\n")
+            print("| Harness run | Commit: over A wall | Challenges: n, over A wall | Commit + uncut gates + challenges: "
+                  "over A wall |")
+            print("|---|---|---|---|")
+            for h, f in prev:
+                rows = costs(h)
+                rg = lambda k: f"{pct(min(r[k] for r in rows.values()))}–{pct(max(r[k] for r in rows.values()))}"  # noqa: E731
+                print(f"| {C.rel(os.path.dirname(f))} | {rg('commit_over_a')} | "
+                      f"{sum(r['challenges'] for r in rows.values())}, {rg('challenge_over_a')} | {rg('total_over_a')} |")
+                out["over_default"]["harness"][C.rel(f)] = rows
         print("\nEarlier harness runs (older code; the trace results/vllm_trace, no longer replayed), range over the five "
               "workloads:\n")
         print("| Harness run (decode steps pooled per commit) | Commit: over B execute (existing) | over A wall | "
