@@ -1325,8 +1325,12 @@ def storage(R):
 
 
 def coverage_check(R):
-    """Requirement M: the verifier's sampled labels against coverage.py's, from results/coverage_check."""
-    p = os.path.join(R, "coverage_check", "coverage_check.json")
+    """Requirement M: the verifier's sampled labels against coverage.py's, from results/coverage_check: the current
+    row (2026-12-15/, on the previous and the current full and stall runs) in full, the previous row in one line."""
+    p = os.path.join(R, "coverage_check", "2026-12-15", "coverage_check.json")
+    prev = os.path.join(R, "coverage_check", "coverage_check.json")
+    if not os.path.exists(p):
+        p, prev = prev, None
     if not os.path.exists(p):
         return
     d = load(p)
@@ -1358,6 +1362,16 @@ def coverage_check(R):
           f"verifier's definition minus active by coverage's, share of the pool: {min(dif):+.2f} to {max(dif):+.2f} "
           f"points (median {np.median(dif):+.2f}); inactive differs by the opposite amount, and the total credited "
           f"KV (active plus inactive) is the same on both sides wherever headroom is.\n")
+    if prev and os.path.exists(prev):
+        q = load(prev)
+        qa = q["pooled"]["all"]
+        print(f"Previous row (results/coverage_check/coverage_check.json; the rows {', '.join(q['sources'])}): "
+              f"{len(q['challenges'])} honest challenges; inside, pooled z: "
+              + "; ".join(f"{c} scheduler {qa[c + '_scheduler']['inside']}/{qa[c + '_scheduler']['challenges']} "
+                          f"(z {qa[c + '_scheduler']['z']}), prover {qa[c + '_prover']['inside']}/"
+                          f"{qa[c + '_prover']['challenges']} (z {qa[c + '_prover']['z']})"
+                          for c in ("headroom", "active", "inactive"))
+              + f"; exact headroom equal at {qa['exact_headroom_equal']} of {qa['exact_with_prover']}.\n")
 
 
 def main():

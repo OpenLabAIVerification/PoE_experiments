@@ -56,8 +56,8 @@ records over its real KV, and its bare serving time.
 - **Coverage on vLLM over 30 minutes (M, T):** per step, 66.78% (mixed) and 67.36% (saturating) of the CUDA-visible
   non-weight bytes are credited to committed inference (active and inactive KV, declared activation); 26.16% is
   remainder, mostly memory vLLM leaves free or cached (P2). The verifier's sampled labels agree with the prover's
-  exact counts under the verifier's definitions in 108–110 of 112 challenges per class (section 18; the previous
-  measurement's challenges).
+  exact counts under the verifier's definitions in 197–199 of 204 challenges per class (section 18; the current and
+  the previous full and stall runs).
 
 ## Setup
 - **Hardware.** H100 NVL 94 GB boards (labels board a, board b), 400 W power cap; advertised 3.9 TB/s and 835.5
@@ -383,13 +383,14 @@ Both workloads: 66.06% over the board's non-weight bytes, 67.33% weighted by exe
 ceiling. They took 1,827.5 s and 1,713.3 s bare in configuration A. The measured activation footprint was below the
 declared value in 0 of 83,519 steps (0 of 5,454 in the five workloads, whose credited share is 55.22%).
 
-**The verifier's samples against the scheduler** (section 18; `scripts/coverage_check.py`, 112 honest challenges of
-the previous measurement's full and stall runs, `v1trace_*`, 53,790 KV reads; not rerun on the current rows):
-headroom, defined alike on both sides, falls inside the samples' Wilson 95%
-interval at 108 of 112 challenges (pooled z 0.73), and the prover's exact headroom count equals the scheduler's at
-112 of 112. Active and inactive differ by definition (the verifier's "active" is "wrote in the last commit"): against
-the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full count under the verifier's definitions
-110 and 109 of 112 (z −0.56 and −0.06). Total credited KV is the same on both sides wherever headroom is.
+**The verifier's samples against the scheduler** (section 18; `scripts/coverage_check.py`, row
+`coverage_check/2026-12-15`: 204 honest challenges of the current and the previous full and stall runs, 97,977 KV
+reads): headroom, defined alike on both sides, falls inside the samples' Wilson 95% interval at 197 of 204 challenges
+(pooled z 0.88), and the prover's exact headroom count equals the scheduler's at 204 of 204. Active and inactive
+differ by definition (the verifier's "active" is "wrote in the last commit"): against the scheduler 177 and 178 of
+204 (z 10.29 and −10.46); against the prover's full count under the verifier's definitions 197 and 199 of 204
+(z −1.09 and 0.34). Total credited KV is the same on both sides wherever headroom is. The previous row
+(`coverage_check/coverage_check.json`, the previous runs' 112 challenges) gave 108, 110 and 109 of 112.
 
 ### G1, G2. Filler does not score; no chosen timestamps (tested)
 - G1: `scripts/replay_test.py` (CPU, case 11) and the attribution test's section 1g (GPU) check that KV headroom, the
@@ -480,7 +481,7 @@ python scripts/vllm_trace_v1_tables.py            # CPU: the tracing run (result
 python scripts/vllm_trace_v1_tables.py --rows results/vllm_trace_v1_30min --bare results/vllm_config
 python scripts/witness_test.py OUT.json; python scripts/replay_test.py OUT.json   # CPU tests (OUT.json: a row)
 python scripts/offline_test.py OUT.json                                         # CPU, on the shipped file
-python scripts/coverage_check.py --out results/coverage_check/coverage_check.json             # CPU, M
+python scripts/coverage_check.py --out results/coverage_check/2026-12-15/coverage_check.json  # CPU, M
 scripts/sanitize_all.sh GPU                       # first: compute-sanitizer on every custom kernel (reduced size)
 CUDA_VISIBLE_DEVICES=GPU python scripts/run_harness.py runs/full_a --elements 128 --mid 1 --batch 8 --ws-chain \
     --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto
@@ -556,7 +557,7 @@ results/vllm_trace` and their own options.
   whether the limits were set: the full runs on `results/vllm_trace_v1` ran without `--limits` and selected
   `h100nvl_prealloc_lazy_stack1k_batch_meta`, measured with it (`setup/batch_honest_{1,2}`) and without it
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2).
-- **Recorded code** (`tables.py` section 0; 81 of 197 row files record exactly the shipped code):
+- **Recorded code** (`tables.py` section 0; 82 of 198 row files record exactly the shipped code):
   - The current rows (`harness/v1trace_setup_board_{a,b}`, `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`: 12
     row files), the five rows in `tests/2026-12-15/` and `coverage_check` record exactly the shipped code; the runs
     and tests took their hashes at the start and found no file changed by the end (the current rows'

@@ -3,9 +3,10 @@
 Status: draft of 2026-12-14, status updated 2026-12-15. This document is the contract between the protocol code in
 `src/`, the engines that run it, and the tests. `REQUIREMENTS.md` maps every requirement to a test or a measurement
 and gives each row's status. The full runs `results/harness/v1trace_setup_board_{a,b}`, the stall runs
-`results/challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` and `results/tests/2026-12-15/` record the shipped code;
+`results/challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`, `results/tests/2026-12-15/` and
+`results/coverage_check/2026-12-15` record the shipped code;
 the previous full runs `results/harness/v1trace_board_{a,b}`, stall runs
-`results/challenge_stall/v1trace_r6_1hz_board_{a,b}` and `results/coverage_check` were measured with the amended code
+`results/challenge_stall/v1trace_r6_1hz_board_{a,b}` and `results/coverage_check/coverage_check.json` were measured with the amended code
 of section 13 before the verifier fixes of 2026-12-15; the other rows in `results/`, `baseline/` and `anomalies/`
 predate the amendments (`tables.py`
 section 0 compares every row's recorded code with the shipped code). Where the code does not yet do what this
