@@ -1,0 +1,50 @@
+{
+ "meta": {
+  "date_cet": "2026-12-15 16:38:01 CET",
+  "command": "python tests/test_gpu.py",
+  "sha256": {
+   "tests/test_gpu.py": "3b2d2e50df7b39981c6c7b46496e1f4eb1d92507134e706f5a7e3408180ebfb3",
+   "common.py": "2a74cb38d8e4c75f7899f4370c532b7012da1130aae7c66fba8601434db7b2e9",
+   "s2w/__init__.py": "a631977d07f0ff6d875b9cdb85b36a2ea23d6fdd1bd4c4eea265e64b4a49cfc6",
+   "kernels/s2w.cu": "8b9e0e4acff721692ffef2db357c4e5b5c07465113ac6d7afab5ea3c67ab4cf2",
+   "build/s2w.cubin": "5f0896a7fbea5bf42e82364831c616a8461d53bef7f25195404b4c8befe4a4c4"
+  },
+  "gpu": "NVIDIA H100 NVL",
+  "pci_bus": "07",
+  "uuid": "GPU-11",
+  "sm_count": 132,
+  "power_cap_w": 400.0,
+  "sm_clock_max_mhz": 1785,
+  "mem_clock_max_mhz": 2619,
+  "driver": "595.112.07",
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "nvcc": "13.4 (V13.4.92), -arch=sm_90a -O3"
+ },
+ "checks": [
+  "ok   1. CPU reference selfcheck {'words_round_trip': 21578, 'pi_ge_p_found': 8}",
+  "ok   2a. encode_ == CPU encode, 1,048,576 words ",
+  "ok   2a. decode_rows(encode_(W)) == W (CPU decode of CPU encode is W by 1.) ",
+  "ok   2a. decode_rows rows [0,1) ",
+  "ok   2a. decode_rows rows [1023,1024) ",
+  "ok   2a. decode_rows rows [17,317) ",
+  "ok   2a. decode_rows rows [513,1024) ",
+  "ok   2a. decode_rows rows [1,1023) ",
+  "ok   2b. decode_rows == CPU decode, 1,048,576 random encoded words ",
+  "ok   2c. encode_ == CPU, x ^ K_j = each of 263 edge values and 40 words with pi output >= p ",
+  "ok   2c. decode_rows round trip of the edge rows ",
+  "ok   2c. decode_rows == CPU on encoded edge words (263) and rare-path words (y_hi_all_ones 8, h0_first 6, h0_second 6, piinv_hi_all_ones 6) ",
+  "ok   2c. word kernel (fast path + fallback) == CPU decode (rare fallbacks taken: 282; rare-path words planted: 26)",
+  "ok   2d/2e. N=5 K=4: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   2d/2e. N=33 K=12: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   2d/2e. N=17 K=516: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   2d/2e. N=9 K=1028: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   2d/2e. N=6 K=4100: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   2d/2e. N=40 K=5120: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges ",
+  "ok   3. graph replay: decoded panel == W bit for bit ",
+  "ok   3. graph replay: mm on the decoded panel == mm on W bit for bit ",
+  "ok   3. graph replay after new input and new encoded weights "
+ ],
+ "failures": []
+}

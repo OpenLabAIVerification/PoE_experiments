@@ -1,0 +1,23 @@
+K= 5120 rows= 1638 steps/row= 10 nseg=  1 tasks=  1638: span  12.80 us (1310.4 GB/s at 1721 MHz)
+K= 5120 rows= 1638 steps/row= 10 nseg=  2 tasks=  3276: span  12.22 us (1372.1 GB/s at 1707 MHz)  <- auto
+K= 5120 rows= 1638 steps/row= 10 nseg=  3 tasks=  4914: span  11.94 us (1405.3 GB/s at 1708 MHz)
+K= 5120 rows= 1638 steps/row= 10 nseg=  4 tasks=  6552: span  12.38 us (1354.4 GB/s at 1718 MHz)
+K= 5120 rows= 1638 steps/row= 10 nseg=  5 tasks=  8190: span  11.81 us (1420.5 GB/s at 1710 MHz)
+K= 5120 rows= 1638 steps/row= 10 nseg=  8 tasks= 13104: span  11.84 us (1416.6 GB/s at 1712 MHz)
+K= 5120 rows= 1638 steps/row= 10 nseg= 10 tasks= 16380: span  13.22 us (1269.2 GB/s at 1721 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg=  1 tasks=  1024: span  13.63 us (1230.7 GB/s at 1725 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg=  2 tasks=  2048: span  10.72 us (1565.0 GB/s at 1710 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg=  3 tasks=  3072: span  11.33 us (1481.0 GB/s at 1710 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg=  4 tasks=  4096: span  11.30 us (1485.2 GB/s at 1711 MHz)  <- auto
+K= 8192 rows= 1024 steps/row= 16 nseg=  5 tasks=  5120: span  11.30 us (1485.2 GB/s at 1706 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg=  8 tasks=  8192: span  11.84 us (1417.0 GB/s at 1715 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg= 10 tasks= 10240: span  11.84 us (1417.0 GB/s at 1710 MHz)
+K= 8192 rows= 1024 steps/row= 16 nseg= 16 tasks= 16384: span  12.96 us (1294.5 GB/s at 1725 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  1 tasks=   327: span  36.86 us ( 454.2 GB/s at 1769 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  2 tasks=   654: span  19.46 us ( 860.5 GB/s at 1745 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  3 tasks=   981: span  13.98 us (1197.3 GB/s at 1725 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  4 tasks=  1308: span  15.94 us (1050.6 GB/s at 1723 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  5 tasks=  1635: span  12.96 us (1291.9 GB/s at 1720 MHz)
+K=25600 rows=  327 steps/row= 50 nseg=  8 tasks=  2616: span  12.86 us (1301.5 GB/s at 1706 MHz)  <- auto
+K=25600 rows=  327 steps/row= 50 nseg= 10 tasks=  3270: span  12.45 us (1345.0 GB/s at 1704 MHz)
+K=25600 rows=  327 steps/row= 50 nseg= 50 tasks= 16350: span  12.90 us (1298.3 GB/s at 1718 MHz)

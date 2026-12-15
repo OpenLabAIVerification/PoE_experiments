@@ -1,0 +1,219 @@
+{
+ "meta": {
+  "date_cet": "2026-12-15 16:38:06 CET",
+  "command": "python tests/test_weights.py",
+  "sha256": {
+   "tests/test_weights.py": "7b18259bbd760835d2033a9993538cc70fd7e12f555520c8e283732c6e111864",
+   "common.py": "2a74cb38d8e4c75f7899f4370c532b7012da1130aae7c66fba8601434db7b2e9",
+   "s2w/__init__.py": "a631977d07f0ff6d875b9cdb85b36a2ea23d6fdd1bd4c4eea265e64b4a49cfc6",
+   "kernels/s2w.cu": "8b9e0e4acff721692ffef2db357c4e5b5c07465113ac6d7afab5ea3c67ab4cf2",
+   "build/s2w.cubin": "5f0896a7fbea5bf42e82364831c616a8461d53bef7f25195404b4c8befe4a4c4"
+  },
+  "gpu": "NVIDIA H100 NVL",
+  "pci_bus": "07",
+  "uuid": "GPU-11",
+  "sm_count": 132,
+  "power_cap_w": 400.0,
+  "sm_clock_max_mhz": 1785,
+  "mem_clock_max_mhz": 2619,
+  "driver": "595.112.07",
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "nvcc": "13.4 (V13.4.92), -arch=sm_90a -O3",
+  "notes": "safetensors <POE_MODEL_CACHE>/models--Qwen--Qwen3-32B/snapshots/9216db5781bf21249d130ec9da846c4624c16137"
+ },
+ "rows": [
+  {
+   "matrix": "q",
+   "name": "model.layers.0.self_attn.q_proj.weight",
+   "shape": [
+    8192,
+    5120
+   ],
+   "bytes": 83886080,
+   "matrix_id": 1000,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 6,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.016945126000791788,
+   "ok": true
+  },
+  {
+   "matrix": "k",
+   "name": "model.layers.0.self_attn.k_proj.weight",
+   "shape": [
+    1024,
+    5120
+   ],
+   "bytes": 10485760,
+   "matrix_id": 1001,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 1,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.0006714260089211166,
+   "ok": true
+  },
+  {
+   "matrix": "v",
+   "name": "model.layers.0.self_attn.v_proj.weight",
+   "shape": [
+    1024,
+    5120
+   ],
+   "bytes": 10485760,
+   "matrix_id": 1002,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 1,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.0006577669992111623,
+   "ok": true
+  },
+  {
+   "matrix": "o",
+   "name": "model.layers.0.self_attn.o_proj.weight",
+   "shape": [
+    5120,
+    8192
+   ],
+   "bytes": 83886080,
+   "matrix_id": 1003,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 5,
+   "panel_rows": 1024,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.005802977015264332,
+   "ok": true
+  },
+  {
+   "matrix": "gate",
+   "name": "model.layers.0.mlp.gate_proj.weight",
+   "shape": [
+    25600,
+    5120
+   ],
+   "bytes": 262144000,
+   "matrix_id": 1004,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 16,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.013047848013229668,
+   "ok": true
+  },
+  {
+   "matrix": "up",
+   "name": "model.layers.0.mlp.up_proj.weight",
+   "shape": [
+    25600,
+    5120
+   ],
+   "bytes": 262144000,
+   "matrix_id": 1005,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 16,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.013407711987383664,
+   "ok": true
+  },
+  {
+   "matrix": "down",
+   "name": "model.layers.0.mlp.down_proj.weight",
+   "shape": [
+    5120,
+    25600
+   ],
+   "bytes": 262144000,
+   "matrix_id": 1006,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 16,
+   "panel_rows": 327,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.01482770498842001,
+   "ok": true
+  },
+  {
+   "matrix": "lm_head",
+   "name": "lm_head.weight",
+   "shape": [
+    151936,
+    5120
+   ],
+   "bytes": 1555824640,
+   "matrix_id": 1007,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 93,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.0757354730158113,
+   "ok": true
+  },
+  {
+   "matrix": "qkv (merged)",
+   "name": "concat",
+   "shape": [
+    10240,
+    5120
+   ],
+   "bytes": 104857600,
+   "matrix_id": 1008,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 7,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.00590272800764069,
+   "ok": true
+  },
+  {
+   "matrix": "gate_up (merged)",
+   "name": "concat",
+   "shape": [
+    51200,
+    5120
+   ],
+   "bytes": 524288000,
+   "matrix_id": 1009,
+   "words_changed_by_encode": 1.0,
+   "round_trip_whole": true,
+   "panels": 32,
+   "panel_rows": 1638,
+   "round_trip_panels": true,
+   "copy_rows_panels": true,
+   "cpu_reference_rows_0_and_last": true,
+   "encode_s_event_free_wallclock": 0.025877693959046155,
+   "ok": true
+  }
+ ],
+ "failures": []
+}

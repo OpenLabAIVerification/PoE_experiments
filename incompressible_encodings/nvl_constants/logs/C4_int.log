@@ -1,0 +1,55 @@
+IMAD         blocks 660 (5/SM), iters 2230, calib 0.230 ms at 1694 MHz
+IMAD.WIDE    blocks 528 (4/SM), iters 1440, calib 0.356 ms at 1732 MHz
+MUL64.LO     blocks 528 (4/SM), iters 670, calib 0.764 ms at 1754 MHz
+MUL64.HI     blocks 528 (4/SM), iters 371, calib 1.381 ms at 1766 MHz
+MUL64.FULL   blocks 528 (4/SM), iters 547, calib 0.936 ms at 1760 MHz
+LOP3         blocks 660 (5/SM), iters 2247, calib 0.228 ms at 1706 MHz
+IADD3        blocks 660 (5/SM), iters 2239, calib 0.229 ms at 1714 MHz
+SHF          blocks 660 (5/SM), iters 2227, calib 0.230 ms at 1706 MHz
+PRMT         blocks 660 (5/SM), iters 2239, calib 0.229 ms at 1717 MHz
+MODMUL.MONT  blocks 528 (4/SM), iters 386, calib 1.326 ms at 1773 MHz
+MODMUL.GOLD  blocks 660 (5/SM), iters 484, calib 1.059 ms at 1768 MHz
+MODMUL.M61   blocks 660 (5/SM), iters 570, calib 0.898 ms at 1765 MHz
+IMAD+LOP3    blocks 660 (5/SM), iters 2517, calib 0.203 ms at 1706 MHz
+single rounds done in 20 s
+IMAD         single-launch series: 75 launches, 229.88633597183227 J over 2.01 s, idle 101.4 W
+IMAD.WIDE    single-launch series: 75 launches, 229.07972866821288 J over 2.02 s, idle 101.4 W
+MUL64.LO     single-launch series: 75 launches, 232.36658600997924 J over 2.03 s, idle 101.7 W
+MUL64.HI     single-launch series: 75 launches, 236.10772203063965 J over 2.04 s, idle 101.6 W
+MUL64.FULL   single-launch series: 75 launches, 233.78530601119996 J over 2.03 s, idle 101.7 W
+LOP3         single-launch series: 75 launches, 228.97002537155151 J over 2.02 s, idle 101.6 W
+IADD3        single-launch series: 75 launches, 228.32317129898072 J over 2.02 s, idle 101.5 W
+SHF          single-launch series: 75 launches, 231.03770518112182 J over 2.02 s, idle 101.6 W
+PRMT         single-launch series: 75 launches, 227.5604355621338 J over 2.02 s, idle 101.6 W
+MODMUL.MONT  single-launch series: 75 launches, 238.94874060821533 J over 2.04 s, idle 101.5 W
+MODMUL.GOLD  single-launch series: 75 launches, 242.47217950439452 J over 2.04 s, idle 101.4 W
+MODMUL.M61   single-launch series: 75 launches, 237.6191701889038 J over 2.04 s, idle 101.5 W
+IMAD+LOP3    single-launch series: 75 launches, 233.62968260192872 J over 2.01 s, idle 101.5 W
+cap rounds done in 121 s
+IMAD         latency    4.11 cycles/op (2.31 ns)
+IMAD.WIDE    latency    9.14 cycles/op (5.14 ns)
+MUL64.LO     latency   15.29 cycles/op (8.60 ns)
+MUL64.HI     latency   33.48 cycles/op (18.83 ns)
+MUL64.FULL   latency   40.46 cycles/op (22.76 ns)
+LOP3         latency    4.11 cycles/op (2.31 ns)
+IADD3        latency    4.11 cycles/op (2.31 ns)
+SHF          latency    4.11 cycles/op (2.31 ns)
+PRMT         latency    4.11 cycles/op (2.31 ns)
+MODMUL.MONT  latency   93.41 cycles/op (52.55 ns)
+MODMUL.GOLD  latency   61.35 cycles/op (34.51 ns)
+MODMUL.M61   latency   52.28 cycles/op (29.41 ns)
+IMAD+LOP3    latency    5.10 cycles/op (2.87 ns)
+IMAD         single  14.539 Tops/s,   62.08/SM/clk @ 1774 MHz | cap  14.547 Tops/s @ 1784 MHz, 325 W, E 22.31 pJ/op (14.99 above idle)
+IMAD.WIDE    single   6.909 Tops/s,   29.57/SM/clk @ 1770 MHz | cap   6.911 Tops/s @ 1778 MHz, 292 W, E 42.01 pJ/op (26.61 above idle)
+MUL64.LO     single   3.037 Tops/s,   13.00/SM/clk @ 1770 MHz | cap   3.040 Tops/s @ 1778 MHz, 303 W, E 99.39 pJ/op (64.47 above idle)
+MUL64.HI     single   1.642 Tops/s,    7.03/SM/clk @ 1770 MHz | cap   1.641 Tops/s @ 1777 MHz, 318 W, E 194.22 pJ/op (130.46 above idle)
+MUL64.FULL   single   1.230 Tops/s,    5.26/SM/clk @ 1770 MHz | cap   1.235 Tops/s @ 1784 MHz, 311 W, E 250.72 pJ/op (164.58 above idle)
+LOP3         single  14.324 Tops/s,   61.13/SM/clk @ 1775 MHz | cap  14.281 Tops/s @ 1779 MHz, 309 W, E 21.58 pJ/op (14.14 above idle)
+IADD3        single  14.325 Tops/s,   61.13/SM/clk @ 1775 MHz | cap  14.259 Tops/s @ 1777 MHz, 305 W, E 21.40 pJ/op (14.02 above idle)
+SHF          single  14.261 Tops/s,   61.10/SM/clk @ 1768 MHz | cap  14.308 Tops/s @ 1783 MHz, 325 W, E 22.60 pJ/op (15.16 above idle)
+PRMT         single  14.327 Tops/s,   61.13/SM/clk @ 1775 MHz | cap  14.278 Tops/s @ 1778 MHz, 298 W, E 20.79 pJ/op (13.34 above idle)
+MODMUL.MONT  single   0.425 Tops/s,    1.82/SM/clk @ 1769 MHz | cap   0.425 Tops/s @ 1774 MHz, 333 W, E 788.71 pJ/op (543.89 above idle)
+MODMUL.GOLD  single   0.671 Tops/s,    2.87/SM/clk @ 1769 MHz | cap   0.672 Tops/s @ 1776 MHz, 364 W, E 541.88 pJ/op (384.24 above idle)
+MODMUL.M61   single   0.800 Tops/s,    3.41/SM/clk @ 1775 MHz | cap   0.799 Tops/s @ 1780 MHz, 332 W, E 414.61 pJ/op (281.40 above idle)
+IMAD+LOP3    single  16.769 Tops/s,   71.80/SM/clk @ 1769 MHz | cap  16.801 Tops/s @ 1779 MHz, 360 W, E 21.46 pJ/op (15.17 above idle)
+wrote results/item1_int_C4.json

@@ -1,0 +1,106 @@
+probe time: 128 B 45.9 ps, 1 KiB 346 ps; round 3.10 us; R bound 30.2 T/s; est 9.8, 12.7, 17.5 T/s
+probes per 64 KiB page per challenge: 128 B 26.9, 1 KiB 3.36
+KV share of challenged memory: {'bf16_weights': 0.23443332202239567, 'fp8_weights': 0.5511774686121479}
+
+KV stream rate from the steps: b1 2.82 TB/s, b40 2.37 TB/s
+
+== honest cost, KVT-12 (low / central / high)
+  decode b1 1k                                     KV share   0.5%  attention x1.34/1.49/1.79  step x1.002/1.002/1.004
+  decode b1 8k                                     KV share   3.5%  attention x1.34/1.49/1.79  step x1.012/1.017/1.028
+  decode b1 32k                                    KV share  12.8%  attention x1.34/1.49/1.79  step x1.044/1.063/1.101
+  decode b64 1k                                    KV share  24.5%  attention x1.34/1.49/1.79  step x1.084/1.120/1.194
+  decode KV-full, BF16 weights (b40, 88k tokens)   KV share  30.7%  attention x1.34/1.49/1.79  step x1.105/1.150/1.242
+  decode KV-full, FP8 weights (207k tokens)        KV share  64.5%  attention x1.34/1.49/1.79  step x1.222/1.315/1.509
+  prefill 2k                                       step x1.0003/1.0003/1.0004
+  prefill 16k (2 chunks of 8k)                     step x1.0003/1.0004/1.0005
+  GM (fitting grid points)                         x1.023/1.033/1.052
+
+== honest cost, KVT-C L13 (low / central / high)
+  decode b1 1k                                     KV share   0.5%  attention x1.38/1.54/1.87  step x1.002/1.002/1.004
+  decode b1 8k                                     KV share   3.5%  attention x1.38/1.54/1.87  step x1.014/1.019/1.031
+  decode b1 32k                                    KV share  12.8%  attention x1.38/1.54/1.87  step x1.049/1.070/1.112
+  decode b64 1k                                    KV share  24.5%  attention x1.38/1.54/1.87  step x1.094/1.133/1.214
+  decode KV-full, BF16 weights (b40, 88k tokens)   KV share  30.7%  attention x1.38/1.54/1.87  step x1.118/1.166/1.267
+  decode KV-full, FP8 weights (207k tokens)        KV share  64.5%  attention x1.38/1.54/1.87  step x1.248/1.350/1.562
+  prefill 2k                                       step x1.0003/1.0003/1.0004
+  prefill 16k (2 chunks of 8k)                     step x1.0003/1.0004/1.0005
+  GM (fitting grid points)                         x1.026/1.036/1.057
+
+== honest cost, KVT-C L14 (low / central / high)
+  decode b1 1k                                     KV share   0.5%  attention x1.42/1.58/1.94  step x1.002/1.003/1.004
+  decode b1 8k                                     KV share   3.5%  attention x1.42/1.58/1.94  step x1.015/1.021/1.033
+  decode b1 32k                                    KV share  12.8%  attention x1.42/1.58/1.94  step x1.053/1.075/1.120
+  decode b64 1k                                    KV share  24.5%  attention x1.42/1.58/1.94  step x1.102/1.143/1.229
+  decode KV-full, BF16 weights (b40, 88k tokens)   KV share  30.7%  attention x1.42/1.58/1.94  step x1.127/1.179/1.287
+  decode KV-full, FP8 weights (207k tokens)        KV share  64.5%  attention x1.42/1.58/1.94  step x1.268/1.377/1.603
+  prefill 2k                                       step x1.0003/1.0004/1.0005
+  prefill 16k (2 chunks of 8k)                     step x1.0004/1.0004/1.0006
+  GM (fitting grid points)                         x1.028/1.039/1.061
+
+== honest cost, KV-CFB-2L (low / central / high)
+  decode b1 1k                                     KV share   0.5%  attention x1.58/1.81/2.29  step x1.003/1.004/1.006
+  decode b1 8k                                     KV share   3.5%  attention x1.58/1.81/2.29  step x1.021/1.029/1.046
+  decode b1 32k                                    KV share  12.8%  attention x1.58/1.81/2.29  step x1.074/1.104/1.165
+  decode b64 1k                                    KV share  24.5%  attention x1.55/1.78/2.25  step x1.136/1.191/1.307
+  decode KV-full, BF16 weights (b40, 88k tokens)   KV share  30.7%  attention x1.55/1.78/2.25  step x1.170/1.239/1.384
+  decode KV-full, FP8 weights (207k tokens)        KV share  64.5%  attention x1.55/1.78/2.25  step x1.357/1.503/1.808
+  prefill 2k                                       step x1.0004/1.0005/1.0006
+  prefill 16k (2 chunks of 8k)                     step x1.0005/1.0006/1.0008
+  GM (fitting grid points)                         x1.038/1.052/1.082
+
+== cheater, per probe
+  KVT-12     128B  cone   91.4k (min)  100.0k (mean) ops; 3.03 ns bound, 10.20 ns at 1 GHz; Omega bound 66.0, est 124-222
+  KVT-12     1KiB  cone  145.8k (min)  155.3k (mean) ops; 4.83 ns bound, 15.83 ns at 1 GHz; Omega bound 14.0, est 26-46
+  KVT-C L13  128B  cone  182.8k (min)  196.5k (mean) ops; 6.06 ns bound, 20.04 ns at 1 GHz; Omega bound 131.9, est 244-436
+  KVT-C L13  1KiB  cone  292.9k (min)  310.4k (mean) ops; 9.71 ns bound, 31.65 ns at 1 GHz; Omega bound 28.1, est 51-91
+  KVT-C L14  128B  cone  365.6k (min)  408.7k (mean) ops; 12.12 ns bound, 41.67 ns at 1 GHz; Omega bound 263.9, est 508-907
+  KVT-C L14  1KiB  cone  588.8k (min)  621.2k (mean) ops; 19.52 ns bound, 63.34 ns at 1 GHz; Omega bound 56.4, est 102-183
+  KV-CFB-2L  128B  Omega bytes 91.4 (bound) 109.4 (est); compute 52.7 (bound) 167 (est 1 GHz)
+  KV-CFB-2L  1KiB  Omega bytes 12.1 (bound) 14.5 (est); compute 8.3 (bound) 26 (est 1 GHz)
+  KV-CFB-2L seeds: Omega 49.7 (bound), 153 (est); free in spare bus share 0.133% of the table
+
+== gates: s as % of challenged memory (undetected / 3x), m = deadline margin, phi = idle integer share
+  KVT-12 128B: bound: m=0.10,phi=0.00 0.15/3.49; m=0.40,phi=0.00 0.61/4.85 | est_1GHz: m=0.10,phi=0.00 0.05/1.04; m=0.40,phi=0.00 0.18/1.44 | est_1785MHz: m=0.10,phi=0.00 0.08/1.85; m=0.40,phi=0.00 0.32/2.57
+      store nothing over all KV: bf16_weights bound x16.5, est_1GHz x53.0; fp8_weights bound x37.4, est_1GHz x123.3
+  KVT-12 1KiB: bound: m=0.10,phi=0.00 0.72/16.47; m=0.40,phi=0.00 2.86/22.92 | est_1GHz: m=0.10,phi=0.00 0.22/5.03; m=0.40,phi=0.00 0.87/7.00 | est_1785MHz: m=0.10,phi=0.00 0.39/8.98; m=0.40,phi=0.00 1.56/12.49
+      store nothing over all KV: bf16_weights bound x4.3, est_1GHz x11.7; fp8_weights bound x8.7, est_1GHz x26.2
+  KVT-C L13 128B: bound: m=0.10,phi=0.00 0.08/1.74; m=0.40,phi=0.00 0.30/2.43 | est_1GHz: m=0.10,phi=0.00 0.02/0.53; m=0.40,phi=0.00 0.09/0.73 | est_1785MHz: m=0.10,phi=0.00 0.04/0.94; m=0.40,phi=0.00 0.16/1.31
+      store nothing over all KV: bf16_weights bound x31.9, est_1GHz x103.2; fp8_weights bound x73.7, est_1GHz x241.4
+  KVT-C L13 1KiB: bound: m=0.10,phi=0.00 0.36/8.20; m=0.40,phi=0.00 1.43/11.41 | est_1GHz: m=0.10,phi=0.00 0.11/2.52; m=0.40,phi=0.00 0.44/3.50 | est_1785MHz: m=0.10,phi=0.00 0.20/4.49; m=0.40,phi=0.00 0.78/6.25
+      store nothing over all KV: bf16_weights bound x7.6, est_1GHz x22.4; fp8_weights bound x16.5, est_1GHz x51.4
+  KVT-C L14 128B: bound: m=0.10,phi=0.00 0.04/0.87; m=0.40,phi=0.00 0.15/1.21 | est_1GHz: m=0.10,phi=0.00 0.01/0.25; m=0.40,phi=0.00 0.04/0.35 | est_1785MHz: m=0.10,phi=0.00 0.02/0.45; m=0.40,phi=0.00 0.08/0.63
+      store nothing over all KV: bf16_weights bound x62.9, est_1GHz x213.6; fp8_weights bound x146.4, est_1GHz x501.0
+  KVT-C L14 1KiB: bound: m=0.10,phi=0.00 0.18/4.08; m=0.40,phi=0.00 0.71/5.67 | est_1GHz: m=0.10,phi=0.00 0.05/1.26; m=0.40,phi=0.00 0.22/1.75 | est_1785MHz: m=0.10,phi=0.00 0.10/2.24; m=0.40,phi=0.00 0.39/3.12
+      store nothing over all KV: bf16_weights bound x14.2, est_1GHz x43.9; fp8_weights bound x32.1, est_1GHz x101.8
+  KV-CFB-2L 128B: bound: m=0.10,phi=0.00 0.11/2.52; m=0.40,phi=0.00 0.44/3.50 | est: m=0.10,phi=0.00 0.06/1.38; m=0.40,phi=0.00 0.24/1.92
+      store nothing over all KV: bf16_weights bound x22.4, est x40.1; fp8_weights bound x51.4, est x92.9
+  KV-CFB-2L 1KiB: bound: m=0.10,phi=0.00 0.82/18.96; m=0.40,phi=0.00 3.30/26.37 | est: m=0.10,phi=0.00 0.38/8.79; m=0.40,phi=0.00 1.53/12.23
+      store nothing over all KV: bf16_weights bound x3.8, est x7.1; fp8_weights bound x7.7, est x15.4
+
+== per round, 128-B chain (mean cone at 1 GHz est; min cone at bound)
+  KVT-12     s=0.0010:     67.6 probes/round, +0.20 us (bound) +0.69 us (est) per 3.1 us round; +0.12 / +0.4 ms per challenge
+  KVT-12     s=0.0100:    675.8 probes/round, +2.05 us (bound) +6.89 us (est) per 3.1 us round; +1.23 / +4.1 ms per challenge
+  KVT-12     s=0.2344:  15843.9 probes/round, +48.03 us (bound) +161.55 us (est) per 3.1 us round; +28.82 / +96.9 ms per challenge
+  KVT-C L13  s=0.0010:     67.6 probes/round, +0.41 us (bound) +1.35 us (est) per 3.1 us round; +0.25 / +0.8 ms per challenge
+  KVT-C L13  s=0.0100:    675.8 probes/round, +4.10 us (bound) +13.54 us (est) per 3.1 us round; +2.46 / +8.1 ms per challenge
+  KVT-C L13  s=0.2344:  15843.9 probes/round, +96.04 us (bound) +317.49 us (est) per 3.1 us round; +57.62 / +190.5 ms per challenge
+  KVT-C L14  s=0.0010:     67.6 probes/round, +0.82 us (bound) +2.82 us (est) per 3.1 us round; +0.49 / +1.7 ms per challenge
+  KVT-C L14  s=0.0100:    675.8 probes/round, +8.19 us (bound) +28.16 us (est) per 3.1 us round; +4.92 / +16.9 ms per challenge
+  KVT-C L14  s=0.2344:  15843.9 probes/round, +192.07 us (bound) +660.27 us (est) per 3.1 us round; +115.24 / +396.2 ms per challenge
+
+== plain committed KV, compressible-KV prover
+  duplicated heads 8->2, bf16_weights: {'s': 0.17582499151679676, 'T_ratio': '~1.00 (same reads)'}
+  duplicated heads 8->1, bf16_weights: {'s': 0.2051291567695962, 'T_ratio': '~1.00 (same reads)'}
+  duplicated heads 8->2, fp8_weights: {'s': 0.41338310145911095, 'T_ratio': '~1.00 (same reads)'}
+  duplicated heads 8->1, fp8_weights: {'s': 0.4822802850356294, 'T_ratio': '~1.00 (same reads)'}
+  4-bit codebook, bf16_weights: {'s': 0.17582499151679676, 'T_ratio_est': 1.052028209992335}
+  4-bit codebook, fp8_weights: {'s': 0.41338310145911095, 'T_ratio_est': 1.1223238097409074}
+  recompute layer l (bound per round): {'l=1': {'ms_per_round': 0.26254192114871794, 'x_round': 84.55456397704282}, 'l=8': {'ms_per_round': 2.1003353691897435, 'x_round': 676.4365118163425}, 'l=32': {'ms_per_round': 8.401341476758974, 'x_round': 2705.74604726537}, 'l=63': {'ms_per_round': 16.54014103236923, 'x_round': 5326.937530553698}}
+  recompute layer 0, bf16_weights: {'s': 0.0036630206565999323, 'omega_bytes_est': 68.36985270146113, 'T_ratio_est': 1.2504401827341467}
+  recompute layer 0, fp8_weights: {'s': 0.00861214794706481, 'omega_bytes_est': 68.36985270146113, 'T_ratio_est': 1.5888112865840118}
+
+== time-shared saving: bulk refill after the nonce (T_c/T_h = 1 + slope x s)
+  KVT-12                     3.88 ops/B; restore 3.90 TB/s bound, 1.89 est; slope 13.6 bound / 28.1 est; undetected m=0.1 0.73/0.36%, 3x m=0.1 16.9/8.2%; all KV bf16_weights x4.2/7.6, fp8_weights x8.5/16.5
+  KVT-C L13                  4.17 ops/B; restore 3.90 TB/s bound, 1.85 est; slope 13.6 bound / 28.7 est; undetected m=0.1 0.73/0.35%, 3x m=0.1 16.9/8.0%; all KV bf16_weights x4.2/7.7, fp8_weights x8.5/16.8
+  KVT-C L14                  4.45 ops/B; restore 3.90 TB/s bound, 1.81 est; slope 13.6 bound / 29.3 est; undetected m=0.1 0.73/0.34%, 3x m=0.1 16.9/7.9%; all KV bf16_weights x4.2/7.9, fp8_weights x8.5/17.1
+  plain KV, 4-bit codebook   0.80 ops/B; restore 3.90 TB/s bound, 2.42 est; slope 13.6 bound / 22.0 est; undetected m=0.1 0.73/0.46%, 3x m=0.1 16.9/10.5%; all KV bf16_weights x4.2/6.1, fp8_weights x8.5/13.1

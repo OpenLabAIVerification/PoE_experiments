@@ -1,0 +1,84 @@
+{
+ "s2w_decode_v2": {
+  "loop_instr": 526,
+  "loop_lines": [
+   215,
+   1663
+  ],
+  "rare_path_instr_excluded": 923,
+  "words_per_trip": 8,
+  "issue_slots_per_word": 78.625,
+  "per_word_total": 65.75,
+  "per_byte_total": 8.21875,
+  "per_word_by_type": {
+   "IADD3": 13.0,
+   "IMAD.WIDE": 12.875,
+   "LOP3": 8.0,
+   "IADD3.X": 6.0,
+   "ISETP": 4.25,
+   "SEL": 4.0,
+   "IMAD": 3.75,
+   "IMAD.X": 3.0,
+   "IMAD.IADD": 2.875,
+   "SHF.W": 2.0,
+   "SHF.W.HI": 2.0,
+   "IMAD.MOV": 1.625,
+   "LDG": 0.5,
+   "STG": 0.5,
+   "BRA": 0.375,
+   "LDC": 0.25,
+   "BSSY": 0.25,
+   "VIADD": 0.25,
+   "BSYNC": 0.25
+  },
+  "per_word_minus_copy_loop": 64.125
+ },
+ "s2w_copy_v2": {
+  "loop_instr": 52,
+  "loop_lines": [
+   97,
+   148
+  ],
+  "rare_path_instr_excluded": 0,
+  "words_per_trip": 32,
+  "issue_slots_per_word": 1.625,
+  "per_word_total": 1.625,
+  "per_byte_total": 0.203125,
+  "per_word_by_type": {
+   "LDG": 0.5,
+   "STG": 0.5,
+   "ISETP": 0.15625,
+   "VIADD": 0.125,
+   "IMAD.MOV": 0.09375,
+   "IADD3": 0.09375,
+   "MOV": 0.03125,
+   "SHF.HI": 0.03125,
+   "IMAD.X": 0.03125,
+   "IADD3.X": 0.03125,
+   "BRA": 0.03125
+  }
+ },
+ "s2w_read_v2": {
+  "loop_instr": 63,
+  "loop_lines": [
+   99,
+   161
+  ],
+  "rare_path_instr_excluded": 0,
+  "words_per_trip": 32,
+  "issue_slots_per_word": 1.96875,
+  "per_word_total": 1.96875,
+  "per_byte_total": 0.24609375,
+  "per_word_by_type": {
+   "LOP3": 1.0,
+   "LDG": 0.5,
+   "ISETP": 0.15625,
+   "VIADD": 0.15625,
+   "IMAD.MOV": 0.0625,
+   "IADD3": 0.03125,
+   "IMAD.X": 0.03125,
+   "BRA": 0.03125
+  }
+ },
+ "s2w_words_total_static": 5656
+}

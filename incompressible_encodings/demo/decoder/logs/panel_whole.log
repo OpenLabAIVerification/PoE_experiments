@@ -1,0 +1,7 @@
+setup done 1 s
+whole_gemm_M1      per panel: single    4.76 us [4.75-4.77]  cap    5.21 [4.92-5.38]  whole-matrix rate single 3441 GB/s  cap MHz [1185.0, 1170.0, 1185.0] W [397, 396, 362]
+whole_gemm_M64     per panel: single    5.12 us [5.11-5.12]  cap    6.39 [5.94-6.60]  whole-matrix rate single 3201 GB/s  cap MHz [390.0, 390.0, 390.0] W [399, 398, 401]
+whole_gemm_M512    per panel: single   17.29 us [17.08-17.35]  cap   21.22 [19.73-22.47]  whole-matrix rate single 947 GB/s  cap MHz [810.0, 795.0, 795.0] W [398, 397, 399]
+whole_gemm_M2048   per panel: single   64.98 us [64.52-65.63]  cap   76.87 [72.88-82.50]  whole-matrix rate single 252 GB/s  cap MHz [870.0, 855.0, 855.0] W [397, 399, 397]
+whole_gemm_M8192   per panel: single  269.18 us [267.53-271.08]  cap  298.71 [288.01-320.61]  whole-matrix rate single 61 GB/s  cap MHz [855.0, 855.0, 855.0] W [398, 398, 399]
+wrote results/panel_whole.json

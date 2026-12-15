@@ -1,0 +1,130 @@
+{
+ "4": {
+  "copy_to_scratch": {
+   "ms": 3.45358407497406,
+   "us_per_panel": 3.3693503170478634,
+   "gb_s_of_panel_bytes": 1243.0170821980767
+  },
+  "copy_to_full": {
+   "ms": 4.4184160232543945,
+   "us_per_panel": 4.310649778784775,
+   "gb_s_of_panel_bytes": 971.5843816893641
+  },
+  "gemv_l2_warm_panel": {
+   "ms": 6.10097599029541,
+   "us_per_panel": 5.952171697849181,
+   "gb_s_of_panel_bytes": 703.635616142154
+  },
+  "gemv_hbm_panels": {
+   "ms": 6.411520004272461,
+   "us_per_panel": 6.255141467582889,
+   "gb_s_of_panel_bytes": 669.5548009113834
+  },
+  "panel_pattern": {
+   "ms": 9.510815620422363,
+   "us_per_panel": 9.278844507729135,
+   "gb_s_of_panel_bytes": 451.366546396087
+  },
+  "plain_gemv_whole": {
+   "ms": 1.7147679924964905,
+   "us_per_panel": 1.6729443829234054,
+   "gb_s_of_panel_bytes": 2503.4663690859543
+  }
+ },
+ "8": {
+  "copy_to_scratch": {
+   "ms": 2.955407977104187,
+   "us_per_panel": 5.772281205281615,
+   "gb_s_of_panel_bytes": 1452.9021892291612
+  },
+  "copy_to_full": {
+   "ms": 3.3461920022964478,
+   "us_per_panel": 6.5355312544852495,
+   "gb_s_of_panel_bytes": 1283.225444640696
+  },
+  "gemv_l2_warm_panel": {
+   "ms": 3.568719983100891,
+   "us_per_panel": 6.970156216993928,
+   "gb_s_of_panel_bytes": 1203.2097615764678
+  },
+  "gemv_hbm_panels": {
+   "ms": 3.6866880655288696,
+   "us_per_panel": 7.2005626279860735,
+   "gb_s_of_panel_bytes": 1164.708986406752
+  },
+  "panel_pattern": {
+   "ms": 6.172944068908691,
+   "us_per_panel": 12.056531384587288,
+   "gb_s_of_panel_bytes": 695.603049706413
+  },
+  "plain_gemv_whole": {
+   "ms": 1.174784004688263,
+   "us_per_panel": 2.2945000091567636,
+   "gb_s_of_panel_bytes": 3655.070806943291
+  }
+ },
+ "16": {
+  "copy_to_scratch": {
+   "ms": 2.5698879957199097,
+   "us_per_panel": 10.038624983280897,
+   "gb_s_of_panel_bytes": 1670.8583125612572
+  },
+  "copy_to_full": {
+   "ms": 2.9427839517593384,
+   "us_per_panel": 11.495249811559916,
+   "gb_s_of_panel_bytes": 1459.134883970292
+  },
+  "gemv_l2_warm_panel": {
+   "ms": 2.9950560331344604,
+   "us_per_panel": 11.699437629431486,
+   "gb_s_of_panel_bytes": 1433.668910529938
+  },
+  "gemv_hbm_panels": {
+   "ms": 3.0204800367355347,
+   "us_per_panel": 11.798750143498182,
+   "gb_s_of_panel_bytes": 1421.6014235408647
+  },
+  "panel_pattern": {
+   "ms": 5.172255992889404,
+   "us_per_panel": 20.204124972224236,
+   "gb_s_of_panel_bytes": 830.1829464556849
+  },
+  "plain_gemv_whole": {
+   "ms": 1.1758880019187927,
+   "us_per_panel": 4.593312507495284,
+   "gb_s_of_panel_bytes": 3651.63919777501
+  }
+ },
+ "32": {
+  "copy_to_scratch": {
+   "ms": 2.605615973472595,
+   "us_per_panel": 20.35637479275465,
+   "gb_s_of_panel_bytes": 1647.947649889997
+  },
+  "copy_to_full": {
+   "ms": 2.7015199661254883,
+   "us_per_panel": 21.105624735355377,
+   "gb_s_of_panel_bytes": 1589.445487666828
+  },
+  "gemv_l2_warm_panel": {
+   "ms": 2.6392639875411987,
+   "us_per_panel": 20.619249902665615,
+   "gb_s_of_panel_bytes": 1626.9379418920184
+  },
+  "gemv_hbm_panels": {
+   "ms": 2.6019999980926514,
+   "us_per_panel": 20.32812498509884,
+   "gb_s_of_panel_bytes": 1650.2377875278933
+  },
+  "panel_pattern": {
+   "ms": 4.922080039978027,
+   "us_per_panel": 38.45375031232834,
+   "gb_s_of_panel_bytes": 872.3788896409674
+  },
+  "plain_gemv_whole": {
+   "ms": 1.174511969089508,
+   "us_per_panel": 9.175874758511782,
+   "gb_s_of_panel_bytes": 3655.917379308346
+  }
+ }
+}

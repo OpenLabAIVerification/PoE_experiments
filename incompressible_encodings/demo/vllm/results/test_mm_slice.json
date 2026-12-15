@@ -1,0 +1,90 @@
+{
+ "1": {
+  "bitwise_equal_to_linear": false,
+  "max_abs_diff": 0.03125,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT": 32,
+   "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16": 32
+  },
+  "ms": {
+   "linear": 0.15489439964294432,
+   "panel": 0.5752895832061767,
+   "linear2": 0.15434720516204833,
+   "panel2": 0.5755663871765136
+  }
+ },
+ "8": {
+  "bitwise_equal_to_linear": false,
+  "max_abs_diff": 0.015625,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT": 32,
+   "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16": 32
+  },
+  "ms": {
+   "linear": 0.15540800094604493,
+   "panel": 0.5707583904266358,
+   "linear2": 0.15519039630889891,
+   "panel2": 0.5706016063690186
+  }
+ },
+ "64": {
+  "bitwise_equal_to_linear": false,
+  "max_abs_diff": 0.03125,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "nvjet_tst_64x32_64x16_4x2_h_bz_splitK_TNT": 32,
+   "void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, float, __nv_bfloat16": 32
+  },
+  "ms": {
+   "linear": 0.1632256031036377,
+   "panel": 0.6280032157897949,
+   "linear2": 0.162663996219635,
+   "panel2": 0.6284976005554199
+  }
+ },
+ "512": {
+  "bitwise_equal_to_linear": true,
+  "max_abs_diff": 0.0,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "nvjet_tst_64x128_64x8_4x2_h_bz_TNN": 32
+  },
+  "ms": {
+   "linear": 0.5644959926605224,
+   "panel": 0.9042799949645997,
+   "linear2": 0.5669007778167725,
+   "panel2": 0.9065775871276855
+  }
+ },
+ "2048": {
+  "bitwise_equal_to_linear": true,
+  "max_abs_diff": 0.0,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "nvjet_tst_128x256_64x4_2x4_h_bz_coopA_TNN": 32
+  },
+  "ms": {
+   "linear": 2.127235221862793,
+   "panel": 2.8337568283081054,
+   "linear2": 2.1326879501342773,
+   "panel2": 3.1097152709960936
+  }
+ },
+ "8192": {
+  "bitwise_equal_to_linear": true,
+  "max_abs_diff": 0.0,
+  "kernels": {
+   "Memcpy DtoD (Device -> Device)": 32,
+   "Memset (Device)": 32,
+   "nvjet_tst_192x192_64x4_1x2_h_bz_coopB_TNN": 32
+  },
+  "ms": {
+   "linear": 9.044551849365234,
+   "panel": 9.983071899414062,
+   "linear2": 10.52350082397461,
+   "panel2": 10.711914825439454
+  }
+ }
+}

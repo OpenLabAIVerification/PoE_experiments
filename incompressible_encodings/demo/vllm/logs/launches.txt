@@ -1,0 +1,143 @@
+2026-12-15T15:04:20Z start test_mm_slice pid 1479058: python test_mm_slice.py results/test_mm_slice.json
+2026-12-15T15:04:31Z end test_mm_slice rc=0
+2026-12-15T15:07:02Z start try1_s2w_correct pid 1479911: python bench.py --mode s2w --task correct --postcheck --out results/raw/try1_s2w_correct
+2026-12-15T15:11:02Z end try1_s2w_correct rc=0
+2026-12-15T15:11:11Z start try1_plain_timing pid 1496696: python bench.py --mode plain --task timing --round 0 --out results/raw/try1_plain_timing.json
+2026-12-15T15:13:14Z end try1_plain_timing rc=0
+2026-12-15T15:13:24Z start try1_copy_timing pid 1505608: python bench.py --mode copy --task timing --round 0 --out results/raw/try1_copy_timing.json
+2026-12-15T15:15:27Z end try1_copy_timing rc=0
+2026-12-15T15:16:38Z start sweep_standin pid 1512371: python panel_sweep.py --out results/panel_sweep_standin.json --modes copy --mib 2,4,8,16,32,64 --rounds 2
+2026-12-15T15:20:33Z end sweep_standin rc=0
+2026-12-15T15:20:58Z start sweep_standin_sm pid 1518443: python panel_sweep.py --out results/panel_sweep_standin_sm.json --modes copy --mib 4,8,16,32,64 --rounds 2 --ms 1,64,512,2048,8192
+2026-12-15T15:23:06Z end sweep_standin_sm rc=0
+2026-12-15T15:23:36Z start l2_test pid 1519176: python l2_test.py results/l2_test.json
+2026-12-15T15:23:41Z end l2_test rc=0
+2026-12-15T15:24:23Z start gemv_test pid 1519367: python gemv_test.py results/gemv_test.json
+2026-12-15T15:24:34Z end gemv_test rc=0
+2026-12-15T15:27:13Z start sweep_standin_pipe pid 1521089: python panel_sweep.py --out results/panel_sweep_standin_pipe.json --variants plain,copy@16,copy@16p,copy@8p,copy@32,copy@32p --rounds 2 --ms 1,8,64,512,2048,8192
+2026-12-15T15:29:55Z end sweep_standin_pipe rc=0
+2026-12-15T15:30:18Z start correct_plain pid 1534866: python bench.py --mode plain --task correct --out results/raw/correct_plain
+2026-12-15T15:31:07Z end correct_plain rc=0
+2026-12-15T15:32:32Z start sweep_real1 pid 1551098: python panel_sweep.py --out results/panel_sweep_real1.json --variants plain,copy@16,s2w@16,copy@16p,s2w@16p,copy@32,s2w@32,copy@32p,s2w@32p,copy@64,s2w@64 --rounds 2 --ms 1,8,64,128,512,2048,8192
+2026-12-15T15:38:00Z end sweep_real1 rc=0
+2026-12-15T15:39:20Z start correct_s2w pid 1568651: python bench.py --mode s2w --task correct --postcheck --out results/raw/correct_s2w
+2026-12-15T15:42:04Z end correct_s2w rc=0
+2026-12-15T15:42:05Z start correct_copy pid 1573632: python bench.py --mode copy --task correct --out results/raw/correct_copy
+2026-12-15T15:43:12Z end correct_copy rc=0
+2026-12-15T15:43:13Z start correct_plain pid 1576782: python bench.py --mode plain --task correct --out results/raw/correct_plain
+2026-12-15T15:43:57Z end correct_plain rc=0
+2026-12-15T15:43:58Z start correct_plain_solo pid 1579832: python bench.py --mode plain --task correct --solo --out results/raw/correct_plain_solo
+2026-12-15T15:45:30Z end correct_plain_solo rc=0
+2026-12-15T15:45:43Z start main_r0_ pid 1585723: python bench.py --mode plain --task timing --round 0 --out results/raw/main_r0_.json
+2026-12-15T15:48:01Z end main_r0_ rc=0
+renamed main_r0_ -> main_r0_plain (series naming bug, run itself valid)
+2026-12-15T15:48:07Z start main_r0_copy pid 1588628: python bench.py --mode copy --task timing --round 0 --out results/raw/main_r0_copy.json
+2026-12-15T15:50:59Z end main_r0_copy rc=0
+2026-12-15T15:51:00Z start main_r0_s2w pid 1591282: python bench.py --mode s2w --task timing --round 0 --out results/raw/main_r0_s2w.json
+2026-12-15T15:53:22Z end main_r0_s2w rc=0
+2026-12-15T15:53:23Z start main_r0_copyP16 pid 1593962: python bench.py --mode copy --task timing --round 0 --out results/raw/main_r0_copyP16.json
+2026-12-15T15:56:09Z end main_r0_copyP16 rc=0
+2026-12-15T15:56:10Z start main_r0_s2wP16 pid 1597165: python bench.py --mode s2w --task timing --round 0 --out results/raw/main_r0_s2wP16.json
+2026-12-15T15:59:17Z end main_r0_s2wP16 rc=0
+2026-12-15T15:59:18Z start main_r1_copy pid 1602037: python bench.py --mode copy --task timing --round 1 --out results/raw/main_r1_copy.json
+2026-12-15T16:01:19Z end main_r1_copy rc=0
+2026-12-15T16:01:20Z start main_r1_s2w pid 1605912: python bench.py --mode s2w --task timing --round 1 --out results/raw/main_r1_s2w.json
+2026-12-15T16:03:15Z end main_r1_s2w rc=0
+2026-12-15T16:03:16Z start main_r1_copyP16 pid 1608982: python bench.py --mode copy --task timing --round 1 --out results/raw/main_r1_copyP16.json
+2026-12-15T16:05:14Z end main_r1_copyP16 rc=0
+2026-12-15T16:05:15Z start main_r1_s2wP16 pid 1611301: python bench.py --mode s2w --task timing --round 1 --out results/raw/main_r1_s2wP16.json
+2026-12-15T16:07:24Z end main_r1_s2wP16 rc=0
+2026-12-15T16:07:24Z start main_r1_plain pid 1614732: python bench.py --mode plain --task timing --round 1 --out results/raw/main_r1_plain.json
+2026-12-15T16:09:02Z end main_r1_plain rc=0
+2026-12-15T16:09:03Z start main_r2_s2w pid 1617510: python bench.py --mode s2w --task timing --round 2 --out results/raw/main_r2_s2w.json
+2026-12-15T16:10:56Z end main_r2_s2w rc=0
+2026-12-15T16:10:56Z start main_r2_copyP16 pid 1620189: python bench.py --mode copy --task timing --round 2 --out results/raw/main_r2_copyP16.json
+2026-12-15T16:13:00Z end main_r2_copyP16 rc=0
+2026-12-15T16:13:01Z start main_r2_s2wP16 pid 1623167: python bench.py --mode s2w --task timing --round 2 --out results/raw/main_r2_s2wP16.json
+2026-12-15T16:15:10Z end main_r2_s2wP16 rc=0
+2026-12-15T16:15:11Z start main_r2_plain pid 1626188: python bench.py --mode plain --task timing --round 2 --out results/raw/main_r2_plain.json
+2026-12-15T16:16:49Z end main_r2_plain rc=0
+2026-12-15T16:16:50Z start main_r2_copy pid 1628603: python bench.py --mode copy --task timing --round 2 --out results/raw/main_r2_copy.json
+2026-12-15T16:18:43Z end main_r2_copy rc=0
+2026-12-15T16:18:43Z start main_r3_copyP16 pid 1631635: python bench.py --mode copy --task timing --round 3 --out results/raw/main_r3_copyP16.json
+2026-12-15T16:20:47Z end main_r3_copyP16 rc=0
+2026-12-15T16:20:48Z start main_r3_s2wP16 pid 1637562: python bench.py --mode s2w --task timing --round 3 --out results/raw/main_r3_s2wP16.json
+2026-12-15T16:22:57Z end main_r3_s2wP16 rc=0
+2026-12-15T16:22:58Z start main_r3_plain pid 1640681: python bench.py --mode plain --task timing --round 3 --out results/raw/main_r3_plain.json
+2026-12-15T16:24:35Z end main_r3_plain rc=0
+2026-12-15T16:24:36Z start main_r3_copy pid 1642970: python bench.py --mode copy --task timing --round 3 --out results/raw/main_r3_copy.json
+2026-12-15T16:26:29Z end main_r3_copy rc=0
+2026-12-15T16:26:29Z start main_r3_s2w pid 1647780: python bench.py --mode s2w --task timing --round 3 --out results/raw/main_r3_s2w.json
+2026-12-15T16:28:22Z end main_r3_s2w rc=0
+2026-12-15T16:28:23Z start main_r4_s2wP16 pid 1650869: python bench.py --mode s2w --task timing --round 4 --out results/raw/main_r4_s2wP16.json
+2026-12-15T16:30:32Z end main_r4_s2wP16 rc=0
+2026-12-15T16:30:33Z start main_r4_plain pid 1653735: python bench.py --mode plain --task timing --round 4 --out results/raw/main_r4_plain.json
+2026-12-15T16:32:10Z end main_r4_plain rc=0
+2026-12-15T16:32:11Z start main_r4_copy pid 1656173: python bench.py --mode copy --task timing --round 4 --out results/raw/main_r4_copy.json
+2026-12-15T16:33:58Z end main_r4_copy rc=0
+2026-12-15T16:33:59Z start main_r4_s2w pid 1659452: python bench.py --mode s2w --task timing --round 4 --out results/raw/main_r4_s2w.json
+2026-12-15T16:35:52Z end main_r4_s2w rc=0
+2026-12-15T16:35:53Z start main_r4_copyP16 pid 1662213: python bench.py --mode copy --task timing --round 4 --out results/raw/main_r4_copyP16.json
+2026-12-15T16:37:56Z end main_r4_copyP16 rc=0
+2026-12-15T16:38:24Z start correct_s2w_pipe pid 1665856: python bench.py --mode s2w --task correct --out results/raw/correct_s2w_pipe
+2026-12-15T16:39:34Z end correct_s2w_pipe rc=0
+2026-12-15T16:40:26Z start decbig_r0_plain pid 1668539: python bench.py --mode plain --task timing --round 0 --out results/raw/decbig_r0_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:41:31Z end decbig_r0_plain rc=0
+2026-12-15T16:41:32Z start decbig_r0_copy pid 1670337: python bench.py --mode copy --task timing --round 0 --out results/raw/decbig_r0_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:42:53Z end decbig_r0_copy rc=0
+2026-12-15T16:42:54Z start decbig_r0_s2w pid 1672235: python bench.py --mode s2w --task timing --round 0 --out results/raw/decbig_r0_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:44:20Z end decbig_r0_s2w rc=0
+2026-12-15T16:44:21Z start decbig_r1_copy pid 1674324: python bench.py --mode copy --task timing --round 1 --out results/raw/decbig_r1_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:45:41Z end decbig_r1_copy rc=0
+2026-12-15T16:45:42Z start decbig_r1_s2w pid 1676411: python bench.py --mode s2w --task timing --round 1 --out results/raw/decbig_r1_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:47:08Z end decbig_r1_s2w rc=0
+2026-12-15T16:47:09Z start decbig_r1_plain pid 1678347: python bench.py --mode plain --task timing --round 1 --out results/raw/decbig_r1_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:48:15Z end decbig_r1_plain rc=0
+2026-12-15T16:48:16Z start decbig_r2_s2w pid 1680529: python bench.py --mode s2w --task timing --round 2 --out results/raw/decbig_r2_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:49:42Z end decbig_r2_s2w rc=0
+2026-12-15T16:49:43Z start decbig_r2_plain pid 1682762: python bench.py --mode plain --task timing --round 2 --out results/raw/decbig_r2_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:50:48Z end decbig_r2_plain rc=0
+2026-12-15T16:50:49Z start decbig_r2_copy pid 1684673: python bench.py --mode copy --task timing --round 2 --out results/raw/decbig_r2_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:52:10Z end decbig_r2_copy rc=0
+2026-12-15T16:52:10Z start decbig_r3_plain pid 1686935: python bench.py --mode plain --task timing --round 3 --out results/raw/decbig_r3_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:53:16Z end decbig_r3_plain rc=0
+2026-12-15T16:53:16Z start decbig_r3_copy pid 1688673: python bench.py --mode copy --task timing --round 3 --out results/raw/decbig_r3_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:54:37Z end decbig_r3_copy rc=0
+2026-12-15T16:54:38Z start decbig_r3_s2w pid 1690669: python bench.py --mode s2w --task timing --round 3 --out results/raw/decbig_r3_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:56:04Z end decbig_r3_s2w rc=0
+2026-12-15T16:56:05Z start decbig_r4_copy pid 1692263: python bench.py --mode copy --task timing --round 4 --out results/raw/decbig_r4_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:57:26Z end decbig_r4_copy rc=0
+2026-12-15T16:57:26Z start decbig_r4_s2w pid 1693747: python bench.py --mode s2w --task timing --round 4 --out results/raw/decbig_r4_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:58:53Z end decbig_r4_s2w rc=0
+2026-12-15T16:58:53Z start decbig_r4_plain pid 1696435: python bench.py --mode plain --task timing --round 4 --out results/raw/decbig_r4_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:59:59Z end decbig_r4_plain rc=0
+2026-12-15T17:00:12Z start pipe_r0_plain pid 1698328: python bench.py --mode plain --task timing --round 0 --out results/raw/pipe_r0_plain.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:02:00Z end pipe_r0_plain rc=0
+2026-12-15T17:02:01Z start pipe_r0_copyp pid 1703148: python bench.py --mode copy --task timing --round 0 --out results/raw/pipe_r0_copyp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:04:04Z end pipe_r0_copyp rc=0
+2026-12-15T17:04:05Z start pipe_r0_s2wp pid 1706141: python bench.py --mode s2w --task timing --round 0 --out results/raw/pipe_r0_s2wp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:06:14Z end pipe_r0_s2wp rc=0
+2026-12-15T17:06:15Z start pipe_r1_copyp pid 1709059: python bench.py --mode copy --task timing --round 1 --out results/raw/pipe_r1_copyp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:08:19Z end pipe_r1_copyp rc=0
+2026-12-15T17:08:19Z start pipe_r1_s2wp pid 1711745: python bench.py --mode s2w --task timing --round 1 --out results/raw/pipe_r1_s2wp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:10:29Z end pipe_r1_s2wp rc=0
+2026-12-15T17:10:29Z start pipe_r1_plain pid 1714498: python bench.py --mode plain --task timing --round 1 --out results/raw/pipe_r1_plain.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:12:18Z end pipe_r1_plain rc=0
+2026-12-15T17:12:19Z start pipe_r2_s2wp pid 1717049: python bench.py --mode s2w --task timing --round 2 --out results/raw/pipe_r2_s2wp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:14:28Z end pipe_r2_s2wp rc=0
+2026-12-15T17:14:29Z start pipe_r2_plain pid 1719701: python bench.py --mode plain --task timing --round 2 --out results/raw/pipe_r2_plain.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:16:18Z end pipe_r2_plain rc=0
+2026-12-15T17:16:19Z start pipe_r2_copyp pid 1722337: python bench.py --mode copy --task timing --round 2 --out results/raw/pipe_r2_copyp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:18:27Z end pipe_r2_copyp rc=0
+2026-12-15T17:18:28Z start pipe_r3_plain pid 1725154: python bench.py --mode plain --task timing --round 3 --out results/raw/pipe_r3_plain.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:20:16Z end pipe_r3_plain rc=0
+2026-12-15T17:20:17Z start pipe_r3_copyp pid 1729498: python bench.py --mode copy --task timing --round 3 --out results/raw/pipe_r3_copyp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:22:21Z end pipe_r3_copyp rc=0
+2026-12-15T17:22:21Z start pipe_r3_s2wp pid 1732026: python bench.py --mode s2w --task timing --round 3 --out results/raw/pipe_r3_s2wp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:24:38Z end pipe_r3_s2wp rc=0
+2026-12-15T17:24:39Z start pipe_r4_copyp pid 1738314: python bench.py --mode copy --task timing --round 4 --out results/raw/pipe_r4_copyp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:26:48Z end pipe_r4_copyp rc=0
+2026-12-15T17:26:49Z start pipe_r4_s2wp pid 1740926: python bench.py --mode s2w --task timing --round 4 --out results/raw/pipe_r4_s2wp.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:29:03Z end pipe_r4_s2wp rc=0
+2026-12-15T17:29:04Z start pipe_r4_plain pid 1743701: python bench.py --mode plain --task timing --round 4 --out results/raw/pipe_r4_plain.json --configs dec1,dec8,dec32,dec64,dec128c512,dec256c224,pre128,pre512
+2026-12-15T17:30:47Z end pipe_r4_plain rc=0

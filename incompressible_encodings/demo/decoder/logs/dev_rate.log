@@ -1,0 +1,6 @@
+decode L2 8 MiB                 899.0 GB/s   23.1%  per call     9.33 us  SM 1785 MHz  308 W
+decode HBM 16 MiB panels       1098.8 GB/s   28.2%  per call    15.26 us  SM 1785 MHz  389 W
+copy L2 8 MiB                   990.2 GB/s   25.4%  per call     8.47 us  SM 1785 MHz  207 W
+copy HBM 16 MiB panels         1471.5 GB/s   37.7%  per call    11.40 us  SM 1785 MHz  325 W
+read L2 8 MiB                  1300.8 GB/s   33.4%  per call     6.45 us  SM 1785 MHz  173 W
+read HBM 16 MiB panels         2214.0 GB/s   56.8%  per call     7.58 us  SM 1785 MHz  327 W

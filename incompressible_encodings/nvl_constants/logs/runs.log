@@ -1,0 +1,124 @@
+== 2026-12-14T19:00:12Z start build (GPU 87) pid 1092851 smi-logger 1092859
+== 2026-12-14T19:00:53Z end build rc=0
+== 2026-12-14T19:01:38Z start build (GPU 87) pid 1093195 smi-logger 1093203
+== 2026-12-14T19:02:18Z end build rc=0
+== 2026-12-14T19:02:42Z start build (GPU 87) pid 1093462 smi-logger 1093470
+== 2026-12-14T19:03:22Z end build rc=0
+== 2026-12-14T19:03:59Z start build (GPU 87) pid 1095476 smi-logger 1095487
+== 2026-12-14T19:04:39Z end build rc=0
+== 2026-12-14T19:04:44Z start san_mem (GPU 87) pid 1095795 smi-logger 1095804
+== 2026-12-14T19:04:48Z end san_mem rc=1
+== 2026-12-14T19:05:28Z start build (GPU 87) pid 1096101 smi-logger 1096109
+== 2026-12-14T19:06:08Z end build rc=0
+== 2026-12-14T19:06:09Z start san_mem (GPU 87) pid 1096262 smi-logger 1096269
+== 2026-12-14T19:06:12Z end san_mem rc=1
+== 2026-12-14T19:06:38Z start san_mem (GPU 87) pid 1096403 smi-logger 1096410
+== 2026-12-14T19:06:42Z end san_mem rc=0
+== 2026-12-14T19:06:43Z start san_race (GPU 87) pid 1096403 smi-logger 1096518
+== 2026-12-14T19:06:48Z end san_race rc=0
+== 2026-12-14T19:06:49Z start san_sync (GPU 87) pid 1096403 smi-logger 1097007
+== 2026-12-14T19:06:53Z end san_sync rc=0
+== 2026-12-14T19:06:53Z start check_big (GPU 87) pid 1096403 smi-logger 1097113
+== 2026-12-14T19:07:01Z end check_big rc=0
+== 2026-12-14T19:07:43Z start int_quick (GPU 87) pid 1097416 smi-logger 1097444
+== 2026-12-14T19:08:58Z end int_quick rc=0
+== 2026-12-14T19:09:40Z start build (GPU 87) pid 1099487 smi-logger 1099496
+== 2026-12-14T19:10:21Z end build rc=0
+== 2026-12-14T19:10:23Z start san_mem (GPU 87) pid 1100599 smi-logger 1100606
+== 2026-12-14T19:10:26Z end san_mem rc=0
+== 2026-12-14T19:10:27Z start san_race (GPU 87) pid 1100599 smi-logger 1100715
+== 2026-12-14T19:10:33Z end san_race rc=0
+== 2026-12-14T19:10:33Z start san_sync (GPU 87) pid 1100599 smi-logger 1101446
+== 2026-12-14T19:10:37Z end san_sync rc=0
+== 2026-12-14T19:10:38Z start check_big (GPU 87) pid 1100599 smi-logger 1101629
+== 2026-12-14T19:10:46Z end check_big rc=0
+== 2026-12-14T19:13:13Z start tc_quick (GPU 87) pid 1104163 smi-logger 1104170
+== 2026-12-14T19:13:34Z end tc_quick rc=0
+== 2026-12-14T19:13:34Z start hbm_quick (GPU 87) pid 1104163 smi-logger 1104269
+== 2026-12-14T19:13:50Z end hbm_quick rc=0
+== 2026-12-14T19:13:51Z start l2_quick (GPU 87) pid 1104163 smi-logger 1104422
+== 2026-12-14T19:14:10Z end l2_quick rc=1
+== 2026-12-14T19:15:34Z start l2_quick (GPU 87) pid 1105092 smi-logger 1105099
+== 2026-12-14T19:16:03Z end l2_quick rc=0
+== 2026-12-14T19:16:04Z start hbm_quick (GPU 87) pid 1105092 smi-logger 1105250
+== 2026-12-14T19:16:24Z end hbm_quick rc=0
+== 2026-12-14T19:16:25Z start int_quick (GPU 87) pid 1105092 smi-logger 1105406
+== 2026-12-14T19:18:04Z end int_quick rc=0
+== 2026-12-14T19:19:29Z start build (GPU 87) pid 1107869 smi-logger 1107877
+== 2026-12-14T19:20:10Z end build rc=0
+== 2026-12-14T19:20:17Z start san_mem (GPU 87) pid 1108131 smi-logger 1108138
+== 2026-12-14T19:20:20Z end san_mem rc=0
+== 2026-12-14T19:20:21Z start san_race (GPU 87) pid 1108131 smi-logger 1108244
+== 2026-12-14T19:20:27Z end san_race rc=0
+== 2026-12-14T19:20:27Z start san_sync (GPU 87) pid 1108131 smi-logger 1108733
+== 2026-12-14T19:20:31Z end san_sync rc=0
+== 2026-12-14T19:20:32Z start check_big (GPU 87) pid 1108131 smi-logger 1108845
+== 2026-12-14T19:20:40Z end check_big rc=0
+== 2026-12-14T19:21:01Z start mix_quick (GPU 87) pid 1108979 smi-logger 1108990
+== 2026-12-14T19:21:01Z start san_mem (GPU C4) pid 1108974 smi-logger 1108996
+== 2026-12-14T19:21:07Z end san_mem rc=0
+== 2026-12-14T19:21:08Z start san_race (GPU C4) pid 1108974 smi-logger 1109187
+== 2026-12-14T19:21:15Z end san_race rc=0
+== 2026-12-14T19:21:16Z start san_sync (GPU C4) pid 1108974 smi-logger 1109682
+== 2026-12-14T19:21:21Z end san_sync rc=0
+== 2026-12-14T19:21:22Z start check_big (GPU C4) pid 1108974 smi-logger 1109792
+== 2026-12-14T19:21:31Z end check_big rc=0
+== 2026-12-14T19:21:32Z start int (GPU C4) pid 1108974 smi-logger 1109892
+== 2026-12-14T19:23:46Z end mix_quick rc=0
+== 2026-12-14T19:23:47Z start host_quick (GPU 87) pid 1108979 smi-logger 1110190
+== 2026-12-14T19:24:14Z end host_quick rc=0
+== 2026-12-14T19:24:51Z start mix (GPU 87) pid 1110374 smi-logger 1110388
+== 2026-12-14T19:24:52Z end int rc=0
+== 2026-12-14T19:24:53Z start tc (GPU C4) pid 1108974 smi-logger 1110470
+== 2026-12-14T19:26:11Z end tc rc=0
+== 2026-12-14T19:26:12Z start hbm (GPU C4) pid 1108974 smi-logger 1110693
+== 2026-12-14T19:27:15Z end hbm rc=0
+== 2026-12-14T19:27:16Z start l2 (GPU C4) pid 1108974 smi-logger 1110885
+== 2026-12-14T19:28:53Z end l2 rc=0
+== 2026-12-14T19:28:57Z start mix (GPU C4) pid 1111156 smi-logger 1111165
+== 2026-12-14T19:35:38Z end mix rc=0
+== 2026-12-14T19:35:39Z start host (GPU 87) pid 1110374 smi-logger 1112114
+== 2026-12-14T19:37:13Z end host rc=0
+== 2026-12-14T19:37:14Z start int (GPU 87) pid 1110374 smi-logger 1112352
+== 2026-12-14T19:39:46Z end mix rc=0
+== 2026-12-14T19:39:47Z start mix80 (GPU C4) pid 1111156 smi-logger 1112789
+== 2026-12-14T19:40:34Z end int rc=0
+== 2026-12-14T19:40:35Z start tc (GPU 87) pid 1110374 smi-logger 1112979
+== 2026-12-14T19:41:53Z end tc rc=0
+== 2026-12-14T19:41:54Z start hbm (GPU 87) pid 1110374 smi-logger 1113219
+== 2026-12-14T19:42:56Z end hbm rc=0
+== 2026-12-14T19:42:57Z start l2 (GPU 87) pid 1110374 smi-logger 1113431
+== 2026-12-14T19:44:34Z end l2 rc=0
+== 2026-12-14T19:48:15Z start diag (GPU 87) pid 1114043 smi-logger 1114052
+== 2026-12-14T19:48:21Z end diag rc=0
+== 2026-12-14T19:48:43Z start diag (GPU 87) pid 1114182 smi-logger 1114190
+== 2026-12-14T19:48:49Z end diag rc=0
+== 2026-12-14T19:49:52Z start diag (GPU 87) pid 1114349 smi-logger 1114356
+== 2026-12-14T19:50:02Z end diag rc=0
+== 2026-12-14T19:50:32Z end mix80 rc=0
+== 2026-12-14T19:50:33Z start host (GPU C4) pid 1111156 smi-logger 1114537
+== 2026-12-14T19:52:05Z end host rc=0
+== 2026-12-14T19:52:14Z start mix (GPU 87) pid 1114835 smi-logger 1114842
+== 2026-12-14T19:52:16Z start mix (GPU C4) pid 1114926 smi-logger 1114937
+== 2026-12-14T20:03:04Z end mix rc=0
+== 2026-12-14T20:03:04Z end mix rc=0
+== 2026-12-14T20:03:05Z start int (GPU 87) pid 1114835 smi-logger 1123066
+== 2026-12-14T20:03:05Z start int (GPU C4) pid 1114926 smi-logger 1123138
+== 2026-12-14T20:06:24Z end int rc=0
+== 2026-12-14T20:06:25Z start hbm (GPU 87) pid 1114835 smi-logger 1129302
+== 2026-12-14T20:06:25Z end int rc=0
+== 2026-12-14T20:06:26Z start hbm (GPU C4) pid 1114926 smi-logger 1129389
+== 2026-12-14T20:07:28Z end hbm rc=0
+== 2026-12-14T20:07:29Z start l2 (GPU 87) pid 1114835 smi-logger 1131477
+== 2026-12-14T20:07:29Z end hbm rc=0
+== 2026-12-14T20:07:30Z start l2 (GPU C4) pid 1114926 smi-logger 1131564
+== 2026-12-14T20:09:05Z end l2 rc=0
+== 2026-12-14T20:09:06Z start host (GPU 87) pid 1114835 smi-logger 1132876
+== 2026-12-14T20:09:07Z end l2 rc=0
+== 2026-12-14T20:09:07Z start mix80 (GPU C4) pid 1114926 smi-logger 1132982
+== 2026-12-14T20:10:39Z end host rc=0
+== 2026-12-14T20:19:52Z end mix80 rc=0
+== 2026-12-14T20:19:53Z start host (GPU C4) pid 1114926 smi-logger 1139754
+== 2026-12-14T20:21:24Z end host rc=0
+== 2026-12-14T20:21:30Z start diag (GPU C4) pid 1141329 smi-logger 1141337
+== 2026-12-14T20:21:39Z end diag rc=0

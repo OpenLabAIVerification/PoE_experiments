@@ -1,0 +1,27 @@
+== 2026-12-14T19:52:14Z start mix (GPU 87) pid 1114835 smi-logger 1114842
+== 2026-12-14T20:03:04Z end mix rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.6% @ 1773 MHz | cap   4.6% @ 1780 MHz, 384 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.3% @ 1776 MHz | cap   2.3% @ 1781 MHz, 361 W
+wrote results/item5_mix_32GiB_87.json
+== 2026-12-14T20:03:05Z start int (GPU 87) pid 1114835 smi-logger 1123066
+== 2026-12-14T20:06:24Z end int rc=0
+MODMUL.M61   single   0.795 Tops/s,    3.41/SM/clk @ 1769 MHz | cap   0.797 Tops/s @ 1777 MHz, 334 W, E 417.84 pJ/op (282.65 above idle)
+IMAD+LOP3    single  16.732 Tops/s,   71.55/SM/clk @ 1772 MHz | cap  16.811 Tops/s @ 1783 MHz, 362 W, E 21.53 pJ/op (15.16 above idle)
+wrote results/item1_int_87.json
+== 2026-12-14T20:06:25Z start hbm (GPU 87) pid 1114835 smi-logger 1129302
+== 2026-12-14T20:07:28Z end hbm rc=0
+rand1024_80GiB     single     3677 GB/s ( 94.3%) @ 1105 MHz | cap     3287 GB/s ( 84.3%) @ 341 MHz, 424 W
+rand1024_32GiB     single     3681 GB/s ( 94.4%) @ 1138 MHz | cap     3295 GB/s ( 84.5%) @ 341 MHz, 424 W
+wrote results/reads_hbm_87.json
+== 2026-12-14T20:07:29Z start l2 (GPU 87) pid 1114835 smi-logger 1131477
+== 2026-12-14T20:09:05Z end l2 rc=0
+l2_rand128_128MiB  single     4425 GB/s (113.5%) @ 695 MHz | cap     3502 GB/s ( 89.8%) @ 448 MHz, 400 W
+hbm_rand128_4GiB   single     3348 GB/s ( 85.8%) @ 1242 MHz | cap     2842 GB/s ( 72.9%) @ 1003 MHz, 399 W
+wrote results/reads_l2_87.json
+== 2026-12-14T20:09:06Z start host (GPU 87) pid 1114835 smi-logger 1132876
+== 2026-12-14T20:10:39Z end host rc=0
+mapped_rand128_64MiB   single  53.48 GB/s | cap  53.51 GB/s (84.9% of 63.0)
+mapped_rand1024_64MiB  single  53.63 GB/s | cap  53.51 GB/s (84.9% of 63.0)
+wrote results/item6_host_87.json
+ALL DONE 2026-12-14T20:10:39Z
+exit 0

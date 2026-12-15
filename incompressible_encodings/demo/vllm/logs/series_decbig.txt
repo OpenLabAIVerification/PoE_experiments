@@ -1,0 +1,61 @@
+2026-12-15T16:40:26Z start decbig_r0_plain pid 1668539: python bench.py --mode plain --task timing --round 0 --out results/raw/decbig_r0_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:41:31Z end decbig_r0_plain rc=0
+decbig_r0_plain:   dec128       tokens   128  pass median    40.768 ms (n=58, spread 7.9%)  SM 1095 MHz  P 397 W
+decbig_r0_plain:   dec256       tokens   256  pass median    58.852 ms (n=39, spread 10.4%)  SM 990 MHz  P 399 W
+2026-12-15T16:41:32Z start decbig_r0_copy pid 1670337: python bench.py --mode copy --task timing --round 0 --out results/raw/decbig_r0_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:42:53Z end decbig_r0_copy rc=0
+decbig_r0_copy:   dec128       tokens   128  pass median    85.091 ms (n=28, spread 7.1%)  SM 1530 MHz  P 396 W
+decbig_r0_copy:   dec256       tokens   256  pass median   102.161 ms (n=23, spread 3.1%)  SM 1365 MHz  P 396 W
+2026-12-15T16:42:54Z start decbig_r0_s2w pid 1672235: python bench.py --mode s2w --task timing --round 0 --out results/raw/decbig_r0_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:44:20Z end decbig_r0_s2w rc=0
+decbig_r0_s2w:   dec128       tokens   128  pass median   102.847 ms (n=24, spread 4.1%)  SM 1440.0 MHz  P 397 W
+decbig_r0_s2w:   dec256       tokens   256  pass median   120.739 ms (n=20, spread 3.2%)  SM 1335.0 MHz  P 397 W
+2026-12-15T16:44:21Z start decbig_r1_copy pid 1674324: python bench.py --mode copy --task timing --round 1 --out results/raw/decbig_r1_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:45:41Z end decbig_r1_copy rc=0
+decbig_r1_copy:   dec256       tokens   256  pass median   101.552 ms (n=24, spread 4.2%)  SM 1350.0 MHz  P 396 W
+decbig_r1_copy:   dec128       tokens   128  pass median    85.490 ms (n=28, spread 4.0%)  SM 1500 MHz  P 397 W
+2026-12-15T16:45:42Z start decbig_r1_s2w pid 1676411: python bench.py --mode s2w --task timing --round 1 --out results/raw/decbig_r1_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:47:08Z end decbig_r1_s2w rc=0
+decbig_r1_s2w:   dec256       tokens   256  pass median   120.134 ms (n=20, spread 4.5%)  SM 1350 MHz  P 397 W
+decbig_r1_s2w:   dec128       tokens   128  pass median   103.742 ms (n=23, spread 3.8%)  SM 1410 MHz  P 397 W
+2026-12-15T16:47:09Z start decbig_r1_plain pid 1678347: python bench.py --mode plain --task timing --round 1 --out results/raw/decbig_r1_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:48:15Z end decbig_r1_plain rc=0
+decbig_r1_plain:   dec256       tokens   256  pass median    59.174 ms (n=39, spread 11.7%)  SM 975 MHz  P 398 W
+decbig_r1_plain:   dec128       tokens   128  pass median    41.702 ms (n=57, spread 7.7%)  SM 1050.0 MHz  P 396 W
+2026-12-15T16:48:16Z start decbig_r2_s2w pid 1680529: python bench.py --mode s2w --task timing --round 2 --out results/raw/decbig_r2_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:49:42Z end decbig_r2_s2w rc=0
+decbig_r2_s2w:   dec128       tokens   128  pass median   103.333 ms (n=24, spread 3.9%)  SM 1410.0 MHz  P 396 W
+decbig_r2_s2w:   dec256       tokens   256  pass median   120.147 ms (n=20, spread 3.3%)  SM 1335 MHz  P 398 W
+2026-12-15T16:49:43Z start decbig_r2_plain pid 1682762: python bench.py --mode plain --task timing --round 2 --out results/raw/decbig_r2_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:50:48Z end decbig_r2_plain rc=0
+decbig_r2_plain:   dec128       tokens   128  pass median    41.531 ms (n=57, spread 7.7%)  SM 1080.0 MHz  P 396 W
+decbig_r2_plain:   dec256       tokens   256  pass median    59.463 ms (n=39, spread 7.8%)  SM 945 MHz  P 397 W
+2026-12-15T16:50:49Z start decbig_r2_copy pid 1684673: python bench.py --mode copy --task timing --round 2 --out results/raw/decbig_r2_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:52:10Z end decbig_r2_copy rc=0
+decbig_r2_copy:   dec128       tokens   128  pass median    85.202 ms (n=28, spread 2.9%)  SM 1530 MHz  P 397 W
+decbig_r2_copy:   dec256       tokens   256  pass median   102.343 ms (n=23, spread 4.0%)  SM 1350 MHz  P 397 W
+2026-12-15T16:52:10Z start decbig_r3_plain pid 1686935: python bench.py --mode plain --task timing --round 3 --out results/raw/decbig_r3_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:53:16Z end decbig_r3_plain rc=0
+decbig_r3_plain:   dec256       tokens   256  pass median    59.030 ms (n=39, spread 8.7%)  SM 1005 MHz  P 398 W
+decbig_r3_plain:   dec128       tokens   128  pass median    41.435 ms (n=57, spread 8.6%)  SM 1072.5 MHz  P 396 W
+2026-12-15T16:53:16Z start decbig_r3_copy pid 1688673: python bench.py --mode copy --task timing --round 3 --out results/raw/decbig_r3_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:54:37Z end decbig_r3_copy rc=0
+decbig_r3_copy:   dec256       tokens   256  pass median   101.550 ms (n=24, spread 4.5%)  SM 1365 MHz  P 397 W
+decbig_r3_copy:   dec128       tokens   128  pass median    85.028 ms (n=28, spread 3.8%)  SM 1545 MHz  P 396 W
+2026-12-15T16:54:38Z start decbig_r3_s2w pid 1690669: python bench.py --mode s2w --task timing --round 3 --out results/raw/decbig_r3_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:56:04Z end decbig_r3_s2w rc=0
+decbig_r3_s2w:   dec256       tokens   256  pass median   119.875 ms (n=20, spread 4.3%)  SM 1350.0 MHz  P 397 W
+decbig_r3_s2w:   dec128       tokens   128  pass median   103.453 ms (n=23, spread 3.6%)  SM 1410 MHz  P 397 W
+2026-12-15T16:56:05Z start decbig_r4_copy pid 1692263: python bench.py --mode copy --task timing --round 4 --out results/raw/decbig_r4_copy.json --configs dec128c512,dec256c224
+2026-12-15T16:57:26Z end decbig_r4_copy rc=0
+decbig_r4_copy:   dec128       tokens   128  pass median    85.207 ms (n=28, spread 3.1%)  SM 1530 MHz  P 396 W
+decbig_r4_copy:   dec256       tokens   256  pass median   102.157 ms (n=23, spread 4.0%)  SM 1365 MHz  P 396 W
+2026-12-15T16:57:26Z start decbig_r4_s2w pid 1693747: python bench.py --mode s2w --task timing --round 4 --out results/raw/decbig_r4_s2w.json --configs dec128c512,dec256c224
+2026-12-15T16:58:53Z end decbig_r4_s2w rc=0
+decbig_r4_s2w:   dec128       tokens   128  pass median   102.726 ms (n=24, spread 4.8%)  SM 1425 MHz  P 397 W
+decbig_r4_s2w:   dec256       tokens   256  pass median   120.472 ms (n=20, spread 3.9%)  SM 1335.0 MHz  P 398 W
+2026-12-15T16:58:53Z start decbig_r4_plain pid 1696435: python bench.py --mode plain --task timing --round 4 --out results/raw/decbig_r4_plain.json --configs dec128c512,dec256c224
+2026-12-15T16:59:59Z end decbig_r4_plain rc=0
+decbig_r4_plain:   dec128       tokens   128  pass median    41.020 ms (n=57, spread 15.1%)  SM 1095.0 MHz  P 397 W
+decbig_r4_plain:   dec256       tokens   256  pass median    59.471 ms (n=39, spread 6.6%)  SM 975 MHz  P 397 W
+series decbig done

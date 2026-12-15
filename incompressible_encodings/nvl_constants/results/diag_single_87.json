@@ -1,0 +1,803 @@
+{
+ "meta": {
+  "date_utc": "2026-12-14T19:50:01Z",
+  "command": "python diag/diag_single.py",
+  "script_sha256": {
+   "nvc.py": "028ef72ad7b218db3d8a949878c50196985150330b8e0bd7181f26d653eff068",
+   "diag/diag_single.py": "a24a0e43a6736421b17731bd87077957519eadbdc028f55a79dc16be2cc4a3a0",
+   "kernels.cu": "c8579b58d9e1262267c5ebf4803e56c33cf3068b08a09cbad9eac3f6d79feed0"
+  },
+  "gpu": "NVIDIA H100 NVL",
+  "pci_bus": "87",
+  "sm_count": 132,
+  "l2_bytes": 62914560,
+  "memory_total_mib": 95830.0,
+  "power_cap_w": 400.0,
+  "power_cap_default_w": 310.0,
+  "sm_clock_max_mhz": 1785,
+  "mem_clock_max_mhz": 2619,
+  "pcie_link": {
+   "gen": 5,
+   "width": 16,
+   "max_gen": 5,
+   "max_width": 16
+  },
+  "driver": "595.112.07",
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "numpy": "2.3.5",
+  "nvcc": "13.4 (V13.4.92)",
+  "xid_watch": "on"
+ },
+ "rows": [
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6348799467086792,
+   "span_ms": 1.542912,
+   "mhz": 1757.4879290518902,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5870720148086548,
+   "span_ms": 1.542912,
+   "mhz": 1758.3149872714048,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.478335976600647,
+   "span_ms": 1.374208,
+   "mhz": 1470.2483131425467,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4114880561828613,
+   "span_ms": 1.375488,
+   "mhz": 1489.0288418975263,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7768640518188477,
+   "span_ms": 1.669376,
+   "mhz": 1466.7896805264822,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7082560062408447,
+   "span_ms": 1.67168,
+   "mhz": 1465.173361804817,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4621119499206543,
+   "span_ms": 1.36448,
+   "mhz": 1369.647714345512,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.399392008781433,
+   "span_ms": 1.364736,
+   "mhz": 1365.4130613558352,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6206400394439697,
+   "span_ms": 1.5296,
+   "mhz": 1769.3008939774154,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5621440410614014,
+   "span_ms": 1.531136,
+   "mhz": 1767.6834125574592,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4771519899368286,
+   "span_ms": 1.372672,
+   "mhz": 1478.8569672415165,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4141759872436523,
+   "span_ms": 1.377536,
+   "mhz": 1471.925749710971,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7755199670791626,
+   "span_ms": 1.670656,
+   "mhz": 1465.4343596131343,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.707487940788269,
+   "span_ms": 1.670912,
+   "mhz": 1464.153200588819,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4586559534072876,
+   "span_ms": 1.364992,
+   "mhz": 1377.092397974912,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.397663950920105,
+   "span_ms": 1.36448,
+   "mhz": 1364.9138779425919,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6221439838409424,
+   "span_ms": 1.530368,
+   "mhz": 1768.5824493102007,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5595840215682983,
+   "span_ms": 1.530368,
+   "mhz": 1769.0380696070233,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4769279956817627,
+   "span_ms": 1.37344,
+   "mhz": 1482.414357305662,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4142400026321411,
+   "span_ms": 1.375488,
+   "mhz": 1488.7277521624887,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.775231957435608,
+   "span_ms": 1.670144,
+   "mhz": 1463.5113837096096,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7066559791564941,
+   "span_ms": 1.669888,
+   "mhz": 1464.3438725153028,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4571839570999146,
+   "span_ms": 1.3632,
+   "mhz": 1373.972931528817,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3915519714355469,
+   "span_ms": 1.35936,
+   "mhz": 1368.1893774976827,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6217600107192993,
+   "span_ms": 1.530368,
+   "mhz": 1769.3704910858764,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.560096025466919,
+   "span_ms": 1.531392,
+   "mhz": 1769.2208411752404,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.479200005531311,
+   "span_ms": 1.374208,
+   "mhz": 1488.2622210736117,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.420415997505188,
+   "span_ms": 1.385216,
+   "mhz": 1493.6588128651456,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.8025599718093872,
+   "span_ms": 1.670656,
+   "mhz": 1465.6333191170997,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7058240175247192,
+   "span_ms": 1.669376,
+   "mhz": 1467.88142471326,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4862079620361328,
+   "span_ms": 1.364992,
+   "mhz": 1369.5608514486162,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3956799507141113,
+   "span_ms": 1.36192,
+   "mhz": 1369.223769064314,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6200000047683716,
+   "span_ms": 1.529088,
+   "mhz": 1769.6758351631117,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5610239505767822,
+   "span_ms": 1.530624,
+   "mhz": 1767.9013333159214,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.478432059288025,
+   "span_ms": 1.372928,
+   "mhz": 1480.449338643009,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4114559888839722,
+   "span_ms": 1.375744,
+   "mhz": 1479.0840477512086,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7760000228881836,
+   "span_ms": 1.670912,
+   "mhz": 1464.6685674848682,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7040640115737915,
+   "span_ms": 1.66912,
+   "mhz": 1465.2960871238909,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4572160243988037,
+   "span_ms": 1.36192,
+   "mhz": 1375.1697020477927,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3957120180130005,
+   "span_ms": 1.361408,
+   "mhz": 1367.274012401494,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6257920265197754,
+   "span_ms": 1.530624,
+   "mhz": 1769.9723021573536,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5623040199279785,
+   "span_ms": 1.530368,
+   "mhz": 1770.0158538179917,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4831680059432983,
+   "span_ms": 1.371904,
+   "mhz": 1473.388487509691,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4146560430526733,
+   "span_ms": 1.376768,
+   "mhz": 1486.1676067532294,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.812831997871399,
+   "span_ms": 1.669888,
+   "mhz": 1466.0616803001622,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7111999988555908,
+   "span_ms": 1.67168,
+   "mhz": 1464.0292814359682,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4612159729003906,
+   "span_ms": 1.360384,
+   "mhz": 1372.2343707024656,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.396064043045044,
+   "span_ms": 1.361664,
+   "mhz": 1373.3879493100794,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6265920400619507,
+   "span_ms": 1.530624,
+   "mhz": 1769.95297224162,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5615999698638916,
+   "span_ms": 1.531136,
+   "mhz": 1768.6111062656992,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.485759973526001,
+   "span_ms": 1.373696,
+   "mhz": 1479.74821048667,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.411520004272461,
+   "span_ms": 1.373184,
+   "mhz": 1488.5011287545121,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7818559408187866,
+   "span_ms": 1.668864,
+   "mhz": 1466.8394171620032,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7062079906463623,
+   "span_ms": 1.66784,
+   "mhz": 1466.1063735052958,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.461408019065857,
+   "span_ms": 1.361408,
+   "mhz": 1377.9480881402785,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.39792001247406,
+   "span_ms": 1.362176,
+   "mhz": 1362.4300571599879,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6280319690704346,
+   "span_ms": 1.53088,
+   "mhz": 1768.4803838315217,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.581663966178894,
+   "span_ms": 1.53088,
+   "mhz": 1767.5030675647452,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4868799448013306,
+   "span_ms": 1.375232,
+   "mhz": 1484.8445510851514,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.416383981704712,
+   "span_ms": 1.378304,
+   "mhz": 1491.949191019382,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7828799486160278,
+   "span_ms": 1.671168,
+   "mhz": 1466.2574756567442,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.705888032913208,
+   "span_ms": 1.668352,
+   "mhz": 1467.2412382923749,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4631359577178955,
+   "span_ms": 1.362176,
+   "mhz": 1366.9583538030652,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.396224021911621,
+   "span_ms": 1.361408,
+   "mhz": 1368.7383057054706,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6264640092849731,
+   "span_ms": 1.529856,
+   "mhz": 1769.433975276977,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.562432050704956,
+   "span_ms": 1.529344,
+   "mhz": 1770.0648862447697,
+   "start_spread_us": 1.28
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.5119999647140503,
+   "span_ms": 1.376,
+   "mhz": 1482.0458293622319,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.416159987449646,
+   "span_ms": 1.375232,
+   "mhz": 1483.5308803932044,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7848000526428223,
+   "span_ms": 1.67168,
+   "mhz": 1463.2873062015506,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.708799958229065,
+   "span_ms": 1.670912,
+   "mhz": 1466.426966793743,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4351999759674072,
+   "span_ms": 1.362432,
+   "mhz": 1380.1147922447972,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.4017599821090698,
+   "span_ms": 1.366528,
+   "mhz": 1362.449004842967,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6274240016937256,
+   "span_ms": 1.529344,
+   "mhz": 1769.9725418410042,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5635520219802856,
+   "span_ms": 1.53088,
+   "mhz": 1769.25853104097,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4830399751663208,
+   "span_ms": 1.371648,
+   "mhz": 1479.5908059094832,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4177600145339966,
+   "span_ms": 1.379584,
+   "mhz": 1473.284811681037,
+   "start_spread_us": 0.0
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.787071943283081,
+   "span_ms": 1.672704,
+   "mhz": 1463.2856390449438,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.7103999853134155,
+   "span_ms": 1.670912,
+   "mhz": 1463.8574299996033,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4631680250167847,
+   "span_ms": 1.362944,
+   "mhz": 1374.0160287202975,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3957439661026,
+   "span_ms": 1.36064,
+   "mhz": 1370.4532232334532,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6274240016937256,
+   "span_ms": 1.530112,
+   "mhz": 1769.0607355708908,
+   "start_spread_us": 1.536
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5618879795074463,
+   "span_ms": 1.530624,
+   "mhz": 1768.5971467391305,
+   "start_spread_us": 1.28
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4843839406967163,
+   "span_ms": 1.374464,
+   "mhz": 1486.8794009635076,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.4128320217132568,
+   "span_ms": 1.372672,
+   "mhz": 1472.3858449560757,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7827199697494507,
+   "span_ms": 1.670912,
+   "mhz": 1464.0405462693798,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.708799958229065,
+   "span_ms": 1.670144,
+   "mhz": 1466.1980813389246,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4646719694137573,
+   "span_ms": 1.364736,
+   "mhz": 1373.255653024295,
+   "start_spread_us": 0.512
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3972159624099731,
+   "span_ms": 1.360896,
+   "mhz": 1370.399952165409,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.1,
+   "event_ms": 1.6274880170822144,
+   "span_ms": 1.530368,
+   "mhz": 1768.4918151651336,
+   "start_spread_us": 1.024
+  },
+  {
+   "kernel": "IMAD tput",
+   "gap": 0.0,
+   "event_ms": 1.5630079507827759,
+   "span_ms": 1.530368,
+   "mhz": 1769.3066120347135,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.1,
+   "event_ms": 1.4830399751663208,
+   "span_ms": 1.371392,
+   "mhz": 1472.2480366924376,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 0 M 0",
+   "gap": 0.0,
+   "event_ms": 1.418239951133728,
+   "span_ms": 1.380864,
+   "mhz": 1480.6407757784273,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.1,
+   "event_ms": 1.7964799404144287,
+   "span_ms": 1.668352,
+   "mhz": 1467.3806111542945,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "stream opk 4 M 296",
+   "gap": 0.0,
+   "event_ms": 1.710495948791504,
+   "span_ms": 1.671424,
+   "mhz": 1466.385461632251,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.1,
+   "event_ms": 1.4619200229644775,
+   "span_ms": 1.360384,
+   "mhz": 1381.069008293593,
+   "start_spread_us": 0.256
+  },
+  {
+   "kernel": "random 128 B",
+   "gap": 0.0,
+   "event_ms": 1.3959039449691772,
+   "span_ms": 1.36192,
+   "mhz": 1369.6232750073282,
+   "start_spread_us": 0.512
+  }
+ ]
+}

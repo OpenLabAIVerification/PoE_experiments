@@ -1,0 +1,19 @@
+bf16         n=8192: 2.180 ms, 504 TFLOPS (calibration)
+fp8          n=8192: 1.302 ms, 845 TFLOPS (calibration)
+fp8_fastacc  n=8192: 1.215 ms, 905 TFLOPS (calibration)
+int8         n=8192: 1.479 ms, 743 TFLOPS (calibration)
+bf16         n=16384: 17.429 ms, 505 TFLOPS (calibration)
+fp8          n=16384: 9.818 ms, 896 TFLOPS (calibration)
+fp8_fastacc  n=16384: 9.125 ms, 964 TFLOPS (calibration)
+int8         n=16384: 11.242 ms, 782 TFLOPS (calibration)
+single rounds done in 1 s
+cap rounds done in 16 s
+bf16_8192          single   477.5 T/s ( 57.1%) | cap   424.1 T/s ( 50.8%) @ 870.0 MHz, 405 W, cap flag 1.0
+fp8_8192           single   756.8 T/s ( 45.3%) | cap   716.8 T/s ( 42.9%) @ 675.0 MHz, 410 W, cap flag 1.0
+fp8_fastacc_8192   single   792.8 T/s ( 47.5%) | cap   761.0 T/s ( 45.6%) @ 795.0 MHz, 407 W, cap flag 1.0
+int8_8192          single   702.0 T/s ( 42.0%) | cap   659.6 T/s ( 39.5%) @ 1305.0 MHz, 398 W, cap flag 1.0
+bf16_16384         single   469.1 T/s ( 56.1%) | cap   425.6 T/s ( 50.9%) @ 825.0 MHz, 405 W, cap flag 1.0
+fp8_16384          single   833.1 T/s ( 49.9%) | cap   721.3 T/s ( 43.2%) @ 720.0 MHz, 403 W, cap flag 1.0
+fp8_fastacc_16384  single   939.5 T/s ( 56.2%) | cap   827.6 T/s ( 49.5%) @ 810.0 MHz, 403 W, cap flag 1.0
+int8_16384         single   776.4 T/s ( 46.5%) | cap   681.7 T/s ( 40.8%) @ 1290.0 MHz, 397 W, cap flag 1.0
+wrote results/item3_tc_87.json

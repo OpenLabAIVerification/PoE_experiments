@@ -51,6 +51,9 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
    [`honest_cost/transform_overhead/`](honest_cost/transform_overhead/)
 7. **Inspection v3's false-alarm check is in-sample** (scored on the sets its thresholds were fitted on, counted per
    statistic); its 10⁻³ per commit is a model-based target. [`cheating/inspection/`](cheating/inspection/)
+8. **Incompressible encodings in decode.** At the H100 NVL's 400 W cap no costed encoding meets 1.2× in decode, even
+   in the best case; prefill meets it from about 512–2,048 tokens per pass. How much memory a cheater may free
+   undetected is not decided. [`incompressible_encodings/`](incompressible_encodings/)
 
 ## Decisions
 | Date | Decision |
@@ -63,6 +66,8 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 | 2026-12-07 | Call the neuron-side Kronecker-product transform FlatQuant in the documentation; file and row names keep `kron`. |
 | 2026-12-07 | Follow the AI Verification Observatory's conventions: `AGENTS.md`; code Apache-2.0, text and data CC BY 4.0. Host names, the node IP and GPU UUIDs replaced by labels in every file and release asset; a new history. |
 | 2026-12-07 | Move into the AI Verification Observatory: `ai-verification-observatory/PoE_experiments` is the working repository from now on. |
+| 2026-12-15 | Incompressible encodings: the verifier holds no weights and sees no plaintext; a cheater may rebuild after the challenge arrives; success is realistic serving below 1.2× the plain time (below 1.5× partial), and only a serving measurement counts. |
+| 2026-12-15 | Incompressible encodings as a top-level study (`incompressible_encodings/`), with the 7 Dec record included. |
 
 ## Layout
 The studies follow the argument in three steps: what the rotation costs an honest prover, what a cheater gains and how
@@ -95,6 +100,11 @@ it shows, and how timed memory challenges catch a cheater who freed memory.
 | [`memory_challenges/comparison/`](memory_challenges/comparison/) | How do two external memory-challenge designs compare with ours, like for like on the same H100? |
 | [`memory_challenges/serving/`](memory_challenges/serving/) | The challenge during busy vLLM serving: how fast can inference pause, what are the response times by serving phase, and what does an interruptible DeepGEMM change? |
 
+**Incompressible encodings**
+| Folder | Question |
+|---|---|
+| [`incompressible_encodings/`](incompressible_encodings/) | Can stored weights and KV be encoded so that a cheater can't keep them compressed and rebuild them inside a challenge's deadline, and what does an honest server pay to decode them at the power cap? (cost model; an S2-64 decoder and its vLLM integration measured on an H100 NVL) |
+
 [`common/`](common/) holds the modules used by more than one study (below).
 
 ## Setup
@@ -120,6 +130,9 @@ message naming the variable when one is needed and unset. The READMEs write them
 | `POE_VLLM_VENV` | the root of a Python 3.12 venv with `vllm==0.34.0` (torch 2.14.0+cu130) | the serving study (vLLM runs, the interruptible DeepGEMM) |
 | `VARENA_SRC` | a clone of github.com/sg-ai-safety-hub/verification-arena at commit 9dfbc91 | the comparison's reference check (CPU) |
 | `AMODO_SRC` | a clone of github.com/Amodo-Design/Memory-Accounting at commit c2c06a2 | the comparison's reference check (CPU) |
+| `NVC_ENV` | a shell script that puts on `PATH` a Python with torch and numpy and the CUDA tools for building the kernels | `incompressible_encodings/nvl_constants/run.sh` |
+| `S2W_VLLM_ENV` | a shell script that puts the vLLM environment's Python first on `PATH` and sets `HF_HOME` (vLLM 0.28.1rc1.dev472, torch 2.13.0+cu129, as recorded in the rows) | `incompressible_encodings/demo/decoder/run.sh`, `incompressible_encodings/demo/vllm/run_gpu.sh` |
+| `S2W_GPU_UUID` | the UUID of the GPU to use (`nvidia-smi -L`) | `incompressible_encodings/demo/vllm/run_gpu.sh` |
 
 Transformers and datasets use the usual `HF_HOME`; the first run downloads, later runs can set `HF_HUB_OFFLINE=1`.
 
@@ -160,7 +173,7 @@ paths specific to the original server are replaced by placeholders (`<venv>`, `<
 - **Identifiers replaced.** In every row, log, README and release asset, the original host names are replaced by
   `sxm-node` (the H100 SXM server of almost every run), `nvl-node` (an H100 NVL) and `rtx-node` (an RTX server), the
   node IP by `<node-ip>`, and the GPU UUIDs by `GPU-01` to `GPU-09` (one label per physical GPU, the same in every
-  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. Nothing else in these files changed; every table script prints the same output as before.
+  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before.
 - **Labels kept from the original runs:** "M1" = quality (M1a FP8, M1b INT4, M1c gpt-oss MXFP4), "M2" = detectability;
   in the memory-challenge files "red" = the attacker, "blue" = the defender, "referee" = the exercise's judge; `rt_*`
   module names in the challenge rows; `cr_*` (lane chain, comparison, serving) and `ri_*` (inference red team) in

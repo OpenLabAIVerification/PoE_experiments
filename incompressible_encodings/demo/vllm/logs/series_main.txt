@@ -1,0 +1,266 @@
+skip main_r0_plain (exists)
+2026-12-15T15:48:07Z start main_r0_copy pid 1588628: python bench.py --mode copy --task timing --round 0 --out results/raw/main_r0_copy.json
+2026-12-15T15:50:59Z end main_r0_copy rc=0
+main_r0_copy:   dec1         tokens     1  pass median    64.708 ms (n=38, spread 3.8%)  SM 1785 MHz  P 323 W
+main_r0_copy:   dec8         tokens     8  pass median    63.965 ms (n=38, spread 5.8%)  SM 1785.0 MHz  P 336 W
+main_r0_copy:   dec32        tokens    32  pass median    69.225 ms (n=35, spread 1.2%)  SM 1785 MHz  P 371 W
+main_r0_copy:   dec64        tokens    64  pass median    73.809 ms (n=33, spread 2.6%)  SM 1710.0 MHz  P 396 W
+main_r0_copy:   mix64+2048   tokens  2112  pass median   404.016 ms (n=6, spread 2.8%)  SM 945 MHz  P 398 W
+main_r0_copy:   pre128       tokens   128  pass median    76.353 ms (n=32, spread 2.8%)  SM 1575.0 MHz  P 397 W
+main_r0_copy:   pre512       tokens   512  pass median   127.894 ms (n=19, spread 3.7%)  SM 1230 MHz  P 398 W
+main_r0_copy:   pre2048      tokens  2048  pass median   367.406 ms (n=7, spread 1.1%)  SM 990 MHz  P 399 W
+main_r0_copy:   pre8192      tokens  8192  pass median  1421.490 ms (n=5, spread 0.4%)  SM 960.0 MHz  P 400 W
+2026-12-15T15:51:00Z start main_r0_s2w pid 1591282: python bench.py --mode s2w --task timing --round 0 --out results/raw/main_r0_s2w.json
+2026-12-15T15:53:22Z end main_r0_s2w rc=0
+main_r0_s2w:   dec1         tokens     1  pass median    74.734 ms (n=31, spread 10.4%)  SM 1785 MHz  P 378 W
+main_r0_s2w:   dec8         tokens     8  pass median    74.869 ms (n=33, spread 3.5%)  SM 1725.0 MHz  P 397 W
+main_r0_s2w:   dec32        tokens    32  pass median    82.399 ms (n=30, spread 5.1%)  SM 1635.0 MHz  P 397 W
+main_r0_s2w:   dec64        tokens    64  pass median    91.680 ms (n=27, spread 4.1%)  SM 1500.0 MHz  P 397 W
+main_r0_s2w:   mix64+2048   tokens  2112  pass median   423.660 ms (n=6, spread 1.7%)  SM 960 MHz  P 398 W
+main_r0_s2w:   pre128       tokens   128  pass median    95.346 ms (n=26, spread 3.9%)  SM 1410.0 MHz  P 397 W
+main_r0_s2w:   pre512       tokens   512  pass median   146.690 ms (n=17, spread 3.8%)  SM 1215.0 MHz  P 397 W
+main_r0_s2w:   pre2048      tokens  2048  pass median   390.224 ms (n=6, spread 1.0%)  SM 1035 MHz  P 398 W
+main_r0_s2w:   pre8192      tokens  8192  pass median  1455.051 ms (n=5, spread 0.5%)  SM 960.0 MHz  P 399 W
+2026-12-15T15:53:23Z start main_r0_copyP16 pid 1593962: python bench.py --mode copy --task timing --round 0 --out results/raw/main_r0_copyP16.json
+2026-12-15T15:56:09Z end main_r0_copyP16 rc=0
+main_r0_copyP16:   dec1         tokens     1  pass median    79.998 ms (n=31, spread 0.6%)  SM 1785.0 MHz  P 257 W
+main_r0_copyP16:   dec8         tokens     8  pass median    79.388 ms (n=31, spread 0.7%)  SM 1785.0 MHz  P 268 W
+main_r0_copyP16:   dec32        tokens    32  pass median    83.649 ms (n=29, spread 1.3%)  SM 1785.0 MHz  P 303 W
+main_r0_copyP16:   dec64        tokens    64  pass median    89.891 ms (n=27, spread 1.3%)  SM 1785.0 MHz  P 337 W
+main_r0_copyP16:   mix64+2048   tokens  2112  pass median   434.050 ms (n=5, spread 4.7%)  SM 1065.0 MHz  P 397 W
+main_r0_copyP16:   pre128       tokens   128  pass median    90.954 ms (n=27, spread 0.8%)  SM 1785.0 MHz  P 367 W
+main_r0_copyP16:   pre512       tokens   512  pass median   143.166 ms (n=17, spread 4.5%)  SM 1350 MHz  P 395 W
+main_r0_copyP16:   pre2048      tokens  2048  pass median   399.670 ms (n=6, spread 1.3%)  SM 1245.0 MHz  P 394 W
+main_r0_copyP16:   pre8192      tokens  8192  pass median  1553.499 ms (n=5, spread 0.6%)  SM 960.0 MHz  P 398 W
+2026-12-15T15:56:10Z start main_r0_s2wP16 pid 1597165: python bench.py --mode s2w --task timing --round 0 --out results/raw/main_r0_s2wP16.json
+2026-12-15T15:59:17Z end main_r0_s2wP16 rc=0
+main_r0_s2wP16:   dec1         tokens     1  pass median    89.949 ms (n=28, spread 0.4%)  SM 1785 MHz  P 316 W
+main_r0_s2wP16:   dec8         tokens     8  pass median    89.180 ms (n=27, spread 0.7%)  SM 1785 MHz  P 327 W
+main_r0_s2wP16:   dec32        tokens    32  pass median    93.828 ms (n=26, spread 0.8%)  SM 1785.0 MHz  P 356 W
+main_r0_s2wP16:   dec64        tokens    64  pass median   100.222 ms (n=25, spread 1.3%)  SM 1785.0 MHz  P 384 W
+main_r0_s2wP16:   mix64+2048   tokens  2112  pass median   461.838 ms (n=5, spread 2.1%)  SM 1140.0 MHz  P 395 W
+main_r0_s2wP16:   pre128       tokens   128  pass median   102.770 ms (n=24, spread 3.1%)  SM 1732.5 MHz  P 396 W
+main_r0_s2wP16:   pre512       tokens   512  pass median   162.549 ms (n=15, spread 2.7%)  SM 1350 MHz  P 395 W
+main_r0_s2wP16:   pre2048      tokens  2048  pass median   422.238 ms (n=6, spread 0.8%)  SM 1260 MHz  P 393 W
+main_r0_s2wP16:   pre8192      tokens  8192  pass median  1570.310 ms (n=5, spread 0.4%)  SM 960 MHz  P 399 W
+2026-12-15T15:59:18Z start main_r1_copy pid 1602037: python bench.py --mode copy --task timing --round 1 --out results/raw/main_r1_copy.json
+2026-12-15T16:01:19Z end main_r1_copy rc=0
+main_r1_copy:   dec8         tokens     8  pass median    64.041 ms (n=38, spread 1.5%)  SM 1785.0 MHz  P 339 W
+main_r1_copy:   dec32        tokens    32  pass median    69.380 ms (n=35, spread 1.9%)  SM 1785.0 MHz  P 376 W
+main_r1_copy:   dec64        tokens    64  pass median    74.495 ms (n=32, spread 2.0%)  SM 1680 MHz  P 397 W
+main_r1_copy:   mix64+2048   tokens  2112  pass median   403.605 ms (n=6, spread 0.9%)  SM 930 MHz  P 398 W
+main_r1_copy:   pre128       tokens   128  pass median    77.007 ms (n=32, spread 4.5%)  SM 1560.0 MHz  P 397 W
+main_r1_copy:   pre512       tokens   512  pass median   127.727 ms (n=19, spread 3.0%)  SM 1215 MHz  P 398 W
+main_r1_copy:   pre2048      tokens  2048  pass median   367.470 ms (n=7, spread 1.5%)  SM 1005.0 MHz  P 399 W
+main_r1_copy:   pre8192      tokens  8192  pass median  1419.966 ms (n=5, spread 0.1%)  SM 960.0 MHz  P 399 W
+main_r1_copy:   dec1         tokens     1  pass median    64.667 ms (n=38, spread 0.6%)  SM 1785 MHz  P 343 W
+2026-12-15T16:01:20Z start main_r1_s2w pid 1605912: python bench.py --mode s2w --task timing --round 1 --out results/raw/main_r1_s2w.json
+2026-12-15T16:03:15Z end main_r1_s2w rc=0
+main_r1_s2w:   dec8         tokens     8  pass median    74.516 ms (n=33, spread 4.0%)  SM 1725 MHz  P 397 W
+main_r1_s2w:   dec32        tokens    32  pass median    83.236 ms (n=30, spread 5.1%)  SM 1620 MHz  P 397 W
+main_r1_s2w:   dec64        tokens    64  pass median    91.931 ms (n=27, spread 3.6%)  SM 1485.0 MHz  P 398 W
+main_r1_s2w:   mix64+2048   tokens  2112  pass median   425.653 ms (n=6, spread 1.5%)  SM 960 MHz  P 397 W
+main_r1_s2w:   pre128       tokens   128  pass median    95.005 ms (n=26, spread 4.4%)  SM 1425.0 MHz  P 397 W
+main_r1_s2w:   pre512       tokens   512  pass median   146.949 ms (n=17, spread 2.0%)  SM 1215.0 MHz  P 397 W
+main_r1_s2w:   pre2048      tokens  2048  pass median   391.058 ms (n=6, spread 1.2%)  SM 1020 MHz  P 397 W
+main_r1_s2w:   pre8192      tokens  8192  pass median  1454.438 ms (n=5, spread 0.2%)  SM 960.0 MHz  P 399 W
+main_r1_s2w:   dec1         tokens     1  pass median    75.475 ms (n=32, spread 3.8%)  SM 1740.0 MHz  P 397 W
+2026-12-15T16:03:16Z start main_r1_copyP16 pid 1608982: python bench.py --mode copy --task timing --round 1 --out results/raw/main_r1_copyP16.json
+2026-12-15T16:05:14Z end main_r1_copyP16 rc=0
+main_r1_copyP16:   dec8         tokens     8  pass median    78.800 ms (n=31, spread 8.5%)  SM 1785 MHz  P 279 W
+main_r1_copyP16:   dec32        tokens    32  pass median    83.361 ms (n=30, spread 0.4%)  SM 1785 MHz  P 319 W
+main_r1_copyP16:   dec64        tokens    64  pass median    89.470 ms (n=28, spread 6.2%)  SM 1785.0 MHz  P 352 W
+main_r1_copyP16:   mix64+2048   tokens  2112  pass median   446.721 ms (n=5, spread 4.0%)  SM 1005 MHz  P 398 W
+main_r1_copyP16:   pre128       tokens   128  pass median    89.831 ms (n=28, spread 0.3%)  SM 1785.0 MHz  P 384 W
+main_r1_copyP16:   pre512       tokens   512  pass median   144.570 ms (n=17, spread 3.2%)  SM 1335 MHz  P 396 W
+main_r1_copyP16:   pre2048      tokens  2048  pass median   403.461 ms (n=6, spread 0.7%)  SM 1200.0 MHz  P 395 W
+main_r1_copyP16:   pre8192      tokens  8192  pass median  1583.200 ms (n=5, spread 0.5%)  SM 945.0 MHz  P 399 W
+main_r1_copyP16:   dec1         tokens     1  pass median    79.611 ms (n=31, spread 0.2%)  SM 1785 MHz  P 282 W
+2026-12-15T16:05:15Z start main_r1_s2wP16 pid 1611301: python bench.py --mode s2w --task timing --round 1 --out results/raw/main_r1_s2wP16.json
+2026-12-15T16:07:24Z end main_r1_s2wP16 rc=0
+main_r1_s2wP16:   dec8         tokens     8  pass median    89.012 ms (n=27, spread 0.2%)  SM 1785.0 MHz  P 344 W
+main_r1_s2wP16:   dec32        tokens    32  pass median    93.626 ms (n=26, spread 0.6%)  SM 1785 MHz  P 377 W
+main_r1_s2wP16:   dec64        tokens    64  pass median   101.052 ms (n=25, spread 1.5%)  SM 1770 MHz  P 395 W
+main_r1_s2wP16:   mix64+2048   tokens  2112  pass median   472.622 ms (n=5, spread 0.5%)  SM 1080 MHz  P 397 W
+main_r1_s2wP16:   pre128       tokens   128  pass median   103.770 ms (n=24, spread 4.9%)  SM 1680.0 MHz  P 397 W
+main_r1_s2wP16:   pre512       tokens   512  pass median   163.471 ms (n=15, spread 2.9%)  SM 1320 MHz  P 396 W
+main_r1_s2wP16:   pre2048      tokens  2048  pass median   427.090 ms (n=6, spread 1.8%)  SM 1230 MHz  P 395 W
+main_r1_s2wP16:   pre8192      tokens  8192  pass median  1605.664 ms (n=5, spread 0.5%)  SM 945 MHz  P 398 W
+main_r1_s2wP16:   dec1         tokens     1  pass median    89.671 ms (n=27, spread 0.4%)  SM 1785.0 MHz  P 348 W
+2026-12-15T16:07:24Z start main_r1_plain pid 1614732: python bench.py --mode plain --task timing --round 1 --out results/raw/main_r1_plain.json
+2026-12-15T16:09:02Z end main_r1_plain rc=0
+main_r1_plain:   dec8         tokens     8  pass median    23.663 ms (n=103, spread 5.2%)  SM 1395.0 MHz  P 397 W
+main_r1_plain:   dec32        tokens    32  pass median    26.902 ms (n=89, spread 23.0%)  SM 1230 MHz  P 398 W
+main_r1_plain:   dec64        tokens    64  pass median    33.642 ms (n=72, spread 3.2%)  SM 1155.0 MHz  P 395 W
+main_r1_plain:   mix64+2048   tokens  2112  pass median   368.083 ms (n=7, spread 2.5%)  SM 855.0 MHz  P 398 W
+main_r1_plain:   pre128       tokens   128  pass median    34.281 ms (n=71, spread 3.7%)  SM 1095.0 MHz  P 394 W
+main_r1_plain:   pre512       tokens   512  pass median    87.682 ms (n=27, spread 3.5%)  SM 892.5 MHz  P 398 W
+main_r1_plain:   pre2048      tokens  2048  pass median   326.512 ms (n=7, spread 1.2%)  SM 915.0 MHz  P 400 W
+main_r1_plain:   pre8192      tokens  8192  pass median  1405.410 ms (n=5, spread 0.6%)  SM 915 MHz  P 400 W
+main_r1_plain:   dec1         tokens     1  pass median    22.349 ms (n=110, spread 4.4%)  SM 1350.0 MHz  P 398 W
+2026-12-15T16:09:03Z start main_r2_s2w pid 1617510: python bench.py --mode s2w --task timing --round 2 --out results/raw/main_r2_s2w.json
+2026-12-15T16:10:56Z end main_r2_s2w rc=0
+main_r2_s2w:   dec32        tokens    32  pass median    83.619 ms (n=30, spread 5.8%)  SM 1605 MHz  P 398 W
+main_r2_s2w:   dec64        tokens    64  pass median    92.395 ms (n=27, spread 4.9%)  SM 1500 MHz  P 398 W
+main_r2_s2w:   mix64+2048   tokens  2112  pass median   428.649 ms (n=6, spread 0.7%)  SM 960.0 MHz  P 396 W
+main_r2_s2w:   pre128       tokens   128  pass median    95.809 ms (n=25, spread 2.8%)  SM 1410.0 MHz  P 397 W
+main_r2_s2w:   pre512       tokens   512  pass median   147.564 ms (n=17, spread 2.6%)  SM 1185 MHz  P 399 W
+main_r2_s2w:   pre2048      tokens  2048  pass median   392.850 ms (n=6, spread 1.4%)  SM 1020 MHz  P 398 W
+main_r2_s2w:   pre8192      tokens  8192  pass median  1460.164 ms (n=5, spread 0.2%)  SM 960.0 MHz  P 399 W
+main_r2_s2w:   dec1         tokens     1  pass median    75.877 ms (n=32, spread 3.1%)  SM 1740 MHz  P 397 W
+main_r2_s2w:   dec8         tokens     8  pass median    75.962 ms (n=33, spread 4.3%)  SM 1680.0 MHz  P 398 W
+2026-12-15T16:10:56Z start main_r2_copyP16 pid 1620189: python bench.py --mode copy --task timing --round 2 --out results/raw/main_r2_copyP16.json
+2026-12-15T16:13:00Z end main_r2_copyP16 rc=0
+main_r2_copyP16:   dec32        tokens    32  pass median    83.372 ms (n=30, spread 0.5%)  SM 1785.0 MHz  P 318 W
+main_r2_copyP16:   dec64        tokens    64  pass median    89.502 ms (n=28, spread 0.2%)  SM 1785 MHz  P 349 W
+main_r2_copyP16:   mix64+2048   tokens  2112  pass median   438.772 ms (n=5, spread 5.1%)  SM 1035.0 MHz  P 398 W
+main_r2_copyP16:   pre128       tokens   128  pass median    89.903 ms (n=28, spread 1.9%)  SM 1785 MHz  P 382 W
+main_r2_copyP16:   pre512       tokens   512  pass median   143.984 ms (n=17, spread 3.5%)  SM 1350 MHz  P 395 W
+main_r2_copyP16:   pre2048      tokens  2048  pass median   402.791 ms (n=6, spread 0.4%)  SM 1200.0 MHz  P 395 W
+main_r2_copyP16:   pre8192      tokens  8192  pass median  1578.491 ms (n=5, spread 0.6%)  SM 930.0 MHz  P 399 W
+main_r2_copyP16:   dec1         tokens     1  pass median    79.602 ms (n=31, spread 0.3%)  SM 1785.0 MHz  P 282 W
+main_r2_copyP16:   dec8         tokens     8  pass median    78.742 ms (n=31, spread 0.2%)  SM 1785.0 MHz  P 291 W
+2026-12-15T16:13:01Z start main_r2_s2wP16 pid 1623167: python bench.py --mode s2w --task timing --round 2 --out results/raw/main_r2_s2wP16.json
+2026-12-15T16:15:10Z end main_r2_s2wP16 rc=0
+main_r2_s2wP16:   dec32        tokens    32  pass median    93.785 ms (n=26, spread 0.3%)  SM 1785 MHz  P 369 W
+main_r2_s2wP16:   dec64        tokens    64  pass median   100.807 ms (n=25, spread 1.1%)  SM 1770 MHz  P 395 W
+main_r2_s2wP16:   mix64+2048   tokens  2112  pass median   471.877 ms (n=5, spread 0.8%)  SM 1080 MHz  P 397 W
+main_r2_s2wP16:   pre128       tokens   128  pass median   103.499 ms (n=24, spread 3.3%)  SM 1680.0 MHz  P 397 W
+main_r2_s2wP16:   pre512       tokens   512  pass median   162.766 ms (n=15, spread 3.1%)  SM 1320 MHz  P 396 W
+main_r2_s2wP16:   pre2048      tokens  2048  pass median   426.159 ms (n=6, spread 1.4%)  SM 1230 MHz  P 393 W
+main_r2_s2wP16:   pre8192      tokens  8192  pass median  1605.324 ms (n=5, spread 0.2%)  SM 945.0 MHz  P 398 W
+main_r2_s2wP16:   dec1         tokens     1  pass median    89.353 ms (n=27, spread 0.6%)  SM 1785 MHz  P 349 W
+main_r2_s2wP16:   dec8         tokens     8  pass median    88.477 ms (n=28, spread 0.4%)  SM 1785.0 MHz  P 358 W
+2026-12-15T16:15:11Z start main_r2_plain pid 1626188: python bench.py --mode plain --task timing --round 2 --out results/raw/main_r2_plain.json
+2026-12-15T16:16:49Z end main_r2_plain rc=0
+main_r2_plain:   dec32        tokens    32  pass median    26.718 ms (n=90, spread 5.8%)  SM 1245.0 MHz  P 398 W
+main_r2_plain:   dec64        tokens    64  pass median    33.592 ms (n=72, spread 5.3%)  SM 1170.0 MHz  P 395 W
+main_r2_plain:   mix64+2048   tokens  2112  pass median   363.354 ms (n=7, spread 2.3%)  SM 885 MHz  P 399 W
+main_r2_plain:   pre128       tokens   128  pass median    34.216 ms (n=71, spread 3.1%)  SM 1087.5 MHz  P 394 W
+main_r2_plain:   pre512       tokens   512  pass median    88.123 ms (n=27, spread 4.2%)  SM 915 MHz  P 398 W
+main_r2_plain:   pre2048      tokens  2048  pass median   325.995 ms (n=7, spread 1.8%)  SM 915.0 MHz  P 399 W
+main_r2_plain:   pre8192      tokens  8192  pass median  1409.697 ms (n=5, spread 0.1%)  SM 930 MHz  P 399 W
+main_r2_plain:   dec1         tokens     1  pass median    22.352 ms (n=110, spread 4.5%)  SM 1350.0 MHz  P 398 W
+main_r2_plain:   dec8         tokens     8  pass median    23.829 ms (n=102, spread 2.9%)  SM 1365 MHz  P 398 W
+2026-12-15T16:16:50Z start main_r2_copy pid 1628603: python bench.py --mode copy --task timing --round 2 --out results/raw/main_r2_copy.json
+2026-12-15T16:18:43Z end main_r2_copy rc=0
+main_r2_copy:   dec32        tokens    32  pass median    68.976 ms (n=35, spread 0.4%)  SM 1785 MHz  P 390 W
+main_r2_copy:   dec64        tokens    64  pass median    74.752 ms (n=32, spread 3.4%)  SM 1650 MHz  P 397 W
+main_r2_copy:   mix64+2048   tokens  2112  pass median   406.100 ms (n=6, spread 1.1%)  SM 930 MHz  P 398 W
+main_r2_copy:   pre128       tokens   128  pass median    77.487 ms (n=32, spread 4.2%)  SM 1530.0 MHz  P 396 W
+main_r2_copy:   pre512       tokens   512  pass median   128.162 ms (n=19, spread 2.6%)  SM 1200 MHz  P 399 W
+main_r2_copy:   pre2048      tokens  2048  pass median   372.885 ms (n=7, spread 0.9%)  SM 990 MHz  P 399 W
+main_r2_copy:   pre8192      tokens  8192  pass median  1439.677 ms (n=5, spread 0.5%)  SM 960.0 MHz  P 399 W
+main_r2_copy:   dec1         tokens     1  pass median    64.603 ms (n=38, spread 0.3%)  SM 1785 MHz  P 350 W
+main_r2_copy:   dec8         tokens     8  pass median    63.660 ms (n=39, spread 0.5%)  SM 1785.0 MHz  P 365 W
+2026-12-15T16:18:43Z start main_r3_copyP16 pid 1631635: python bench.py --mode copy --task timing --round 3 --out results/raw/main_r3_copyP16.json
+2026-12-15T16:20:47Z end main_r3_copyP16 rc=0
+main_r3_copyP16:   dec64        tokens    64  pass median    89.713 ms (n=28, spread 0.5%)  SM 1785 MHz  P 348 W
+main_r3_copyP16:   mix64+2048   tokens  2112  pass median   439.403 ms (n=5, spread 9.2%)  SM 1035 MHz  P 397 W
+main_r3_copyP16:   pre128       tokens   128  pass median    89.782 ms (n=28, spread 0.4%)  SM 1785 MHz  P 384 W
+main_r3_copyP16:   pre512       tokens   512  pass median   144.447 ms (n=17, spread 4.0%)  SM 1350 MHz  P 395 W
+main_r3_copyP16:   pre2048      tokens  2048  pass median   403.442 ms (n=6, spread 0.9%)  SM 1200.0 MHz  P 395 W
+main_r3_copyP16:   pre8192      tokens  8192  pass median  1584.229 ms (n=5, spread 0.5%)  SM 930.0 MHz  P 398 W
+main_r3_copyP16:   dec1         tokens     1  pass median    79.627 ms (n=31, spread 0.5%)  SM 1785 MHz  P 282 W
+main_r3_copyP16:   dec8         tokens     8  pass median    78.761 ms (n=31, spread 0.3%)  SM 1785 MHz  P 292 W
+main_r3_copyP16:   dec32        tokens    32  pass median    83.398 ms (n=30, spread 0.5%)  SM 1785 MHz  P 321 W
+2026-12-15T16:20:48Z start main_r3_s2wP16 pid 1637562: python bench.py --mode s2w --task timing --round 3 --out results/raw/main_r3_s2wP16.json
+2026-12-15T16:22:57Z end main_r3_s2wP16 rc=0
+main_r3_s2wP16:   dec64        tokens    64  pass median   100.482 ms (n=25, spread 0.9%)  SM 1770 MHz  P 394 W
+main_r3_s2wP16:   mix64+2048   tokens  2112  pass median   470.657 ms (n=5, spread 0.9%)  SM 1095 MHz  P 397 W
+main_r3_s2wP16:   pre128       tokens   128  pass median   103.447 ms (n=24, spread 3.7%)  SM 1695 MHz  P 396 W
+main_r3_s2wP16:   pre512       tokens   512  pass median   163.361 ms (n=15, spread 3.4%)  SM 1320 MHz  P 396 W
+main_r3_s2wP16:   pre2048      tokens  2048  pass median   424.512 ms (n=6, spread 1.0%)  SM 1245 MHz  P 394 W
+main_r3_s2wP16:   pre8192      tokens  8192  pass median  1601.889 ms (n=5, spread 0.1%)  SM 945 MHz  P 398 W
+main_r3_s2wP16:   dec1         tokens     1  pass median    89.721 ms (n=27, spread 0.5%)  SM 1785 MHz  P 347 W
+main_r3_s2wP16:   dec8         tokens     8  pass median    88.907 ms (n=27, spread 0.4%)  SM 1785.0 MHz  P 356 W
+main_r3_s2wP16:   dec32        tokens    32  pass median    93.501 ms (n=26, spread 0.4%)  SM 1785 MHz  P 380 W
+2026-12-15T16:22:58Z start main_r3_plain pid 1640681: python bench.py --mode plain --task timing --round 3 --out results/raw/main_r3_plain.json
+2026-12-15T16:24:35Z end main_r3_plain rc=0
+main_r3_plain:   dec64        tokens    64  pass median    33.522 ms (n=72, spread 3.2%)  SM 1185 MHz  P 395 W
+main_r3_plain:   mix64+2048   tokens  2112  pass median   361.765 ms (n=7, spread 2.5%)  SM 885 MHz  P 399 W
+main_r3_plain:   pre128       tokens   128  pass median    34.202 ms (n=71, spread 6.9%)  SM 1095.0 MHz  P 394 W
+main_r3_plain:   pre512       tokens   512  pass median    88.049 ms (n=27, spread 4.8%)  SM 930 MHz  P 397 W
+main_r3_plain:   pre2048      tokens  2048  pass median   325.782 ms (n=7, spread 1.6%)  SM 915.0 MHz  P 399 W
+main_r3_plain:   pre8192      tokens  8192  pass median  1408.831 ms (n=5, spread 0.4%)  SM 930 MHz  P 399 W
+main_r3_plain:   dec1         tokens     1  pass median    22.351 ms (n=110, spread 7.5%)  SM 1350.0 MHz  P 398 W
+main_r3_plain:   dec8         tokens     8  pass median    23.831 ms (n=102, spread 3.5%)  SM 1350.0 MHz  P 398 W
+main_r3_plain:   dec32        tokens    32  pass median    26.914 ms (n=90, spread 6.1%)  SM 1230.0 MHz  P 399 W
+2026-12-15T16:24:36Z start main_r3_copy pid 1642970: python bench.py --mode copy --task timing --round 3 --out results/raw/main_r3_copy.json
+2026-12-15T16:26:29Z end main_r3_copy rc=0
+main_r3_copy:   dec64        tokens    64  pass median    74.848 ms (n=32, spread 2.7%)  SM 1650 MHz  P 397 W
+main_r3_copy:   mix64+2048   tokens  2112  pass median   406.746 ms (n=6, spread 1.8%)  SM 930 MHz  P 399 W
+main_r3_copy:   pre128       tokens   128  pass median    77.727 ms (n=32, spread 6.7%)  SM 1530 MHz  P 396 W
+main_r3_copy:   pre512       tokens   512  pass median   128.669 ms (n=19, spread 2.0%)  SM 1200.0 MHz  P 398 W
+main_r3_copy:   pre2048      tokens  2048  pass median   373.276 ms (n=7, spread 1.0%)  SM 990 MHz  P 398 W
+main_r3_copy:   pre8192      tokens  8192  pass median  1441.294 ms (n=5, spread 0.4%)  SM 960.0 MHz  P 399 W
+main_r3_copy:   dec1         tokens     1  pass median    64.605 ms (n=38, spread 0.4%)  SM 1785 MHz  P 350 W
+main_r3_copy:   dec8         tokens     8  pass median    63.682 ms (n=39, spread 0.2%)  SM 1785.0 MHz  P 365 W
+main_r3_copy:   dec32        tokens    32  pass median    69.065 ms (n=35, spread 0.6%)  SM 1785 MHz  P 395 W
+2026-12-15T16:26:29Z start main_r3_s2w pid 1647780: python bench.py --mode s2w --task timing --round 3 --out results/raw/main_r3_s2w.json
+2026-12-15T16:28:22Z end main_r3_s2w rc=0
+main_r3_s2w:   dec64        tokens    64  pass median    92.193 ms (n=27, spread 4.9%)  SM 1507.5 MHz  P 397 W
+main_r3_s2w:   mix64+2048   tokens  2112  pass median   426.549 ms (n=6, spread 1.1%)  SM 975 MHz  P 398 W
+main_r3_s2w:   pre128       tokens   128  pass median    95.573 ms (n=26, spread 3.4%)  SM 1425.0 MHz  P 397 W
+main_r3_s2w:   pre512       tokens   512  pass median   147.494 ms (n=17, spread 2.3%)  SM 1200.0 MHz  P 397 W
+main_r3_s2w:   pre2048      tokens  2048  pass median   392.630 ms (n=6, spread 1.5%)  SM 1020 MHz  P 398 W
+main_r3_s2w:   pre8192      tokens  8192  pass median  1462.651 ms (n=5, spread 0.2%)  SM 960 MHz  P 399 W
+main_r3_s2w:   dec1         tokens     1  pass median    75.510 ms (n=32, spread 4.9%)  SM 1740 MHz  P 398 W
+main_r3_s2w:   dec8         tokens     8  pass median    76.095 ms (n=33, spread 4.1%)  SM 1680 MHz  P 398 W
+main_r3_s2w:   dec32        tokens    32  pass median    84.331 ms (n=29, spread 3.7%)  SM 1590 MHz  P 398 W
+2026-12-15T16:28:23Z start main_r4_s2wP16 pid 1650869: python bench.py --mode s2w --task timing --round 4 --out results/raw/main_r4_s2wP16.json
+2026-12-15T16:30:32Z end main_r4_s2wP16 rc=0
+main_r4_s2wP16:   pre128       tokens   128  pass median   102.565 ms (n=24, spread 5.7%)  SM 1710.0 MHz  P 397 W
+main_r4_s2wP16:   pre512       tokens   512  pass median   161.821 ms (n=15, spread 3.7%)  SM 1350 MHz  P 395 W
+main_r4_s2wP16:   pre2048      tokens  2048  pass median   424.596 ms (n=6, spread 1.7%)  SM 1230 MHz  P 395 W
+main_r4_s2wP16:   pre8192      tokens  8192  pass median  1591.584 ms (n=5, spread 0.8%)  SM 960 MHz  P 399 W
+main_r4_s2wP16:   dec1         tokens     1  pass median    89.471 ms (n=27, spread 0.3%)  SM 1785.0 MHz  P 346 W
+main_r4_s2wP16:   dec8         tokens     8  pass median    88.746 ms (n=27, spread 0.3%)  SM 1785.0 MHz  P 356 W
+main_r4_s2wP16:   dec32        tokens    32  pass median    93.431 ms (n=26, spread 0.5%)  SM 1785 MHz  P 380 W
+main_r4_s2wP16:   dec64        tokens    64  pass median   101.023 ms (n=25, spread 1.5%)  SM 1770 MHz  P 395 W
+main_r4_s2wP16:   mix64+2048   tokens  2112  pass median   477.421 ms (n=5, spread 2.0%)  SM 1065 MHz  P 397 W
+2026-12-15T16:30:33Z start main_r4_plain pid 1653735: python bench.py --mode plain --task timing --round 4 --out results/raw/main_r4_plain.json
+2026-12-15T16:32:10Z end main_r4_plain rc=0
+main_r4_plain:   pre128       tokens   128  pass median    33.886 ms (n=71, spread 5.2%)  SM 1125 MHz  P 394 W
+main_r4_plain:   pre512       tokens   512  pass median    87.712 ms (n=28, spread 4.0%)  SM 945.0 MHz  P 398 W
+main_r4_plain:   pre2048      tokens  2048  pass median   326.733 ms (n=7, spread 1.6%)  SM 930.0 MHz  P 398 W
+main_r4_plain:   pre8192      tokens  8192  pass median  1401.789 ms (n=5, spread 1.5%)  SM 930.0 MHz  P 399 W
+main_r4_plain:   dec1         tokens     1  pass median    22.258 ms (n=110, spread 3.5%)  SM 1365 MHz  P 397 W
+main_r4_plain:   dec8         tokens     8  pass median    23.795 ms (n=102, spread 2.2%)  SM 1365 MHz  P 398 W
+main_r4_plain:   dec32        tokens    32  pass median    26.884 ms (n=89, spread 5.2%)  SM 1230.0 MHz  P 397 W
+main_r4_plain:   dec64        tokens    64  pass median    33.615 ms (n=72, spread 3.9%)  SM 1170.0 MHz  P 396 W
+main_r4_plain:   mix64+2048   tokens  2112  pass median   365.534 ms (n=7, spread 2.3%)  SM 885.0 MHz  P 399 W
+2026-12-15T16:32:11Z start main_r4_copy pid 1656173: python bench.py --mode copy --task timing --round 4 --out results/raw/main_r4_copy.json
+2026-12-15T16:33:58Z end main_r4_copy rc=0
+main_r4_copy:   pre128       tokens   128  pass median    76.438 ms (n=32, spread 8.5%)  SM 1545.0 MHz  P 397 W
+main_r4_copy:   pre512       tokens   512  pass median   127.178 ms (n=20, spread 3.2%)  SM 1230 MHz  P 397 W
+main_r4_copy:   pre2048      tokens  2048  pass median   366.524 ms (n=7, spread 2.1%)  SM 1005.0 MHz  P 398 W
+main_r4_copy:   pre8192      tokens  8192  pass median  1408.627 ms (n=5, spread 0.5%)  SM 975 MHz  P 399 W
+main_r4_copy:   dec1         tokens     1  pass median    64.599 ms (n=38, spread 0.4%)  SM 1785 MHz  P 343 W
+main_r4_copy:   dec8         tokens     8  pass median    63.644 ms (n=39, spread 0.5%)  SM 1785.0 MHz  P 359 W
+main_r4_copy:   dec32        tokens    32  pass median    68.959 ms (n=35, spread 0.5%)  SM 1785.0 MHz  P 393 W
+main_r4_copy:   dec64        tokens    64  pass median    74.881 ms (n=32, spread 3.4%)  SM 1650 MHz  P 397 W
+main_r4_copy:   mix64+2048   tokens  2112  pass median   407.885 ms (n=6, spread 2.7%)  SM 930 MHz  P 400 W
+2026-12-15T16:33:59Z start main_r4_s2w pid 1659452: python bench.py --mode s2w --task timing --round 4 --out results/raw/main_r4_s2w.json
+2026-12-15T16:35:52Z end main_r4_s2w rc=0
+main_r4_s2w:   pre128       tokens   128  pass median    94.445 ms (n=26, spread 9.7%)  SM 1425.0 MHz  P 398 W
+main_r4_s2w:   pre512       tokens   512  pass median   145.838 ms (n=17, spread 3.3%)  SM 1245.0 MHz  P 397 W
+main_r4_s2w:   pre2048      tokens  2048  pass median   387.917 ms (n=6, spread 1.4%)  SM 1035.0 MHz  P 398 W
+main_r4_s2w:   pre8192      tokens  8192  pass median  1446.640 ms (n=5, spread 0.4%)  SM 960 MHz  P 399 W
+main_r4_s2w:   dec1         tokens     1  pass median    75.523 ms (n=32, spread 5.8%)  SM 1755 MHz  P 397 W
+main_r4_s2w:   dec8         tokens     8  pass median    75.460 ms (n=33, spread 6.3%)  SM 1695 MHz  P 397 W
+main_r4_s2w:   dec32        tokens    32  pass median    84.228 ms (n=29, spread 4.6%)  SM 1605.0 MHz  P 398 W
+main_r4_s2w:   dec64        tokens    64  pass median    92.592 ms (n=27, spread 6.0%)  SM 1500 MHz  P 397 W
+main_r4_s2w:   mix64+2048   tokens  2112  pass median   428.136 ms (n=6, spread 1.4%)  SM 960.0 MHz  P 397 W
+2026-12-15T16:35:53Z start main_r4_copyP16 pid 1662213: python bench.py --mode copy --task timing --round 4 --out results/raw/main_r4_copyP16.json
+2026-12-15T16:37:56Z end main_r4_copyP16 rc=0
+main_r4_copyP16:   pre128       tokens   128  pass median    89.868 ms (n=28, spread 0.3%)  SM 1785 MHz  P 375 W
+main_r4_copyP16:   pre512       tokens   512  pass median   142.499 ms (n=18, spread 5.1%)  SM 1365.0 MHz  P 396 W
+main_r4_copyP16:   pre2048      tokens  2048  pass median   398.091 ms (n=6, spread 0.7%)  SM 1215 MHz  P 396 W
+main_r4_copyP16:   pre8192      tokens  8192  pass median  1565.475 ms (n=5, spread 0.4%)  SM 930.0 MHz  P 399 W
+main_r4_copyP16:   dec1         tokens     1  pass median    79.522 ms (n=31, spread 0.2%)  SM 1785 MHz  P 278 W
+main_r4_copyP16:   dec8         tokens     8  pass median    78.760 ms (n=31, spread 0.3%)  SM 1785.0 MHz  P 291 W
+main_r4_copyP16:   dec32        tokens    32  pass median    83.474 ms (n=30, spread 0.3%)  SM 1785 MHz  P 321 W
+main_r4_copyP16:   dec64        tokens    64  pass median    89.678 ms (n=28, spread 0.3%)  SM 1785 MHz  P 350 W
+main_r4_copyP16:   mix64+2048   tokens  2112  pass median   448.703 ms (n=5, spread 4.7%)  SM 1005 MHz  P 398 W
+series main done
