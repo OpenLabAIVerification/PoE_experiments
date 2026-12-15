@@ -380,8 +380,11 @@ Every engine reports, in bytes, for the storage table of the README (R5):
 | Record headers and step boundaries | prover | 16 B per write and 4 B per step |
 
 Retention (assumption of 2026-12-15): the metadata a replay needs (record headers, step boundaries) and the
-commitments sent to the witness (its log) are kept indefinitely. Everything else follows from them by a deterministic
-replay (8.4) with the weights, keys and layout, and is kept until the challenges to prove are proven, or rebuilt then.
+commitments sent to the witness (its log) are kept indefinitely. The records, their contents and the commit-update
+openings follow from them by a deterministic replay (8.4). The drawn elements' evidence does not: a challenge reads
+the previous challenge's checkpoints (an output of that challenge, not of inference) and the verifier's filler (whose
+keys the prover never has). It is built after the draw, while both are at hand, and kept until the challenge is
+proven or left unchosen.
 
 ## 11. The coverage metric
 
@@ -463,8 +466,9 @@ the draw, the labels, the account check.
   not identified (`scripts/vllm_trace_v1_tables.py`, section 3c).
 - Reply deadlines that transfer across boards (P3) and KV moved off the GPU while replies stay on time (P1): both
   parked (decided 2026-12-15). Challenging an NVLink domain as a whole.
-- Retention (section 10): decided as an assumption (metadata for replay and the witness's log kept indefinitely);
-  rebuilding evidence by replay is neither implemented nor timed.
+- Retention (section 10): decided as an assumption (metadata for replay and the witness's log kept indefinitely;
+  each challenge's drawn-element evidence until proven); rebuilding records and openings by replay is neither
+  implemented nor timed.
 - The timeouts of section 15: `reply_timeout_ns` is unset in every row (no challenge is closed as missed), and
   `draw_timeout_ns` is not implemented (the emulation waits up to 60 s for a draw).
 - Opening from what was copied while parked (section 6.4): the emulation copies the drawn reads out under

@@ -1323,10 +1323,16 @@ def storage(R):
           "commitments sent to the witness; the witness's log holds those commitments, the chain values among them): "
           "record headers, step boundaries and the witness's log lines, "
           + ", ".join(f"{w} {sum(f(c) for _, _, f, _ in kept):,.2f} GB/day" for w, c in cols.items())
-          + ". Everything else follows from them by a replay of the committed inference (deterministic, SPEC 8.4) "
-          "with the weights, the keys and the layout: the records and their contents, the commit-update openings, "
-          "and a challenge's drawn elements (the memory at its gate, its checkpoints). Those are kept until the "
-          "challenges to prove are proven, or rebuilt then.")
+          + ". The records, their contents and the commit-update openings follow from them by a replay of the "
+          "committed inference (deterministic, SPEC 8.4). A challenge's drawn elements do not: the memory a challenge "
+          "reads includes the previous challenge's checkpoints (the prover's own region, "
+          f"{r0['account']['covered_ckp'] / 1e6:.2f} MB), an output of that challenge, not of inference, which a "
+          "replay could only rebuild by redoing every challenge before it; and the verifier's filler, whose keys the "
+          "prover never has. So the drawn elements' evidence is built while both are at hand, after the draw, and "
+          "kept until the challenge is proven or left unchosen (the row above, per challenge); a draw long after the "
+          "reply would instead need every challenge's checkpoints kept until then "
+          f"({r0['account']['covered_ckp'] * DAY / 1e12:.2f} TB/day at one challenge per second) and a copy of the "
+          "filler.")
     print(f"\nThe prover's kept history is not per day: it is pruned at every challenge. Over the {len(hon)} honest "
           f"challenges of {', '.join(runs)} (about a workload apart): {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB "
           f"after pruning, at most {max(bef) / 1e6:.1f} MB before. At one challenge per second the history between "

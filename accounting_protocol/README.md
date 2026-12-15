@@ -53,7 +53,8 @@ records over its real KV, and its bare serving time.
 - **Storage (R5), per GPU-day at vLLM's default rates:** records 4.93–7.55 GB and their contents 12.33–18.88 GB;
   commit-update openings 34.55–52.90 GB; the drawn elements' evidence 374.12 GB if every challenge's were kept. Kept
   indefinitely (the metadata a replay needs and the commitments sent to the witness; retention assumption of
-  2026-12-15): 2.83–4.13 GB, of which record headers 2.47–3.78 GB. The rest can be rebuilt by a replay.
+  2026-12-15): 2.83–4.13 GB, of which record headers 2.47–3.78 GB; the drawn elements' evidence, 4.33 MB per
+  challenge, until the challenge is proven or left unchosen.
 - **Coverage on vLLM over 30 minutes (M, T):** per step, 66.78% (mixed) and 67.36% (saturating) of the CUDA-visible
   non-weight bytes are credited to committed inference (active and inactive KV, declared activation); 26.16% is
   remainder, mostly memory vLLM leaves free or cached (P2). The verifier's sampled labels agree with the prover's
@@ -317,11 +318,15 @@ line to serving, with no overlap and no added CPU work.
   of one challenge, with the witness's whole log since genesis: 15.13 / 15.12 MB.
 - **Retention (assumption of 2026-12-15):** the metadata a replay needs (each write's header, and the step
   boundaries so that a replay runs the same batches) and the commitments sent to the witness (its log, which holds
-  the chain values) are kept indefinitely: 2.83–4.13 GB per GPU-day. Everything else follows from them by a replay of
-  the committed inference with the weights, the keys and the layout, assuming the replay is deterministic (SPEC 8.4):
-  the records and their contents, the commit-update openings, and a challenge's drawn elements (the memory at its
-  gate and its checkpoints). Those are kept until the challenges to prove are proven, or rebuilt then; keeping them
-  trades storage for replay compute. The rebuild is not implemented or timed here.
+  the chain values) are kept indefinitely: 2.83–4.13 GB per GPU-day. The records, their contents and the
+  commit-update openings follow from them by a replay of the committed inference, assuming the replay is
+  deterministic (SPEC 8.4); keeping them trades storage for replay compute (not implemented or timed here). A
+  challenge's drawn elements do not follow from them: what a challenge reads includes the previous challenge's
+  checkpoints (the prover's own region, 20.97 MB), an output of that challenge that only redoing every earlier
+  challenge would rebuild, and the verifier's filler, whose keys the prover never has. Their evidence (4.33 MB per
+  challenge) is built after the draw, while both are at hand, and kept until the challenge is proven or left
+  unchosen. A draw long after the reply would need every challenge's checkpoints kept until then (1.81 TB per
+  GPU-day at one challenge per second) and a copy of the filler.
 - The 30-minute rates come from bare default runs (`results/vllm_config/w30_default_r*`) that ran on another GPU of
   the same host while the 30-minute tracing run was in progress.
 
