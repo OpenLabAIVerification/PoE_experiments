@@ -74,6 +74,9 @@ Existing code is reused, not rewritten.
 **Layout.** The challenged space is a list of regions in whole 2 MiB pages, in the order weights (by tensor name),
 `kv`, `led`, `hid`, `ckp`, `pad`, `act`. The page count is a multiple of the slice count G. A page table maps each
 logical page to a device address. The layout is fixed at setup and is public (kinds, sizes, order; no addresses).
+A weight tensor under one page, and the tail past a tensor's last whole page, get no region: they are bound by the
+tensor's digest and the weights root only, and their bytes count in the remainder (Qwen3-32B in vLLM: 257 tensors
+under one page, 1,353,728 B, and 2 tails, 3,670,016 B; `scripts/vllm_trace_v1_tables.py`, section 7).
 
 ### 3.1 The activation workspace
 
@@ -97,7 +100,12 @@ larger steps run without graphs and allocate from PyTorch's general pool (measur
 ways to a fixed region are to run every step as a full CUDA graph, or to give the forward pass its own memory pool.
 
 The credit "declared by inference" is the activation that the step's token count and the architecture require,
-computed, not measured: the allocations vLLM makes outside its graph pool understate it for graph-replayed steps.
+computed, not measured (`src/vllm_obs/coverage.py`, `declared_activation`): the largest set of tensors a forward must
+hold at once, which for Qwen3-32B is the MLP of a decoder layer or, for steps with few tokens, the logits of the
+sampled rows. The tracing run records each step's sampled rows for it. The allocations vLLM makes outside its graph pool are
+no measure of it: the layers' activations of graph-replayed steps stay in the graph pool, unseen, while the logits
+are computed outside the graph. The measured footprint is never below the declared credit, in every step of both
+tracing runs (`scripts/vllm_trace_v1_tables.py`, section 3c).
 
 ## 4. Setup
 
