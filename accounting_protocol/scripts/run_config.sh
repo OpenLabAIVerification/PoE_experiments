@@ -8,9 +8,9 @@ GPU=$1; NAME=$2; shift 2
 if [ "${VLLM_NO_USAGE_STATS:-}" != 1 ] || [ "${DO_NOT_TRACK:-}" != 1 ]; then echo "STOP: vLLM usage reporting not off"; exit 3; fi
 python -c "import vllm" 2>/dev/null || { echo "STOP: no vLLM in this environment"; exit 3; }
 if ! gpu_free "$GPU"; then echo "STOP: GPU busy"; exit 3; fi
-OUT=$D/runs/$NAME; mkdir -p "$OUT"
+OUT=${RUNS_DIR:-$D/runs}/$NAME; mkdir -p "$OUT"     # RUNS_DIR: another output root
 export CUDA_VISIBLE_DEVICES=$GPU
-nvidia-smi -i "$GPU" --query-gpu=timestamp,memory.used,power.draw,clocks.sm,utilization.gpu --format=csv -lms 500 > "$OUT/smi.csv" 2>&1 &
+nvidia-smi -i "$GPU" --query-gpu=timestamp,memory.used,power.draw,clocks.sm,clocks.mem,temperature.gpu,utilization.gpu --format=csv -lms 500 > "$OUT/smi.csv" 2>&1 &
 L=$!
 echo "== $(date -u +%H:%M:%S) UTC start $NAME"
 python "$D/scripts/vllm_memory.py" --config "$NAME" --out "$OUT" "$@" > "$OUT/run.log" 2>&1; rc=$?
