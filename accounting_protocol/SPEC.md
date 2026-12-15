@@ -20,8 +20,16 @@ proof must establish. The statement is checked in the clear here (`src/verify.py
 Out of scope: compression of weights, KV or activations (every byte count here assumes the declared representation
 is not compressible); the proof system; **retroactive verification of inference** (the randomly sampled
 zero-knowledge proofs that a committed record is what the model computes); calibration of the reply deadline;
-challenging an NVLink domain as a whole. This study covers the process that generates the evidence which makes that
-verification possible (section 8.4).
+challenging an NVLink domain as a whole; **integration of the protocol into an inference engine** (a vLLM plugin:
+announcing, gating and committing inside vLLM's step, and making that efficient). This study covers the process that
+generates the evidence which makes that verification possible (section 8.4).
+
+**How costs are measured (decided 2026-12-14).** Each protocol piece is measured on its own, as an absolute cost on
+the same GPU (for example the GPU time of one commitment over n tokens, one challenge response, one pause gate), on the
+steps of a trace recorded from vLLM. The baseline is vLLM serving the same workloads undisturbed, in its default
+configuration. Overhead is then an estimate: the pieces' cost over the baseline's time, under the stated assumption
+that they run in line with inference. The cost of contention between protocol work and inference on a real engine is
+not measured (section 14).
 
 ## 2. Sources and how the code is reused
 
@@ -30,12 +38,15 @@ Existing code is reused, not rewritten.
 - **This folder is the emulation study** of branch `claude/serving-accounting-protocol` at commit `fcf868b` (called
   **the source** below), with its history. Its protocol code (`src/`), harness and tests (`scripts/`) are amended in
   place, as section 13 lists. Where this document is silent, the behaviour of the files in `src/` is the definition.
-- **The serving integration** comes from `dynamic_hbm/` on branch `codex/dynamic-hbm-qwen3-32b` at commit `ac2b665`:
-  the vLLM hooks, the page table over live tensors, the scheduler state machine, the separate witness process and its
-  sealed log, the coverage accounting, the second-GPU replay and the placement attack. Files are copied from that
-  commit with their names and adapted; each copied file names its origin.
-- That branch's witness exchange (an acknowledgement per step, or a pause handshake before the nonce) is not used: it
-  does not meet R6 and R7.
+- **Observation of vLLM** comes from `dynamic_hbm/` on branch `codex/dynamic-hbm-qwen3-32b` at commit `ac2b665`
+  (called **the second source**): the per-step scheduler recorder (releases, binds, writes), the slot-state replay and
+  the coverage accounting, the enumeration and layout checks of vLLM's tensors, the memory meter around startup, and
+  the weight digests in vLLM's fused layout. Also reused: the separate witness process and its sealed log, the
+  statistics, and the placement attack. Files are copied from that commit with their names and adapted; each copied
+  file names its origin.
+- Not used from the second source: its witness exchange (an acknowledgement per step, or a pause handshake before the
+  nonce), which does not meet R6 and R7; its per-layer pause gates, which need CUDA graphs off; its challenge kernels
+  and KV hash, which the source's replace; and its second-GPU replay, which is verification (out of scope).
 - New code is written only where neither branch has anything: the rules over a separate witness's log (section 8.1)
   and the glue between the two.
 
@@ -78,11 +89,12 @@ The workspace is accounted on every engine, in one of two ways.
   chained last-writer map and recomputed by replay. This is the source's design and stays the target. It also covers
   the time between steps and the part of the workspace a small step does not use.
 
-The emulation engine does both today. The vLLM engine starts with the first and moves to the second once the
-placement of its activations is reproducible; until then the part of its workspace a given step does not use is
-reported as such. In vLLM's default mode only decode steps keep their activations in fixed CUDA-graph buffers;
-prefill and mixed steps allocate from PyTorch's general pool. The two ways to a fixed region are to run every step as
-a full CUDA graph, or to give the forward pass its own memory pool.
+The emulation engine does both today. On real vLLM, the tracing run (section 7) measures each step's activation
+footprint, which gives the first; the part of the workspace a given step does not use is reported as such. The
+second needs the protocol inside vLLM, which is out of scope (section 1). For reference: in vLLM's default mode only
+decode steps keep their activations in fixed CUDA-graph buffers; prefill and mixed steps allocate from PyTorch's
+general pool. The two ways to a fixed region are to run every step as a full CUDA graph, or to give the forward pass
+its own memory pool.
 
 ## 4. Setup
 
@@ -217,17 +229,23 @@ Engine provides to the verifier's side (a stand-in for the inference proof, emul
     act_oracle(forward, n, stop)  the workspace bytes of that forward
 ```
 
-Two engines implement it:
-- **Emulation**: the source's GPU harness (`src/prover.py`, `scripts/run_harness.py`), replaying a recorded vLLM
-  schedule with stand-in KV and a stand-in forward. For protocol tests at small and full size, and for the cheating
-  provers.
-- **vLLM**: hooks in a vLLM engine with real KV, adapted from the second source. Every headline number comes from
-  this one. Those hooks need vLLM's V1 model runner and synchronous scheduling; both differ from vLLM's defaults, and
-  their cost against the defaults has to be measured. vLLM's KV pool has the geometry the record kernel already
-  assumes (one allocation, layer-major, 4,096 contiguous bytes per layer and slot), so the kernel runs on it unchanged.
-  vLLM's own memory grows after startup, so the engine runs its largest step once before the pad is sized.
+One engine implements it: the **emulation**, the source's GPU harness (`src/prover.py`, `scripts/run_harness.py`). It
+replays a schedule recorded from vLLM with stand-in KV and a stand-in forward, and is used for the protocol tests at
+small and full size, the cheating provers, and the absolute costs of section 1.
 
-Both produce the same evidence format and are checked by the same verifier.
+vLLM is **observed, not modified**, in a separate tracing run whose timing is not used:
+- The second source's recorder logs, per step, what the scheduler released, bound (fresh or prefix-cache hit) and
+  wrote, which requests finished, were preempted or resumed. That gives the trace the emulation replays, the exact
+  labels and the coverage of section 11.
+- The source's record kernel runs on vLLM's real KV after each step. vLLM's KV pool has the geometry the kernel
+  already assumes (one allocation, layer-major, 4,096 contiguous bytes per layer and slot), so it runs unchanged. That
+  gives the records and the storage of section 10 on real data.
+- The second source's tensor enumeration and memory meter give the classes of section 3 on real vLLM, at each startup
+  stage and over serving. vLLM's own memory grows after startup.
+- The recorder needs vLLM's V1 model runner and synchronous scheduling, which differ from vLLM's defaults. A survey of
+  bare vLLM measured the difference: this configuration took 1.3–3.0% longer than the default on four workloads, and
+  its schedule matched the default's to within one step, or about 1% of steps under load (development runs; rows to
+  be recorded). The baseline of section 1 is the default configuration.
 
 **Tests.** The source's test scripts stay the tests: `scripts/witness_test.py` (CPU), `attribution_test.py`,
 `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py` and the cheating provers of `run_harness.py` (GPU,
@@ -403,13 +421,15 @@ the draw, the labels, the account check.
 ## 14. Open items
 
 - Exact active and inactive labels in the verifier. The source's README names the fix (commit block tables and
-  releases per step); the second source has the scheduler events. Not designed here.
+  releases per step); the second source has the scheduler events, recorded in the tracing run (section 7). How the
+  verifier would check them is not designed here.
 - A challenge kind with a 128-bit lane state. Section 4.1 of the research document asks for it where a digest is
   accepted on its own; here every drawn round is reopened against commitments. Needs a kernel change and a timing.
 - A bulk challenge whose reply can be opened by sampling.
 - Pruning of the witness's log.
 - The growth of commit-update openings with tokens written.
-- Pause gates inside CUDA graphs in a real vLLM engine, and reproducible placement of its activations.
+- The protocol inside a real engine (out of scope, section 1): pause gates inside vLLM's CUDA graphs, reproducible
+  placement of its activations, and the contention between protocol work and inference.
 - Reply deadlines that transfer across boards; challenging an NVLink domain as a whole.
 
 ## 15. Parameters
