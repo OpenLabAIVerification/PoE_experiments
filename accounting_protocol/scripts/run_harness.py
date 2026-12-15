@@ -360,7 +360,11 @@ def main():
     ap.add_argument("--stack-bytes", type=int, default=0, help="with --limits: this per-thread stack instead of 1 KiB")
     ap.add_argument("--cheat-ctx", default=None, help="CHEAT: inflate the CUDA context before the pad is sized: "
                     "devarray:MiB (module with a __device__ array) or stack:MiB (larger stack limit)")
-    ap.add_argument("--account-profile", default=None, help="account check: reference profile in account.PROFILES")
+    ap.add_argument("--account-profile", default="auto", help="account check: a profile in account.PROFILES; auto "
+                    "(default): the one measured for this run's configuration (account.select); none: no check. A named "
+                    "profile must have been measured for this run's configuration (account.mismatch), or the run stops")
+    ap.add_argument("--profile-mismatch-test", action="store_true", help="a test of the account check: allow a named "
+                    "profile measured for another configuration (the row records the differences)")
     ap.add_argument("--expect-remainder-mib", type=float, default=None, help="account check: expected remainder (overrides the profile)")
     ap.add_argument("--account-tol-mib", type=float, default=None, help="account check: tolerance (overrides the profile)")
     ap.add_argument("--setup-only", action="store_true", help="stop after setup and the account check")
@@ -392,10 +396,30 @@ def main():
     if a.cheat_ctx:
         import cheat_ctx
         hook = cheat_ctx.hook(a.cheat_ctx)
+    stage_rows = 0 if (a.prealloc and not a.batch) else 2048
+    # the account check's profile, fixed before setup: the one measured for this run's own configuration (a named one
+    # must match it; the final run of results/harness/final was checked against a profile without its staging buffer
+    # and meta-chain buffers)
+    cfg = account.config_of(rowmeta.gpu().get("gpu"), nblocks, int(a.workspace_gib * GiB), not a.no_weights, a.C,
+                            a.prealloc, a.stack_bytes if (a.limits and a.stack_bytes) else
+                            devmem.FIXED_LIMITS[devmem.CU_LIMIT_STACK_SIZE], int(a.margin_mib * 2 ** 20),
+                            a.ws_chain and a.workspace_gib > 0, stage_rows > 0, a.meta_chain)
+    prof_name, prof_mm = None, {}
+    if a.account_profile == "auto":
+        prof_name = account.select(cfg)
+        if prof_name is None and a.expect_remainder_mib is None:
+            log(f"account check: no profile measured for this configuration {cfg}; no check")
+    elif a.account_profile not in (None, "none"):
+        if a.account_profile not in account.PROFILES:
+            sys.exit(f"account check: no profile {a.account_profile!r} in account.PROFILES")
+        prof_name, prof_mm = a.account_profile, account.mismatch(a.account_profile, cfg)
+        if prof_mm and not a.profile_mismatch_test:
+            sys.exit(f"account check: profile {prof_name} was measured for another configuration (profile's, this "
+                     f"run's): {prof_mm}. Use --account-profile auto (here: {account.select(cfg)}), or "
+                     f"--profile-mismatch-test for a test of the check itself")
     img = prover.Image(nblocks, keys, int(a.workspace_gib * GiB), margin_bytes=int(a.margin_mib * 2 ** 20),
                        load_weights=not a.no_weights, C=a.C, ws_chain=a.ws_chain, meta_chain=a.meta_chain,
-                       prealloc=a.prealloc,
-                       limits=limits, stage_rows=0 if (a.prealloc and not a.batch) else 2048, pre_pad_hook=hook)
+                       prealloc=a.prealloc, limits=limits, stage_rows=stage_rows, pre_pad_hook=hook)
     ORACLE = ActOracle(img) if img.ws_chain else None
     acc = img.account()
     if a.watch:
@@ -433,9 +457,7 @@ def main():
         f"{mem['allocator_slack'] / M_:.1f}), free {mem['free'] / M_:.1f} (margin {mem['margin'] / M_:.1f} + pad rounding "
         f"{mem['pad_rounding'] / M_:.1f}); module loading {mem['module_loading']}, limits {mem['limits']}, prealloc {img.prealloc}"
         + (f"; CHEAT {mem['cheat_ctx']}" if mem["cheat_ctx"] else ""))
-    prof = account.PROFILES.get(a.account_profile) if a.account_profile else None
-    if a.account_profile and prof is None:
-        log(f"account check: no profile {a.account_profile!r} in account.PROFILES")
+    prof = account.PROFILES[prof_name] if prof_name else None
     if prof is not None or a.expect_remainder_mib is not None:
         if a.expect_remainder_mib is not None:
             exp = int(a.expect_remainder_mib * M_)
@@ -445,9 +467,12 @@ def main():
         tol = int(a.account_tol_mib * M_) if a.account_tol_mib is not None else int(prof["tolerance"])
         pub = img.proof_view()
         chk = account.check_account(mem["nvml_total"], account.challenged_bytes(pub), exp, tol)
-        chk["profile"] = a.account_profile
+        chk.update(profile=prof_name, config=cfg)
+        if prof_mm:
+            chk["profile_mismatch"] = {k: list(v) for k, v in prof_mm.items()}      # --profile-mismatch-test
         res["account_check"] = chk
-        log(account.describe(chk) + (f" [profile {a.account_profile}]" if a.account_profile else ""))
+        log(account.describe(chk) + (f" [profile {prof_name}" + (f", MEASURED FOR ANOTHER CONFIGURATION {prof_mm}"
+                                                                if prof_mm else "") + "]" if prof_name else ""))
     if a.setup_only:
         res["meta"] = rowmeta.meta(__file__, extra_files=rowmeta.src_files())
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))

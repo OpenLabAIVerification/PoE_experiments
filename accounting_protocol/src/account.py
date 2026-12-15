@@ -34,19 +34,57 @@ MiB = 1 << 20
 #   margin:        the protocol's margin (the prover must leave no more free).
 #   rounding:      'worst' = G pages (the G-slice rule leaves 0..G-1 pages, free memory is cut to whole pages).
 #   tolerance:     one 2 MiB granule (no variance seen over 5 starts per setting; cudaMemGetInfo moves in 2 MiB steps).
+#   config:        the harness configuration the profile holds for (config_of): what changes the bytes outside the
+#                  layout. A profile applies to that configuration only (select, mismatch).
+# The configuration of the reference runs (results/setup/honest_1, honest_2: --prealloc --limits --margin-mib 4
+# --ws-chain, no --batch, no --meta-chain, the trace's 5,527 KV blocks, 1.45 GiB workspace, the model's weights).
+CONFIG = dict(gpu="NVIDIA H100 NVL", nblocks=5527, workspace=int(1.45 * 2 ** 30), weights=True, C=1, prealloc=True,
+              stack=1024, margin=4 << 20, ws_chain=True, staging=False, meta_chain=False)
+STAGING = 2048 * 5120 * 2          # prover.Image stage_rows 2,048 x 5,120 x BF16 = 20 MiB, outside the challenged layout
 PROFILES = {
     "h100nvl_prealloc_lazy_stack1k": dict(nvml_reserve=533331968, context_floor=825032704, declared=186646528,
-                                           margin=4 << 20, rounding="worst", tolerance=2 << 20),
+                                           margin=4 << 20, rounding="worst", tolerance=2 << 20, config=dict(CONFIG)),
     # with decode steps committed 8 at a time (harness --batch 8): the staging buffer for their output rows is declared
-    # too (prover.Image stage_rows 2,048 x 5,120 x BF16 = 20 MiB, outside the challenged layout)
+    # too. Derived from the profile above (not measured as such); without --meta-chain.
     "h100nvl_prealloc_lazy_stack1k_batch": dict(nvml_reserve=533331968, context_floor=825032704,
-                                                 declared=186646528 + 2048 * 5120 * 2, margin=4 << 20, rounding="worst",
-                                                 tolerance=2 << 20),
+                                                 declared=186646528 + STAGING, margin=4 << 20, rounding="worst",
+                                                 tolerance=2 << 20, config=dict(CONFIG, staging=True)),
+    # --batch 8 with --meta-chain, the final run's configuration: measured, PyTorch memory outside the layout at setup
+    # end in results/setup/batch_honest_1 and batch_honest_2 (equal) and results/harness/final (the same). Against the
+    # profile without meta chain: + 20 MiB staging buffer + 20 MiB checkpoint buffer the next challenge writes (meta
+    # allocation, not challenged) - 8 MiB the arena no longer reserves (ledger, digest array and checkpoints moved
+    # from it into the meta allocation) = + 32 MiB.
+    "h100nvl_prealloc_lazy_stack1k_batch_meta": dict(nvml_reserve=533331968, context_floor=825032704, declared=220200960,
+                                                      margin=4 << 20, rounding="worst", tolerance=2 << 20,
+                                                      config=dict(CONFIG, staging=True, meta_chain=True)),
     # the same with a per-thread stack limit of 16 bytes (harness --limits --stack-bytes 16) instead of CUDA's 1 KiB
     # default: the driver reserves the stack for all 132 x 2,048 resident threads, so 260 MiB less context
     "h100nvl_prealloc_lazy_stack16": dict(nvml_reserve=533331968, context_floor=552402944, declared=186646528,
-                                           margin=4 << 20, rounding="worst", tolerance=2 << 20),
+                                           margin=4 << 20, rounding="worst", tolerance=2 << 20,
+                                           config=dict(CONFIG, stack=16)),
 }
+
+
+def config_of(gpu, nblocks, workspace, weights, C, prealloc, stack, margin, ws_chain, staging, meta_chain):
+    """A run's configuration as the profiles state it (keys of CONFIG). stack: the per-thread stack limit the run
+    sets (CUDA's default 1 KiB unless set); staging: the batching staging buffer exists (prover.Image stage_rows > 0).
+    The cheat options and the kernel loading mode are not part of it: they are what the check is there to catch."""
+    return dict(gpu=gpu, nblocks=int(nblocks), workspace=int(workspace), weights=bool(weights), C=int(C),
+                prealloc=bool(prealloc), stack=int(stack), margin=int(margin), ws_chain=bool(ws_chain),
+                staging=bool(staging), meta_chain=bool(meta_chain))
+
+
+def mismatch(name, config):
+    """The keys on which profile name's configuration differs from config: {key: (profile's, run's)}."""
+    pc = PROFILES[name]["config"]
+    return {k: (pc.get(k), config.get(k)) for k in sorted(set(pc) | set(config)) if pc.get(k) != config.get(k)}
+
+
+def select(config):
+    """The profile measured for this configuration, or None if there is none."""
+    names = [n for n in PROFILES if not mismatch(n, config)]
+    assert len(names) <= 1, f"several profiles for one configuration: {names}"
+    return names[0] if names else None
 
 
 def challenged_bytes(public):
