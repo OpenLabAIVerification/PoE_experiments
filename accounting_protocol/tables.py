@@ -11,7 +11,8 @@ the prover's kept history, 7 cheating provers, 8 offline verification and tests,
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
 (results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
-(results/coverage_check). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
+(results/coverage_check), 19 an age limit on inactive residue in HBM, KV and workspace (computed from the vLLM
+traces, results/age_limit). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
 results/vllm_trace_v1 made with the verifier's setup record (results/harness/v1trace_setup_board_*: the current
 result), section 14 the stall runs made with it (results/challenge_stall/v1trace_setup_*); sections 2, 4-8, 14, 16 and
 17 print the runs on that trace made before it (v1trace_board_*, v1trace_r6_1hz_board_*: the previous measurement)
@@ -1408,12 +1409,161 @@ def coverage_check(R):
               + f"; exact headroom equal at {qa['exact_headroom_equal']} of {qa['exact_with_prover']}.\n")
 
 
+def age_limit(R):
+    """An age limit on inactive residue in HBM (KV and the activation workspace), from results/age_limit: computed by
+    scripts/age_limit.py from the recorded vLLM traces."""
+    p = os.path.join(R, "age_limit", "age_limit.json")
+    if not os.path.exists(p):
+        return
+    d = load(p)
+    PCIE_GBS = 64                     # PCIe 5.0 x16, nominal, per direction (the H100 NVL's host link)
+    T30, T5 = "results/vllm_trace_v1_30min", "results/vllm_trace_v1"
+    t30, t5 = d["traces"].get(T30), d["traces"].get(T5)
+    t0 = t30 or t5
+    slot, bs = t0["kv_bytes_per_slot"], t0["header"]["block_size"]
+    print("## 19. An age limit on inactive residue in HBM (computed from the recorded vLLM traces)\n")
+    print(f"scripts/age_limit.py ({d['seconds_cpu']:.0f} s on a CPU), row results/age_limit/age_limit.json. The rule: "
+          f"inactive content older than N engine steps is overwritten with filler; inactive KV may be copied to host "
+          f"memory or disk first, so that a later prefix-cache hit is served from there; active KV is not touched. Ages "
+          f"count forward passes at step boundaries: a KV block whose last holder was released in step s's events has, "
+          f"after step t, been inactive t - s + 1 steps, and a hit in step t on it finds it in HBM iff t - s <= N; "
+          f"workspace bytes last written by step s's forward are t - s steps old after step t. N = 0 leaves no inactive "
+          f"content at a step boundary. KV: the replay of the scheduler's events (src/vllm_obs/replay.py), blocks of "
+          f"{bs} slots of {slot:,} B (KV pool bytes over slots: {t0['kv_pool_bytes']:,} B over "
+          f"{t0['header']['blocks'] * bs:,}); hits are the trace's hit binds (whole blocks): on active KV (shared) when "
+          f"a request not released in that step holds the block, otherwise on residue. Each workload starts from an "
+          f"empty pool; the scheduler's allocations and hits are as recorded. Rates: per step; per second over the "
+          f"trace's own time; and at the bare step rate of vLLM's default configuration (section 17's, from "
+          f"results/vllm_config/w30_default_r*: "
+          + ", ".join(f"{w} {x['bare_steps_per_s']:.2f}" for w, x in (t30 or {}).get("workloads", {}).items())
+          + " steps/s), which applies the trace's bytes per step (the bare runs take their own number of steps). GB = "
+          "10^9 B, MB = 10^6 B.\n")
+
+    def kvrow(w, x, N):
+        k, l = x["kv"], x["kv"]["limits"][N]
+        S, ht = k["steps"], k["hits"]["tokens"]
+        sec, sps = x["trace_seconds"], x["bare_steps_per_s"]
+        rate = lambda v: (v / sec / 1e9, v / S * sps / 1e9)            # noqa: E731
+        r = l["residue_share"]
+        old = (f"{l['oldest_since_inactive_unheld']['max']:,.0f} / {l['oldest_since_inactive_held']['max']:,.0f} | "
+               f"{l['oldest_since_written']['max']:,.0f}")
+        res = f"{100 * r['median']:.2f} ({100 * r['min']:.2f}–{100 * r['max']:.2f})"
+        if N == "none":
+            return (f"| {w} | none | 0 | 0% | 0% | – | – | – | – | {res} | {old} |")
+        e = l["expired_hit_tokens"]
+        sc, of, rl = l["scrub_slots"] * slot, l["offload_slots"] * slot, l["reload_blocks"] * bs * slot
+        return (f"| {w} | {N} | {e:,} | {100 * e / ht if ht else 0:.2f}% | {100 * e / x['prompt_tokens']:.2f}% | "
+                f"{sc / S / 1e6:,.2f} | {rate(sc)[0]:.3f} / {rate(sc)[1]:.3f} | {rate(of)[1]:.3f} | {rate(rl)[1]:.3f} | "
+                f"{res} | {old} |")
+
+    def wsrow(w, x, N):
+        ws = x["workspace"]["act_peak"]
+        l, S = ws["limits"][N], ws["steps"]
+        o, r = l["older_bytes"], l["remaining_bytes"]
+        sc = l["scrub_bytes"]
+        return (f"| {w} | {N} | {o['median'] / 1e9:.3f} ({o['min'] / 1e9:.3f}–{o['max'] / 1e9:.3f}) | "
+                f"{r['median'] / 1e9:.3f} ({r['min'] / 1e9:.3f}–{r['max'] / 1e9:.3f}) | {sc / S / 1e6:,.2f} | "
+                f"{sc / x['trace_seconds'] / 1e9:.3f} / {sc / S * x['bare_steps_per_s'] / 1e9:.3f} |")
+
+    if t30:
+        print("### KV (30-minute workloads, results/vllm_trace_v1_30min)\n")
+        print("Hits on residue older than N would be served from host or disk (offload) or recomputed (no offload). "
+              "Scrub: bytes overwritten with filler (written slots of blocks no request bound again before their age "
+              "passed N); if the filler is copied from a host copy, the same rate is needed host to device. Offload: "
+              "those bytes copied to host first, less content already there (reloaded and not written since). Reload: "
+              "the blocks of hits on expired residue, host to device. Residue: written slots outside active KV, after "
+              "the boundary's scrub, share of the KV pool's slots, per step. Oldest inactive content: the largest age "
+              "over the trace, in unheld blocks and in the stale tail of a held block (slots of an earlier owner its "
+              "new holder has not overwritten, which the rule as stated does not scrub; a stale tail keeps its age "
+              "when the block is released again, so an unheld block can hold content older than N), and its age "
+              "since it was written. A resumed request's hits cover its generated tokens too, so their share of the "
+              "prompt tokens is a ratio, not a part.\n")
+        print("| Workload | N (steps) | Hit tokens from host | of hit tokens | of prompt tokens | Scrub MB/step | Scrub "
+              "GB/s, trace / bare | Offload GB/s, bare | Reload GB/s, bare | Residue % of KV pool, median (range) | "
+              "Oldest inactive, steps since inactive (max): unheld / held | Oldest inactive, steps since written (max) |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for w, x in t30["workloads"].items():
+            for N in [str(n) for n in d["limits_steps"]] + ["none"]:
+                print(kvrow(w, x, N))
+        print()
+        for w, x in t30["workloads"].items():
+            k, h = x["kv"], x["kv"]["hits"]
+            q, o = h["residue_age_quantiles"], x["kv"]["active_write_age"]["at_max"]
+            sc0 = k["limits"]["0"]["scrub_slots"] * slot / k["steps"] * x["bare_steps_per_s"] / 1e9
+            print(f"- {w}: {x['requests']:,} requests, {x['preemptions']} preemptions, {k['steps']:,} steps; "
+                  f"{h['tokens']:,} prefix-hit tokens ({h['blocks']:,} blocks), {h['shared_tokens']:,} on blocks a live "
+                  f"request held (active) and {h['residue_tokens']:,} on residue, {h['residue_resumed_tokens']:,} of "
+                  f"these by requests resumed after preemption (vLLM's step rows count "
+                  f"{k['prefix_hit_tokens_step_rows']:,}: new requests' hits only); residue age at the hit: median "
+                  + (f"{q['50']:.0f}, 90th percentile {q['90']:.0f}, 99th {q['99']:.0f}, max {h['residue_age_max']} steps"
+                     if q else "–") + f"; {h['co_hit_blocks']} residue blocks hit by two requests in one step. "
+                  f"Request lifetimes (first bind to last release, preemptions included): median "
+                  f"{k['lifetimes']['median']:,.0f}, 99th percentile {k['lifetimes']['p99']:,.0f}, max "
+                  f"{k['lifetimes']['max']:,} steps; the oldest active content was written up to "
+                  f"{k['active_write_age']['max']:,} steps earlier (median over steps "
+                  f"{k['active_write_age']['median']:,.0f}; at its oldest, step {o['step']:,}: {o['slots']:,} slots in "
+                  f"{o['blocks']} blocks, positions {o['positions'][0]:,}–{o['positions'][1]:,} of {o['writers']} "
+                  f"request(s) that wrote them in step {o['written_in_step']:,}, "
+                  f"{'still live' if o['writer_live'] else 'released since'}, held by {o['holders']} live "
+                  f"request(s)). Scrub at N = 0 and the bare rate: {sc0:.3f} GB/s, "
+                  f"{100 * sc0 / PCIE_GBS:.2f}% of PCIe 5.0 x16's nominal {PCIE_GBS} GB/s per direction, "
+                  f"{100 * sc0 / (PEAK_TBS * 1e3):.3f}% of {PEAK_TBS} TB/s of HBM.")
+        print()
+        print("### Activation workspace (30-minute workloads)\n")
+        W = t30["workspace_bytes"]
+        print(f"Footprint model: the workspace is vLLM's profiled peak activation ({W:,} B, {W / 1e9:.3f} GB); step "
+              f"t's forward writes its first act_peak bytes (the step row's measured act_peak: bytes its forward "
+              f"allocated outside the CUDA graph pool), a prefix; bytes beyond it hold the activations of the last step "
+              f"whose footprint reached them, residue whose age is the steps since that step. Limits of the model: "
+              f"PyTorch's caching allocator does not place a step's tensors as one prefix, so which bytes hold which "
+              f"step's activations differs on the GPU; FULL CUDA graphs keep decode activations in the graph pool, "
+              f"which act_peak does not see and this does not age. Bytes no traced step wrote are not counted (vLLM's "
+              f"profiling run fills the workspace at startup: one scrub of it before serving). Residue older than N: "
+              f"in the recorded state (what the limit would turn into filler); left: with the limit. GB per step "
+              f"boundary, median (range).\n")
+        print("| Workload | N (steps) | Residue older than N, GB | Residue left, GB | Scrub MB/step | Scrub GB/s, trace / "
+              "bare |")
+        print("|---|---|---|---|---|---|")
+        for w, x in t30["workloads"].items():
+            for N in [str(n) for n in d["limits_steps"]]:
+                print(wsrow(w, x, N))
+        print()
+        for w, x in t30["workloads"].items():
+            a, dc = x["workspace"]["act_peak"], x["workspace"]["declared"]
+            r = a["residue_bytes"]
+            print(f"- {w}, no limit: residue {r['median'] / 1e9:.3f} GB median ({r['min'] / 1e9:.3f}–"
+                  f"{r['max'] / 1e9:.3f}); the oldest residue {a['oldest_no_limit']['max']:,} steps old at most (median "
+                  f"over steps {a['oldest_no_limit']['median']:,.0f}). With the declared activation as footprint "
+                  f"(coverage.declared_activation): residue {dc['residue_bytes']['median'] / 1e9:.3f} GB median, scrub "
+                  + ", ".join(f"N = {N} {dc['limits'][N]['scrub_bytes'] / dc['steps'] / 1e6:,.2f} MB/step"
+                              for N in ("0", "1024")) + f"; oldest {dc['oldest_no_limit']['max']:,} steps.")
+        print()
+    if t5:
+        print("### The five study workloads (results/vllm_trace_v1; shorter than most limits)\n")
+        print("| Workload | Steps | Hit tokens: on active / on residue | Hit tokens from host at N = 0 / 64 / 256 | KV scrub "
+              "MB/step at N = 0 / 64 / 1024 | KV residue % of pool, median, no limit | Request lifetime max (steps) | "
+              "Oldest active content, steps since written | Workspace scrub MB/step at N = 0 / 64 / 1024 | Oldest "
+              "workspace residue, no limit (steps) |")
+        print("|---|---|---|---|---|---|---|---|---|---|")
+        for w, x in t5["workloads"].items():
+            k, h, a = x["kv"], x["kv"]["hits"], x["workspace"]["act_peak"]
+            L, S = k["limits"], k["steps"]
+            print(f"| {w} | {S:,} | {h['shared_tokens']:,} / {h['residue_tokens']:,} | "
+                  + " / ".join(f"{L[N]['expired_hit_tokens']:,}" for N in ("0", "64", "256")) + " | "
+                  + " / ".join(f"{L[N]['scrub_slots'] * slot / S / 1e6:,.2f}" for N in ("0", "64", "1024")) + " | "
+                  f"{100 * L['none']['residue_share']['median']:.2f} | {k['lifetimes']['max']:,} | "
+                  f"{k['active_write_age']['max']:,} | "
+                  + " / ".join(f"{a['limits'][N]['scrub_bytes'] / S / 1e6:,.2f}" for N in ("0", "64", "1024")) + " | "
+                  f"{a['oldest_no_limit']['max']:,} |")
+        print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file, remainder, storage, coverage_check):
+              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit):
         f(R)
 
 

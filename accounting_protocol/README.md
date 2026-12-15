@@ -403,6 +403,41 @@ differ by definition (the verifier's "active" is "wrote in the last commit"): ag
 (z −1.09 and 0.34). Total credited KV is the same on both sides wherever headroom is. The previous row
 (`coverage_check/coverage_check.json`, the previous runs' 112 challenges) gave 108, 110 and 109 of 112.
 
+### An age limit on inactive residue (computed from the 30-minute trace; section 19)
+`scripts/age_limit.py` (CPU, 64 s; row `age_limit/age_limit.json`) replays the trace's scheduler events and step rows
+under a limit of N steps: KV blocks no live request has held for more than N steps, and workspace bytes beyond the
+step's footprint (its act_peak, written as a prefix of vLLM's 2.240 GB workspace) last written more than N steps ago,
+are overwritten with filler; inactive KV may be offloaded to host first. Ages count forward passes at step
+boundaries (N = 0: nothing inactive survives one); the scheduler's choices are taken as recorded. mixed / saturating;
+GB/s at vLLM's default bare step rate:
+
+| N (steps) | KV: hit tokens served from host, % of hit tokens | KV: scrub GB/s | KV: residue, % of the pool, median | Workspace: residue older than N, GB, median | Workspace: scrub GB/s |
+|---|---|---|---|---|---|
+| 0 | 5.07% / 100.00% | 0.807 / 0.307 | 0.00 / 0.00 | 1.483 / 1.552 | 0.443 / 0.212 |
+| 16 | 4.25% / 61.54% | 0.802 / 0.196 | 1.64 / 0.03 | 1.266 / 1.552 | 0.228 / 0.185 |
+| 64 | 2.51% / 9.70% | 0.794 / 0.049 | 8.38 / 1.42 | 1.000 / 1.225 | 0.068 / 0.118 |
+| 256 | 0.22% / 0.00% | 0.570 / 0.015 | 33.11 / 1.63 | 0.749 / 0.659 | 0.021 / 0.031 |
+| 1024 | 0.00% / 0.00% | 0.010 / 0.013 | 56.98 / 1.69 | 0.344 / 0.143 | 0.006 / 0.005 |
+| 4096 | 0.00% / 0.00% | 0.000 / 0.000 | 57.22 / 1.71 | 0.000 / 0.000 | 0.001 / 0.000 |
+| 16384 | 0.00% / 0.00% | 0.000 / 0.000 | 57.22 / 1.71 | 0.000 / 0.000 | 0.000 / 0.000 |
+| none | 0% / 0% | – | 57.22 / 1.71 | – | – |
+
+In mixed most prefix hits need no HBM residue: 2,589,120 of 2,730,480 hit tokens hit blocks a live request still held
+(the shared prefixes), and the rest were at most 549 steps old. In saturating all 549,408 come from requests resumed
+after preemption taking back their own blocks, at most 171 steps after release (vLLM's step rows count 0 of them). The
+scrub costs at most 0.807 GB/s (mixed, N = 0), 1.26% of PCIe 5.0 x16's nominal 64 GB/s, also the rate a filler copied
+from host needs; offloading first adds 0.785 GB/s to host. The limit bounds how long content has been inactive, not
+how old it is: at N = 1024 unheld blocks hold content inactive for up to 1,024 steps (no limit: 1,488 / 2,908), stale
+tails of held blocks (an earlier owner's slots, which the rule as stated does not scrub) up to 1,036 / 1,038 (29 / 30
+at N = 0), and the oldest inactive content was written 39,605–40,193 steps earlier in mixed (N ≥ 16; 29 at N = 0) and
+4,030–5,270 in saturating. Active KV likewise: request lifetimes are median 202 / 1,525, 99th percentile 1,223 / 4,000
+and max 1,500 / 4,350 steps, yet in mixed the oldest active content was written 40,212 steps earlier: positions
+0–1,487 of a request released long before, written in step 1 and held at the end by another request through prefix
+hits. Where prefixes are shared, explaining active KV needs more than its own request's history. Workspace residue
+with no limit is 1.483 / 1.552 GB (median), up to 20,403 / 11,188 steps old; the footprint model ignores where
+PyTorch's allocator really places tensors and the CUDA graph pool. Not computed: scrubbing a reallocated block's stale
+tail too (a per-slot rule).
+
 ### G1, G2. Filler does not score; no chosen timestamps (tested)
 - G1: `scripts/replay_test.py` (CPU, case 11) and the attribution test's section 1g (GPU) check that KV headroom, the
   pad and workspace filler get no credit (rows `tests/2026-12-15/replay_test.json`, 11 of 11 checks, and
@@ -470,11 +505,12 @@ differ by definition (the verifier's "active" is "wrote in the last commit"): ag
 | `scripts/vllm_trace_v1.py`, `vllm_trace_v1_tables.py`, `vllm_weights_cpu.py` | the tracing run on vLLM and its tables; weight digests on a CPU |
 | `scripts/vllm_memory.py`, `run_config.sh`, `run_survey.sh`, `vllm_w30_bare.py`, `run_w30_bare.sh` | the survey, the bare configuration runs, the bare 30-minute runs (vLLM environment) |
 | `scripts/witness_test.py`, `replay_test.py`, `offline_test.py`, `coverage_check.py` | CPU tests: the witness and its log; the event replay; offline verification on the shipped file; samples against the scheduler (M) |
+| `scripts/age_limit.py` | an age limit on inactive KV and workspace residue, computed on a CPU from the vLLM traces (row `results/age_limit/`) |
 | `scripts/attribution_test.py`, `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py`, `cheat_ctx_test.py`, `sanitize_*.sh`, `sanitizer_summary.py` | GPU tests on a small image; kernel checks against host replays; compute-sanitizer runs |
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh`, `pause_graph.py`, `relocate.py`, `gpu_free.sh` | context floor; setup-only account checks; gates in the stand-in forward; relocation timing; the free-GPU check |
 | `tables.py` | the tables of this README from `results/`; section 0 compares every row's recorded code with the shipped code |
 | `baseline/`, `anomalies/` | ceilings, commit and gate costs, the estimates over vLLM's time (`baseline/tables.py`); rechecks with interleaved rounds (`anomalies/tables.py`) |
-| `results/` | `harness/v1trace_setup_board_{a,b}` and `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` (current); `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (previous measurement); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
+| `results/` | `harness/v1trace_setup_board_{a,b}` and `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` (current); `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (previous measurement); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `age_limit/`, `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
 
 ## Running it
 - Python 3.12 with torch (CUDA 13.0), numpy, `blake3==1.0.12`, `nvidia-ml-py`; nvcc 13 for the kernels, built with
@@ -495,6 +531,7 @@ python scripts/vllm_trace_v1_tables.py --rows results/vllm_trace_v1_30min --bare
 python scripts/witness_test.py OUT.json; python scripts/replay_test.py OUT.json   # CPU tests (OUT.json: a row)
 python scripts/offline_test.py OUT.json                                         # CPU, on the shipped file
 python scripts/coverage_check.py --out results/coverage_check/2026-12-15/coverage_check.json  # CPU, M
+python scripts/age_limit.py --out results/age_limit/age_limit.json   # CPU: the age limit (needs the 30-minute npz files)
 scripts/sanitize_all.sh GPU                       # first: compute-sanitizer on every custom kernel (reduced size)
 CUDA_VISIBLE_DEVICES=GPU python scripts/run_harness.py runs/full_a --elements 128 --mid 1 --batch 8 --ws-chain \
     --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto
@@ -570,10 +607,10 @@ results/vllm_trace` and their own options.
   whether the limits were set: the full runs on `results/vllm_trace_v1` ran without `--limits` and selected
   `h100nvl_prealloc_lazy_stack1k_batch_meta`, measured with it (`setup/batch_honest_{1,2}`) and without it
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2).
-- **Recorded code** (`tables.py` section 0; 82 of 198 row files record exactly the shipped code):
+- **Recorded code** (`tables.py` section 0; 83 of 199 row files record exactly the shipped code):
   - The current rows (`harness/v1trace_setup_board_{a,b}`, `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`: 12
-    row files), the five rows in `tests/2026-12-15/` and `coverage_check` record exactly the shipped code; the runs
-    and tests took their hashes at the start and found no file changed by the end (the current rows'
+    row files), the five rows in `tests/2026-12-15/`, `coverage_check` and `age_limit` record exactly the shipped
+    code; the runs and tests took their hashes at the start and found no file changed by the end (the current rows'
     `provenance.json` copies the run's).
   - The previous measurement: `harness/v1trace_board_b` and its `verify_offline.json` record the code before the
     verifier fixes of 2026-12-15 (`run_harness.py`, `verify_offline.py`, `account.py`, `prover.py`, `rowmeta.py`,
