@@ -514,6 +514,7 @@ def _spread(x, unit=1.0, fmt="{:.0f}"):
 
 
 KINDS = ("during a forward, parked at its next gate", "during the forward's launch call, parked when it returned",
+         "before the forward's launch (its graphs being captured), parked at its first gate",
          "during a step, its forward already done (gate -1)", "between steps")
 
 
@@ -527,7 +528,7 @@ def stall(R):
         m, ck = d["meta"], d["clock"]
         mid = (ck["origin_lo_ns"] + ck["origin_hi_ns"]) / 2           # the witness's start on the prover's clock
         cs = [c for c in d["challenges"] if c["arrived_during"] != "round end"]
-        parked = KINDS[:2]
+        parked = KINDS[:3]
         ver = d["verification"]
         ok = sum(1 for v in ver if not v.get("challenge_rejected") and not v.get("rejected"))
         print(f"{os.path.basename(os.path.dirname(f))}: {m['gpu']}, power cap {m['power_cap_w']:.0f} W, driver "
@@ -543,7 +544,10 @@ def stall(R):
               f"rounds interleaved: hold (SPEC 6.4: a parked forward stays parked until the draw and the copy-out of "
               f"the drawn elements' reads), reply (it resumes right after the reply; the openings are rebuilt from "
               f"snapshots and replays after the step). Between steps no new step starts before the openings are "
-              f"built, under both.\n")
+              f"built, under both." + ("" if any("control_word_on_arrival" in c for c in cs) else
+              " This row predates the control word set on a nonce's arrival and the forward launched in parts: each "
+              "forward was one graph, a nonce was seen only when its launch call returned, and arrivals during the "
+              "step's graph capture count as during the launch call.") + "\n")
 
         def iv(c, a, b):
             p = c["prover_ns"]
@@ -559,35 +563,43 @@ def stall(R):
                 return (p["resume"] - p["park"]) + (p["openings"] - p["end"])
             return p["openings"] - p["start"]
 
-        def copied(c):
-            if "copied" in c["prover_ns"]:
-                return iv(c, "draw", "copied")
-            r = c.get("evidence_reads_s")
-            return 1e9 * r if r is not None and c["kind"] not in parked else None
+        def on_path(c, a, b):          # the draw and the copy-out are on the serving path under hold only
+            return iv(c, a, b) if c.get("policy", "reply") == "hold" else None
 
-        rows = [("nonce sent → received", "both", lambda c: cross(c, "nonce")),
-                ("received → challenge starts (a gate, or the end of the step under way)", "prover",
+        def reads_pass(c):
+            r = c.get("evidence_reads_s")
+            return 1e9 * r if r is not None else None
+
+        rows = [("serving path: nonce received → serving resumes (the forward resumes, or the next step may start)",
+                 "prover", lambda c: iv(c, "received", "resume")),
+                ("serving path: received → challenge starts (a gate, or the end of the step under way)", "prover",
                  lambda c: iv(c, "received", "start")),
-                ("challenge starts → forward parked", "prover",
+                ("serving path: challenge starts → forward parked", "prover",
                  lambda c: iv(c, "start", "park") if c["kind"] in parked else None),
-                ("challenge starts → reply sent (response)", "prover", lambda c: iv(c, "start", "reply")),
+                ("serving path: challenge starts → reply sent (response)", "prover", lambda c: iv(c, "start", "reply")),
+                ("serving path (hold): reply sent → draw received", "prover", lambda c: on_path(c, "reply", "draw")),
+                ("serving path (hold): draw received → drawn elements' reads copied out (copy_reads)", "prover",
+                 lambda c: on_path(c, "draw", "copied")),
+                ("serving path: forward parked → resumed", "prover",
+                 lambda c: iv(c, "park", "resume") if c["kind"] in parked else None),
+                ("nonce sent → received", "both", lambda c: cross(c, "nonce")),
                 ("nonce sent → reply received (response time the witness logs)", "witness",
                  lambda c: c["witness_ns"]["reply"] - c["witness_ns"]["nonce"]),
                 ("reply sent → received", "both", lambda c: cross(c, "reply")),
                 ("reply received → draw sent", "witness", lambda c: c["witness_ns"]["draw"] - c["witness_ns"]["reply"]),
                 ("reply sent → draw received", "prover", lambda c: iv(c, "reply", "draw")),
-                ("drawn elements' reads copied out (parked: copy_reads; otherwise the openings' first pass)", "prover",
-                 copied),
-                ("forward parked → resumed", "prover",
-                 lambda c: iv(c, "park", "resume") if c["kind"] in parked else None),
-                ("the draw, or the step's end if later → openings built", "prover",
+                ("evidence assembly (emulation): the draw, or the step's end if later → openings built", "prover",
                  lambda c: c["prover_ns"]["openings"] - max(c["prover_ns"]["draw"], c["prover_ns"]["end"])),
-                ("serving held by the challenge (forward parked + held for the openings)", "prover", held)]
+                ("evidence assembly (emulation): of it, the openings' pass over the drawn reads", "prover", reads_pass),
+                ("emulation: serving held by the challenge (forward parked + held for the openings)", "prover", held)]
         for pol in [p for p in ("hold", "reply", "end") if any(c.get("policy", "reply") == p for c in cs)]:
             cp = [c for c in cs if c.get("policy", "reply") == pol]
             kinds = [k for k in KINDS if any(c["kind"] == k for c in cp)]
             print(f"Policy {pol}: {len(cp)} challenges in rounds {sorted({c['round'] for c in cp})}. Median (10th–90th "
-                  f"percentile), number of challenges; µs.\n")
+                  f"percentile), number of challenges; µs. Serving path: from the nonce's arrival until serving may go "
+                  f"on (under hold after the draw and the copy-out, under reply after the reply). Evidence assembly: "
+                  f"the openings, which the emulation builds from snapshots and replays before its next step; a "
+                  f"deployment builds them from the copied bytes, off the serving path.\n")
             print("| Interval | Clock | " + " | ".join(kinds) + " |")
             print("|---|---|" + "---|" * len(kinds))
             for name, clk, fn in rows:
@@ -601,6 +613,21 @@ def stall(R):
                       f"challenges; equal to the openings' chunks where those keep one: {n_ok:,}/{n_all:,}; elements "
                       f"whose rounds, folded again from the copied bytes, missed their checkpoint: "
                       f"{sum(c['copied_fold_bad'] for c in hc)}.")
+            big = [c for c in cp if c["kind"] in parked and c["tokens"] >= 4096 and (c.get("gate") or -1) >= 0]
+            if big:
+                lay = [c["gate"] // 1000 for c in big]
+                print(f"\nWhere forwards of steps with 4,096 tokens or more parked (layer = gate // 1000, of 64; the "
+                      f"step's KV and output written at 64): layer {_spread(lay, fmt='{:.0f}')}; gates "
+                      f"{min(c['gate'] for c in big):,}–{max(c['gate'] for c in big):,}.")
+            lc = [c for c in cp if "launch" in c["prover_ns"] and "launched" in c["prover_ns"]]
+            if lc:
+                print("\nThe forward's launch calls (launch → returned; µs): " + "; ".join(
+                      f"steps of {lo:,}–{hi:,} tokens {_spread([iv(c, 'launch', 'launched') for c in lc if lo <= c['tokens'] <= hi], 1e3)}"
+                      for lo, hi in ((1, 2047), (2048, 4095), (4096, 8192))
+                      if any(lo <= c["tokens"] <= hi for c in lc)) + ".")
+            if any("control_word_on_arrival" in c for c in cp):
+                print(f"\nControl word set by the link's reader thread on the nonce's arrival (a forward was running): "
+                      f"{sum(1 for c in cp if c.get('control_word_on_arrival'))} of {len(cp)}.")
             print("\nWhat the prover was doing when the nonce arrived: " + "; ".join(
                 f"{k}: " + ", ".join(f"{p} {n}" for p, n in sorted(collections.Counter(
                     c["arrived_during"] for c in cp if c["kind"] == k).items())) for k in kinds) + ".")
@@ -608,6 +635,12 @@ def stall(R):
                 f"round {r}: " + ", ".join(
                     f"{k.split(',')[0]} {np.median([held(c) for c in cp if c['round'] == r and c['kind'] == k]) / 1e6:.1f}"
                     for k in kinds if any(c["round"] == r and c["kind"] == k for c in cp))
+                for r in sorted({c["round"] for c in cp})) + ".")
+            print("\nServing path (nonce received → serving resumes), median per round (ms): " + "; ".join(
+                f"round {r}: " + ", ".join(
+                    f"{k.split(',')[0]} {np.median(v) / 1e6:.1f}" for k in kinds
+                    if (v := [x for c in cp if c['round'] == r and c['kind'] == k
+                              if (x := iv(c, 'received', 'resume')) is not None]))
                 for r in sorted({c["round"] for c in cp})) + ".\n")
 
 

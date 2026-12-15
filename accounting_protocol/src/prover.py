@@ -56,6 +56,22 @@ def act_pieces(n):
     return 1 if n <= 256 else 4 if n <= 1024 else 16 if n <= 2048 else 32
 
 
+PART_KERNELS = 1024          # kernels per launched part of a step's forward graph (launch_parts)
+PARTS_AHEAD = 2              # parts launched ahead of the one the GPU has finished
+
+
+def launch_parts(n, pieces):
+    """The gated forward of an n-token step as graphs of whole layers, at most PART_KERNELS kernels each (per layer:
+    2 x pieces GEMMs, as many gates and one more, the tanh and the KV write): [(first layer, end layer), ...].
+    One graph per step (results/challenge_stall/quick_r6_1hz): the launch call of an 8,192-token step (about 8,400
+    kernels) returns only when about a quarter of the forward is left (the launch queue is full); it releases the
+    GIL, but while it is blocked no other host thread can launch the challenge either, so a forward parked by the
+    control word would wait for a challenge that cannot start. Graphs up to 4,300 kernels (2,048 tokens) launch in
+    about 2 ms. In parts, PARTS_AHEAD ahead, no launch call blocks and the host can run the challenge at once."""
+    k = max(1, PART_KERNELS // (4 * pieces + 3))
+    return [(a, min(a + k, L)) for a in range(0, L, k)]
+
+
 def act_layout(n, pieces):
     """Where the stand-in forward keeps its activations. Rows are padded to m = n rounded up to 16 (as vLLM pads
     batches to its graph sizes) and all m rows are computed, so every tensor covers whole 1 KiB chunks: x0
@@ -339,16 +355,17 @@ class Image:
         if all(k in self.wmap for k in lw):
             self.warm["gemms"] = warmup.gemms(self.wmap[lw[0]], self.wmap[lw[1]], torch.cuda.current_stream(), T)
         st.append(devmem.state("prealloc: GEMM sweep"))
-        # the largest step's graph (T rows, every layer, gate and KV write) captured into the pool all later captures
-        # use; not replayed, deleted once the pad exists. The driver keeps a graph's device memory for reuse, the pool
-        # the capture's cuBLAS workspace.
+        # the largest step's graph (T rows, every layer, gate and KV write), captured in parts as step_with_pause
+        # captures it (launch_parts) into the pool all later captures use; not replayed, deleted once the pad exists.
+        # The driver keeps the graphs' device memory for reuse, the pool the capture's cuBLAS workspace.
         self._gpool = torch.cuda.MemPool()
         self._ganchor = warmup.anchor(self._gpool, ctl, sA)                  # keeps the pool capturable (see there)
         self._g0 = None
         if all(k in self.wmap for k in lw) and self.workspace is not None and \
                 act_layout(T, act_pieces(T))["end"] <= self.workspace.numel():
             f0 = torch.cuda.mem_get_info()[0]
-            self._g0 = self._capture(self.pslot, T, ctl, act_pieces(T), True, None)
+            self._g0 = [self._capture(self.pslot, T, ctl, act_pieces(T), True, None, first=a_, layers=b_)
+                        for a_, b_ in launch_parts(T, act_pieces(T))]
             self.warm["graph_bytes"] = f0 - torch.cuda.mem_get_info()[0]
         gc.collect()
         torch.cuda.synchronize()
@@ -357,16 +374,18 @@ class Image:
         self.warm["stages"] = [{k: s_[k] for k in ("tag", "nontorch", "torch_reserved", "torch_allocated", "cuda_free",
                                                     "device_allocs")} for s_ in st]
 
-    def _capture(self, slots_t, n, ctl, pieces, fine, seed):
-        """CUDA graph of the gated forward, captured into the persistent pool. (torch.cuda.graph() is not used: it
-        empties the allocator's cache on entry, so every capture would allocate its blocks anew.)"""
+    def _capture(self, slots_t, n, ctl, pieces, fine, seed, first=0, layers=L):
+        """CUDA graph of the gated forward (or of its layers first .. layers-1, launch_parts), captured into the
+        persistent pool. (torch.cuda.graph() is not used: it empties the allocator's cache on entry, so every capture
+        would allocate its blocks anew.)"""
         sA, _ = self.streams()
         g = torch.cuda.CUDAGraph()
         torch.cuda.synchronize()
         with torch.cuda.stream(sA):
             g.capture_begin(pool=self._gpool.id)
             try:
-                self.forward_proxy(slots_t, n, ctl=ctl, pieces=pieces, fine=fine, seed_t=seed, init=False)
+                self.forward_proxy(slots_t, n, ctl=ctl, pieces=pieces, fine=fine, seed_t=seed, init=False, first=first,
+                                   layers=layers, tail=layers == L)
             finally:
                 g.capture_end()
         torch.cuda.synchronize()
@@ -813,14 +832,16 @@ class Image:
         x0.normal_(0, 0.01, generator=gen)
 
     def forward_proxy(self, slots_t, n, layers=L, write_kv=True, ctl=None, pieces=1, fine=True, seed_t=None, ws=None,
-                      stop_at=None, init=True):
+                      stop_at=None, init=True, first=0, tail=True):
         """Stand-in forward that writes KV the way vLLM does: per layer, the MLP's two GEMMs on the image's real
         weights (activations in the workspace), then that layer's KV rows of the step's slots.
         ctl: pause gates (host-mapped control words) before every GEMM piece and every KV write; gate id
         = layer * 1000 + k, so a stream parked at gate id has written the KV of layers < id // 1000.
         pieces: each GEMM cut into this many pieces (gate GEMM along N, down GEMM along K).
         seed_t: the start activations come from a generator seeded by the step's forward id, so the step can be
-        replayed; ws: another buffer in the workspace's place (replay); stop_at: stop where gate stop_at sits."""
+        replayed; ws: another buffer in the workspace's place (replay); stop_at: stop where gate stop_at sits.
+        first, tail: layers first .. layers-1 only, and the end (last gate, output rows) only with tail: one part of
+        the forward, captured as its own graph (launch_parts)."""
         e = b3k.ext()
         wsb = self.workspace if ws is None else ws
         lay = act_layout(n, pieces)
@@ -838,7 +859,7 @@ class Image:
 
         if init:
             self.act_init(n, pieces, seed_t, ws)
-        for l in range(layers):
+        for l in range(first, layers):
             Wg = self.wmap[f"model.layers.{l}.mlp.gate_proj.weight"]      # [25600, 5120]
             Wd = self.wmap[f"model.layers.{l}.mlp.down_proj.weight"]      # [5120, 25600]
             for p in range(pieces):
@@ -857,7 +878,7 @@ class Image:
                 return
             if write_kv:
                 e.fill_rows(self.kv.data_ptr(), self.layer_bytes, 1, SLOT, slots_t, self.kt["sim"], TAG_SIM ^ self.nstep, l)
-        if point(layers * 1000):
+        if not tail or point(layers * 1000):
             return
         if write_kv:
             e.fill(self.hidden.data_ptr(), n * HID * 2, (self.nstep % 4096) << 26, self.kt["sim"], TAG_SIM)
@@ -923,7 +944,7 @@ class Image:
 
     def step_with_pause(self, writes, nonce, delay_s, pieces=1, cheat_zero=False, cheat_gate=0, cheat_reply=0, fine=True,
                         graph=True, kind="lane128", issue=None, reply=None, decode_only=False, at_gate=None,
-                        arrival=None, hold=None):
+                        arrival=None, hold=None, listen=None):
         """One engine step whose forward writes KV layer by layer; a challenge arrives after delay_s: the forward parks
         at its next gate, the challenge runs alone, the reply names how many KV layers the step had written, then the
         forward resumes. The step's slot list is chained before the forward; its records after it.
@@ -944,8 +965,12 @@ class Image:
         the reply is sent, or (hold, SPEC 6.4) after hold(id, challenge) has returned: it waits for the draw and copies
         out what the drawn elements read (copy_reads) while the forward stays parked; the state at T is kept after
         that (the forward changes none of it).
-        out["stamps"]: time.monotonic_ns() at launch, when the launch call returned, arrival seen (challenge start),
-        park, reply sent, resume, end."""
+        listen (with arrival): listen(c) right before the launch, listen(None) once the challenge is taken or the forward
+        has ended. In between, the caller's receiving thread sets the control word c[0] = 1 as soon as a nonce arrives
+        (as a deployment's would), so the forward parks at its next gate whatever the host thread is doing.
+        With prealloc the forward is launched in parts (launch_parts), PARTS_AHEAD ahead, by every wait loop here.
+        out["stamps"]: time.monotonic_ns() at launch, when the first launch calls returned, arrival seen (challenge
+        start), park, reply sent, resume, end."""
         import blake3
         n = writes.shape[0]
         batch, _ = self._join(writes, decode_only)            # a step that does not join commits the batch first
@@ -971,14 +996,17 @@ class Image:
                 else:
                     kv3[:, slots_t] = 0
             torch.cuda.synchronize()
-        g = None
+        g, parts, pev = None, None, []
         seed = vf.fid(T + 1, j) if self.ws_chain else None
         if at_gate is not None:
             pass
         elif graph and self.prealloc:                          # every GEMM shape was warmed at setup; persistent pool
-            g = self._capture(slots_t, n, ctl, pieces, fine, seed)
+            # in parts of whole layers (launch_parts), launched PARTS_AHEAD ahead by pump(): no launch call blocks
+            parts = [self._capture(slots_t, n, ctl, pieces, fine, seed, first=a, layers=b)
+                     for a, b in launch_parts(n, pieces)]
+            pev = [torch.cuda.Event() for _ in parts]
             if WATCH is not None:
-                WATCH.note_free(f"step_with_pause: graph of {n} tokens captured")
+                WATCH.note_free(f"step_with_pause: graph of {n} tokens captured ({len(parts)} parts)")
         elif graph:                                            # one launch, so the trigger can land anywhere in the step
             scratch = self.pad[:act_layout(n, pieces)["end"]] if self.ws_chain else None
             with torch.cuda.stream(sA):                        # cuBLAS warm-up for these shapes (no KV written)
@@ -992,31 +1020,56 @@ class Image:
             torch.cuda.synchronize()
             if WATCH is not None:
                 WATCH.note_free(f"step_with_pause: graph of {n} tokens captured")
+        launched = [0]
+
+        def pump():
+            """Launch the next parts of the forward while at most PARTS_AHEAD of them are unfinished; True once every
+            part is launched (ef[1] recorded after the last). Without parts the forward was launched whole."""
+            while parts is not None and launched[0] < len(parts) and \
+                    (launched[0] < PARTS_AHEAD or pev[launched[0] - PARTS_AHEAD].query()):
+                with torch.cuda.stream(sA):
+                    parts[launched[0]].replay()
+                    pev[launched[0]].record()
+                    launched[0] += 1
+                    if launched[0] == len(parts):
+                        ef[1].record()
+            return parts is None or launched[0] == len(parts)
+
+        def ended():
+            return pump() and ef[1].query()
+
         stamps = dict(launch=time.monotonic_ns())
         t_launch = time.perf_counter()
+        if listen is not None:
+            listen(c)                                          # from now on a nonce's arrival sets c[0] at once
         with torch.cuda.stream(sA):
             ef[0].record()
             if at_gate is not None:
                 self.forward_proxy(slots_t, n, pieces=pieces, seed_t=seed, stop_at=at_gate)
-            elif g is not None:
+            elif parts is not None or g is not None:
                 self.act_init(n, pieces, seed)                 # outside the graph (seeded generator), same stream
-                g.replay()
+                if g is not None:
+                    g.replay()
             else:
                 self.forward_proxy(slots_t, n, ctl=ctl, pieces=pieces, fine=fine, seed_t=seed)
-            ef[1].record()
-        stamps["launched"] = time.monotonic_ns()               # (a large graph's launch call returns late)
+            if parts is None:
+                ef[1].record()
+        pump()
+        stamps["launched"] = time.monotonic_ns()               # the first launch calls have returned
         if at_gate is not None:
             ef[1].synchronize()                                # the forward stands at the gate
         while time.perf_counter() < t_launch + delay_s:
-            pass
+            pump()
         cid = None
         if arrival is not None:                                # the witness's challenge, whenever it comes
             got = None
-            while got is None and not ef[1].query():
+            while got is None and not ended():
                 got = arrival()
+            if listen is not None:
+                listen(None)                                   # a later nonce waits for the step's end
             if got is None:                                    # none during this step: it ends as step ends it
                 torch.cuda.synchronize()
-                del g
+                del g, parts
                 if self.ws_chain:
                     f = vf.fid(T + 1, j)
                     self.fwdlog[f] = n
@@ -1029,8 +1082,8 @@ class Image:
             cid, nonce = issue()                               # the witness sends the challenge
         t0 = time.perf_counter()
         stamps["start"] = time.monotonic_ns()
-        c[0] = 1                                               # the challenge arrives
-        while c[1] == 0 and not ef[1].query():
+        c[0] = 1                                               # the challenge arrives (listen: it was set on arrival)
+        while c[1] == 0 and not ended():
             pass
         t_park = time.perf_counter()
         stamps["park"] = time.monotonic_ns()
@@ -1047,6 +1100,7 @@ class Image:
         if arrival is not None:                                # resume now: nothing below touches what the forward writes
             c[0] = 0
             stamps["resume"] = time.monotonic_ns()
+            pump()
             snap = self._snapshot(T, ann)
         f = vf.fid(T + 1, j)
         if self.ws_chain:                                      # bookkeeping after the reply (not timed): owner map as parked
@@ -1057,8 +1111,10 @@ class Image:
         if at_gate is not None:                                # the rest of the forward (again from its start)
             with torch.cuda.stream(sA):
                 self.forward_proxy(slots_t, n, pieces=pieces, seed_t=seed)
+        while not pump():                                      # the parts not yet launched
+            pass
         torch.cuda.synchronize()
-        del g
+        del g, parts
         self._rotate_ck(resp)                                  # the forward has resumed and finished: no deadlock
         if self.ws_chain:
             self.act_mark(f, n)                                # the step finished: all of its footprint is its own
@@ -1164,14 +1220,17 @@ class Image:
         return out
 
     # ---------------- challenge ----------------
-    def challenge(self, nonce: bytes, mode=1, kind="lane128", protocol=True, cid=None, reply=None):
+    def challenge(self, nonce: bytes, mode=1, kind="lane128", protocol=True, cid=None, reply=None, hold=None):
         """Reply: (T, response root); the ledger root Λ_T went into the chain with commit T. Decode steps waiting for a
         batched commit are announced steps whose forwards have finished (SPEC 6.3, amendment 3): the reply states T
         and gate -1 (effective nonce chal_kb.gate_nonce(nonce, -1)); they are committed after the reply, and the state
         at T they change is kept first (out["snap"], for evidence). reply(cid, T, gate, response root): the witness's
         call, made right after the response (gives out["nonce2"]). protocol=False: a timing run outside the protocol
         (no witness, no evidence): it writes the checkpoint buffer the next challenge overwrites anyway and swaps
-        nothing. out["stamps"]: time.monotonic_ns() at the start, after the reply is sent, at the end."""
+        nothing. hold(cid, challenge) (SPEC 6.4, as in step_with_pause): called right after the reply, before anything
+        changes memory (the pending steps' commit, the checkpoint buffers' swap): it waits for the draw and copies out
+        what the drawn elements read. out["stamps"]: time.monotonic_ns() at the start, after the reply is sent, when
+        the prover may go on (after hold), at the end."""
         stamps = dict(start=time.monotonic_ns())
         e = [torch.cuda.Event(enable_timing=True) for _ in range(3)]
         nb = self.chal.ck.numel() * 8
@@ -1188,6 +1247,9 @@ class Image:
         resp = self.root_out.cpu().numpy().tobytes()
         nonce2 = reply(cid, T, gate, resp) if reply is not None else None
         stamps["reply"] = time.monotonic_ns()
+        if hold is not None:
+            hold(cid, dict(n0=n0, n1=n1, kind=kind))
+        stamps["resume"] = time.monotonic_ns()
         labels = self.labels()                 # the prover's own count (not sent; the verifier labels sampled reads)
         out = dict(n0=n0, n1=n1, nonce=nonce, kind=kind, response=resp, ms_flush=0.0, ms_chain=e[0].elapsed_time(e[1]),
                    ms_response=e[1].elapsed_time(e[2]), t=T,
@@ -1246,32 +1308,56 @@ class Image:
             return dict(led=self.led_region, hid=self.hid_region, ckp=self.ck_regions[self.ckp_buf])[r["kind"]]
         return dict(kv=self.kv, pad=self.pad, ws=self.workspace, act=self.workspace)[r["kind"]]
 
+    def _gather_chunks(self, need):
+        """need: {region number: set of 1 KiB chunk indices}. Per region one index_select over the region's chunks
+        into the step output rows (idle while a forward is parked and between steps; the forward writes them only at
+        its end), then one copy to the host, in the current stream. Returns {(region number, chunk): bytes}."""
+        order = [(ri, c) for ri in sorted(need) for c in sorted(need[ri])]
+        nk = len(order)
+        out = self._scratch(0, nk * 1024).view(nk, 1024)
+        idx = self._scratch(nk * 1024, nk * 8).view(torch.int64)
+        idx.copy_(torch.from_numpy(np.array([c for _, c in order], dtype=np.int64)))
+        o = 0
+        for ri in sorted(need):
+            k = len(need[ri])
+            src = self._region_tensor(self.regions[ri])
+            torch.index_select(src[:src.numel() // 1024 * 1024].view(-1, 1024), 0, idx[o:o + k], out=out[o:o + k])
+            o += k
+        host = out.cpu().numpy()                                # the one copy to the host
+        return {key: host[i].tobytes() for i, key in enumerate(order)}
+
     def copy_reads(self, ch, nonce2: bytes, m: int):
         """SPEC 6.4: while memory is as the challenge read it (its forward parked, no new step, its checkpoints still
-        in the current buffer), what the drawn elements read, copied to the host: every read's 1 KiB chunk, in the
-        challenge's stream. Each element's rounds are folded again from the copied bytes and must give its checkpoint.
-        ch: n0, n1, kind. Returns ({(region kind, index, chunk): bytes}, elements whose fold disagreed)."""
+        in the current buffer), what the drawn elements read, copied to the host: every read's 1 KiB chunk, gathered
+        on the GPU in the challenge's stream (_gather_chunks: per round of the elements, an index_select per region and
+        one copy to the host). Each element's rounds are folded again from the copied bytes and must give its
+        checkpoint. ch: n0, n1, kind. Returns ({(region kind, index, chunk): bytes}, elements whose fold disagreed)."""
         S, C, G, nl = self.chal.S, self.chal.C, self.G, self.chal.nlanes
         NCK = S // C
         cm = chal_kb.kind(ch.get("kind"))
         K = cm.fold_keys(ch["n1"])
         _, sB = self.streams()
-        out, bad = {}, 0
+        got = {}
         with torch.cuda.stream(sB):
             ck = self.chal_of(ch.get("kind")).ck.view(nl, NCK).cpu().numpy().view(np.uint64)
-            for L_, k in witness_mod.draw(nonce2, m, nl, G, NCK):
-                x = chal.lane_x0(ch["n0"], L_) if k == 0 else int(ck[L_][k - 1])
-                for _ in range(C):
-                    blocks = []
+            picks = witness_mod.draw(nonce2, m, nl, G, NCK)
+            xs = [chal.lane_x0(ch["n0"], L_) if k == 0 else int(ck[L_][k - 1]) for L_, k in picks]
+            for _ in range(C):                                  # a round's addresses follow from the previous fold
+                reads, need = [], {}
+                for (L_, k), x in zip(picks, xs):
+                    rr = []
                     for page, blk in cm.round_addrs(x, L_ % G, G, self.npages, 1):
-                        reg, off = self.region_of(page)
-                        o = off + blk * cm.RB
-                        key = (reg["kind"], reg["idx"], o // 1024)
-                        if key not in out:
-                            out[key] = self._region_tensor(reg)[1024 * key[2]:1024 * key[2] + 1024].cpu().numpy().tobytes()
-                        blocks.append(out[key][o % 1024:o % 1024 + cm.RB])
-                    x = cm.round_fold(x, blocks, K)
-                bad += x != int(ck[L_][k])
+                        ri = int(self.page_region[page])
+                        o = (page - self.regions[ri]["first"]) * chal.PAGE + blk * cm.RB
+                        rr.append((ri, o))
+                        need.setdefault(ri, set()).add(o // 1024)
+                    reads.append(rr)
+                new = {ri: cs - {c for r_, c in got if r_ == ri} for ri, cs in need.items()}
+                got.update(self._gather_chunks({ri: cs for ri, cs in new.items() if cs}))
+                xs = [cm.round_fold(x, [got[(ri, o // 1024)][o % 1024:o % 1024 + cm.RB] for ri, o in rr], K)
+                      for x, rr in zip(xs, reads)]
+        bad = sum(x != int(ck[L_][k]) for x, (L_, k) in zip(xs, picks))
+        out = {(self.regions[ri]["kind"], self.regions[ri]["idx"], c): b for (ri, c), b in got.items()}
         return out, bad
 
     def evidence(self, ch, nonce2: bytes, m: int, snap=None, picks=None):

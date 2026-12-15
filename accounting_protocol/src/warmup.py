@@ -68,6 +68,9 @@ def kernels(ctl, streams=()):
     sel = torch.empty(8, 8, dtype=torch.int32, device="cuda")
     torch.index_select(led, 0, i64, out=sel)
     led.index_copy_(0, i64, sel)
+    chk = torch.empty(32, 1024, dtype=torch.uint8, device="cuda")       # prover._gather_chunks: 1 KiB chunks of a
+    for k in (4, 32):                                                    # region (few and many indices: two kernels)
+        torch.index_select(kv.view(-1, 1024), 0, torch.arange(k, dtype=torch.int64, device="cuda") * 7, out=chk[:k])
     kv3 = kv.view(L, nsl, SLOT)
     g3 = torch.empty(L, 4, SLOT, dtype=torch.uint8, device="cuda")
     torch.index_select(kv3, 1, slots, out=g3)
