@@ -40,7 +40,7 @@ class ProtocolError(Exception):
 
 
 def encoded(entry):
-    """One log line: JSON, ASCII, keys sorted, no spaces (the second source's witness.encoded)."""
+    """One log line: JSON, ASCII, keys sorted, no spaces."""
     return json.dumps(entry, sort_keys=True, separators=(",", ":")).encode("ascii") + b"\n"
 
 
@@ -57,8 +57,8 @@ def draw(nonce2: bytes, m: int, nlanes: int, G: int, nck: int):
 def draw_commits(lo: int, hi: int):
     """The commits whose update (ledger, last-writer map) the prover must open: every one of the commits lo+1 .. hi
     (since the previous challenge), in increasing order (v1, mt = 0: the ledger root is then shown to be built only
-    from chained, announced steps, and the prover keeps no older step lists). Nothing is drawn any more; the name is
-    the source's."""
+    from chained, announced steps, and the prover keeps no older step lists). Nothing is drawn any more; the name
+    stays from when a sample of them was."""
     return list(range(lo + 1, hi + 1))
 
 

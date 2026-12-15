@@ -11,8 +11,8 @@ process and configuration sends the same requests.
   requests start with one of the four shared prefixes (a system prompt, uniform), followed by the user text; the
   others are the user text alone. At this rate the KV pool is partly filled and prefix-cache hits occur (at 3 per
   second the pool filled within a minute and requests were preempted: development run).
-- saturating: N_SAT long requests, all sent at time 0 (as the second source's saturating workload: everything queued,
-  the engine runs as many as fit). Prompt lognormal (median 2,000, sigma 0.5, clipped to 500-8,000), output
+- saturating: N_SAT long requests, all sent at time 0 (everything queued, the engine runs as many
+  as fit). Prompt lognormal (median 2,000, sigma 0.5, clipped to 500-8,000), output
   lognormal (median 1,500, sigma 0.5, clipped to 256-4,000), no shared prefix. The pool stays full, with
   preemptions, until the queue drains. N_SAT is sized from development runs at the 120-s scale (36 and 43
   requests): while the pool was full the tracing configuration generated about 670 output tokens per second, so 640

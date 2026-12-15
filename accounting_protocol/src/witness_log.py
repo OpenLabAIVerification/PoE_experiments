@@ -11,9 +11,7 @@ witness's view are checked here, from the log alone. A log is a list of entries 
     read(path, receipt)         the strict reader of a sealed file (its path or bytes)
     commitments_only(path)      C5: every field of every line of a sealed file is of its class (CLASS)
     seal(entries)               the sealed file of an in-process witness's entries, and its receipt
-
-NEW code (neither source has these rules), except read: adapted from the second source's strict readers (branch
-codex/dynamic-hbm-qwen3-32b at ac2b665, dynamic_hbm/q32/src/hbm32/witness.py: Record, layer_clock.py: LayerLog)."""
+"""
 import hashlib
 import io
 import json
@@ -273,8 +271,7 @@ def log_view(log):
 def read(path, receipt=None):
     """The sealed file (its path, or its bytes): canonical lines (witness.encoded), the close line last with the count
     of earlier lines and SHA-256 over them (the receipt; if given, it must equal it), nothing after it. Returns the
-    entries before the close line; their fields and order are checked by state. Adapted from the second source's
-    Record and LayerLog."""
+    entries before the close line; their fields and order are checked by state."""
     seal, out, closed = hashlib.sha256(), [], None
     for line in _lines(path):
         if closed is not None:

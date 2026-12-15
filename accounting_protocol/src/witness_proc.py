@@ -10,15 +10,15 @@ nonce and the reply (R6). In deployment the witness runs on the verifier's side;
     link.reply(cid, T, gate, response); nonce2 = link.draw(cid, timeout)   # T, gate: the prover's own state
     link.close()                                         # the witness seals its file: witness_log.read(path)
 
-Adapted from the second source (branch codex/dynamic-hbm-qwen3-32b at ac2b665, dynamic_hbm/q32/src/hbm32/):
-  recv     witness.py: recv, unchanged
-  worker   layer_clock.py: worker (the select() loop, gaps from secrets.SystemRandom().expovariate, the gaps= test
-           hook) and witness.py: worker (lines in witness.encoded, the SHA-256 seal, the close line, "xb" file mode);
-           the messages are handled by witness.Witness (NEW: the arrival queue, the reply timeout)
-  Link     witness.py: Endpoint (socketpair, the child's end passed to the child, CUDA hidden from it); NEW: one-way
-           sends, the reader thread
-Left out: the acknowledgement after every step ('.'), the pause handshake ('Y', 'P', 'G'), the gate context, fixed
-probes, the index mode. The strict reader of the sealed file is witness_log.read.
+Parts:
+  recv     reads one framed message
+  worker   the witness process: a select() loop with gaps from secrets.SystemRandom().expovariate (gaps= fixes them
+           for tests); each message handled by witness.Witness (with the arrival queue and the reply timeout) and
+           logged as a witness.encoded line; the file opened in "xb" mode (never overwritten) and sealed with SHA-256
+           in a close line
+  Link     the prover's end: a socketpair whose other end is passed to the child process (CUDA hidden from it),
+           one-way sends, and a reader thread for nonces and draws
+The strict reader of the sealed file is witness_log.read.
 """
 import hashlib
 import json
