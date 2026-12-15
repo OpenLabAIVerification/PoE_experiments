@@ -9,8 +9,8 @@ Every number was measured on one H100 SXM 80 GB (700 W cap) unless marked otherw
 (question, answer, tables, how to rerun) and, where there is one, an analysis notebook that reads the saved rows and
 reruns on a CPU.
 
-This repository is part of the [AI Verification Observatory](https://github.com/ai-verification-observatory) (track:
-memory exhaustion). Its [`poc-memory-exhaustion`](https://github.com/ai-verification-observatory/poc-memory-exhaustion)
+This repository is part of the [AI Verification Observatory](https://github.com/OpenLabAIVerification) (track:
+memory exhaustion). Its [`poc-memory-exhaustion`](https://github.com/OpenLabAIVerification/poc-memory-exhaustion)
 asks the same question with a filler state; here the challenged state is the served model's own weights.
 
 ## Claim, setting and adversary
@@ -125,7 +125,7 @@ Transformers and datasets use the usual `HF_HOME`; the first run downloads, late
 
 ## Release assets
 Raw records that no notebook or table script reads, and files too large for git, are attached to the repository's
-[GitHub release](https://github.com/ai-verification-observatory/PoE_experiments/releases): one tarball per study, to unpack inside
+[GitHub release](https://github.com/OpenLabAIVerification/PoE_experiments/releases): one tarball per study, to unpack inside
 that study's folder (`tar -xzf <asset>.tar.gz -C <study folder>`). The paths they add are listed in `.gitignore`.
 
 | Asset | Unpack into | Contents | Unpacked |
