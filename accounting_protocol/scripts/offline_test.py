@@ -31,7 +31,8 @@ def main():
     print(f"shipped file: ACCEPTED: {r['accepted']}/{r['elements']} elements, reads {r['reads']}, {r['commit_updates']} "
           f"commit updates, log lines {r['log_lines']}, {r['seconds']} s")
     d = vo.load(path)
-    tmp = tempfile.mkdtemp()
+    tmpd = tempfile.TemporaryDirectory()          # the tampered copies (about 13 MB), removed at exit
+    tmp = tmpd.name
     cases = []
 
     def rejected(name, d_=None, raw=None, receipt_=receipt, want=None):
