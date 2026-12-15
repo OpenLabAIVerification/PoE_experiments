@@ -8,7 +8,8 @@ Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged i
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
-(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence).
+(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 18 the
+verifier's sampled labels against the scheduler's (results/coverage_check).
 """
 import argparse
 import collections
@@ -659,12 +660,48 @@ def offline_file(R):
           f"{v['reads']}; {v['seconds']} s.\n")
 
 
+def coverage_check(R):
+    """Requirement M: the verifier's sampled labels against coverage.py's, from results/coverage_check."""
+    p = os.path.join(R, "coverage_check", "coverage_check.json")
+    if not os.path.exists(p):
+        return
+    d = load(p)
+    print("## 18. The verifier's sampled labels against the scheduler's (requirement M, measured and computed)\n")
+    print(f"scripts/coverage_check.py on the rows {', '.join(d['sources'])}: {len(d['challenges'])} honest challenges on "
+          f"the trace of {d['trace']}, KV pool {d['nslots']:,} slots. Per class: the challenges whose sampled share's "
+          f"Wilson 95% interval holds the other computation's share at the same step, and the pooled z over them "
+          f"(z = (sum k - sum n p) / sqrt(sum n p (1 - p))). Scheduler: coverage.py's labels from the replayed "
+          f"scheduler events; prover: the prover's full count at its last commit, with the slots its announced steps "
+          f"are writing moved to active (the verifier's definitions). Headroom is the same definition "
+          f"on both sides; active and inactive are not (the verifier's active: the record's request wrote in the "
+          f"last commit, or the slot is being written by an announced step; coverage's: a written slot in a block a "
+          f"live request holds).\n")
+    print("| Workload | Challenges | KV reads | Class | Sampled | Scheduler: inside, pooled z | Prover's full count "
+          "(verifier's definitions): inside, pooled z |")
+    print("|---|---|---|---|---|---|---|")
+    for w, pw in d["pooled"].items():
+        rw = [r for r in d["challenges"] if w == "all" or r["workload"] == w]
+        for c in ("headroom", "active", "inactive"):
+            s, q = pw.get(f"{c}_scheduler"), pw.get(f"{c}_prover")
+            print(f"| {w} | {len(rw)} | {sum(r['kv_reads'] for r in rw):,} | {c} | {s['sampled'] if s else '–':,} | "
+                  + (f"{s['inside']}/{s['challenges']}, z {s['z']}" if s else "–") + " | "
+                  + (f"{q['inside']}/{q['challenges']}, z {q['z']}" if q else "–") + " |")
+    a = d["pooled"]["all"]
+    dif = [100 * (r["prover"]["active"] - r["scheduler"]["active"]) / d["nslots"] for r in d["challenges"]
+           if r["prover"] is not None]
+    print(f"\nExact (no sampling): the prover's headroom count equals the scheduler's at "
+          f"{a['exact_headroom_equal']} of {a['exact_with_prover']} challenges with a prover count. Active by the "
+          f"verifier's definition minus active by coverage's, share of the pool: {min(dif):+.2f} to {max(dif):+.2f} "
+          f"points (median {np.median(dif):+.2f}); inactive differs by the opposite amount, and the total credited "
+          f"KV (active plus inactive) is the same on both sides wherever headroom is.\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file):
+              engine_config, stall, offline_file, coverage_check):
         f(R)
 
 

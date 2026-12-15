@@ -6,6 +6,8 @@ The case that matters: vLLM hashes a block when it allocates it, so a request sc
 a prefix hit on a block that an earlier request binds fresh and fills in that step (vllm/v1/core/kv_cache_manager.py,
 allocate_slots: cache_blocks up to num_computed + num_new tokens). Without the same-step rule the replay rejects
 that step ("only a complete existing prefix can be shared"). The other cases pin what must stay rejected and what already passed.
+Case 11 (requirement G1) checks coverage.py's integration on the replay: KV headroom (filler, never written) and the
+remainder (where an emulation's pad would sit) are counted in the non-weight total and never credited.
 """
 import os
 import sys
@@ -13,6 +15,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+from vllm_obs.coverage import ROW, integrate, trace_intervals  # noqa: E402
 from vllm_obs.replay import Replay, TraceError  # noqa: E402
 
 HEADER = dict(format="kvtrace1", blocks=8, block_size=16, layers=64, kv_heads=8, head_dim=128, element_bytes=2)
@@ -107,6 +110,33 @@ def main():
     # 10. Must stay rejected: the sharer writes inside the shared block (its write starts before the hit ends)
     expect_error("sharer writes inside a same-step shared block", [
         ev(1, bind=[(1, 0, 0), (2, 0, 0)], write=[(1, 0, 16), (2, 8, 4)])], "prefix")
+
+    # 11. G1: filler and pad get no credit. 128 slots: request 1 writes 20 (step 1), is released (step 2: its slots
+    # inactive), request 2 writes 4 (step 3); the rest stays headroom. Remainder: a 64-row "pad" plus 3 rows the
+    # workspace does not cover; workspace of 3 rows, each step declares its activation bytes.
+    evs = [ev(1, bind=[(1, 0, 0), (1, 1, 1)], write=[(1, 0, 20)]), ev(2, release=[1]),
+           ev(3, bind=[(2, 0, 3)], write=[(2, 0, 4)])]
+    W_, ws, pad = 1000 * ROW, 3 * ROW, 64 * ROW
+    cap = W_ + 128 * ROW + ws + pad
+    act = [ROW, 2 * ROW, 0]
+    iv, counts, _ = trace_intervals(evs, act, [1, 1, 1], dict(HEADER))
+    assert counts == [(20, 0, 108), (0, 20, 108), (4, 20, 104)], counts
+    g = integrate(iv, 3, dict(slots=128, weights=W_), cap, workspace=ws)
+    m, f = g["mean_bytes"], g["fraction_of_nonweight"]
+    assert m["credited"] == m["active"] + m["stale"] + m["activation"]
+    assert m["initial"] == (108 + 108 + 104) * ROW / 3 and m["other"] == pad
+    assert m["workspace_unused"] == (2 * ROW + ROW + 3 * ROW) / 3
+    parts = ("active", "stale", "activation", "workspace_unused", "initial", "other")
+    assert abs(sum(f[k] for k in parts) - 1) < 1e-12 and g["nonweight"] == cap - W_
+    assert abs(f["credited"] + f["initial"] + f["workspace_unused"] + f["other"] - 1) < 1e-12
+    # nothing written and nothing declared: all of it filler, headroom and pad, none of it credited
+    g0 = integrate([(0, 1, 0, 0, 128, 0)], 1, dict(slots=128, weights=W_), cap, workspace=ws)
+    assert g0["mean_bytes"]["credited"] == 0 and g0["mean_bytes"]["initial"] == 128 * ROW
+    assert abs(g0["fraction_of_nonweight"]["initial"] + g0["fraction_of_nonweight"]["other"]
+               + g0["fraction_of_nonweight"]["workspace_unused"] - 1) < 1e-12
+    print(f"ok      G1: KV headroom ({100 * f['initial']:.1f}% of non-weight) and the remainder with the pad "
+          f"({100 * f['other']:.1f}%) in the non-weight total, not credited (credited {100 * f['credited']:.1f}% = "
+          f"KV active + inactive + declared activation)")
     print("replay_test: all cases pass")
 
 

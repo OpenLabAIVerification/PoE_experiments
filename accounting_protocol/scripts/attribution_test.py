@@ -14,6 +14,9 @@ commit are announced steps whose forward has finished (SPEC 6.3): a challenge be
 during a step the parked gate, with several steps in flight; a challenge at every gate of a small step, with and without
 a batched step pending; a cheat only the rule for finished steps catches; the boundary of the memory checks (slots
 declared after the nonce, records over other data: accepted); malformed evidence at every entry point of the verifier.
+Requirement G1: sampled reads of KV filler, the pad and workspace filler get no credit (each read's class from the
+reference: the slot from its address and the committed write lists, the workspace's painted owner), and a prover's
+claim cannot turn them into credit.
 
     python scripts/attribution_test.py"""
 import os
@@ -26,6 +29,8 @@ import torch
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import b3k  # noqa: E402
+import chal  # noqa: E402
+import chal_kb  # noqa: E402
 import prover  # noqa: E402
 import verify  # noqa: E402
 import witness  # noqa: E402
@@ -219,6 +224,84 @@ led = img.ledger_at(T).reshape(-1, 32)
 check(all(led[s].tobytes() == img.dmsg[t][32 * i:32 * i + 32]
           for s, (t, _) in rs.items() for i in [int(np.nonzero(img.wlog[t][:, 2] == s)[0][-1])]),
       "ledger at T names the reference's last record for every written slot")
+
+# ---------------- 1g. filler and pad: no credit (requirement G1) ----------------
+print("1g. G1: sampled reads of KV filler, the pad and workspace filler get no credit")
+head = [s_ for s_ in range(NB * 16) if s_ not in rs][:8]                   # never written: the KV filler
+g1_ch, g1_ev, g1_rec, _ = challenge_between([kv_target(s_) for s_ in head] + [kv_target(s_) for s_ in blk[:4]] +
+                                            [("pad", 0, 64 << 20), ("act", e1, WS), ("act", 0, e2)], per=2)
+g1_pub, RB = img.proof_view(), chal_kb.kind("lane128").RB
+g1_inflight = g1_rec.get("inflight_set", frozenset())
+g1_lab = verify.active_requests(g1_pub, g1_rec, WIT.chain)
+CREDIT = ("kv_record", "kv_inflight", "act_replay", "act_replay_parked")
+
+
+def ref_class(rd):
+    """A read's class from the public layout, the committed write lists (rs) and the painted workspace owners (rw)."""
+    reg = max((r for r in g1_pub["regions"] if r["first"] <= rd["page"]), key=lambda r: r["first"])
+    off = (rd["page"] - reg["first"]) * chal.PAGE + rd["blk"] * RB
+    if reg["kind"] == "kv":
+        s_ = (off % g1_pub["layer_bytes"]) // prover.SLOT
+        return "kv_inflight" if s_ in g1_inflight else "kv_record" if s_ in rs else "kv_filler"
+    if reg["kind"] == "act":
+        return "act_filler" if rw[off // KB] < 0 else "act_replay"
+    return reg["kind"]
+
+
+def g1_verify(el_):
+    """(outcome, the element's read counts) as the verifier labels them."""
+    st_ = {}
+    try:
+        verify.verify_element(g1_pub, g1_rec, fkeys, el_, st_, WIT.chain, g1_lab, g1_inflight, act_oracle=ORACLE)
+        return "accepted", st_
+    except verify.Reject as e:
+        return f"Reject: {e}", None
+    finally:
+        ORACLE.restore()
+
+
+tot, same, seen = {}, 0, {}
+for el in g1_ev["elements"]:
+    _, st_ = g1_verify(el)
+    st_ = st_ or {}
+    ref = {}
+    for rd in el["reads"]:
+        c_ = ref_class(rd)
+        ref[c_] = ref.get(c_, 0) + 1
+        seen.setdefault(c_, (el, rd))
+    same += (st_.get("label_headroom", 0) == st_.get("kv_filler", 0) == ref.get("kv_filler", 0) and
+             st_.get("label_active", 0) + st_.get("label_inactive", 0) == ref.get("kv_record", 0) + ref.get("kv_inflight", 0)
+             and st_.get("pad", 0) == ref.get("pad", 0) and st_.get("act_filler", 0) == ref.get("act_filler", 0) and
+             sum(st_.get(k, 0) for k in CREDIT) == sum(ref.get(k, 0) for k in CREDIT))
+    for k, v in st_.items():
+        tot[k] = tot.get(k, 0) + v
+check(all(k in seen for k in ("kv_filler", "pad", "act_filler", "kv_record")),
+      f"the aimed elements read KV filler, the pad, workspace filler and records ({sorted(seen)})")
+check(same == len(g1_ev["elements"]), f"{same}/{len(g1_ev['elements'])} elements: KV filler reads labelled headroom, "
+      f"pad and workspace filler unlabelled, credit (records, replayed workspace) only where the reference has a "
+      f"writer; reads {tot}")
+
+
+def forged(el, rd, **kw):
+    """el with read rd changed (the rest of the element as the prover sent it)."""
+    return dict(el, reads=[dict(r, **kw) if r is rd else r for r in el["reads"]])
+
+
+(elf, rdf), (elr, rdr) = seen["kv_filler"], seen["kv_record"]
+claim = dict(hdr=rdr["hdr"], record_path=rdr["record_path"], hiddig=rdr["hiddig"])
+r0_, r_ = g1_verify(elf), g1_verify(forged(elf, rdf, **claim))
+check(r0_[0] == r_[0] == "accepted" and r0_[1] == r_[1], f"a KV filler read sent with another slot's record (header, "
+      f"path, output digest): labels unchanged ({r_[0]}, headroom {r_[1].get('label_headroom') if r_[1] else None})")
+r_ = g1_verify(forged(elf, rdf, chunk=rdr["chunk"], **claim))
+check(r_[0].startswith("Reject"), f"the same with the record's bytes in place of the filler: {r_[0]}")
+elp, rdp = seen["pad"]
+r_ = g1_verify(forged(elp, rdp, kind="kv"))
+check(r_[0].startswith("Reject"), f"a pad read declared a KV read: {r_[0]}")
+r_ = g1_verify(forged(elp, rdp, chunk=rdr["chunk"]))
+check(r_[0].startswith("Reject"), f"a pad read with a record's bytes: {r_[0]}")
+ela, rda = seen["act_filler"]
+r_ = g1_verify(forged(ela, rda, owner=verify.fid(1, 0)))
+check(r_[0].startswith("Reject"), f"a workspace filler read attributed to a forward (credit): {r_[0]}")
 
 # 1a. superseded KV writer, identical bytes: the prover names A's records (commit 1) for the five reused slots and
 # keeps A's entries in the ledger; record, KV path and ledger path are all valid, only the ledger root differs
