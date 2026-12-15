@@ -562,7 +562,7 @@ def stall_run(img, a, fkeys, log, res, cfg):
                            control_word="set by the link's reader thread on a nonce's arrival (listen)"),
                device_memory=ms_, trace=study_rel(a.trace))
     json.dump(dict(out, config=cfg, setup_s=round(img.t_setup, 1),
-                   meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())),
+                   meta=rowmeta.recheck(M0, __file__, rowmeta.src_files())),
               open(f"{a.out}/stall.json", "w"), indent=1)
     res["stall"] = {k: v for k, v in out.items() if k not in ("challenges", "verification")}
     log(f"stall run: {len(recs)} challenges ({dict(collections.Counter(r['kind'] for r in recs))}), "
@@ -611,6 +611,8 @@ def main():
     ap.add_argument("--evidence-window", type=int, default=0, metavar="K", help="the evidence file is of a challenge "
                     "after K more pressure steps (default: of the pressure challenge itself)")
     a = ap.parse_args()
+    global M0
+    M0 = rowmeta.meta(__file__, extra_files=rowmeta.src_files())      # the code this run loaded; checked at the end
     if a.trace is None:
         import paths
         a.trace = paths.trace_dir()
@@ -717,7 +719,7 @@ def main():
         log(account.describe(chk) + (f" [profile {prof_name}" + (f", MEASURED FOR ANOTHER CONFIGURATION {prof_mm}"
                                                                 if prof_mm else "") + "]" if prof_name else ""))
     if a.setup_only:
-        res["meta"] = rowmeta.meta(__file__, extra_files=rowmeta.src_files())
+        res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
         log("done (setup only)")
         return
@@ -742,7 +744,7 @@ def main():
     b3k.ext().fill(img.kv.data_ptr(), img.kv.numel(), 0, img.kt["kvfill"], b3k.TAG_KV)
     if a.witness_proc:                                       # the witness as a separate process: the stall run only
         stall_run(img, a, fkeys, log, res, cfg)
-        res["meta"] = rowmeta.meta(__file__, extra_files=rowmeta.src_files())
+        res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
         log("done (stall run)")
         return
@@ -756,6 +758,7 @@ def main():
         cm, ex, sm = [], [], []
         t0 = time.time()
         img.host_s = 0.0
+        t_w = img.t
         mids = mid_steps(wname, tr) if a.mid else {}
         for k_, (writes, exec_ms, step_ms, dec) in enumerate(tr):
             if k_ in mids:
@@ -770,7 +773,8 @@ def main():
             sm.append(step_ms)
         tok = int(sum(w.shape[0] for w, _, _, _ in tr))
         h_s = img.host_s
-        r = dict(steps=len(tr), tokens=tok, commit_ms=float(sum(cm)), vllm_exec_ms=float(sum(ex)), vllm_step_ms=float(sum(sm)),
+        r = dict(steps=len(tr), tokens=tok, commits=img.t - t_w, announced=sum(1 for x in tr if x[0].shape[0]),
+                 commit_ms=float(sum(cm)), vllm_exec_ms=float(sum(ex)), vllm_step_ms=float(sum(sm)),
                  host_ms=1e3 * h_s,
                  overhead_vs_exec=float(sum(cm) / sum(ex)), overhead_vs_step=float(sum(cm) / sum(sm)),
                  commit_ms_max=float(max(cm)), replay_s=time.time() - t0)
@@ -1096,7 +1100,13 @@ def main():
             f"outside PyTorch {(rep['end']['nontorch'] - rep['base']['nontorch']) / 2**20:+.1f} MiB; lowest free "
             f"{rep['min_free'] / 2**20:.1f} MiB at '{rep['min_free_at']}' = {rep['peak_use_after_setup'] / 2**20:.1f} MiB used after setup")
         res["watch"] = {k: rep[k] for k in ("min_free", "min_free_at", "peak_use_after_setup")}
-    res["meta"] = rowmeta.meta(__file__, extra_files=rowmeta.src_files())
+    wl = {}
+    for e in WIT.entries:                                     # the witness's log: lines and bytes by type (storage)
+        x = wl.setdefault(e["type"], dict(lines=0, bytes=0))
+        x["lines"] += 1
+        x["bytes"] += len(witness.encoded(e))
+    res["witness_log"] = wl
+    res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
     json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
     log("done")
 

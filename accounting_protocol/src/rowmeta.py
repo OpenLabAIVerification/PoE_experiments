@@ -54,16 +54,36 @@ def versions():
     return v
 
 
+def hashes(script, extra_files=()):
+    """{path relative to the study: SHA-256} of the script and the modules it relies on."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    files = [os.path.abspath(script)] + [os.path.abspath(f) for f in extra_files]
+    return {os.path.relpath(f, os.path.dirname(here)): sha256(f) for f in files}
+
+
 def meta(script, argv=None, extra_files=()):
     """script: the producing script's path (__file__); extra_files: the modules it relies on (their hashes too)."""
     here = os.path.dirname(os.path.abspath(__file__))
-    files = [os.path.abspath(script)] + [os.path.abspath(f) for f in extra_files]
     rel = lambda p: os.path.relpath(p, os.path.dirname(here))
     return dict(date_utc=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 command=" ".join([rel(os.path.abspath(script))] + list(sys.argv[1:] if argv is None else argv)),
-                script_sha256={rel(f): sha256(f) for f in files},
+                script_sha256=hashes(script, extra_files),
                 job_id=os.environ.get("SLURM_JOB_ID"),        # none on this node: no scheduler
                 **gpu(), **versions())
+
+
+def recheck(m0, script, extra_files=()):
+    """m0: meta() taken when the run started, so its script_sha256 are the hashes of the code the run loaded. The
+    hashes are taken again at the end: files_changed_during_run lists every file whose hash differs (or that appeared
+    or went away), script_sha256_end holds their hashes at the end; script_sha256 stays the start's."""
+    end, h0 = hashes(script, extra_files), m0["script_sha256"]
+    changed = sorted(f for f in set(h0) | set(end) if h0.get(f) != end.get(f))
+    out = dict(m0, date_end_utc=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+               files_changed_during_run=changed)
+    if changed:
+        out["script_sha256_end"] = {f: end.get(f) for f in changed}
+        print(f"WARNING: files changed during the run (hashes at start and end recorded): {changed}", flush=True)
+    return out
 
 
 def src_files():

@@ -1,0 +1,58 @@
+{
+ "what": "Full harness run on the vLLM trace of results/vllm_trace_v1 (the default trace since paths.trace_dir points there), emulation on one H100 NVL: every workload replayed with per-step commitments (decode steps committed 8 at a time), a challenge after each workload and during selected steps (--mid 1), the cheating provers and sample cheats, the device memory watched (--watch: alloc_report.json); account check during setup against the profile selected for the run's configuration (--account-profile auto). The forward is launched as CUDA graphs of at most 1,024 kernels (prover.launch_parts), so a mid-step challenge parks where its delay puts it. results.json: the harness row (memory, account check, challenges, cheats, witness log lines and bytes by type, commits per workload). verify_offline.json / .txt: the pressure challenge's evidence file verified offline on a CPU with the witness's receipt (scripts/verify_offline.py); the evidence file itself is not shipped (its sha256 and size below). Printed by tables.py sections 2, 16 and 17.",
+ "run": "v1trace_board_a",
+ "board": "board_a",
+ "command": "scripts/run_harness.py runs/agentC_full_a --elements 128 --mid 1 --batch 8 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto",
+ "job_id": "none (no scheduler)",
+ "date_utc": "2026-12-15T03:37:37Z",
+ "gpu": "NVIDIA H100 NVL",
+ "power_cap_w": 400.0,
+ "driver": "595.112.07",
+ "versions": {
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ },
+ "script_sha256": {
+  "scripts/run_harness.py": "091f5d16d6c4c9ca10875e87e5192463a30c06f399c257e6a5565264232df195",
+  "src/account.py": "5193cf2ffdf03c707e5a8a96e0cec1031051900b10d8b2ea9c1045ecd689dd46",
+  "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+  "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+  "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+  "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+  "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+  "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+  "src/prover.py": "1c4ebe50acb27730b465bf77f59a692d57e7c56f5414098889845be264e99fad",
+  "src/rowmeta.py": "5f1461bf4fd5eec299401ba6290a0ef62559fe727a8c39c0d7eab4a3fd13d6ef",
+  "src/verify.py": "aed783eeb1fc5bb5290e773bd77b6b31427e911d435e0455edf0c72786016d5c",
+  "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+  "src/witness.py": "21d52ca125e00ba1874345364b602218fbdb67c63cc07bcb7bdc2b58ce1f6aaf",
+  "src/witness_log.py": "9e5a26571f2452fd67938bc58e4e7a7da29fb9b1cc570223788032c28d175310",
+  "src/witness_proc.py": "e6f13fd3c97fd977e243b1d124e1b4ea5fc3920277d6cec63c134a71fe845881"
+ },
+ "trace": "results/vllm_trace_v1",
+ "account_check": {
+  "profile": "h100nvl_prealloc_lazy_stack1k_batch_meta",
+  "ok": true,
+  "slack": 18284544
+ },
+ "evidence_file": {
+  "file": "evidence_pressure.json.gz",
+  "bytes": 15243842,
+  "sha256": "9455d1eb32a824c6e2e519fd4bb5454e49ce8ac955fa84f84a7bba9b8dfade6f",
+  "cid": 10,
+  "receipt": "0b505f07f2ca23a86e29693751e988512045ae8b727090314e7b7df192b48e2b"
+ },
+ "verify_offline": {
+  "verdict": "accept",
+  "accepted": 121,
+  "elements": 128,
+  "need_replay": 7,
+  "receipt_checked": true,
+  "command": "scripts/verify_offline.py runs/agentC_full_a/evidence_pressure.json.gz results/harness/v1trace_board_a/verify_offline.json --receipt 0b505f07f2ca23a86e29693751e988512045ae8b727090314e7b7df192b48e2b",
+  "seconds": 18.2
+ }
+}
