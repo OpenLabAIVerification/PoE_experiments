@@ -6,6 +6,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 import numpy as np  # noqa: E402
 import verify  # noqa: E402
@@ -345,6 +346,73 @@ with tempfile.TemporaryDirectory() as tmp:
     sw = list(lines[:-1])
     sw[i - 1], sw[i] = sw[i], sw[i - 1]                    # a commit before its announcement, resealed
     assert tampered(reseal(sw)) and tampered(reseal(sw), None), "reordered: receipt and order rules"
+
+    # ---------------- C5: the witness's log file holds only commitments ----------------
+    # A session through the process with every line type of SPEC 6.5: plan, genesis, sched, commit, a challenge
+    # answered (nonce, reply, draw), one not answered in time (missed) and its late reply (stray), close. Every field of
+    # every line must be a commitment, nonce or reply (a stray's: the framed reply) of its fixed size, an index, a time,
+    # a declared plan field or the seal (witness_log.CLASS); nothing else.
+    p5 = os.path.join(tmp, "c5.log")
+    link = witness_proc.Link(p5, b"g" * 32, m=16, gaps=[100_000_000, 50_000_000], reply_timeout_ns=40_000_000,
+                             secret=b"s")
+    link.schedule(1, 0, b"\1" * 32)
+    link.commit(1, b"\x65" * 32)
+    link.schedule(2, 0, b"\2" * 32)
+    c_, _, _ = link.nonces.get(timeout=30)
+    link.reply(c_, 1, 3001, b"r" * 32)                     # commit 1 sent, step 2 parked at gate 3001
+    assert link.draw(c_, 30) is not None
+    c_, _, _ = link.nonces.get(timeout=30)
+    time.sleep(0.15)                                       # past reply_timeout_ns: missed; the late reply is a stray
+    link.reply(c_, 1, 3001, b"s" * 32)
+    link.commit(2, b"\x66" * 32)
+    link.close()
+    seen = witness_log.commitments_only(p5)
+    types = {"plan", "genesis", "sched", "commit", "nonce", "reply", "draw", "missed", "stray", "close"}
+    assert set(seen) == types, seen
+    E5 = witness_log.read(p5)
+    witness_log.state(E5)
+    fields = {}
+    for ln in open(p5, "rb"):
+        e = json.loads(ln)
+        fields.setdefault(e["type"], sorted(e))
+    print("C5: every line of the sealed log, by type (count) and field classes:")
+    for ty in ("plan", "genesis", "sched", "commit", "nonce", "reply", "draw", "missed", "stray", "close"):
+        print(f"  {ty} ({seen[ty]}): " + ", ".join(f"{k} = {witness_log.CLASS[k]}" for k in fields[ty] if k != "type"))
+    L5 = open(p5, "rb").read().splitlines(keepends=True)
+
+    def c5_both(ls, rc=None):
+        """(the C5 check rejects, the strict reader with the order rules rejects) for these lines."""
+        q = os.path.join(tmp, "c5_bad.log")
+        open(q, "wb").write(b"".join(ls))
+        return rejected(lambda: witness_log.commitments_only(q)), rejected(lambda: witness_log.state(witness_log.read(q, rc)))
+
+    def swapped(ty, f):
+        """The body with the first line of type ty replaced by f(entry), resealed (the seal then holds: only the
+        content can catch it)."""
+        k_ = next(k for k, ln in enumerate(L5) if json.loads(ln)["type"] == ty)
+        return reseal(L5[:k_] + [witness.encoded(f(json.loads(L5[k_])))] + L5[k_ + 1:-1])
+    assert c5_both(L5) == (False, False), "the honest file"
+    # a forbidden field added to a line (resealed): a slot list, a label, a record, a key, a token, tensor bytes
+    sl5 = np.array([5, 9, 11, 12, 40], dtype="<i8").tobytes().hex()
+    for ty, extra in (("sched", dict(slots=sl5)), ("commit", dict(label="active")), ("reply", dict(record="ab" * 32)),
+                      ("genesis", dict(key="6b" * 32)), ("draw", dict(tok=17)), ("nonce", dict(kv="00" * 1024)),
+                      ("missed", dict(slot=5)), ("stray", dict(note="x")), ("plan", dict(slots=sl5))):
+        bad = swapped(ty, lambda e: dict(e, **extra))
+        assert c5_both([bad]) == (True, True), (ty, extra)
+    # an allowed field with other content: a slot list in a commitment's place, a short or long commitment, free text
+    # in a plan field, an index that is not an integer, a stray whose raw bytes are not a framed reply
+    for ty, k, v in (("sched", "S", sl5), ("commit", "R", "ab" * 33), ("genesis", "R", "ab" * 31),
+                     ("plan", "kind", "lane128 slots 5,9,11"), ("plan", "version", "x"), ("plan", "m", 0),
+                     ("nonce", "t_ns", "12"), ("reply", "cid", 1.0), ("sched", "t", True), ("draw", "nonce2", "AB" * 32),
+                     ("stray", "raw", "53" + "00" * 72), ("reply", "reply", {"t": 1})):
+        bad = swapped(ty, lambda e: dict(e, **{k: v}))
+        assert c5_both([bad]) == (True, True), (ty, k, v)
+    # the close line itself: only the count and the seal
+    close5 = json.loads(L5[-1])
+    for extra in (dict(note="x"), dict(sha256=close5["sha256"][:-2])):
+        assert c5_both(L5[:-1] + [witness.encoded(dict(close5, **extra))])[0], extra
+    print("C5: 10 line types, every field classified; 9 forbidden fields, 12 wrong contents and 2 close-line edits "
+          "rejected (by the C5 check and by the strict reader)")
 print("witness test: all checks passed")
 if len(sys.argv) > 1:                  # result file (every assert above passed)
     import json

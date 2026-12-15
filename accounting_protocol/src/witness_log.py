@@ -29,9 +29,19 @@ FIELDS = {"plan": ("version", "rate_hz", "kind", "m", "reply_timeout_ns", "test"
           "missed": ("cid", "t_ns"),
           "draw": ("cid", "nonce2", "t_ns"),
           "stray": ("raw", "t_ns")}
-HEX = dict(R=32, S=32, nonce=32, nonce2=32, reply=64, raw=1 + W.FRAMES[b"R"].size)   # bytes behind each hex field
-COUNTS = {"t", "j", "m", "cid", "scheduled_ns", "t_ns"}
+CLOSE = ("entries", "sha256")                                      # the close line (read)
+HEX = dict(R=32, S=32, nonce=32, nonce2=32, reply=64, raw=1 + W.FRAMES[b"R"].size, sha256=32)  # bytes behind each hex field
+COUNTS = {"t", "j", "m", "cid", "scheduled_ns", "t_ns", "entries"}
 PROVER = {"genesis", "sched", "commit", "reply", "stray"}          # the prover's messages
+KINDS = ("lane128", "kb")                                          # challenge kinds (chal_kb.kind)
+# C5, no plaintext reaches the verifier: every field of every line of the log (SPEC 6.5) is of one of these classes,
+# with its fixed size; nothing else (no slot list, label, record, token, key or tensor bytes). Checked on every entry
+# (_entry) and on every line of a sealed file, the close line included (commitments_only).
+CLASS = dict(type="line type", R="commitment", S="commitment", nonce="nonce", nonce2="nonce", reply="reply",
+             raw="reply frame", sha256="seal", t="index", j="index", cid="index", entries="index", t_ns="time",
+             scheduled_ns="time", version="plan", rate_hz="plan", kind="plan", m="plan", reply_timeout_ns="plan",
+             test="plan")
+assert set(CLASS) == {"type", *CLOSE, *(k for f in FIELDS.values() for k in f)}, "a log field without a class"
 
 
 def _hex(v, n):
@@ -41,20 +51,62 @@ def _hex(v, n):
         return False
 
 
+def _field_ok(k, v):
+    """One field against its class (CLASS): bytes as lowercase hex of the class's size (a stray's raw bytes are a reply
+    frame: the type byte R, the challenge id, the 64 reply bytes), indices and times as non-negative integers, plan
+    fields as declared (version, kind, rate, m, reply timeout, test flag)."""
+    c = CLASS.get(k)
+    if c is None:
+        return False
+    if k in HEX:
+        return _hex(v, HEX[k]) and (k != "raw" or v[:2] == b"R".hex())
+    if k in COUNTS:
+        return type(v) is int and v >= 0 and (k != "m" or v > 0)
+    if k == "version":
+        return v == W.VERSION
+    if k == "kind":
+        return v in KINDS
+    if k == "rate_hz":
+        return type(v) in (int, float) and 0 < v < float("inf")
+    if k == "reply_timeout_ns":
+        return v is None or type(v) is int and v > 0
+    if k == "test":
+        return type(v) is bool
+    return c == "line type" and (v in FIELDS or v == "close")
+
+
 def _entry(e):
-    """Framing of one entry: a known type, exactly its fields, counts as non-negative integers, bytes as lowercase hex
-    of the right length, a plan of this version."""
+    """Framing of one entry: a known type, exactly its fields, each of its class (CLASS: counts as non-negative
+    integers, bytes as lowercase hex of the right length, a plan of this version)."""
     if not isinstance(e, dict) or e.get("type") not in FIELDS or set(e) != {"type", *FIELDS[e["type"]]}:
         raise Reject(f"witness log: malformed entry {str(e)[:80]}")
     for k, v in e.items():
-        if (k in COUNTS and (type(v) is not int or v < 0)) or (k in HEX and not _hex(v, HEX[k])):
-            raise Reject(f"witness log: field {k} of a {e['type']} entry")
-    if e["type"] == "plan" and (e["version"] != W.VERSION or not isinstance(e["kind"], str)
-                                or type(e["test"]) is not bool
-                                or type(e["rate_hz"]) not in (int, float) or not e["rate_hz"] > 0
-                                or not (e["reply_timeout_ns"] is None or type(e["reply_timeout_ns"]) is int
-                                        and e["reply_timeout_ns"] > 0)):
-        raise Reject("witness log: plan")
+        if not _field_ok(k, v):
+            raise Reject("witness log: plan" if e["type"] == "plan" else f"witness log: field {k} of a {e['type']} entry")
+
+
+def commitments_only(path):
+    """C5 over a sealed file as it is shipped: every line a canonical JSON object of a known type (SPEC 6.5, or the
+    close line) with exactly that type's fields, each of its class (CLASS). The seal itself is read's. Returns
+    {line type: count}; raises Reject otherwise."""
+    seen = {}
+    with open(path, "rb") as f:
+        for line in f:
+            try:
+                e = json.loads(line)
+            except ValueError:
+                raise Reject("witness log: a line is not JSON") from None
+            if not isinstance(e, dict) or W.encoded(e) != line:
+                raise Reject("witness log: noncanonical line")
+            ty = e.get("type")
+            want = {"type", *CLOSE} if ty == "close" else {"type", *FIELDS.get(ty, ("?",))}
+            if set(e) != want:
+                raise Reject(f"witness log: fields {sorted(set(e) ^ want)} of a {ty} line")
+            for k, v in e.items():
+                if not _field_ok(k, v):
+                    raise Reject(f"witness log: field {k} of a {ty} line is not a {CLASS.get(k, 'known field')}")
+            seen[ty] = seen.get(ty, 0) + 1
+    return seen
 
 
 def entries(log):
