@@ -12,7 +12,8 @@ the prover's kept history, 7 cheating provers, 8 offline verification and tests,
 (results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence_layout), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
 (results/coverage_check), 19 an age limit on inactive residue in HBM, KV and workspace (computed from the vLLM
-traces, results/age_limit). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
+traces, results/age_limit), 20 the age limit on busy prefill and decode units (computed), 21 the revised protocol on
+those units (measured with stand-ins, results/replay_v1), 22 the replay on the real model (estimated). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
 results/vllm_trace_v1 made with the prover's layout commitment (results/harness/layout_board_*: the current result;
 one commit per step, one checkpoint buffer, not challenged), section 14 the stall runs made with it
 (results/challenge_stall/layout_r6_1hz_board_*); sections 2, 4-8, 14, 16 and 17 print the runs on that trace made
@@ -1670,12 +1671,149 @@ def units(R):
           "above), so that the held blocks would not have been allocated anyway.\n")
 
 
+STANDIN = ("kv_standin", "inflight", "workspace_standin")       # the stand-in inference's share of a challenge
+PROTO = ("replay_set", "clean", "records", "closure", "digests", "challenge")
+
+
+def replay(R):
+    """The revised protocol (SPEC.md, age limit and replay) on the unit traces, from results/replay_v1: the prover and
+    the verifier of scripts/run_replay.py, each on one H100 NVL, with stand-ins for the model."""
+    runs = {}
+    for f in sorted(glob.glob(os.path.join(R, "replay_v1", "*", "prove.json"))):
+        d = os.path.dirname(f)
+        v = os.path.join(d, "verify.json")
+        runs[os.path.basename(d)] = (load(f), load(v) if os.path.exists(v) else None)
+    if not runs:
+        return
+    print("## 21. The revised protocol on the busy units (emulation with stand-ins for the model; measured)\n")
+    print("scripts/run_replay.py over the unit traces of section 20, rows results/replay_v1/UNIT_WORKLOAD (run by "
+          "scripts/run_replay_unit.sh). Prover: the challenged image of the trace's pool (KV, ledger, digest array, "
+          "workspace, pad) on one H100 NVL, every step of the trace replayed with stand-in KV and a stand-in forward; "
+          "before each step, the age-limit resets and restores of the rule (prefill kv_age 0, decode 256; workspace "
+          "age 0), from host copies of the filler; injected prompt KV (decode unit) committed as the step's first "
+          "rows; the witness as a separate process, timed challenges at a Poisson rate of 1 Hz, no draw. Verifier: "
+          "the same image on one H100 NVL; one pass over the commitments (policy, announcements, ledger, chain), "
+          "then for each verified challenge the image rebuilt from the kept metadata (replay set only) and the "
+          "challenge rerun. Stand-in inference: the KV and output rows a model would have computed, generated from "
+          "the simulation key, and the stand-in forwards; the protocol's own work is listed apart. Seconds per "
+          "challenge: median (max) over the verified challenges.\n")
+    print("GB/s: over the traced engine time of the unit's workload (section 20), as vLLM would have to sustain them. "
+          "Age-limit GPU work (CUDA events on the forward's stream): before the forward, the KV resets from the host copy "
+          "of the filler, the restores and the injected rows (restores and injected rows written by the stand-in, "
+          "not copied); at the commit, the ledger and digest-array entries and the workspace scrub. "
+          "Witness response: nonce to reply on the prover's clock; a challenge that arrives while the prover finishes "
+          "a step that already had one waits for that step to end (the harness parks a forward once): queued, more than "
+          "5 ms from arrival to start.\n")
+    units_p = os.path.join(R, "age_limit", "age_limit_units.json")
+    traced = {}
+    if os.path.exists(units_p):
+        for tr_, x in load(units_p)["traces"].items():
+            for w_, y in x["workloads"].items():
+                traced[(tr_, w_)] = y["steps"]["seconds_less_tracer"]
+    print("| Unit | Workload | kv_age | Steps | Challenges (verified) | Verdict | Resets, GB (GB/s) | Restores, GB | "
+          "Injected rows | Prover host ms per step: policy, commit (median) | Witness response ms, median (p99); queued "
+          "| Kept metadata, KB per step: all (records; reset and restore lists) | Kept metadata, GB per day at the traced "
+          "rate | Age-limit GPU ms per step: before the forward; at the commit (share of the traced engine time) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for name, (p, v) in runs.items():
+        sc, ps = p["scrub"], p["per_step"]
+        run_s = traced.get((p["trace"], p["workload"]), float("nan"))
+        cs = p["challenges"]
+        queued = sum(1 for c in cs if c["where"] == "between steps"
+                     and c["prover_ns"]["start"] - c["prover_ns"]["received"] > 5e6)
+        nv = len(v["challenges"]) if v else 0
+        verdict = ("accepted" if v["accepted"] else "REJECTED") if v else "not verified"
+        print(f"| {p['unit']} | {p['workload']} | {p['replay']['kv_age']} | {p['steps']:,} | {len(p['challenges'])} "
+              f"({nv}) | {verdict} | {sc['kv_bytes'] / 1e9:,.1f} ({sc['kv_bytes'] / 1e9 / run_s:.2f}) | "
+              f"{sc['restore_bytes'] / 1e9:,.2f} | {sc['inject_slots']:,} | {ps['policy_ms']['median']:.2f}, "
+              f"{ps['commit_ms']['median']:.2f} | {p['witness_response_ms']['median']:.1f} "
+              f"({p['witness_response_ms']['p99']:.0f}); {queued} | {p['kept_bytes_total'] / p['steps'] / 1e3:,.1f} "
+              f"({p['kept_bytes']['recs'] / p['steps'] / 1e3:,.1f}; "
+              f"{sum(p['kept_bytes'][k] for k in ('resets', 'restores')) / p['steps'] / 1e3:,.1f}) | "
+              f"{p['kept_bytes_total'] / run_s * 86400 / 1e9:,.1f} | {sc['kv_ms'] / p['steps']:.2f}; "
+              f"{(sc['led_ms'] + sc['ws_ms']) / p['steps']:.2f} "
+              f"({100 * (sc['kv_ms'] + sc['led_ms'] + sc['ws_ms']) / 1e3 / run_s:.2f}%) |")
+    print()
+    print("| Unit | Workload | Verifier pass over the commitments, s | Window, steps, median (max) | Replay set, "
+          "requests, median | Replayed rows, median | Protocol work per challenge, s | Stand-in inference per challenge, "
+          "s | Verifier total, s |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for name, (p, v) in runs.items():
+        if not v:
+            continue
+        cs = v["challenges"]
+        pr = [sum(c["seconds"][k] for k in PROTO) for c in cs]
+        si = [sum(c["seconds"][k] for k in STANDIN) for c in cs]
+        win = [c["window"] for c in cs]
+        print(f"| {p['unit']} | {p['workload']} | {sum(v['pass_s'].values()):.1f} | {np.median(win):,.0f} "
+              f"({max(win):,}) | {np.median([c['replay_set'] for c in cs]):.0f} | "
+              f"{np.median([c['replay_rows'] for c in cs]):,.0f} | {np.median(pr):.3f} ({max(pr):.3f}) | "
+              f"{np.median(si):.3f} ({max(si):.3f}) | {v['seconds']:,.0f} |")
+    print()
+    tests = {}
+    for f in sorted(glob.glob(os.path.join(R, "replay_v1", "tests", "*", "prove.json"))):
+        d = os.path.dirname(f)
+        v = os.path.join(d, "verify.json")
+        tests[os.path.basename(d)] = (load(f), load(v) if os.path.exists(v) else None)
+    if tests:
+        print("Short runs (results/replay_v1/tests; witness at 5 Hz, or 20 Hz for the cheats; every challenge "
+              "verified). A cheat changes the prover at one step; the verdict is the verifier's first rejection.\n")
+        print("| Run | Unit | kv_age | Steps | Cheat | Challenges | First challenge during or after the cheated step | "
+              "Verdict |")
+        print("|---|---|---|---|---|---|---|---|")
+        for name, (p, v) in tests.items():
+            ch = p.get("cheat")
+            what = "none" if not ch else f"{ch['name']} at step {ch['step']}"
+            first = "–"
+            if ch:
+                after = sorted((c["cid"] for c in p["challenges"] if c["t"] >= ch["t"]
+                                or (c["t"] == ch["t"] - 1 and c.get("gate") is not None)))
+                first = str(after[0]) if after else "none"
+            verdict = ("accepted" if v["accepted"] else "rejected: " + v.get("reason", "")) if v else "not verified"
+            print(f"| {name} | {p['unit']} | {p['replay']['kv_age']} | {p['steps']:,} | {what} | "
+                  f"{len(p['challenges'])} | {first} | {verdict} |")
+        print()
+
+
+def replay_cost(R):
+    """What the replay would cost on the real model: computed on a CPU from the unit traces (scripts/replay_cost.py,
+    results/age_limit/replay_cost_units.json)."""
+    p = os.path.join(R, "age_limit", "replay_cost_units.json")
+    if not os.path.exists(p):
+        return
+    d = load(p)
+    print("## 22. Replay on the real model (estimated from the unit traces; computed on a CPU)\n")
+    print("scripts/replay_cost.py, row results/age_limit/replay_cost_units.json: the rule of section 21 over every "
+          "step of each unit trace, with a challenge once a second of the tracing run's clock (between steps). Per "
+          "challenge: the replay set and the tokens its requests wrote up to then (prompt, injected or not, and "
+          "generated tokens), recomputed as a prefill of each request; with prefix reuse, a shared prefix computed "
+          "once (as vLLM's prefix cache did). Estimated seconds: those tokens over the prefill unit's own rate in its "
+          "trace (tokens written over engine time less the tracer's time, section 20), as one GPU of the same model "
+          "would prefill them (an estimate: longer contexts cost more per token than the trace's average). Content "
+          "KV: the slots that hold written content at the challenge. Median (max) over the challenges.\n")
+    print("| Unit | Workload | kv_age | Challenges | Replay set, requests | Window, steps | Content KV, GB | Tokens to "
+          "recompute | Tokens per content slot | Estimated s | With prefix reuse: tokens | Tokens per content slot | "
+          "Estimated s |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for r in d["rows"]:
+        print(f"| {r['unit']} | {r['workload']} | {r['kv_age']} | {r['challenges']:,} | "
+              f"{r['requests']['median']:.0f} ({r['requests']['max']:.0f}) | {r['window']['median']:,.0f} "
+              f"({r['window']['max']:,.0f}) | {r['content_kv_gb']['median']:.1f} | {r['tokens']['median']:,.0f} "
+              f"({r['tokens']['max']:,.0f}) | {r['tokens_over_content']['median']:.2f} | "
+              f"{r['replay_seconds_est']['median']:.1f} ({r['replay_seconds_est']['max']:.1f}) | "
+              f"{r['tokens_reuse']['median']:,.0f} ({r['tokens_reuse']['max']:,.0f}) | "
+              f"{r['reuse_over_content']['median']:.2f} | "
+              f"{r['replay_reuse_seconds_est']['median']:.1f} ({r['replay_reuse_seconds_est']['max']:.1f}) |")
+    print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit, units):
+              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit, units, replay,
+              replay_cost):
         f(R)
 
 

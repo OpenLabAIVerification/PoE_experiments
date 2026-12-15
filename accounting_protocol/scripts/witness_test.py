@@ -214,6 +214,23 @@ ty = [e["type"] for e in wt.entries]
 assert ty[ty.index("nonce"):] == ["nonce", "sched", "reply", "draw"]
 rt = wt.record(iss[0])
 assert rt["response_ms"] == (wt.entries[-2]["t_ns"] - wt.entries[-4]["t_ns"]) / 1e6 and rt["nonce2"] == n2_
+# SPEC 6.4 (since 2026-12-15, night): with m = 0 there is no draw. The witness sends the nonce and nothing after the
+# reply; the record has no nonce2; a draw line in such a log is rejected
+sent0 = []
+w0 = witness.Witness(b"s", b"g" * 32, layout=LAY, m=0, clock=itertools.count(0, 1000).__next__,
+                     send=lambda f: sent0.append(f))
+for t in range(1, 4):
+    S(t)(w0)
+    C(t)(w0)
+i0 = w0.issue()
+assert w0.reply(i0[0], 3, None, b"r" * 32) == b"" and len(sent0) == 1 and sent0[0][:1] == b"N", "m = 0: no draw sent"
+assert [e["type"] for e in w0.entries][-2:] == ["nonce", "reply"], "m = 0: no draw logged"
+r0 = w0.record(i0[0])
+assert r0["nonce2"] is None and r0["m"] == 0 and r0["t"] == 3
+w0.entries.append(dict(type="draw", cid=i0[0], nonce2="ab" * 32, t_ns=w0.entries[-1]["t_ns"] + 1))
+assert rejected(lambda: witness_log.state(w0.entries)), "m = 0: a draw line is rejected"
+assert w0.record(i0[0])["t"] == 3, "the challenge answered before the violation keeps its record"
+print("no draw (m = 0): nonce only on the wire, the reply last in the log, a draw line rejected")
 # G2, SPEC 8.1: the state is read at the reply. An announcement logged between nonce and reply is an announced step
 # (a gate or -1); a commit logged there raises T (the reply states it); the order rules are unchanged
 for pre, between, t, gate, want in (
@@ -417,7 +434,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # an allowed field with other content: a slot list in a commitment's place, a short or long commitment, free text
     # in a plan field, an index that is not an integer, a stray whose raw bytes are not a framed reply
     for ty, k, v in (("sched", "S", sl5), ("commit", "R", "ab" * 33), ("genesis", "R", "ab" * 31), ("genesis", "L", "ab" * 33),
-                     ("plan", "kind", "lane128 slots 5,9,11"), ("plan", "version", "x"), ("plan", "m", 0),
+                     ("plan", "kind", "lane128 slots 5,9,11"), ("plan", "version", "x"), ("plan", "m", -1),
                      ("nonce", "t_ns", "12"), ("reply", "cid", 1.0), ("sched", "t", True), ("draw", "nonce2", "AB" * 32),
                      ("stray", "raw", "53" + "00" * 72), ("reply", "reply", {"t": 1})):
         bad = swapped(ty, lambda e: dict(e, **{k: v}))

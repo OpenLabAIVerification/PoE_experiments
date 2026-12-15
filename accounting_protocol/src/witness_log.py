@@ -63,7 +63,7 @@ def _field_ok(k, v):
     if k in HEX:
         return _hex(v, HEX[k]) and (k != "raw" or v[:2] == b"R".hex())
     if k in COUNTS:
-        return type(v) is int and v >= 0 and (k != "m" or v > 0)
+        return type(v) is int and v >= 0                 # m = 0: no draw (SPEC 6.4, since 2026-12-15 night)
     if k == "version":
         return v == W.VERSION
     if k == "kind":
@@ -199,6 +199,8 @@ def state(log, upto=None):
                 op["missed"] = True
             op = None
         elif ty == "draw":
+            if not E[0]["m"]:
+                raise Reject("witness log: a draw in a log whose plan has none (m = 0)")
             if E[i - 1]["type"] != "reply" or E[i - 1]["cid"] != e["cid"]:
                 raise Reject(f"witness log: draw {e['cid']} not right after its reply")
             chs[e["cid"]]["nonce2"] = bytes.fromhex(e["nonce2"])
@@ -213,7 +215,8 @@ def view(log, cid):
     nonce's send time, on the witness's clock), t_prev (the latest earlier challenge with a logged reply: its T). T,
     pending and S are None without a reply."""
     E = entries(log)
-    end = next((i for i, e in enumerate(E) if isinstance(e, dict) and e.get("type") in ("draw", "missed")
+    stop = ("draw", "missed") if E and isinstance(E[0], dict) and E[0].get("m") else ("reply", "missed")  # m = 0: no draw
+    end = next((i for i, e in enumerate(E) if isinstance(e, dict) and e.get("type") in stop
                 and e.get("cid") == cid), len(E) - 1)
     st = state(E, end + 1)
     if not 0 <= cid < len(st["challenges"]):
@@ -227,15 +230,17 @@ def view(log, cid):
 
 
 def check_reply(v):
-    """The reply rules (SPEC 8.1, amendment 3): a reply and its draw are logged; the reply names the challenge's kind
+    """The reply rules (SPEC 8.1, amendment 3): a reply and, with m > 0, its draw are logged; the reply names the challenge's kind
     and states t = T, the commits logged before it (never a commit not yet logged). Nothing announced for T+1 before
     the reply (pending = 0): no gate. Announced (pending >= 1): a gate id or -1."""
     if v["missed"]:
         raise Reject(f"challenge {v['cid']} missed: no reply within reply_timeout_ns")
     if v["reply"] is None:
         raise Reject(f"challenge {v['cid']}: no reply logged")
-    if v["nonce2"] is None:
+    if v["m"] and v["nonce2"] is None:                    # m = 0 (SPEC 6.4): no draw
         raise Reject(f"challenge {v['cid']}: no draw logged after the reply")
+    if not v["m"] and v["nonce2"] is not None:
+        raise Reject(f"challenge {v['cid']}: a draw logged, but the plan has none (m = 0)")
     if not v["genesis"]:
         raise Reject(f"challenge {v['cid']}: reply before the prover's genesis")
     if v["reply_kind"] != v["kind"].encode().ljust(16, b"\0"):

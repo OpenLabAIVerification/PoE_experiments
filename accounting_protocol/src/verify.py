@@ -69,10 +69,34 @@ def record_header(h):
     return b3k.header(*(int(h[k]) for k in HDR_FIELDS))
 
 
-def chain_value(pub, R_prev, t, n, D, L, W):
+def chain_value(pub, R_prev, t, n, D, L, W, E=None):
     """R_t = H_chain(R_{t-1} ‖ t ‖ n ‖ D_t ‖ Λ_t ‖ W_t): commit t's records (D_t), the ledger after it (Λ_t) and the
-    workspace's last-writer map after it (W_t)."""
-    return blake3.blake3(R_prev + struct.pack("<QI", t, n) + D + L + W, key=pub["keys"]["chain"]).digest()
+    workspace's last-writer map after it (W_t). With the revision of 2026-12-15, night (a public record with
+    `replay`, SPEC 5): ‖ E_t, the hash of the step's scheduler events (events_hash)."""
+    return blake3.blake3(R_prev + struct.pack("<QI", t, n) + D + L + W + (b"" if E is None else E),
+                         key=pub["keys"]["chain"]).digest()
+
+
+def _arr(a, width):
+    """An int64 array of rows of width columns as little-endian bytes, with its row count first."""
+    a = np.asarray(a, dtype="<i8").reshape(-1, width) if len(a) else np.zeros((0, width), dtype="<i8")
+    return struct.pack("<Q", a.shape[0]) + a.tobytes()
+
+
+def events_bytes(ev):
+    """The canonical bytes of one step's scheduler events (SPEC 5): releases (request codes, sorted), binds (request,
+    logical block, physical block, prefix-cache hit 0/1; in the scheduler's order), restores (slot, the commit and the
+    row of the write it restores; sorted by slot) and, on a decode unit, injected prompt KV (request, first position,
+    tokens; the stand-in for a transfer from a prefill unit, SPEC 14)."""
+    rel = sorted(int(r) for r in ev.get("release", ()))
+    rst = sorted((tuple(int(x) for x in r) for r in ev.get("restore", ())))
+    return (b"rel" + _arr(rel, 1) + b"bind" + _arr(ev.get("bind", ()), 4) + b"rest" + _arr(rst, 3)
+            + b"inj" + _arr(ev.get("inject", ()), 3))
+
+
+def events_hash(pub, ev):
+    """E_t = H_chain("events" ‖ events_bytes)."""
+    return blake3.blake3(b"events" + events_bytes(ev), key=pub["keys"]["chain"]).digest()
 
 
 def ledger_root0(pub):
@@ -101,6 +125,12 @@ def stair_hash(pub, stair):
 
 def stair_update(stair, end, f):
     return [(end, f)] + [(e, u) for e, u in stair if e > end]
+
+
+def stair_expire(stair, t, M):
+    """The age limit on the workspace (SPEC 3.2): after commit t, forwards more than M commits old leave the map (their
+    bytes hold filler). The map lists the latest forward first, with increasing ends, so the expired ones are a tail."""
+    return [(e, u) for e, u in stair if fid_split(u)[0] >= t - M]
 
 
 def stair_owner(stair, c):
@@ -198,10 +228,16 @@ def check_record(pub, el, witness, s, ci, cand, leaf, t_new=None):
     return h
 
 
-def sched_commitment(chain_key: bytes, R_prev: bytes, t: int, j: int, slot_bytes: bytes) -> bytes:
-    """S_{t,j}: the slot list of the j-th step of commit t, bound to the chain value before it."""
-    return blake3.blake3(R_prev + b"sched" + struct.pack("<QI", t, j) + blake3.blake3(slot_bytes, key=chain_key).digest(),
-                         key=chain_key).digest()
+def sched_commitment(chain_key: bytes, R_prev: bytes, t: int, j: int, slot_bytes: bytes, reset_bytes=None,
+                     restore_bytes=None) -> bytes:
+    """S_{t,j}: the slot list of the j-th step of commit t, bound to the chain value before it. With the revision of
+    2026-12-15, night (SPEC 5; reset_bytes and restore_bytes given, possibly empty): ‖ "reset" ‖ H(the slots the step
+    resets to filler, int64 sorted) ‖ "restore" ‖ H(its restores: slot, commit, row, int64 sorted by slot)."""
+    h = R_prev + b"sched" + struct.pack("<QI", t, j) + blake3.blake3(slot_bytes, key=chain_key).digest()
+    if reset_bytes is not None or restore_bytes is not None:
+        h += b"reset" + blake3.blake3(reset_bytes or b"", key=chain_key).digest() + \
+            b"restore" + blake3.blake3(restore_bytes or b"", key=chain_key).digest()
+    return blake3.blake3(h, key=chain_key).digest()
 
 
 def _slot_set(sl):
@@ -607,6 +643,20 @@ KEY_NAMES = ("rec", "led", "resp", "w", "dstep", "chain")
 # Everything else (keys, per-tensor digests, every opening, every byte read) is a private input of the proof.
 PUBLIC_FIELDS = {"wroot", "wnames", "wbytes", "regions", "npages", "nslots", "ws_chain", "layer_bytes", "G", "S", "C",
                  "nlanes", "resp_bytes", "nled", "key_commitment", "engine", "filler", "account_profile"}
+# The revision of 2026-12-15, night (SPEC 3.2, 4, 5): replay = dict(unit, kv_age, ws_age). With it, announcements
+# cover resets and restores, chain values bind the step's events (E_t), and the statement is checked by replay.
+PUBLIC_OPTIONAL = {"replay"}
+UNITS = ("colocated", "prefill", "decode")
+
+
+def check_replay_fields(public):
+    """The revision's fields (SPEC 3.2): the unit's role and its age limits, in steps (one commit per step)."""
+    r = public.get("replay")
+    if r is None:
+        return
+    if not isinstance(r, dict) or set(r) != {"unit", "kv_age", "ws_age"} or r["unit"] not in UNITS or \
+            any(type(r[k]) is not int or r[k] < 0 for k in ("kv_age", "ws_age")) or not public["ws_chain"]:
+        raise Reject("public record: the replay fields (unit, kv_age, ws_age; ws_chain needed)")
 
 
 def derive(secret: bytes, tag: str) -> bytes:
@@ -766,8 +816,9 @@ def key_commitment(keys):
 def check_public(public, wlog):
     """Nothing in the public record or the witness's log beyond the fields above (no slot list, label, record,
     token or key)."""
-    if set(public) != PUBLIC_FIELDS:
+    if not PUBLIC_FIELDS <= set(public) <= PUBLIC_FIELDS | PUBLIC_OPTIONAL:
         raise Reject(f"public record fields {sorted(set(public) ^ PUBLIC_FIELDS)}")
+    check_replay_fields(public)
     if set(wlog) != {"chain", "sched", "challenges"}:
         raise Reject("witness log fields")
     for c in wlog["challenges"]:

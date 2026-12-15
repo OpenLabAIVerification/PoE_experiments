@@ -1,11 +1,12 @@
 # Serving accounting protocol: specification (v1 draft)
 
-Status: draft of 2026-12-14, status updated 2026-12-15. **Revision of 2026-12-15 (night), specified here and not
-yet implemented:** the challenge has no draw; the offline statement is checked by replaying the committed inference
-that explains the memory at the challenge, and the whole challenge is rerun over the rebuilt image; inactive content
-has an age limit per unit; each step's commit carries its scheduler events (amendments 11–17, section 13). Until the
-code does this, the README's "Differences from the measured code" lists the gap, and the rows record the code before
-it. This document is the contract between the protocol code in
+Status: draft of 2026-12-14, status updated 2026-12-15. **Revision of 2026-12-15 (night):** the challenge has no
+draw; the offline statement is checked by replaying the committed inference that explains the memory at the
+challenge, and the whole challenge is rerun over the rebuilt image; inactive content has an age limit per unit; each
+step's commit carries its scheduler events (amendments 11–17, section 13). Implemented the same night with stand-ins
+for the model, on the traces of emulated busy units (`scripts/run_replay.py` with `src/agelimit.py` and
+`src/verify_replay.py`; rows `results/replay_v1`); the README's "Differences from the measured code" lists what that
+code does not do. The harness rows listed next record the code before the revision. This document is the contract between the protocol code in
 `src/`, the engines that run it, and the tests. `REQUIREMENTS.md` maps every requirement to a test or a measurement
 and gives each row's status. The full runs `results/harness/v1trace_setup_board_{a,b}`, the stall runs
 `results/challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`, `results/tests/2026-12-15/` and
@@ -129,7 +130,7 @@ no measure of it: the layers' activations of graph-replayed steps stay in the gr
 are computed outside the graph. The measured footprint is never below the declared credit, in every step of both
 tracing runs (`scripts/vllm_trace_v1_tables.py`, section 3c).
 
-### 3.2 The age limit (new, 2026-12-15, night; not yet implemented)
+### 3.2 The age limit (new, 2026-12-15, night; implemented with stand-ins)
 
 Inactive content is reset to verifier filler once it has been inactive for a fixed number of engine steps. Then what
 memory holds at any time is explained by a bounded stretch of committed inference, and the replay of section 8.2
@@ -154,7 +155,8 @@ needs no older history (except shared prefixes, below).
   setup and copies the needed part in (over PCIe). Generating filler on the GPU from a verifier seed would need a filler
   that is cheap to make in bulk but slow to make at an arbitrary position, as in proofs of space; not specified.
 - **Prefix-cache hits on reset content** are served from host memory, the block copied out before the reset and
-  copied back as a committed restore (section 5), or recomputed. Shared prefixes (common system prompts) are meant to
+  copied back as a committed restore (section 5), or recomputed. Stand-in: the emulation regenerates the restored KV
+  on the GPU from its keyed stand-in rows instead of copying it from host; the copy is not timed. Shared prefixes (common system prompts) are meant to
   be exempt from the limit and checked once; not specified (section 14). Until then, a shared prefix kept alive by
   hits makes the replay reach back to its first writer.
 
@@ -207,9 +209,12 @@ As in the source. For every engine step, with no pause:
    - A restored slot gets a record like a written one (its header names the slot it now occupies). The step lists the
      slot with the write it restores (request, position): the verifier checks that its KV digest equals that write's.
    - The map's update drops writers older than `ws_age` (section 3.2).
+   - Prompt KV that arrives from outside (a decode unit's transfer from a prefill unit) is committed in the step that
+     first holds it, as the step's first rows: records like written ones, with the digest of a zero output row, and
+     the injected blocks listed in E_t. Their provenance is outside this unit (section 14, disaggregated serving).
    - The chain value also binds the step's **scheduler events**, E_t: a hash of its releases (requests whose blocks
      the scheduler freed: finished or preempted), its binds (request, logical block, physical block, prefix-cache
-     hit or not) and its restores. The block tables they give are what the replay needs to recompute attention and
+     hit or not), its restores and its injected blocks. The block tables they give are what the replay needs to recompute attention and
      what the verifier needs to know which slots are held:
      R_t = H(R_{t−1} ‖ t ‖ n ‖ D_t ‖ Λ_t ‖ W_t ‖ E_t).
 3. **One commit per step** (default since 2026-12-15). The source's "batching" commits several decode steps at a
@@ -517,7 +522,7 @@ Changed 2026-12-15 (night):
 | Quantity | Kept by | Bound aimed for |
 |---|---|---|
 | Record headers and step boundaries | prover | 16 B per write and 4 B per step |
-| Scheduler events (releases, binds, restores) and resets | prover | per step; to be measured |
+| Scheduler events (releases, binds, restores, injected blocks) and resets | prover | per step; measured with the records (README, `tables.py` section 21) |
 | Workspace placements (the last-writer map's updates) | prover | per step; to be measured |
 | Records | prover | 32 B per write: the preimages of D_u that the replay does not recompute |
 | Host copy of the filler | prover | the filler it received; the source of resets (stand-in) |
@@ -570,7 +575,9 @@ Unchanged objects are defined by these functions in `src/`:
 | Element and transition checks, labels | `verify.py`: `verify_element`, `verify_transition`, `check_sample`, `_meta_read`, `active_requests` |
 | Public fields | `verify.py`: `PUBLIC_FIELDS`, `WITNESS_FIELDS`, `check_public` |
 | Account check | `account.py` |
-| Resets, restores, events hash E_t, map expiry, the replay, the rebuilt image and the challenge rerun | to be added with the code of the revision of 2026-12-15 (night) |
+| The age limit's rule: resets, restores, the replay set | `agelimit.py`: `AgePolicy.step`, `AgePolicy.replay_set`, `injected_rows` |
+| Events hash E_t, announcement with resets and restores, map expiry | `verify.py`: `events_hash`, `sched_commitment`, `stair_expire` |
+| The replay, the rebuilt image and the challenge rerun | `verify_replay.py`: `ReplayVerifier.run`, `ReplayVerifier.challenge` |
 
 ## 13. Amendments to the source (made in place)
 
@@ -600,7 +607,7 @@ Made on 2026-12-15 (decisions of that day):
 9. **One checkpoint buffer, not challenged**, instead of two with the previous checkpoints challenged. Section 3.
 10. **One commit per step** by default; commit grouping is an option. Section 5.
 
-Made on 2026-12-15 (night), not yet implemented:
+Made on 2026-12-15 (night), implemented the same night with stand-ins (`scripts/run_replay.py`):
 11. **No draw.** The exchange is nonce then reply and nothing else; the prover keeps nothing per challenge. Any
     sample is drawn offline by the verifier, of whole lanes; which challenges are proven is a random sample. The
     policy hold and `draw_timeout_ns` go. Sections 6.2, 6.4.
@@ -631,12 +638,14 @@ Revised 2026-12-15 (night). Left for later, with a stand-in where the demo needs
 - **Filler generated on the GPU** instead of the host copy (section 3.2). Stand-in: the host copy.
 - **The cost of resetting stale tails** (the per-slot rule of section 3.2) is not yet computed; the computed costs of
   section 20 of `tables.py` reset whole unheld blocks.
-- **The cost of the replay.** To be computed from the traces (the replay set per challenge under the age limits) and
-  converted with vLLM's measured step times; the rest of the verifier's work measured in the emulation.
+- **The cost of the replay** on the real model is estimated from the traces (the tokens of the replay set per
+  challenge, over the prefill unit's measured rate; `tables.py` section 22); the rest of the verifier's work is
+  measured in the emulation (section 21). Replaying several challenges of one stretch together, which shares their
+  replay, is not specified.
 - **A zero-knowledge proof of a challenge** that checks a sample of whole lanes: the sample size for a given
   soundness. Not built (out of scope).
-- **The reply deadline** (`reply_timeout_ns`). Stand-in: one board's measured median reply time plus a margin. P3
-  (deadlines across boards) is parked.
+- **The reply deadline** (`reply_timeout_ns`). None is set in the emulation; reply times are reported (`tables.py`
+  section 21). P3 (deadlines across boards) is parked.
 - A challenge kind with a 128-bit lane state. Section 4.1 of the research document asks for it where a digest is
   accepted on its own; here the whole challenge is rerun against commitments. Needs a kernel change and a timing.
 - Pruning of the witness's log, and the receipt: the verifier applies the rules of section 8.1 over the replayed
@@ -665,5 +674,5 @@ section 20).
 | `m` | earlier rows: 128 | drawn elements per challenge (no draw since 2026-12-15, night) |
 | commit grouping (`--batch`) | off (1 step per commit) | decode steps per commit; 8 in the rows before 2026-12-15 |
 | `rate` | 1 per second | mean challenge rate |
-| `reply_timeout_ns` | stand-in: one board's measured median reply time plus a margin | the reply deadline; the witness closes an unanswered challenge |
+| `reply_timeout_ns` | none set (reply times reported) | the reply deadline; the witness closes an unanswered challenge |
 | `draw_timeout_ns` | none (earlier rows: unset) | prover resumed without a draw (policy hold) |

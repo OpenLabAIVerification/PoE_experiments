@@ -152,7 +152,7 @@ class Witness:
 
     def reply(self, cid: int, t: int, gate, response: bytes, now=None):
         """Log the reply, then draw nonce2 from the witness's secret and the reply. Returns nonce2 (None: the reply
-        fits no open challenge and is logged as stray)."""
+        fits no open challenge and is logged as stray; b"" with m = 0: no draw, nothing follows the reply)."""
         if len(response) != 32 or not 0 <= t < 1 << 64 or not (gate is None or -(1 << 63) < gate < 1 << 63):
             raise ProtocolError("reply framing")
         return self.receive_reply(cid, reply_bytes(t, gate, self.kind, response), now)
@@ -165,6 +165,8 @@ class Witness:
             return None
         self._arrival(dict(type="reply", cid=cid, reply=rb.hex()), now)
         self.open = None
+        if not self.m:                     # m = 0 (SPEC 6.4, since 2026-12-15 night): no draw; nothing follows the reply
+            return b""
         nonce2 = hashlib.blake2b(b"draw" + struct.pack("<Q", cid) + rb, key=self._key, digest_size=32).digest()
         t = self.now()
         if self.send is not None:

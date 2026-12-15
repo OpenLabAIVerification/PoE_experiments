@@ -604,6 +604,16 @@ def selftest(seed=1):
         led_ref[s] = np.frombuffer(d, dtype=np.uint8)
         ok += 1
     assert (ledger.cpu().numpy().view(np.uint8).reshape(nslots, 32) == led_ref).all(), "ledger scatter"
+    # one output row for every record (a stride-0 view: prover's injected prompt KV, whose output row is a zero row)
+    z = torch.zeros(1, 5120, dtype=torch.bfloat16, device="cuda").expand(n, 5120)
+    rec2 = torch.zeros(n, 8, dtype=torch.int32, device="cuda")
+    e.records(kv.data_ptr(), nslots * sb, L, sb, z, ids, pos, slots, req, key_tensor(krec), rec2, ledger, restcv, kvd)
+    torch.cuda.synchronize()
+    for j in (0, 1, n - 1):
+        s = int(slots[j])
+        rows = b"".join(kvh[l, s].tobytes() for l in range(L))
+        d = record_ref(krec, rows, bytes(hb), int(req[j]), int(pos[j]), int(ids[j]), s)
+        assert d == rec2[j].cpu().numpy().view(np.uint8).tobytes(), f"record with a stride-0 output row {j}"
     # roots of messages of several sizes (crossing 1024-chunk groups)
     for nchunks in (2, 3, 7, 1024, 1025, 2566, 3 * 1024 + 5):
         m = torch.randint(0, 256, (nchunks * 1024,), dtype=torch.uint8, device="cuda", generator=g)
