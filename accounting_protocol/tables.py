@@ -10,7 +10,7 @@ the prover's kept history, 7 cheating provers, 8 offline verification and tests,
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
 (results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
-(results/coverage_check). Sections 16-17 read the full harness runs on the trace of results/vllm_trace_v1.
+(results/coverage_check). Section 2 and 16-17 read the full harness runs on the trace of results/vllm_trace_v1.
 """
 import argparse
 import collections
@@ -104,14 +104,59 @@ def v1_runs(R):
     return out
 
 
-def image(R):
-    r = load(R, "harness", "final", "results.json")
-    a, m = r["account"], r["memory"]
-    print("## 2. The challenged image and the account check (final run, measured)\n")
-    rows = [("weights (707 tensors)", a["covered_weights"]), ("KV pool", a["covered_kv"]),
+def regions(a):
+    return [("weights (707 tensors)", a["covered_weights"]), ("KV pool", a["covered_kv"]),
             ("activation workspace", a["workspace_bytes"]), ("pad (verifier-keyed filler)", a["covered_pad"]),
             ("ledger", a["covered_led"]), ("output-row digest array", a["covered_hid"]),
             ("previous checkpoints", a["covered_ckp"])]
+
+
+def image_v1(R):
+    """The current result: the full runs on the trace of results/vllm_trace_v1, each checked against the profile
+    its own configuration selected (account.select, recorded in the row)."""
+    runs = v1_runs(R)
+    if not runs:
+        return
+    print("Full runs on the vLLM trace of results/vllm_trace_v1 (the current result). Challenged regions, MiB (share "
+          "of the NVML total):\n")
+    print("| Challenged region | " + " | ".join(runs) + " |")
+    print("|---|" + "---|" * len(runs))
+    for i, (k, _) in enumerate(regions(next(iter(runs.values()))["account"])):
+        print(f"| {k} | " + " | ".join(f"{mib(regions(r['account'])[i][1])} ({100 * regions(r['account'])[i][1] / r['memory']['nvml_total']:.2f}%)"
+                                         for r in runs.values()) + " |")
+    print("| **challenged** | " + " | ".join(f"**{mib(r['account']['covered'])}** "
+                                            f"({100 * r['account']['covered'] / r['memory']['nvml_total']:.2f}%)"
+                                            for r in runs.values()) + " |")
+    print()
+    for name, r in runs.items():
+        a, m, c = r["account"], r["memory"], r["account_check"]
+        assert sum(b for _, b in regions(a)) == a["covered"], "regions add up to the challenged bytes"
+        b = c["breakdown"]
+        print(f"{name} ({r['meta']['gpu']}, `{r['meta']['command']}`): not challenged (remainder) "
+              f"{mib(m['nvml_total'] - a['covered'])} MiB of NVML total {mib(m['nvml_total'])} MiB: NVML reserve "
+              f"{mib(m['nvml_reserve'])}, CUDA context and libraries {mib(m['context'])}, PyTorch memory outside the "
+              f"layout {mib(m['torch_outside_layout'])} (of it allocator slack {mib(m['allocator_slack'])}), free "
+              f"{mib(m['free'])} (margin {mib(m['margin'])}, pad rounding {mib(m['pad_rounding'])}). Account check "
+              f"during setup against profile {c['profile']} (selected for the run's configuration"
+              f"{'' if not c.get('profile_mismatch') else ', MISMATCH ' + str(c['profile_mismatch'])}): "
+              f"{'PASS' if c['ok'] else 'FAIL'}, remainder {mib(c['remainder'])} MiB, expected + tolerance "
+              f"{mib(c['limit'])} MiB ({'room' if c['ok'] else 'over by'} {mib(abs(c['slack']))} MiB); expected: NVML "
+              f"reserve {mib(b['nvml_reserve'])} + context floor {mib(b['context_floor'])} + declared buffers "
+              f"{mib(b['declared'])} + margin {mib(b['margin'])} + pad rounding (worst case) {mib(b['pad_rounding'])}. "
+              f"Challenged at the end of the run: {mib(r['account_end']['covered'])} MiB"
+              f"{' (as at setup)' if r['account_end']['covered'] == a['covered'] else ''}. "
+              f"Device memory used beyond setup: {r['watch']['peak_use_after_setup']} bytes (lowest free "
+              f"{mib(r['watch']['min_free'])} MiB).\n")
+
+
+def image(R):
+    r = load(R, "harness", "final", "results.json")
+    a, m = r["account"], r["memory"]
+    print(f"## 2. The challenged image and the account check ({'measured' if v1_runs(R) else 'final run, measured'})\n")
+    image_v1(R)
+    rows = regions(a)
+    if v1_runs(R):
+        print("The final run on the earlier recording (results/harness/final, trace results/vllm_trace):\n")
     print("| Challenged region | MiB | Share of NVML total |")
     print("|---|---|---|")
     for k, b in rows:
@@ -135,6 +180,13 @@ def image(R):
           f"{'PASS' if own['ok'] else 'FAIL'}, {'room' if own['ok'] else 'over by'} {mib(abs(own['slack']))} MiB. "
           f"Checked with the batching profile: {account.describe(chk)}. The staging buffer holds as many bytes as "
           f"the KV of {2048 * 5120 * 2 // (64 * 8 * 128 * 2 * 2)} tokens (Qwen3-32B: 256 KiB per token).")
+    if v1_runs(R):
+        own_ = account.select(dict(account.CONFIG, staging=True, meta_chain=True))     # the final run's configuration
+        pm = account.PROFILES[own_]
+        chk2 = account.check_account(m["nvml_total"], a["covered"], account.expected_remainder(
+            pm["nvml_reserve"], pm["context_floor"], pm["declared"], pm["margin"], rounding=pm["rounding"]), pm["tolerance"])
+        print(f"\nNote: both profiles above were measured for another configuration (the run had --batch 8 and "
+              f"--meta-chain); against {own_}, the profile measured for its own: {account.describe(chk2)}.")
     print("\nAccount check, setup only (each a separate process start):\n")
     print("| Setup | Profile | Remainder (MiB) | Expected + tolerance (MiB) | Result |")
     print("|---|---|---|---|---|")
