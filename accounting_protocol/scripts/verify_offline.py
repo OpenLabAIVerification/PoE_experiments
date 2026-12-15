@@ -2,9 +2,14 @@
 key commitment, the witness's sealed log) is checked to hold nothing else; the rest is what a proof would take as
 private inputs: keys (against the commitment), the drawn commit updates, the challenge record's openings, the sample
 (the witness's draw), every element, each sampled KV read labelled by the verifier.
-  python verify_offline.py EVIDENCE.json.gz [ROW.json] [--receipt HEX]
+  python verify_offline.py EVIDENCE.json.gz [ROW.json] [--receipt HEX] [--setup HEX]
 Workspace reads attributed to a forward need that forward's replay (a GPU here, an inference proof in deployment):
 without it they are counted as not checked offline, and their elements are not counted as accepted.
+
+The public record (layout, geometry, sizes, weights root, key commitment) and the verifier's filler keys come from
+setup and the verifier holds them (SPEC 3, 4). The file carries a copy of both; --setup gives the SHA-256 of the
+verifier's own (setup_hash, which run_harness.py computes at setup and writes beside the evidence file as .setup),
+and a file whose copy differs is rejected. Without --setup they are taken from the file, unbound: the result says so.
 
 The evidence file (run_harness.py writes it; save, load): gzip-compressed JSON, format FORMAT. Bytes are
 {"$hex": lowercase hex}, a dict whose keys are not all plain strings is {"$items": [[key, value], ...]}, tuples are
@@ -14,6 +19,7 @@ and anything malformed in it (size, compression, JSON, format, a field of the wr
 receipt comes from the witness, not from the file. Exit status 0: accepted (elements that need a workspace replay
 aside); 1: rejected."""
 import gzip
+import hashlib
 import json
 import os
 import sys
@@ -84,6 +90,17 @@ def decode(o):
     return o
 
 
+SETUP_TAG = b"accounting-setup/1\n"
+
+
+def setup_hash(public, verifier_keys):
+    """The verifier's setup record as it keeps it: SHA-256 (hex) over SETUP_TAG and the canonical JSON (sorted keys, no
+    spaces, ASCII; bytes as encode gives them) of the public record (verify.PUBLIC_FIELDS: layout, geometry G, S, C,
+    nlanes, sizes, weights root, key commitment) and the verifier's filler keys. Both are fixed at setup (SPEC 3, 4)."""
+    raw = json.dumps(encode(dict(public=public, verifier_keys=verifier_keys)), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(SETUP_TAG + raw.encode("ascii")).hexdigest()
+
+
 def save(path, cid, public, witness_log_bytes, private, verifier_keys):
     """Write an evidence file (gzip with no name and no time in its header: the same content gives the same bytes).
     witness_log_bytes: the witness's sealed file, as the witness wrote it."""
@@ -122,12 +139,16 @@ def load(path):
 
 # ---------------- the check ----------------
 @verify._malformed
-def check(d, receipt=None, act_oracle=no_replay):
-    """The whole statement on what the file holds (load's result). Raises Reject at the first failure of the witness's
-    log (seal, receipt, C5, order and reply rules), the public part, the keys, the sample, the commit updates or the
-    challenge record. Elements are checked one by one; returns the counts (rejected elements included: the challenge
-    is then rejected, verdict)."""
+def check(d, receipt=None, act_oracle=no_replay, setup=None):
+    """The whole statement on what the file holds (load's result). Raises Reject at the first failure of the setup
+    record (setup: setup_hash of the verifier's public record and filler keys; the file's must equal it), the
+    witness's log (seal, receipt, C5, order and reply rules), the public part, the keys, the sample, the commit updates
+    or the challenge record. Elements are checked one by one; returns the counts (rejected elements included: the
+    challenge is then rejected, verdict). Without setup the layout and filler keys are the file's, unbound
+    (setup_checked False)."""
     t0 = time.time()
+    if setup is not None and setup_hash(d["public"], d["verifier_keys"]) != setup:
+        raise verify.Reject("setup: the file's public record or filler keys are not the verifier's setup record")
     wl_bytes, cid = d["witness_log"], d["cid"]
     E = witness_log.read(wl_bytes, receipt)              # the seal (and the receipt the witness gave)
     lines = witness_log.commitments_only(wl_bytes)       # C5: commitments, indices, times and the plan only
@@ -159,14 +180,14 @@ def check(d, receipt=None, act_oracle=no_replay):
     return dict(cid=cid, every_commit=wrec["mt"] == 0, window=[wrec["t_prev"] + 1, wrec["t"]], commit_updates=len(ops),
                 elements=len(ev["elements"]), accepted=ok, rejected=len(bad), need_replay=replay, reads=stats,
                 rejected_first=bad[:5], log_lines=lines, gate=wrec["gate"], announced=wrec["pending"],
-                seconds=round(time.time() - t0, 1))
+                setup_checked=setup is not None, seconds=round(time.time() - t0, 1))
 
 
-def verdict(path, receipt=None):
+def verdict(path, receipt=None, setup=None, act_oracle=no_replay):
     """(accepted, result or reason): the file loaded and checked; a challenge with a rejected element is rejected. Only
     a Reject is caught: any other exception is a bug in the verifier."""
     try:
-        r = check(load(path), receipt)
+        r = check(load(path), receipt, act_oracle=act_oracle, setup=setup)
     except verify.Reject as e:
         return False, dict(reason=str(e))
     if r["rejected"]:
@@ -176,14 +197,22 @@ def verdict(path, receipt=None):
 
 def main():
     args = sys.argv[1:]
-    receipt = None
+    receipt = setup = None
     if "--receipt" in args:
         i = args.index("--receipt")
         receipt = args[i + 1]
         del args[i:i + 2]
-    ok, r = verdict(args[0], receipt)
+    if "--setup" in args:
+        i = args.index("--setup")
+        setup = args[i + 1].lower()
+        del args[i:i + 2]
+        if len(setup) != 64 or any(ch not in "0123456789abcdef" for ch in setup):
+            sys.exit("--setup: the SHA-256 of the verifier's setup record, 64 hex digits")
+    ok, r = verdict(args[0], receipt, setup)
     if "elements" in r:
-        print(f"public part: commitments and sizes only; the witness's log sealed"
+        print(("layout and filler keys: the verifier's setup record (--setup); " if setup else
+               "layout and filler keys: TAKEN FROM THE FILE, UNBOUND (no --setup); ") +
+              f"public part: commitments and sizes only; the witness's log sealed"
               + (" (the receipt's file)" if receipt else "") + f", lines {r['log_lines']}; keys match the commitment; "
               f"sample = the witness's draw ({r['elements']} elements); every commit's update since the previous "
               f"challenge ok (commits {r['window'][0]}..{r['window'][1]}, {r['commit_updates']}; the ledger root before them "
@@ -194,7 +223,8 @@ def main():
     if len(args) > 1:                         # result row
         import rowmeta
         json.dump(dict(evidence=os.path.basename(args[0]), verdict="accept" if ok else "reject", receipt_checked=receipt
-                       is not None, **{k: v for k, v in r.items() if k != "log_lines"},
+                       is not None, **{k: v for k, v in r.items() if k not in ("log_lines", "setup_checked")},
+                       setup_checked=setup is not None,
                        meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())), open(args[1], "w"), indent=1)
     sys.exit(0 if ok else 1)
 

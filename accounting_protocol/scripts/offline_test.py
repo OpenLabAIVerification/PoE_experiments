@@ -1,23 +1,86 @@
 """CPU test of offline verification (R3) on the shipped evidence file results/offline_evidence/ (a harness run's
-challenge, verify_offline.py's format): the file is accepted with the receipt its provenance gives; tampered copies are
-rejected with a verify.Reject (verify_offline.verdict catches nothing else, so any other exception fails the test):
-one byte of one opened chunk, one line of the witness's log (as shipped, under the receipt, and resealed without it),
-and malformed files (truncated, not gzip, not JSON, wrong format, a bad tag).
+challenge, verify_offline.py's format): the file is accepted with the receipt its provenance gives and the verifier's
+setup record; tampered copies are rejected with a verify.Reject (verify_offline.verdict catches nothing else, so any
+other exception fails the test): one byte of one opened chunk, one line of the witness's log (as shipped, under the
+receipt, and resealed without it), malformed files (truncated, not gzip, not JSON, wrong format, a bad tag), and a
+public record or filler keys other than the setup's (a whole layout of the prover's choosing, answered against a real
+witness; resp_bytes, nslots, nled, a region's kind, the KV filler key), which only the setup record catches.
   CUDA_VISIBLE_DEVICES= python scripts/offline_test.py [EVIDENCE.json.gz RECEIPT]"""
 import gzip
+import hashlib
 import json
 import os
+import struct
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "src"))
 sys.path.insert(1, HERE)
+import blake3  # noqa: E402
+import b3k  # noqa: E402
+import chal  # noqa: E402
+import chal_kb  # noqa: E402
+import verify  # noqa: E402
 import verify_offline as vo  # noqa: E402
 import witness as W  # noqa: E402
 import witness_log  # noqa: E402
 
 D = os.path.join(HERE, "..", "results", "offline_evidence")
+
+
+def forged_layout():
+    """A challenge answered over a layout, geometry and filler key the prover chose itself (16 pages of pad, 32 MiB;
+    128 lanes of one segment), with its own keys and a genuine witness (secret unknown to the prover), whose sealed
+    log and receipt are real. Returns (cid, public, sealed log, private, filler keys, receipt). Every element checks
+    out against that public record: only the verifier's setup record can tell it is not the setup's."""
+    keys = {k: hashlib.sha256(b"cheater " + k.encode()).digest() for k in verify.KEY_NAMES}
+    fk = dict(pad=hashlib.sha256(b"cheater pad").digest(), kvfill=hashlib.sha256(b"cheater kvfill").digest())
+    G, npages, nlanes, S, C, m, nled = 16, 16, 128, 1, 1, 8, 32
+    NCK = S // C
+    public = dict(wroot=blake3.blake3(b"", key=keys["w"]).digest(), wnames=[], wbytes=[],
+                  regions=[dict(kind="pad", idx=0, pages=npages, first=0)], npages=npages, nslots=32, ws_chain=False,
+                  layer_bytes=32 * 4096, G=G, S=S, C=C, nlanes=nlanes, resp_bytes=nlanes * NCK * 8, nled=nled,
+                  key_commitment=verify.key_commitment(keys))
+    wit = W.Witness(os.urandom(32), hashlib.sha256(b"R0").digest(), m=m, kind="lane128")
+    cid, nonce = wit.issue()
+    cm = chal_kb.kind("lane128")
+    n0, n1 = chal.nonce_words(nonce)
+    K = cm.fold_keys(n1)
+
+    def read(page, blk):                         # every read: the prover's own pad filler, computed on the fly
+        off = page * chal.PAGE + blk * cm.RB
+        c = off // 1024
+        return off, c, b3k.fill_ref(fk["pad"], b3k.TAG_BUF, c * 1024, 1024)
+    ck = [[0] * NCK for _ in range(nlanes)]
+    for L_ in range(nlanes):
+        x = chal.lane_x0(n0, L_)
+        for k in range(NCK):
+            for _ in range(C):
+                blocks = []
+                for page, blk in cm.round_addrs(x, L_ % G, G, npages, 1):
+                    off, c, ch = read(page, blk)
+                    blocks.append(ch[off % 1024:off % 1024 + cm.RB])
+                x = cm.round_fold(x, blocks, K)
+            ck[L_][k] = x
+    ck_bytes = b"".join(struct.pack("<Q", ck[L_][k]) for L_ in range(nlanes) for k in range(NCK))
+    resp = b3k.root_from_path(keys["resp"], b3k.chunk_cv_ref(keys["resp"], ck_bytes, 0), 0, [])     # one chunk
+    nonce2 = wit.reply(cid, 0, None, resp)                                    # T = 0, no step announced
+    elements = []
+    for L_, k in W.draw(nonce2, m, nlanes, G, NCK):
+        x = chal.lane_x0(n0, L_)
+        reads = []
+        for page, blk in cm.round_addrs(x, L_ % G, G, npages, 1):
+            off, c, ch = read(page, blk)
+            reads.append(dict(page=page, blk=blk, kind="pad", idx=0, c=c, chunk=ch))
+        elements.append(dict(lane=L_, seg=k, x_in=x, reads=reads, steps={}, open_in=None,
+                             open_out=dict(c=0, chunk=ck_bytes, path=[])))
+    head = dict(n=0, D=bytes(32), L=blake3.blake3(bytes(nled * 32), key=keys["led"]).digest(),
+                W=verify.stair_hash(dict(keys=keys), []), stair=[])
+    private = dict(keys=keys, wdig=[], openings=dict(head=head, last_step=[]), transitions=[],
+                   evidence=dict(elements=elements))
+    sealed, receipt = witness_log.seal(wit.entries)
+    return cid, public, sealed, private, fk, receipt
 
 
 def main():
@@ -26,25 +89,31 @@ def main():
     else:
         prov = json.load(open(os.path.join(D, "provenance.json")))
         path, receipt = os.path.join(D, prov["file"]), prov["receipt"]
-    ok, r = vo.verdict(path, receipt)
-    assert ok and r["rejected"] == 0 and r["need_replay"] == 0 and r["accepted"] == r["elements"] > 0, r
-    print(f"shipped file: ACCEPTED: {r['accepted']}/{r['elements']} elements, reads {r['reads']}, {r['commit_updates']} "
-          f"commit updates, log lines {r['log_lines']}, {r['seconds']} s")
     d = vo.load(path)
+    # the verifier's setup record (SPEC 3, 4: the public record and its filler keys, fixed at setup); in this test
+    # taken from the honest file: the shipped row predates the setup hash (run_harness.py now writes it at setup)
+    setup = vo.setup_hash(d["public"], d["verifier_keys"])
+    ok, r = vo.verdict(path, receipt, setup)
+    assert ok and r["rejected"] == 0 and r["need_replay"] == 0 and r["accepted"] == r["elements"] > 0, r
+    assert r["setup_checked"]
+    print(f"shipped file: ACCEPTED with its receipt and the setup record {setup[:16]}...: {r['accepted']}/{r['elements']} "
+          f"elements, reads {r['reads']}, {r['commit_updates']} commit updates, log lines {r['log_lines']}, "
+          f"{r['seconds']} s")
     tmpd = tempfile.TemporaryDirectory()          # the tampered copies (about 13 MB), removed at exit
     tmp = tmpd.name
     cases = []
 
-    def rejected(name, d_=None, raw=None, receipt_=receipt, want=None):
+    def rejected(name, d_=None, raw=None, receipt_=receipt, want=None, setup_=setup):
         p = os.path.join(tmp, f"case{len(cases)}.json.gz")
         if raw is not None:
             open(p, "wb").write(raw)
         else:
             vo.save(p, d_["cid"], d_["public"], d_["witness_log"], d_["private"], d_["verifier_keys"])
-        ok_, r_ = vo.verdict(p, receipt_)
+        ok_, r_ = vo.verdict(p, receipt_, setup_)
         assert not ok_, f"{name}: accepted"
         assert want is None or want in r_["reason"], f"{name}: {r_['reason']}"
         cases.append((name, r_["reason"]))
+        return p
 
     # one byte of one opened chunk (the first read that carries one)
     e = vo.load(path)
@@ -78,7 +147,7 @@ def main():
     rejected("commit 1's line (outside the window), log resealed, checked against the receipt", e, want="receipt")
     p = os.path.join(tmp, "outside.json.gz")
     vo.save(p, e["cid"], e["public"], e["witness_log"], e["private"], e["verifier_keys"])
-    assert vo.verdict(p, None)[0], "a line outside the window, without the receipt"
+    assert vo.verdict(p, None, setup)[0], "a line outside the window, without the receipt"
     print("  note: commit 1's line changed and the log resealed is ACCEPTED without the receipt (outside the verified "
           "challenge's window, bound only by the receipt)")
     # a forbidden field in a log line, resealed (C5)
@@ -88,6 +157,34 @@ def main():
     resealed, _ = witness_log.seal([json.loads(ln) for ln in lines[:k]] + [ent] +
                                    [json.loads(ln) for ln in lines[k + 1:-1]])
     rejected("a field added to a log line, resealed, no receipt (C5)", dict(d, witness_log=resealed), receipt_=None)
+    # the public record and the filler keys: the setup's, not the file's. A whole layout of the prover's choosing,
+    # answered against a real witness with its receipt; then one field at a time in the shipped file. Each one is
+    # accepted without --setup (the file's copy is self-consistent); only the setup record rejects it.
+    unbound = []
+    fcid, fpub, fsealed, fpriv, ffk, frc = forged_layout()
+    f_ = dict(cid=fcid, public=fpub, witness_log=fsealed, private=fpriv, verifier_keys=ffk)
+    p = rejected("a layout, geometry and filler keys of the prover's choosing (16 pages of pad), with a real witness's "
+                 "log and receipt", f_, receipt_=frc, want="setup")
+    ok_, r_ = vo.verdict(p, frc)
+    assert ok_ and r_["accepted"] == r_["elements"] > 0 and not r_["setup_checked"], r_
+    unbound.append(f"the forged layout ({r_['accepted']}/{r_['elements']} elements, reads {r_['reads']}, "
+                   f"{fpub['npages'] * chal.PAGE >> 20} MiB claimed)")
+    regs = d["public"]["regions"]
+    ri = next(i for i, rg in enumerate(regs) if rg["kind"] == "hid")
+    for what, pub_, fk_ in (
+            ("resp_bytes doubled", dict(d["public"], resp_bytes=2 * d["public"]["resp_bytes"]), d["verifier_keys"]),
+            ("nslots + 32", dict(d["public"], nslots=d["public"]["nslots"] + 32), d["verifier_keys"]),
+            ("nled + 32", dict(d["public"], nled=d["public"]["nled"] + 32), d["verifier_keys"]),
+            (f"region {ri}'s kind hid -> pad", dict(d["public"], regions=regs[:ri] + [dict(regs[ri], kind="pad")]
+                                                    + regs[ri + 1:]), d["verifier_keys"]),
+            ("the KV filler key", d["public"], dict(d["verifier_keys"], kvfill=hashlib.sha256(b"other").digest()))):
+        e = dict(d, public=pub_, verifier_keys=fk_)
+        p = rejected(f"{what}, with the setup record", e, want="setup")
+        ok_, r_ = vo.verdict(p, receipt)
+        assert ok_ and not r_["setup_checked"], (what, r_.get("reason"))
+        unbound.append(what)
+    print(f"  note: without --setup these are ACCEPTED (the layout and filler keys then come from the file, unbound): "
+          f"{'; '.join(unbound)}")
     # malformed files
     raw = open(path, "rb").read()
     rejected("truncated file", raw=raw[:len(raw) // 2], want="evidence file")
@@ -109,7 +206,8 @@ def main():
     rejected("a part missing", raw=gzip.compress(json.dumps(b2).encode()), want="malformed")
     for name, why in cases:
         print(f"  REJECTED {name}: {why[:150]}")
-    print(f"offline test: shipped file accepted; {len(cases)} tampered or malformed copies rejected (Reject only)")
+    print(f"offline test: shipped file accepted; {len(cases)} tampered or malformed copies rejected (Reject only); "
+          f"{len(unbound)} of them accepted without the setup record")
 
 
 if __name__ == "__main__":

@@ -276,6 +276,7 @@ ORACLE = None
 WIT = None            # the witness: created after the micro benchmark, from then on every protocol challenge goes through it
 TARGETED = 3          # meta_chain: elements aimed at each byte range of the new regions, per challenge
 WATCH = None                 # --watch: device memory after setup (devmem.Watch)
+SETUP = None          # the verifier's setup record (verify_offline.setup_hash), computed at setup before any step
 
 
 def mark(tag):
@@ -538,7 +539,8 @@ def stall_run(img, a, fkeys, log, res, cfg):
         d = dict(cid=kc["cid"], witness_log=sealed, public=img.public(), verifier_keys=fkeys,
                  private=dict(img.private_inputs(), openings=kc["extras"], transitions=kc["ops"], evidence=kc["ev"]))
         try:
-            v = verify_offline.check(d, receipt, act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay)
+            v = verify_offline.check(d, receipt, act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay,
+                                     setup=SETUP)
             verdicts.append(dict(cid=kc["cid"], accepted=v["accepted"], rejected=v["rejected"],
                                  need_replay=v["need_replay"], rejected_first=v["rejected_first"][:2], reads=v["reads"]))
         except verify.Reject as e:
@@ -546,7 +548,8 @@ def stall_run(img, a, fkeys, log, res, cfg):
         if ORACLE is not None:
             ORACLE.restore()
     bad = [v for v in verdicts if v.get("challenge_rejected") or v.get("rejected")]
-    log(f"verification from the sealed log: {len(verdicts) - len(bad)}/{len(verdicts)} challenges accepted"
+    log(f"verification from the sealed log and the setup record: {len(verdicts) - len(bad)}/{len(verdicts)} challenges "
+        f"accepted"
         + (f"; REJECTED {bad[:3]}" if bad else "") + f" ({time.time() - t_v:.0f} s)")
     ms_ = {k: {x: s_[x] for x in ("nontorch", "torch_reserved", "cuda_free")} for k, s_ in
            (("setup_end", img.setup_state), ("replay_end", mem_end))}
@@ -556,7 +559,8 @@ def stall_run(img, a, fkeys, log, res, cfg):
         f"{ms_['replay_end']['cuda_free'] / 2**20:.1f} MiB")
     out = dict(rate_hz=a.witness_proc, rounds=a.rounds, policy=a.policy, quick=a.quick, elements=a.elements, kind=KIND, batch=a.batch,
                workloads=WORKLOADS, steps_per_workload=200 if a.quick else None, clock=clock, receipt=receipt,
-               log_lines=lines, missed=lines.get("missed", 0), stray=lines.get("stray", 0), challenges=recs,
+               log_lines=lines, missed=lines.get("missed", 0), stray=lines.get("stray", 0), setup_sha256=SETUP,
+               challenges=recs,
                verification=verdicts, replay_s=round(time.time() - t_run, 1), gil_switch_interval_s=1e-4,
                launch=dict(part_kernels=prover.PART_KERNELS, parts_ahead=prover.PARTS_AHEAD,
                            control_word="set by the link's reader thread on a nonce's arrival (listen)"),
@@ -616,7 +620,7 @@ def main():
     if a.trace is None:
         import paths
         a.trace = paths.trace_dir()
-    global KIND, ORACLE, TARGETED, WIT, WATCH
+    global KIND, ORACLE, TARGETED, WIT, WATCH, SETUP
     KIND = a.kind
     TARGETED = a.targeted
     os.makedirs(a.out, exist_ok=True)
@@ -665,6 +669,10 @@ def main():
                        load_weights=not a.no_weights, C=a.C, ws_chain=a.ws_chain, meta_chain=a.meta_chain,
                        prealloc=a.prealloc, limits=limits, stage_rows=stage_rows, pre_pad_hook=hook)
     ORACLE = ActOracle(img) if img.ws_chain else None
+    # the verifier's setup record (SPEC 3, 4): the public record and the verifier's filler keys, fixed now, before any
+    # step; every offline verification of this run (verify_offline --setup) checks the evidence against it
+    SETUP = verify_offline.setup_hash(img.public(), fkeys)
+    log(f"setup record (public record and the verifier's filler keys): SHA-256 {SETUP}")
     acc = img.account()
     if a.watch:
         WATCH = devmem.Watch(history=True)
@@ -682,7 +690,7 @@ def main():
            f"{acc['covered_ckp']}; checkpoint buffer being written (not challenged) {acc['ck_cur_uncovered']}; "
            f"meta allocation {acc['meta_alloc_bytes']} (alignment waste {acc['meta_align_waste']})" if img.meta_chain else ""))
     res = dict(batch=a.batch, account=acc, nblocks=nblocks, workspace=int(a.workspace_gib * GiB), workloads={}, challenges={},
-               trace=study_rel(a.trace))
+               trace=study_rel(a.trace), setup_sha256=SETUP)
     # memory at the end of setup, and the account check (public inputs only: NVML total, layout pages, expected)
     ss, ps = img.setup_state, img.pre_pad_state
     covered = img.npages * chal.PAGE
@@ -810,10 +818,26 @@ def main():
                                       dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev), fkeys)
             with open(f"{a.out}/evidence_{wname}.receipt", "w") as f:
                 f.write(receipt + "\n")
+            with open(f"{a.out}/evidence_{wname}.setup", "w") as f:       # the verifier's setup record, from setup
+                f.write(SETUP + "\n")
             res["evidence_file"] = dict(file=os.path.basename(efile), bytes=os.path.getsize(efile), json_bytes=raw,
-                                        cid=v["cid"], receipt=receipt, log_lines=len(WIT.entries) + 1)
+                                        cid=v["cid"], receipt=receipt, setup=SETUP, log_lines=len(WIT.entries) + 1)
             log(f"  evidence file {os.path.basename(efile)}: {os.path.getsize(efile) / 1e6:.2f} MB (JSON "
                 f"{raw / 1e6:.2f} MB), challenge {v['cid']}, witness log {len(WIT.entries) + 1} lines, receipt {receipt}")
+            # the file verified as the offline verifier does: with the receipt and the setup record computed at setup
+            t_v = time.time()
+            ok_v, r_v = verify_offline.verdict(efile, receipt, setup=SETUP,
+                                               act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay)
+            if ORACLE is not None:
+                ORACLE.restore()
+            res["evidence_file"]["verified_offline"] = dict(
+                verdict="accept" if ok_v else "reject", receipt_checked=True, setup_checked=True,
+                **{k: r_v[k] for k in ("reason", "elements", "accepted", "rejected", "need_replay", "window", "reads")
+                   if k in r_v}, seconds=round(time.time() - t_v, 1))
+            log(f"  evidence file verified (verify_offline, receipt and setup record): "
+                f"{'ACCEPTED' if ok_v else 'REJECTED'}" + (f": {r_v['reason']}" if not ok_v else "") +
+                (f"; {r_v['accepted']}/{r_v['elements']} elements accepted, {r_v['need_replay']} need a replay"
+                 if "elements" in r_v else ""))
     # cheating provers: each touches its own memory, gives the best evidence it can, and is undone afterwards
     res["cheats"] = {}
     kv3 = img.kv.view(prover.L, img.nslots, prover.SLOT)
