@@ -87,11 +87,16 @@ sl = np.array([5, 9, 11], dtype="<i8").tobytes()
 S = verify.sched_commitment(K, R0, 1, 0, sl)
 pub.update(nled=64, keys=dict(chain=K, led=b"L" * 32))
 wrec = dict(nonce=b"n" * 32, kind="lane128", t=0, t_issue=0, response=b"r" * 32, inflight=1,
-            gate=5004, pending=1, sched=[S], prev_response=None)
+            gate=5001, pending=1, sched=[S], prev_response=None)
 ex = dict(last_step=[], announced=[sl],
           head=dict(n=0, D=bytes(32), L=verify.ledger_root0(pub), W=verify.stair_hash(pub, []), stair=[]))
 cr = verify.challenge_record(pub, wrec, ex, [R0])
-assert cr["inflight_set"] == {5, 9, 11} and cr["gate"] == 5004 and cr["finished_set"] == set()
+assert cr["inflight_set"] == {5, 9, 11} and cr["gate"] == 5001 and cr["finished_set"] == set()
+# the gate must be one of the running step's forward (3 tokens: 1 GEMM piece; gates k = 0, 1 and 999 in a layer, and
+# 64000 after the last layer)
+for g_, ok_ in ((0, True), (63999, True), (64000, True), (-1, True), (5002, False), (5004, False), (64001, False),
+                (65000, False), (-1000, False)):
+    assert (not raises(lambda: verify.challenge_record(pub, dict(wrec, gate=g_), ex, [R0]), verify.Reject)) == ok_, g_
 assert raises(lambda: verify.challenge_record(pub, wrec, dict(ex, announced=[sl[:16]]), [R0]), verify.Reject)
 # batched decode steps announced before the reply (amendments 3, 4): the reply states T with a gate (-1: all of them
 # finished); every announced list must match, in order, and the lists must be disjoint

@@ -133,6 +133,21 @@ def announced_forwards(chrec):
     return {fid(chrec["t"] + 1, j): (len(sl) // 8, last if j == len(lists) - 1 else None) for j, sl in enumerate(lists)}
 
 
+def gate_ok(gate, n):
+    """SPEC 6.3: gate is a gate of the stand-in forward of an n-token step (prover.forward_proxy, cut into
+    act_pieces(n) GEMM pieces), or -1 (finished): layer * 1000 + k for a layer below L with k < 2 * act_pieces(n)
+    (before each piece of the layer's two GEMMs) or k = 999 (before its KV write), or L * 1000 (after the last layer).
+    L: the layer count the verifier uses for the gate's layers (chal_kb.layers_of_gate). n: the length of the last
+    announced step's slot list, which the witness's announcement binds."""
+    L_ = chal_kb.layers_of_gate(-1)
+    if gate == -1:
+        return True
+    l, k = divmod(gate, 1000)
+    if l == L_:
+        return k == 0
+    return 0 <= l < L_ and (k < 2 * act_pieces(n) or k == 999)
+
+
 def stair_at_reply(chrec):
     """The workspace's last-writer map the reply answers for (SPEC 8.3): the map at T, then the footprint of each
     announced forward in order (as verify_transition applies a commit's forwards), the last one's up to its gate."""
@@ -238,6 +253,9 @@ def challenge_record(pub, wrec, extras, chain, sched=None):
             sets.append({s for s in _slot_set(sl) if s >= 0})
         if sum(map(len, sets)) != len(set().union(*sets)):
             raise Reject("announced steps write the same slot (a batch is committed before its slots are written again)")
+        if not gate_ok(g, len(lists[-1]) // 8):
+            raise Reject(f"announced steps: gate {g} is not a gate of the running step's forward "
+                         f"({len(lists[-1]) // 8} tokens)")
         rec.update(gate=g, announced=lists, inflight_slots=lists[-1], inflight_set=set().union(*sets),
                    finished_set=set().union(*sets[:-1]))
     rec["n0"], rec["n1"] = challenge_words(rec)

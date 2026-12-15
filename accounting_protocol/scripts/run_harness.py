@@ -540,7 +540,7 @@ def stall_run(img, a, fkeys, log, res, cfg):
                  private=dict(img.private_inputs(), openings=kc["extras"], transitions=kc["ops"], evidence=kc["ev"]))
         try:
             v = verify_offline.check(d, receipt, act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay,
-                                     setup=SETUP)
+                                     setup=SETUP, cid=kc["cid"])
             verdicts.append(dict(cid=kc["cid"], accepted=v["accepted"], rejected=v["rejected"],
                                  need_replay=v["need_replay"], rejected_first=v["rejected_first"][:2], reads=v["reads"]))
         except verify.Reject as e:
@@ -603,7 +603,8 @@ def main():
     ap.add_argument("--profile-mismatch-test", action="store_true", help="a test of the account check: allow a named "
                     "profile measured for another configuration (the row records the differences)")
     ap.add_argument("--expect-remainder-mib", type=float, default=None, help="account check: expected remainder (overrides the profile)")
-    ap.add_argument("--account-tol-mib", type=float, default=None, help="account check: tolerance (overrides the profile)")
+    ap.add_argument("--account-tol-mib", type=float, default=None, help="account check: tolerance (overrides the profile; "
+                    "without a profile: account.TOLERANCE, the profiles' 2 MiB)")
     ap.add_argument("--setup-only", action="store_true", help="stop after setup and the account check")
     ap.add_argument("--witness-proc", type=float, default=None, metavar="RATE_HZ", help="challenge stall run: the "
                     "witness as a separate process (witness_proc.Link) on its Poisson schedule of this mean rate, the "
@@ -718,7 +719,8 @@ def main():
         else:
             exp = account.expected_remainder(prof["nvml_reserve"], prof["context_floor"], prof["declared"], prof["margin"],
                                              G=img.G, rounding=prof.get("rounding", "worst"))
-        tol = int(a.account_tol_mib * M_) if a.account_tol_mib is not None else int(prof["tolerance"])
+        tol = int(a.account_tol_mib * M_) if a.account_tol_mib is not None else \
+            int(prof["tolerance"]) if prof is not None else account.TOLERANCE
         pub = img.proof_view()
         chk = account.check_account(mem["nvml_total"], account.challenged_bytes(pub), exp, tol)
         chk.update(profile=prof_name, config=cfg)
@@ -827,7 +829,7 @@ def main():
                 f"{raw / 1e6:.2f} MB), challenge {v['cid']}, witness log {len(WIT.entries) + 1} lines, receipt {receipt}")
             # the file verified as the offline verifier does: with the receipt and the setup record computed at setup
             t_v = time.time()
-            ok_v, r_v = verify_offline.verdict(efile, receipt, setup=SETUP,
+            ok_v, r_v = verify_offline.verdict(efile, receipt, setup=SETUP, cid=v["cid"],
                                                act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay)
             if ORACLE is not None:
                 ORACLE.restore()

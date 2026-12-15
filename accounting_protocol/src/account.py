@@ -41,26 +41,27 @@ MiB = 1 << 20
 CONFIG = dict(gpu="NVIDIA H100 NVL", nblocks=5527, workspace=int(1.45 * 2 ** 30), weights=True, C=1, prealloc=True,
               stack=1024, margin=4 << 20, ws_chain=True, staging=False, meta_chain=False)
 STAGING = 2048 * 5120 * 2          # prover.Image stage_rows 2,048 x 5,120 x BF16 = 20 MiB, outside the challenged layout
+TOLERANCE = 2 << 20                # one 2 MiB granule: every profile's tolerance, and the harness's without a profile
 PROFILES = {
     "h100nvl_prealloc_lazy_stack1k": dict(nvml_reserve=533331968, context_floor=825032704, declared=186646528,
-                                           margin=4 << 20, rounding="worst", tolerance=2 << 20, config=dict(CONFIG)),
+                                           margin=4 << 20, rounding="worst", tolerance=TOLERANCE, config=dict(CONFIG)),
     # with decode steps committed 8 at a time (harness --batch 8): the staging buffer for their output rows is declared
     # too. Derived from the profile above (not measured as such); without --meta-chain.
     "h100nvl_prealloc_lazy_stack1k_batch": dict(nvml_reserve=533331968, context_floor=825032704,
                                                  declared=186646528 + STAGING, margin=4 << 20, rounding="worst",
-                                                 tolerance=2 << 20, config=dict(CONFIG, staging=True)),
+                                                 tolerance=TOLERANCE, config=dict(CONFIG, staging=True)),
     # --batch 8 with --meta-chain, the final run's configuration: measured, PyTorch memory outside the layout at setup
     # end in results/setup/batch_honest_1 and batch_honest_2 (equal) and results/harness/final (the same). Against the
     # profile without meta chain: + 20 MiB staging buffer + 20 MiB checkpoint buffer the next challenge writes (meta
     # allocation, not challenged) - 8 MiB the arena no longer reserves (ledger, digest array and checkpoints moved
     # from it into the meta allocation) = + 32 MiB.
     "h100nvl_prealloc_lazy_stack1k_batch_meta": dict(nvml_reserve=533331968, context_floor=825032704, declared=220200960,
-                                                      margin=4 << 20, rounding="worst", tolerance=2 << 20,
+                                                      margin=4 << 20, rounding="worst", tolerance=TOLERANCE,
                                                       config=dict(CONFIG, staging=True, meta_chain=True)),
     # the same with a per-thread stack limit of 16 bytes (harness --limits --stack-bytes 16) instead of CUDA's 1 KiB
     # default: the driver reserves the stack for all 132 x 2,048 resident threads, so 260 MiB less context
     "h100nvl_prealloc_lazy_stack16": dict(nvml_reserve=533331968, context_floor=552402944, declared=186646528,
-                                           margin=4 << 20, rounding="worst", tolerance=2 << 20,
+                                           margin=4 << 20, rounding="worst", tolerance=TOLERANCE,
                                            config=dict(CONFIG, stack=16)),
 }
 

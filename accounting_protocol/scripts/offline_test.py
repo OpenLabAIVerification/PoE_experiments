@@ -85,15 +85,15 @@ def forged_layout():
 
 def main():
     if len(sys.argv) > 2:
-        path, receipt = sys.argv[1], sys.argv[2]
+        path, receipt, cid = sys.argv[1], sys.argv[2], None
     else:
         prov = json.load(open(os.path.join(D, "provenance.json")))
-        path, receipt = os.path.join(D, prov["file"]), prov["receipt"]
+        path, receipt, cid = os.path.join(D, prov["file"]), prov["receipt"], prov["cid"]
     d = vo.load(path)
     # the verifier's setup record (SPEC 3, 4: the public record and its filler keys, fixed at setup); in this test
     # taken from the honest file: the shipped row predates the setup hash (run_harness.py now writes it at setup)
     setup = vo.setup_hash(d["public"], d["verifier_keys"])
-    ok, r = vo.verdict(path, receipt, setup)
+    ok, r = vo.verdict(path, receipt, setup, cid=cid)
     assert ok and r["rejected"] == 0 and r["need_replay"] == 0 and r["accepted"] == r["elements"] > 0, r
     assert r["setup_checked"]
     print(f"shipped file: ACCEPTED with its receipt and the setup record {setup[:16]}...: {r['accepted']}/{r['elements']} "
@@ -103,18 +103,21 @@ def main():
     tmp = tmpd.name
     cases = []
 
-    def rejected(name, d_=None, raw=None, receipt_=receipt, want=None, setup_=setup):
+    def rejected(name, d_=None, raw=None, receipt_=receipt, want=None, setup_=setup, cid_=None):
         p = os.path.join(tmp, f"case{len(cases)}.json.gz")
         if raw is not None:
             open(p, "wb").write(raw)
         else:
             vo.save(p, d_["cid"], d_["public"], d_["witness_log"], d_["private"], d_["verifier_keys"])
-        ok_, r_ = vo.verdict(p, receipt_, setup_)
+        ok_, r_ = vo.verdict(p, receipt_, setup_, cid=cid_)
         assert not ok_, f"{name}: accepted"
         assert want is None or want in r_["reason"], f"{name}: {r_['reason']}"
         cases.append((name, r_["reason"]))
         return p
 
+    # the verifier checks another challenge than the file's (--cid)
+    rejected(f"the file's challenge {d['cid']}, the verifier checks challenge {d['cid'] + 1}", d, cid_=d["cid"] + 1,
+             want="not challenge")
     # one byte of one opened chunk (the first read that carries one)
     e = vo.load(path)
     el, rd = next((el, rd) for el in e["private"]["evidence"]["elements"] for rd in el["reads"] if rd.get("chunk"))
