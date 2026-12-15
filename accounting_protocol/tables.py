@@ -9,15 +9,17 @@ Sections: 0 how the rows were made (versions; every row's recorded code against 
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
-(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
+(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence_layout), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
 (results/coverage_check), 19 an age limit on inactive residue in HBM, KV and workspace (computed from the vLLM
 traces, results/age_limit). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
-results/vllm_trace_v1 made with the verifier's setup record (results/harness/v1trace_setup_board_*: the current
-result), section 14 the stall runs made with it (results/challenge_stall/v1trace_setup_*); sections 2, 4-8, 14, 16 and
-17 print the runs on that trace made before it (v1trace_board_*, v1trace_r6_1hz_board_*: the previous measurement)
-compactly, and sections 2 and 4-8 the earlier rows (results/harness/final and its siblings: older code, the trace
-results/vllm_trace), compactly and labelled as such.
+results/vllm_trace_v1 made with the prover's layout commitment (results/harness/layout_board_*: the current result;
+one commit per step, one checkpoint buffer, not challenged), section 14 the stall runs made with it
+(results/challenge_stall/layout_r6_1hz_board_*); sections 2, 4-8, 14, 16 and 17 print the runs on that trace made
+with the verifier's setup record before it (v1trace_setup_board_*, v1trace_setup_r6_1hz_board_*: the previous
+measurement) compactly, and sections 2 and 4-8 the earlier rows (results/harness/final and its siblings: older code,
+the trace results/vllm_trace), compactly and labelled as such. The runs on that trace before the setup record
+(v1trace_board_*, v1trace_r6_1hz_board_*) are listed in section 0 only.
 """
 import argparse
 import collections
@@ -186,18 +188,19 @@ def v1_all(R):
 
 
 def v1_runs(R):
-    """The current result: the full runs on that trace made with the verifier's setup record (setup_sha256, computed
-    at setup; harness/v1trace_setup_board_*), by name."""
-    return {k: r for k, r in v1_all(R).items() if r.get("setup_sha256")}
+    """The current result: the full runs on that trace made with the prover's layout commitment (layout_commitment,
+    sent with R_0; harness/layout_board_*), by name."""
+    return {k: r for k, r in v1_all(R).items() if r.get("layout_commitment")}
 
 
 def v1_prev(R):
-    """The previous measurement: the full runs on that trace made before the setup record (harness/v1trace_board_*),
-    by name."""
-    return {k: r for k, r in v1_all(R).items() if not r.get("setup_sha256")}
+    """The previous measurement: the full runs on that trace made with the verifier's setup record
+    (harness/v1trace_setup_board_*), by name."""
+    return {k: r for k, r in v1_all(R).items() if r.get("setup_sha256")}
 
 
-PREV = "the same trace, code before the fixes of 2026-12-15, no setup record"
+PREV = ("the same trace with the verifier's setup record: decode steps committed 8 at a time, the previous "
+        "challenge's checkpoints challenged")
 
 
 def prev_head(prev, sep=" / "):
@@ -208,8 +211,8 @@ def prev_head(prev, sep=" / "):
 def regions(a):
     return [("weights (707 tensors)", a["covered_weights"]), ("KV pool", a["covered_kv"]),
             ("activation workspace", a["workspace_bytes"]), ("pad (verifier-keyed filler)", a["covered_pad"]),
-            ("ledger", a["covered_led"]), ("output-row digest array", a["covered_hid"]),
-            ("previous checkpoints", a["covered_ckp"])]
+            ("ledger", a["covered_led"]), ("output-row digest array", a["covered_hid"])] + \
+        ([("previous checkpoints", a["covered_ckp"])] if "covered_ckp" in a else [])
 
 
 def image_v1(R):
@@ -218,7 +221,7 @@ def image_v1(R):
     runs = v1_runs(R)
     if not runs:
         return
-    print("Full runs on the vLLM trace of results/vllm_trace_v1 with the verifier's setup record (the current result). "
+    print("Full runs on the vLLM trace of results/vllm_trace_v1 with the prover's layout commitment (the current result). "
           "Challenged regions, MiB (share of the NVML total):\n")
     print("| Challenged region | " + " | ".join(runs) + " |")
     print("|---|" + "---|" * len(runs))
@@ -236,8 +239,9 @@ def image_v1(R):
         print(f"{name} ({r['meta']['gpu']}, `{r['meta']['command']}`): not challenged (remainder) "
               f"{mib(m['nvml_total'] - a['covered'])} MiB of NVML total {mib(m['nvml_total'])} MiB: NVML reserve "
               f"{mib(m['nvml_reserve'])}, CUDA context and libraries {mib(m['context'])}, PyTorch memory outside the "
-              f"layout {mib(m['torch_outside_layout'])} (of it allocator slack {mib(m['allocator_slack'])}), free "
-              f"{mib(m['free'])} (margin {mib(m['margin'])}, pad rounding {mib(m['pad_rounding'])}). Account check "
+              f"layout {mib(m['torch_outside_layout'])} (of it allocator slack {mib(m['allocator_slack'])}"
+              + (f"; the checkpoint buffer, not challenged, {mib(a['ck_cur_uncovered'])}" if "ck_cur_uncovered" in a
+                 else "") + f"), free {mib(m['free'])} (margin {mib(m['margin'])}, pad rounding {mib(m['pad_rounding'])}). Account check "
               f"during setup against profile {c['profile']} (selected for the run's configuration"
               f"{'' if not c.get('profile_mismatch') else ', MISMATCH ' + str(c['profile_mismatch'])}): "
               f"{'PASS' if c['ok'] else 'FAIL'}, remainder {mib(c['remainder'])} MiB, expected + tolerance "
@@ -332,7 +336,7 @@ OLDER = "older code; the trace results/vllm_trace, no longer replayed"
 def current(R, what):
     """The section's heading line for the current runs: their names, in the order ' / ' separates their values."""
     runs = v1_runs(R)
-    print(f"Full runs on the trace of results/vllm_trace_v1 with the verifier's setup record (the current result{what}); "
+    print(f"Full runs on the trace of results/vllm_trace_v1 with the prover's layout commitment (the current result{what}); "
           f"where the runs differ, {' / '.join(runs)}:\n")
     return list(runs.values())
 
@@ -340,7 +344,7 @@ def current(R, what):
 def online(R):
     print("## 4. Commitment cost in the harness (GPU time of the records kernel and the ledger root, measured)\n")
     if v1_runs(R):
-        rs = current(R, ": decode steps committed 8 at a time, workspace attributed, every commit checked")
+        rs = current(R, ": one commit per step, workspace attributed, every commit checked")
         print("| Workload | Steps | Tokens | Commits | Commit GPU time (ms) | Max per step (ms) | Host side (ms) |")
         print("|---|---|---|---|---|---|---|")
         for w in WORKLOADS:
@@ -359,8 +363,9 @@ def online(R):
     if prev:
         ps = list(prev.values())
         mcs = [r["micro_commit_ms"] for r in ps]
-        print(f"{prev_head(prev)}: commit GPU time per workload (ms) " + ", ".join(
-            f"{w} {ab([r['workloads'][w]['commit_ms'] for r in ps], '{:.1f}')}" for w in WORKLOADS)
+        print(f"{prev_head(prev)}: commit GPU time per workload (ms; commits) " + ", ".join(
+            f"{w} {ab([r['workloads'][w]['commit_ms'] for r in ps], '{:.1f}')} "
+            f"({ab([r['workloads'][w].get('commits') for r in ps], '{:,}')})" for w in WORKLOADS)
             + f"; one commit of 1 and of 8,192 tokens {ab([m['1'] for m in mcs], '{:.3f}')} and "
             f"{ab([m['8192'] for m in mcs], '{:.3f}')} ms, the ledger root alone "
             f"{ab([m['ledger_root_only'] for m in mcs], '{:.3f}')} ms (median of 20).\n")
@@ -465,8 +470,9 @@ def honest(R):
                     ab([x["after_prune"]["bytes"] / 1e6 for x in h], "{:.1f}"),
                     ab([f"{x['before_prune']['bytes'] / 1e6:.1f}, {x['before_prune']['commits_kept']}" for x in h])]
             print(f"| {k} | " + " | ".join(cols) + " |")
-        print("\nSteps announced: the steps the reply answers for that have no commit yet (SPEC 6.3): decode steps waiting "
-              "for their batched commit, and the running step where the forward is parked. Evidence: the drawn elements' "
+        print("\nSteps announced: the steps the reply answers for that have no commit yet (SPEC 6.3): with one commit per "
+              "step, the running step where the forward is parked (with commit grouping also the decode steps waiting "
+              "for their grouped commit). Evidence: the drawn elements' "
               "openings, measured as their pickled size (a size only; the evidence file is gzip JSON, section 8). "
               "Challenges named <workload>_step<k> ran during step k, the forward parked; the others after the workload.\n")
         print(history_line(rs, " and ".join(v1_runs(R))) + "\n")
@@ -565,9 +571,12 @@ def offline(R):
             continue
         o = load(p)
         ef = load(R, "harness", name, "provenance.json")["evidence_file"]
-        setup = (f", the verifier's setup record (checked: True; the SHA-256 the run computed at setup, the row's "
-                 f"{os.path.splitext(os.path.splitext(o['evidence'])[0])[0]}.setup) and the challenge id (--cid "
-                 f"{o['cid_required']})" if o.get("setup_checked") else SETUP_NOTE(o))
+        acc, fl = o.get("account"), o.get("filler")
+        setup = (f", the verifier's own filler keys and the challenge id (--cid {o['cid_required']}): the public record "
+                 f"opens the layout commitment the witness logged; account check "
+                 + (f"PASS (profile {acc['profile']}, room {mib(acc['slack'])} MiB)" if acc else "waived")
+                 + (f"; filler digests equal the verifier's filler ({fl['bytes'] / 1e9:.1f} GB regenerated in "
+                    f"{fl['seconds']} s)" if fl else "; filler digests not checked"))
         print(f"{name}: the pressure challenge's evidence file ({o['evidence']}, challenge {o['cid']}, gzip JSON, "
               f"{ef['bytes'] / 1e6:.2f} MB; not shipped, its SHA-256 is in the row's provenance.json), verified by "
               f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}){setup}: "
@@ -577,8 +586,8 @@ def offline(R):
               f"rejected, {o['need_replay']} need a workspace replay (a GPU here); {o['seconds']} s.")
         v = (r.get("evidence_file") or {}).get("verified_offline")
         if v:
-            print(f"The run's own verification of the same file at the end of the pressure workload, with the receipt "
-                  f"and the setup record (checked: {v['setup_checked']}), the workspace reads replayed on the GPU: "
+            print(f"The run's own verification of the same file at the end of the pressure workload, with the receipt, "
+                  f"the layout opening, the account check and the filler digests, the workspace reads replayed on the GPU: "
                   f"{v['verdict']}; {v['accepted']}/{v['elements']} elements accepted, {v['rejected']} rejected, "
                   f"{v['need_replay']} need a replay; {v['seconds']} s.")
         print()
@@ -890,12 +899,18 @@ KINDS = ("during a forward, parked at its next gate", "during the forward's laun
 
 
 def stall_rows(R):
-    """The stall rows' stall.json files: the current ones (made with the verifier's setup record, setup_sha256), the
-    previous measurement (the trace of results/vllm_trace_v1, before the setup record), the older rest."""
+    """The stall rows' stall.json files: the current ones (made with the prover's layout commitment), the previous
+    measurement (made with the verifier's setup record, setup_sha256), the older rest on other traces. The rows on the
+    trace of results/vllm_trace_v1 before the setup record (v1trace_r6_1hz_board_*) are listed in section 0 only."""
     cur, prev, old = [], [], []
     for f in sorted(glob.glob(os.path.join(R, "challenge_stall", "*", "stall.json"))):
         d = load(f)
-        (cur if d.get("setup_sha256") else prev if d.get("trace") == "results/vllm_trace_v1" else old).append(f)
+        if d.get("layout_commitment"):
+            cur.append(f)
+        elif d.get("setup_sha256"):
+            prev.append(f)
+        elif d.get("trace") != "results/vllm_trace_v1":
+            old.append(f)
     return cur, prev, old
 
 
@@ -945,13 +960,16 @@ def stall(R):
         parked = KINDS[:3]
         ver = d["verification"]
         ok = sum(1 for v in ver if not v.get("challenge_rejected") and not v.get("rejected"))
-        how = (" with the receipt and the verifier's setup record (setup_sha256, computed at setup)"
+        how = (" with the receipt and the opened public record (the layout commitment of the witness's genesis "
+               "line; account check and filler digests with the first challenge)" if d.get("layout_commitment") else
+               " with the receipt and the verifier's setup record (setup_sha256, computed at setup)"
                if d.get("setup_sha256") else "")
+        commits = (f"decode steps committed {d['batch']} at a time" if (d.get("batch") or 0) > 1 else
+                   "one commit per step")
         print(f"{os.path.basename(os.path.dirname(f))}: {m['gpu']}, power cap {m['power_cap_w']:.0f} W, driver "
               f"{m['driver']}, torch {m['torch']}; job id {m['job_id'] or 'none (no scheduler)'}; `{m['command']}`. "
               f"Load: the vLLM trace replayed {d['rounds']} times ({d['steps_per_workload'] or 'all'} steps of each of "
-              f"{len(d['workloads'])} workloads per round), every step's stand-in forward gated, decode steps committed "
-              f"{d['batch']} at a time. The witness challenges on its own Poisson schedule (mean {d['rate_hz']} Hz), "
+              f"{len(d['workloads'])} workloads per round), every step's stand-in forward gated, {commits}. The witness challenges on its own Poisson schedule (mean {d['rate_hz']} Hz), "
               f"{d['kind']}, m = {d['elements']}; {len(d['challenges'])} challenges, {len(d['challenges']) - len(cs)} "
               f"of them arrived while the harness did its per-round bookkeeping (left out below); missed "
               f"{d['missed']}, stray {d['stray']}; verified from the sealed log{how}: {ok}/{len(ver)} accepted. Clocks: "
@@ -1073,18 +1091,34 @@ def stall(R):
 
 
 def offline_file(R):
-    p = os.path.join(R, "offline_evidence", "provenance.json")
-    if not os.path.exists(p):
+    """The shipped small evidence files: the current one (results/offline_evidence_layout, format 2: the public record
+    opens the prover's layout commitment) and the previous one (results/offline_evidence, format 1), compactly."""
+    cur, prev = (os.path.join(R, d, "provenance.json") for d in ("offline_evidence_layout", "offline_evidence"))
+    if not os.path.exists(cur) and not os.path.exists(prev):
         return
-    d = load(p)
-    v, m = d["verified_offline"], d["harness_meta"]
     print("## 15. An evidence file verified offline on a CPU (measured)\n")
-    print(f"{d['file']}: {d['bytes'] / 1e6:.2f} MB ({d['format']}: JSON with hex bytes, gzip), challenge {d['cid']} of a "
-          f"harness run on a small image ({d['small_image']}); {m['gpu']}, power cap {m['power_cap_w']:.0f} W, torch "
-          f"{m['torch']}; job id {d['job_id']}; `{m['command']}`. verify_offline.py on a CPU, with the witness's "
-          f"receipt{SETUP_NOTE(v)}: {v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, {v['need_replay']} need a "
-          f"replay, commits {v['window'][0]}..{v['window'][1]} ({v['commit_updates']} updates) checked, reads "
-          f"{v['reads']}; {v['seconds']} s.\n")
+    if os.path.exists(cur):
+        d = load(cur)
+        v, m = load(os.path.dirname(cur), "verify_offline.json"), d["harness_meta"]
+        fl = v.get("filler")
+        print(f"results/offline_evidence_layout/{d['file']}: {d['bytes'] / 1e6:.2f} MB ({d['format']}: JSON with hex "
+              f"bytes, gzip), challenge {d['cid']} of a harness run on a small image ({d['small_image']}); {m['gpu']}, "
+              f"power cap {m['power_cap_w']:.0f} W, torch {m['torch']}; job id {d['job_id']}; `{m['command']}`. "
+              f"verify_offline.py on a CPU, with the witness's receipt and the verifier's own filler keys (verifier "
+              f"secret {d['verifier_secret']!r}): the public record opens the layout commitment the witness logged; "
+              + ("account check waived (no profile declared); " if v.get("account_waived") else "")
+              + (f"filler digests equal the verifier's filler ({fl['bytes'] / 1e9:.2f} GB regenerated in "
+                 f"{fl['seconds']} s); " if fl else "")
+              + f"{v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, {v['need_replay']} need a replay, "
+              f"commits {v['window'][0]}..{v['window'][1]} ({v['commit_updates']} updates) checked, reads {v['reads']}; "
+              f"{v['seconds']} s.\n")
+    if os.path.exists(prev):
+        d = load(prev)
+        v, m = d["verified_offline"], d["harness_meta"]
+        print(f"Previous file (results/offline_evidence/{d['file']}, {d['format']}, {d['bytes'] / 1e6:.2f} MB; decode "
+              f"steps committed 8 at a time; `{m['command']}`): with the witness's receipt{SETUP_NOTE(v)}: "
+              f"{v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, commits {v['window'][0]}.."
+              f"{v['window'][1]} ({v['commit_updates']} updates); {v['seconds']} s.\n")
 
 
 def vllm_v1_remainder(R):
@@ -1138,7 +1172,7 @@ def remainder(R):
              f"(section 3)"),
             ("PyTorch outside the layout: declared buffers", lambda r: r["memory"]["torch_outside_layout"] -
              r["memory"]["allocator_slack"], "partly: the step output rows (8,192 x 5,120 BF16, 80 MiB) are the serving engine's own; the "
-             "rest is the prover's (arena, cuBLAS workspaces, staging, previous checkpoints)"),
+             "rest is the prover's (arena, cuBLAS workspaces, the checkpoint buffer; with commit grouping the staging buffer)"),
             ("PyTorch outside the layout: allocator slack", lambda r: r["memory"]["allocator_slack"],
              "yes: rounding of the allocator's blocks"),
             ("free: margin", lambda r: r["memory"]["margin"], "no: the protocol's margin"),
@@ -1200,10 +1234,11 @@ def remainder(R):
 
 
 def commits_by_rule(T, w, k=8, stage_rows=2048):
-    """Commits and announced steps of workload w of trace folder T under the prover's batching rule (prover.Image._join:
-    a decode step of at most 256 tokens joins the pending batch; the batch is committed first if the step does not
-    join, the batch holds k steps, the staging rows would overflow, or the step writes a pending slot again; any
-    other step is committed on its own). Challenges, which commit a pending batch too, are not counted."""
+    """Commits and announced steps of workload w of trace folder T under the prover's commit-grouping rule
+    (prover.Image._join: a decode step of at most 256 tokens joins the pending batch; the batch is committed first if
+    the step does not join, the batch holds k steps, the staging rows would overflow, or the step writes a pending slot
+    again; any other step is committed on its own; k = 1: every step with writes is committed on its own). Challenges,
+    which commit a pending batch too, are not counted."""
     z = np.load(os.path.join(T, f"trace_{w}.npz"))
     lens, slots = z["lens"], z["writes"][:, 2]
     off = np.concatenate([[0], np.cumsum(lens)])
@@ -1251,8 +1286,9 @@ def storage(R):
     cols = {}
     A = vcfg_measured(vcfg_runs(R)["board_a"])["default"]
     T = os.path.join(R, "vllm_trace_v1")
+    K = max(1, int(next(iter(runs.values())).get("batch") or 1))      # the current runs' commit grouping (--batch)
     for w in ("pressure", "continuous"):
-        c_, a_, S, wr = commits_by_rule(T, w)
+        c_, a_, S, wr = commits_by_rule(T, w, K)
         rows = [x["sm"]["workloads"][w] for x in A]
         meas = [r["workloads"][w]["commits"] / r["workloads"][w]["steps"] for r in runs.values()]
         cols[w] = dict(src=f"results/vllm_trace_v1, A", sps=float(np.median([x["steps"] / x["seconds"] for x in rows])),
@@ -1266,7 +1302,7 @@ def storage(R):
     if have30 and w30:
         bare = [load(f) for f in w30]
         for w in w30t:
-            c_, a_, S, wr = commits_by_rule(T30, w)
+            c_, a_, S, wr = commits_by_rule(T30, w, K)
             rows = [b["workloads"][w] for b in bare if w in b["workloads"]]
             cols[w] = dict(src="results/vllm_trace_v1_30min, bare default", sps=float(np.median([x["steps"] / x["seconds"] for x in rows])),
                            tps=float(np.median([wr / x["seconds"] for x in rows])), cpst=c_ / S, rule=c_ / S, apst=a_ / S)
@@ -1291,7 +1327,8 @@ def storage(R):
           f"{', '.join(x['p']['run'] for x in A)}; the 30-minute workloads: the bare default runs "
           f"results/vllm_config/w30_default_r*), median over rounds; token writes per second: the trace's writes of "
           f"the workload over the bare run's seconds; commits per step: measured in the full runs (pressure, "
-          f"continuous) or from the trace by the batching rule (the 30-minute workloads; the rule gives "
+          f"continuous) or from the trace by the commit-grouping rule of the full runs (k = {K} step"
+          f"{'s' if K > 1 else ''} per commit at most; the 30-minute workloads; the rule gives "
           + ", ".join(f"{w} {c['rule']:.3f}" for w, c in cols.items() if w in ("pressure", "continuous")) +
           f" against the measured " + ", ".join(f"{w} {c['cpst']:.3f}" for w, c in cols.items() if w in ("pressure", "continuous"))
           + "; each challenge can add one commit); one challenge per second. GB = 10^9 B.\n")
@@ -1325,15 +1362,14 @@ def storage(R):
           "record headers, step boundaries and the witness's log lines, "
           + ", ".join(f"{w} {sum(f(c) for _, _, f, _ in kept):,.2f} GB/day" for w, c in cols.items())
           + ". The records, their contents and the commit-update openings follow from them by a replay of the "
-          "committed inference (deterministic, SPEC 8.4). A challenge's drawn elements do not: the memory a challenge "
-          "reads includes the previous challenge's checkpoints (the prover's own region, "
-          f"{r0['account']['covered_ckp'] / 1e6:.2f} MB), an output of that challenge, not of inference, which a "
-          "replay could only rebuild by redoing every challenge before it; and the verifier's filler, whose keys the "
-          "prover never has. So the drawn elements' evidence is built while both are at hand, after the draw, and "
-          "kept until the challenge is proven or left unchosen (the row above, per challenge); a draw long after the "
-          "reply would instead need every challenge's checkpoints kept until then "
-          f"({r0['account']['covered_ckp'] * DAY / 1e12:.2f} TB/day at one challenge per second) and a copy of the "
-          "filler.")
+          "committed inference (deterministic, SPEC 8.4). A challenge's drawn checkpoints do not: they are an output "
+          "of the challenge, in its checkpoint buffer ("
+          f"{r0['account']['ck_cur_uncovered'] / 1e6:.2f} MB, not challenged), which the next challenge overwrites; "
+          "nor do the filler bytes the drawn reads touch, whose keys the prover never has. So the drawn elements' "
+          "evidence is built after the draw, while both are at hand, and kept until the challenge is proven or left "
+          "unchosen (the row above, per challenge); a draw long after the reply would instead need every challenge's "
+          f"checkpoints kept until then ({r0['account']['ck_cur_uncovered'] * DAY / 1e12:.2f} TB/day at one challenge "
+          "per second) and a copy of the filler.")
     print(f"\nThe prover's kept history is not per day: it is pruned at every challenge. Over the {len(hon)} honest "
           f"challenges of {', '.join(runs)} (about a workload apart): {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB "
           f"after pruning, at most {max(bef) / 1e6:.1f} MB before. At one challenge per second the history between "

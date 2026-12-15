@@ -1,0 +1,197 @@
+{
+ "batch": 0,
+ "account": {
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "cuda_free": 4784128,
+  "nvml_used": 100480253952,
+  "torch_reserved": 99117694976,
+  "torch_allocated": 99065828352,
+  "covered": 98918465536,
+  "covered_weights": 65519222784,
+  "covered_kv": 23181918208,
+  "covered_pad": 8650752000,
+  "weights_bytes": 65524246528,
+  "weights_uncovered": 5023744,
+  "n_weight_tensors": 707,
+  "ledger_bytes": 5660672,
+  "hidden_bytes": 83886080,
+  "workspace_bytes": 1558183936,
+  "covered_led": 4194304,
+  "covered_hid": 4194304,
+  "meta_alloc_bytes": 29360128,
+  "ck_cur_uncovered": 20971520,
+  "meta_align_waste": 0
+ },
+ "nblocks": 5527,
+ "workspace": 1556925644,
+ "workloads": {},
+ "challenges": {},
+ "trace": "results/vllm_trace_v1",
+ "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6",
+ "layout": {
+  "seconds": 0.13969731330871582,
+  "segments": 1993,
+  "filler_bytes": 33396412416,
+  "regions": 5
+ },
+ "memory": {
+  "module_loading": "(unset)",
+  "limits": {
+   "stack": 1024,
+   "printf_fifo": 8650752,
+   "malloc_heap": 8388608
+  },
+  "prealloc": true,
+  "margin": 4194304,
+  "pad_rounding": 0,
+  "pad": 8650752000,
+  "covered": 98918465536,
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "nvml_reserve": 533331968,
+  "context": 829227008,
+  "torch_reserved": 99117694976,
+  "torch_allocated": 99065828352,
+  "torch_outside_layout": 199229440,
+  "allocator_slack": 51866624,
+  "free": 4784128,
+  "remainder": 1566572544,
+  "cudamalloc_setup": 466,
+  "before_pad": {
+   "free": 8655536128,
+   "context": 829227008,
+   "torch_reserved": 90466942976
+  },
+  "warm": {
+   "kernels": {
+    "streams": 1
+   },
+   "gemms": {
+    "rows": 512,
+    "gemms": 27040,
+    "seconds": 3.12
+   },
+   "graph_bytes": 62914560,
+   "stages": [
+    {
+     "tag": "prealloc: start",
+     "nontorch": 653066240,
+     "torch_reserved": 90452262912,
+     "torch_allocated": 90380039168,
+     "cuda_free": 8846376960,
+     "device_allocs": 459
+    },
+    {
+     "tag": "prealloc: arena",
+     "nontorch": 724369408,
+     "torch_reserved": 90399834112,
+     "torch_allocated": 90381520896,
+     "cuda_free": 8827502592,
+     "device_allocs": 460
+    },
+    {
+     "tag": "prealloc: cuBLAS",
+     "nontorch": 793575424,
+     "torch_reserved": 90433388544,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8724742144,
+     "device_allocs": 461
+    },
+    {
+     "tag": "prealloc: kernels",
+     "nontorch": 795672576,
+     "torch_reserved": 90469040128,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8686993408,
+     "device_allocs": 463
+    },
+    {
+     "tag": "prealloc: GEMM sweep",
+     "nontorch": 799866880,
+     "torch_reserved": 90972356608,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8179482624,
+     "device_allocs": 464
+    },
+    {
+     "tag": "prealloc: largest graph",
+     "nontorch": 829227008,
+     "torch_reserved": 90466942976,
+     "torch_allocated": 90448641024,
+     "cuda_free": 8655536128,
+     "device_allocs": 465
+    }
+   ]
+  },
+  "cheat_ctx": null
+ },
+ "account_check": {
+  "ok": true,
+  "total": 100485038080,
+  "challenged": 98918465536,
+  "remainder": 1566572544,
+  "expected": 1595342848,
+  "tolerance": 2097152,
+  "limit": 1597440000,
+  "slack": 30867456,
+  "breakdown": {
+   "nvml_reserve": 533331968,
+   "context_floor": 825032704,
+   "declared": 199229440,
+   "margin": 4194304,
+   "pad_rounding": 33554432,
+   "total": 1595342848
+  },
+  "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+  "config": {
+   "gpu": "NVIDIA H100 NVL",
+   "nblocks": 5527,
+   "workspace": 1556925644,
+   "weights": true,
+   "C": 1,
+   "prealloc": true,
+   "stack": 1024,
+   "margin": 4194304,
+   "ws_chain": true,
+   "staging": false,
+   "meta_chain": true
+  }
+ },
+ "meta": {
+  "date_utc": "2026-12-15T14:30:01Z",
+  "command": "scripts/run_harness.py runs/setup_layout/meta_honest_1 --elements 128 --mid 1 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --setup-only --account-profile auto",
+  "script_sha256": {
+   "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+   "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T14:30:21Z",
+  "files_changed_during_run": []
+ }
+}

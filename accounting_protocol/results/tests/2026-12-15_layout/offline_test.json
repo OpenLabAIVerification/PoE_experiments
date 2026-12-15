@@ -1,0 +1,190 @@
+{
+ "passed": true,
+ "evidence": "results/offline_evidence_layout/evidence_pressure.json.gz",
+ "cid": 5,
+ "verifier_secret": "verifier secret (harness)",
+ "full_record": "results/setup/meta_honest_1/public_record.json",
+ "notes": [
+  "shipped file: ACCEPTED with its receipt and the verifier's own filler keys; the public record opens the layout commitment the witness logged; filler digests = the verifier's filler (30.20 GB, 6.6 s); account check waived (no profile declared: a small image); 16/16 elements, reads {'label_active': 193, 'kv_record': 194, 'label_inactive': 1, 'pad': 61, 'hid_tail': 1}, 30 commit updates, log lines {'plan': 1, 'genesis': 1, 'sched': 865, 'commit': 865, 'nonce': 6, 'reply': 6, 'draw': 6, 'close': 1}, 9.8 s",
+  "note: commit 1's line changed and the log resealed is ACCEPTED without the receipt (outside the verified challenge's window, bound only by the receipt)",
+  "full image's committed record (results/setup/meta_honest_1/public_record.json): opens its layout commitment, well formed; account check PASS (profile h100nvl_prealloc_lazy_stack1k_meta, remainder 1494.0 MiB, limit 1523.4 MiB, room 29.4 MiB)"
+ ],
+ "checks": [
+  {
+   "ok": true,
+   "what": "REJECTED the file's challenge 5, the verifier checks challenge 6: the file holds challenge 5, not challenge 6"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED one byte of an opened chunk (element (3808, 543), a kv read): 1 of 16 elements rejected: record opening"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED request id + 2**32 in 194 KV reads' headers (the same records): 13 of 16 elements rejected: malformed evidence (header field req outside its 32-bit range)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED request id + 2**32 in the last commit's records (the active set): malformed evidence (header field req outside its 32-bit range)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED commit 865's line of the witness's log, as shipped (seal unchanged): witness log: seal"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same line, log resealed, checked against the witness's receipt: witness log: not the file of this receipt"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same line, log resealed, no receipt (the chain no longer matches): transition: commit not the chain's"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED commit 1's line (outside the window), log resealed, checked against the receipt: witness log: not the file of this receipt"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a field added to a log line, resealed, no receipt (C5): witness log: fields ['slots'] of a commit line"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: resp_bytes doubled: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: nslots + 32: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: nled + 32: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: region 2's kind hid -> pad: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: a filler digest: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: the declared profile: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the public record or its opening changed: the salt: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the logged layout commitment, log resealed, checked against the receipt: witness log: not the file of this receipt"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the logged layout commitment, log resealed, no receipt: layout opening: the public record and salt do not give the layout commitment the witness logged"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a layout, geometry and filler of the prover's choosing (16 pages of pad), committed by the prover, with a real witness's log and receipt: layout: the KV region"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same forged layout, account check alone: account check: no declared profile, or an unknown one (None)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same forged layout, account check (declaring a profile) alone: account check: the layout is not the configuration of profile h100nvl_prealloc_lazy_stack1k (layout's, profile's): {'nblocks': (2, 5527), 'weights': (False, True), 'ws_chain': (False, True)}"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same forged layout, filler digests alone: filler: the digest of region pad 0 [0, 33554432) is not that of the verifier's filler"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the KV filler key other than the verifier's (filler digests regenerated): filler: the digest of region kv 0 [0, 23181918208) is not that of the verifier's filler"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED account check of the full image's record, pad 16 pages (32 MiB) smaller: account check: account check FAIL: total 95,830.0 MiB - challenged 94,304.0 MiB = remainder 1,526.0 MiB; expected 1,521.4 MiB + tolerance 2.0 MiB = limit 1,523.4 MiB (over by 2.6 MiB)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED account check of the full image's record, profile h100nvl_prealloc_lazy_stack1k declared: account check: the layout is not the configuration of profile h100nvl_prealloc_lazy_stack1k (layout's, profile's): {'meta_chain': (True, False)}"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED account check of the full image's record, KV pool 16 blocks larger: account check: the layout is not the configuration of profile h100nvl_prealloc_lazy_stack1k_meta (layout's, profile's): {'nblocks': (5543, 5527)}"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED account check of the full image's record, no profile declared: account check: no declared profile, or an unknown one (None)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED truncated file: evidence file: unreadable (EOFError: Compressed file ended before the end-of-stream marker was reached)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED not gzip: evidence file: unreadable (BadGzipFile: Not a gzipped file (b'\\x00\\x00'))"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED one byte of the compressed stream: evidence file: unreadable (BadGzipFile: CRC check failed 0x9f596370 != 0x12d9ab76)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED not JSON: evidence file: unreadable (JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1))"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED another format: evidence file: not of format accounting-evidence/2"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED format 1 (with the verifier's keys in the file): evidence file: not of format accounting-evidence/2"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED bad hex: evidence file: malformed (ValueError: non-hexadecimal number found in fromhex() arg at position 0)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED unknown tag: evidence file: unknown tag ['$pickle']"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a part missing: malformed evidence (KeyError: 'evidence')"
+  }
+ ],
+ "meta": {
+  "date_utc": "2026-12-15T14:46:20Z",
+  "command": "scripts/offline_test.py results/tests/2026-12-15_layout/offline_test.json",
+  "script_sha256": {
+   "scripts/offline_test.py": "d75f28e4e8948159a124ca3058e8106604aed8b8ec42447654beeb8f194b28c0",
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+   "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": null,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T14:46:57Z",
+  "files_changed_during_run": []
+ }
+}

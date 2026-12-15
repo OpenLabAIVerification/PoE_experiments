@@ -1,0 +1,87 @@
+{
+ "what": "Full harness run on the vLLM trace of results/vllm_trace_v1, emulation on one H100 NVL, with the code of the decisions of 2026-12-15 (evening): the prover's layout commitment (C_L, sent with R_0: the public record with the engine settings, the filler map and digests, the declared account profile; public_record.json is the opened record), one checkpoint buffer (not challenged), one commit per step (no --batch). Every workload replayed with per-step commitments, a challenge after each workload and during selected steps (--mid 1), the cheating provers and sample cheats, the device memory watched (--watch: alloc_report.json); account check during setup against the profile selected for the run's configuration (--account-profile auto). results.json: the harness row (evidence_file.verified_offline: the run's own verification of the evidence file with the receipt, the verifier's own filler keys, the layout opening, the account check, the filler digests and the workspace reads replayed on the GPU). verify_offline.json / .txt: the pressure challenge's evidence file verified offline on a CPU (scripts/verify_offline.py, command below); the evidence file itself is not shipped (its sha256 and size below). Hashes (script_sha256) taken at the start of the run and checked again at its end (files_changed_during_run). Printed by tables.py sections 0, 2, 4-8, 12, 16 and 17 and baseline/tables.py section 5.",
+ "run": "layout_board_b",
+ "board": "board_b",
+ "command": "scripts/run_harness.py runs/layout_full_b --elements 128 --mid 1 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto",
+ "job_id": "none (no scheduler)",
+ "date_utc": "2026-12-15T14:30:46Z",
+ "date_end_utc": "2026-12-15T14:42:53Z",
+ "gpu": "NVIDIA H100 NVL",
+ "power_cap_w": 400.0,
+ "driver": "595.112.07",
+ "versions": {
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ },
+ "script_sha256": {
+  "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+  "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+  "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+  "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+  "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+  "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+  "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+  "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+  "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+  "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+  "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+  "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+  "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+  "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+  "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+  "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+ },
+ "files_changed_during_run": [],
+ "trace": "results/vllm_trace_v1",
+ "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6",
+ "account_check": {
+  "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+  "ok": true,
+  "slack": 30867456
+ },
+ "evidence_file": {
+  "file": "evidence_pressure.json.gz",
+  "bytes": 23044197,
+  "sha256": "9b542631fd6079b97284fd5fa415c1bd4988c370336eff9d906d231bb34d8455",
+  "cid": 10,
+  "receipt": "f93ef8bbc8330a413d4a7b5eb30b7e9067a1540e3d7ffe023cd45ba63cd088fb",
+  "receipt_file": "evidence_pressure.receipt",
+  "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6"
+ },
+ "verified_by_the_run": {
+  "verdict": "accept",
+  "receipt_checked": true,
+  "layout_opened": true,
+  "account_checked": true,
+  "filler_checked": true,
+  "elements": 128,
+  "accepted": 128,
+  "rejected": 0,
+  "need_replay": 0,
+  "seconds": 52.6
+ },
+ "verify_offline": {
+  "verdict": "accept",
+  "accepted": 124,
+  "elements": 128,
+  "need_replay": 4,
+  "receipt_checked": true,
+  "account": {
+   "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+   "remainder": 1566572544,
+   "limit": 1597440000,
+   "slack": 30867456
+  },
+  "filler": {
+   "bytes": 33396412416,
+   "seconds": 2.9
+  },
+  "cid_required": 10,
+  "command": "scripts/verify_offline.py runs/layout_full_b/evidence_pressure.json.gz results/harness/layout_board_b/verify_offline.json --verifier-secret 'verifier secret (harness)' --receipt f93ef8bbc8330a413d4a7b5eb30b7e9067a1540e3d7ffe023cd45ba63cd088fb --cid 10",
+  "seconds": 53.3
+ }
+}

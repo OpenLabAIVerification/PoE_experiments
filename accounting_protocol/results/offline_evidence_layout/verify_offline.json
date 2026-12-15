@@ -1,0 +1,66 @@
+{
+ "evidence": "evidence_pressure.json.gz",
+ "verdict": "accept",
+ "receipt_checked": true,
+ "cid": 5,
+ "every_commit": true,
+ "window": [
+  836,
+  865
+ ],
+ "commit_updates": 30,
+ "elements": 16,
+ "accepted": 16,
+ "rejected": 0,
+ "need_replay": 0,
+ "reads": {
+  "label_active": 193,
+  "kv_record": 194,
+  "label_inactive": 1,
+  "pad": 61,
+  "hid_tail": 1
+ },
+ "rejected_first": [],
+ "gate": null,
+ "announced": 0,
+ "account": null,
+ "filler": {
+  "bytes": 30196158464,
+  "seconds": 2.8
+ },
+ "seconds": 6.1,
+ "cid_required": 5,
+ "account_waived": true,
+ "filler_checked": true,
+ "meta": {
+  "date_utc": "2026-12-15T14:46:12Z",
+  "command": "scripts/verify_offline.py results/offline_evidence_layout/evidence_pressure.json.gz results/offline_evidence_layout/verify_offline.json --verifier-secret verifier secret (harness) --receipt 2f2f63e74ef9262d0cfa8cd9597e494a8066d36ecaf9bcb048c99fdd799247d0 --cid 5 --no-account",
+  "script_sha256": {
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+   "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": null,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T14:46:19Z",
+  "files_changed_during_run": []
+ }
+}

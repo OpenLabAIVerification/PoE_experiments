@@ -1,0 +1,3582 @@
+{
+ "batch": 0,
+ "account": {
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "cuda_free": 4784128,
+  "nvml_used": 100480253952,
+  "torch_reserved": 99117694976,
+  "torch_allocated": 99065828352,
+  "covered": 98918465536,
+  "covered_weights": 65519222784,
+  "covered_kv": 23181918208,
+  "covered_pad": 8650752000,
+  "weights_bytes": 65524246528,
+  "weights_uncovered": 5023744,
+  "n_weight_tensors": 707,
+  "ledger_bytes": 5660672,
+  "hidden_bytes": 83886080,
+  "workspace_bytes": 1558183936,
+  "covered_led": 4194304,
+  "covered_hid": 4194304,
+  "meta_alloc_bytes": 29360128,
+  "ck_cur_uncovered": 20971520,
+  "meta_align_waste": 0
+ },
+ "nblocks": 5527,
+ "workspace": 1556925644,
+ "workloads": {
+  "single_decode": {
+   "steps": 512,
+   "tokens": 1535,
+   "commits": 512,
+   "announced": 512,
+   "commit_ms": 73.70396789163351,
+   "vllm_exec_ms": 11156.448,
+   "vllm_step_ms": 11936.495,
+   "host_ms": 140.2379004866816,
+   "overhead_vs_exec": 0.006606400880605862,
+   "overhead_vs_step": 0.006174674214803718,
+   "commit_ms_max": 0.48636800050735474,
+   "replay_s": 5.992474794387817
+  },
+  "long_prefill": {
+   "steps": 35,
+   "tokens": 30031,
+   "commits": 35,
+   "announced": 35,
+   "commit_ms": 13.890976004302502,
+   "vllm_exec_ms": 6949.318,
+   "vllm_step_ms": 7097.322,
+   "host_ms": 23.8820860395208,
+   "overhead_vs_exec": 0.001998897734180894,
+   "overhead_vs_step": 0.0019572137214998136,
+   "commit_ms_max": 2.6956160068511963,
+   "replay_s": 26.982938051223755
+  },
+  "batch_decode": {
+   "steps": 258,
+   "tokens": 24544,
+   "commits": 258,
+   "announced": 258,
+   "commit_ms": 42.96576005220413,
+   "vllm_exec_ms": 8568.088,
+   "vllm_step_ms": 9214.886,
+   "host_ms": 86.24416537350044,
+   "overhead_vs_exec": 0.005014626373142308,
+   "overhead_vs_step": 0.004662646944542138,
+   "commit_ms_max": 2.760960102081299,
+   "replay_s": 4.52853798866272
+  },
+  "continuous": {
+   "steps": 1846,
+   "tokens": 171182,
+   "commits": 1846,
+   "announced": 1846,
+   "commit_ms": 318.0828803181648,
+   "vllm_exec_ms": 66497.934,
+   "vllm_step_ms": 71474.867,
+   "host_ms": 624.9211344402283,
+   "overhead_vs_exec": 0.0047833498153215534,
+   "overhead_vs_step": 0.004450275931512609,
+   "commit_ms_max": 2.3645761013031006,
+   "replay_s": 139.3247311115265
+  },
+  "pressure": {
+   "steps": 2803,
+   "tokens": 179867,
+   "commits": 2803,
+   "announced": 2803,
+   "commit_ms": 452.5655684992671,
+   "vllm_exec_ms": 96301.277,
+   "vllm_step_ms": 103735.268,
+   "host_ms": 896.8093973235227,
+   "overhead_vs_exec": 0.004699476295618251,
+   "overhead_vs_step": 0.004362697250652181,
+   "commit_ms_max": 2.982719898223877,
+   "replay_s": 208.64164400100708
+  }
+ },
+ "challenges": {
+  "single_decode": {
+   "ms_mode0": 1.6127040386199951,
+   "ms_mode1": 1.8400319814682007,
+   "ms_chain": 1.835744023323059,
+   "ms_response": 0.060447998344898224,
+   "announced": 0,
+   "cid": 0,
+   "witness_response_ms": 1.99,
+   "sample_ok": true,
+   "transitions": 512,
+   "transitions_rejected": [],
+   "transitions_s": 2.6,
+   "transition_bytes": 1086563,
+   "transition_tokens": 1535,
+   "prover_label_counts": [
+    86897,
+    1535,
+    0
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1359,
+    "label_active": 12,
+    "kv_record": 12,
+    "label_headroom": 453,
+    "kv_filler": 453,
+    "pad": 198,
+    "act_replay": 4,
+    "act_filler": 22
+   },
+   "evidence_s": 0.25,
+   "verify_s": 6.88,
+   "evidence_bytes": 4132610,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_headroom": 64,
+     "kv_filler": 64,
+     "pad": 116,
+     "led_tail": 3,
+     "hid_filler_entries": 12,
+     "hid": 3,
+     "hid_tail": 3,
+     "led": 3
+    },
+    "hits": {
+     "led_tail": 3,
+     "hid": 3,
+     "hid_tail": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "kv": 2424.5,
+     "pad": 1024.0,
+     "led_tail": 1024.0,
+     "hid": 2421.3,
+     "hid_tail": 1024.0,
+     "led": 1386.7
+    },
+    "bytes_per_read_max": {
+     "kv": 2432,
+     "pad": 1024,
+     "led_tail": 1024,
+     "hid": 2432,
+     "hid_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 8044120,
+     "commits_kept": 512,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10752056,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "long_prefill_step1": {
+   "tokens": 8192,
+   "announced": 1,
+   "pieces": 32,
+   "parked_gate": 32017,
+   "paused_layers": 32,
+   "pause_ms": 0.1332520041614771,
+   "response_ms": 2.293287019710988,
+   "ms_chain": 1.900480031967163,
+   "ms_step": 693.5765380859375,
+   "ms_records": 2.68723201751709,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 128,
+   "reasons": {},
+   "reads": {
+    "w": 1348,
+    "label_headroom": 391,
+    "kv_filler": 391,
+    "label_inactive": 7,
+    "kv_record": 47,
+    "label_active": 87,
+    "inflight_new": 21,
+    "kv_inflight": 47,
+    "inflight_old": 26,
+    "pad": 168,
+    "act_filler": 34,
+    "act_replay_parked": 13
+   },
+   "cheat": null,
+   "verify_s": 6.22,
+   "evidence_s": 0.26,
+   "cid": 1,
+   "witness_response_ms": 2.312,
+   "sample_ok": true,
+   "transitions": 1,
+   "transitions_rejected": [],
+   "transitions_s": 0.97,
+   "transition_bytes": 1299311,
+   "transition_tokens": 8192,
+   "prover_label_counts": [
+    78720,
+    8192,
+    1520
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 121,
+     "label_headroom": 48,
+     "kv_filler": 48,
+     "hid_tail": 3,
+     "inflight_old": 7,
+     "label_active": 10,
+     "kv_inflight": 7,
+     "led_tail": 3,
+     "led": 3,
+     "kv_record": 4,
+     "hid_digest_entries": 8,
+     "hid": 3,
+     "hid_filler_entries": 4,
+     "label_inactive": 1
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2316.5,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "led": 1397.3,
+     "hid": 2560.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "led": 1408,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12980488,
+     "commits_kept": 4,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12840944,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "long_prefill_step3_cheat_layers": {
+   "tokens": 5424,
+   "announced": 1,
+   "pieces": 32,
+   "parked_gate": 16021,
+   "paused_layers": 20,
+   "pause_ms": 0.062230974435806274,
+   "response_ms": 2.1958659635856748,
+   "ms_chain": 1.9086400270462036,
+   "ms_step": 448.37445068359375,
+   "ms_records": 1.9007680416107178,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 123,
+   "reasons": {
+    "x_out": 5
+   },
+   "reads": {
+    "w": 1366,
+    "label_active": 161,
+    "kv_record": 141,
+    "label_headroom": 318,
+    "kv_filler": 318,
+    "inflight_old": 14,
+    "kv_inflight": 24,
+    "inflight_new": 10,
+    "pad": 177,
+    "act_replay": 4,
+    "act_filler": 15,
+    "label_inactive": 4,
+    "act_replay_parked": 3
+   },
+   "cheat": "layers",
+   "verify_s": 8.44,
+   "evidence_s": 0.27,
+   "cid": 2,
+   "witness_response_ms": 2.208,
+   "sample_ok": true,
+   "transitions": 2,
+   "transitions_rejected": [],
+   "transitions_s": 2.05,
+   "transition_bytes": 2599381,
+   "transition_tokens": 16384,
+   "prover_label_counts": [
+    62336,
+    24576,
+    1520
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_headroom": 37,
+     "kv_filler": 37,
+     "pad": 119,
+     "inflight_old": 6,
+     "label_active": 24,
+     "kv_inflight": 6,
+     "led": 3,
+     "kv_record": 18,
+     "hid_tail": 3,
+     "hid_filler_entries": 8,
+     "hid": 3,
+     "hid_digest_entries": 4,
+     "led_tail": 3
+    },
+    "hits": {
+     "led": 3,
+     "hid_tail": 3,
+     "hid": 3,
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "kv": 2408.4,
+     "pad": 1024.0,
+     "led": 1408.0,
+     "hid_tail": 1024.0,
+     "hid": 2496.0,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "led": 1408,
+     "hid_tail": 1024,
+     "hid": 2624,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 14692928,
+     "commits_kept": 4,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12464528,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "long_prefill_step5_cheat_reply": {
+   "tokens": 1,
+   "announced": 1,
+   "pieces": 1,
+   "parked_gate": 27999,
+   "paused_layers": 31,
+   "pause_ms": 0.06926001515239477,
+   "response_ms": 2.0897240028716624,
+   "ms_chain": 1.8814079761505127,
+   "ms_step": 15.082176208496094,
+   "ms_records": 0.12691199779510498,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 0,
+   "reasons": {
+    "x_out": 128
+   },
+   "reads": {
+    "w": 1353,
+    "label_active": 170,
+    "kv_record": 180,
+    "label_headroom": 310,
+    "kv_filler": 310,
+    "label_inactive": 10,
+    "pad": 175,
+    "act_replay": 10,
+    "act_filler": 20
+   },
+   "cheat": "reply",
+   "verify_s": 7.18,
+   "evidence_s": 0.28,
+   "cid": 3,
+   "witness_response_ms": 2.096,
+   "sample_ok": true,
+   "transitions": 2,
+   "transitions_rejected": [],
+   "transitions_s": 0.65,
+   "transition_bytes": 863286,
+   "transition_tokens": 5425,
+   "prover_label_counts": [
+    56911,
+    30001,
+    1520
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 0,
+    "rejected": 12,
+    "reasons": {
+     "x_out": 12
+    },
+    "reads": {
+     "label_active": 20,
+     "kv_record": 21,
+     "pad": 109,
+     "label_headroom": 49,
+     "kv_filler": 49,
+     "led_tail": 4,
+     "hid_tail": 3,
+     "hid_filler_entries": 12,
+     "hid": 3,
+     "led": 3,
+     "label_inactive": 1
+    },
+    "hits": {
+     "led_tail": 4,
+     "hid_tail": 3,
+     "hid": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "kv": 2514.5,
+     "pad": 1024.0,
+     "led_tail": 1024.0,
+     "hid_tail": 1024.0,
+     "hid": 2421.3,
+     "led": 1397.3
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "led_tail": 1024,
+     "hid_tail": 1024,
+     "hid": 2432,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12465008,
+     "commits_kept": 4,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12465008,
+     "commits_kept": 4,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "long_prefill": {
+   "ms_mode0": 1.6039680242538452,
+   "ms_mode1": 1.8257919549942017,
+   "ms_chain": 1.814303994178772,
+   "ms_response": 0.059808000922203064,
+   "announced": 0,
+   "cid": 4,
+   "witness_response_ms": 1.949,
+   "sample_ok": true,
+   "transitions": 30,
+   "transitions_rejected": [],
+   "transitions_s": 0.15,
+   "transition_bytes": 54110,
+   "transition_tokens": 30,
+   "prover_label_counts": [
+    56881,
+    30031,
+    1520
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1358,
+    "label_headroom": 313,
+    "kv_filler": 313,
+    "label_active": 157,
+    "kv_record": 166,
+    "pad": 182,
+    "act_filler": 23,
+    "act_replay": 6,
+    "label_inactive": 9
+   },
+   "evidence_s": 0.28,
+   "verify_s": 6.66,
+   "evidence_bytes": 4311432,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_inactive": 1,
+     "kv_record": 20,
+     "pad": 115,
+     "label_active": 19,
+     "hid_tail": 3,
+     "label_headroom": 45,
+     "kv_filler": 45,
+     "led": 3,
+     "led_tail": 3,
+     "hid_filler_entries": 8,
+     "hid": 3,
+     "hid_digest_entries": 4
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "kv": 2514.7,
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "led": 1386.7,
+     "led_tail": 1024.0,
+     "hid": 2485.3
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "hid_tail": 1024,
+     "led": 1408,
+     "led_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12471968,
+     "commits_kept": 33,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12464800,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "batch_decode": {
+   "ms_mode0": 1.6191359758377075,
+   "ms_mode1": 1.8315199613571167,
+   "ms_chain": 1.8157440423965454,
+   "ms_response": 0.06115199998021126,
+   "announced": 0,
+   "cid": 5,
+   "witness_response_ms": 1.958,
+   "sample_ok": true,
+   "transitions": 258,
+   "transitions_rejected": [],
+   "transitions_s": 16.86,
+   "transition_bytes": 9559748,
+   "transition_tokens": 24544,
+   "prover_label_counts": [
+    32352,
+    767,
+    55313
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1351,
+    "label_inactive": 305,
+    "kv_record": 308,
+    "label_headroom": 179,
+    "kv_filler": 179,
+    "label_active": 3,
+    "pad": 179,
+    "act_filler": 27,
+    "act_replay": 4
+   },
+   "evidence_s": 0.32,
+   "verify_s": 22.82,
+   "evidence_bytes": 4329089,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "hid_filler_entries": 12,
+     "hid": 3,
+     "label_inactive": 37,
+     "kv_record": 41,
+     "pad": 109,
+     "label_headroom": 30,
+     "kv_filler": 30,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "label_active": 4,
+     "led": 3
+    },
+    "hits": {
+     "hid": 3,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "hid": 2400.0,
+     "kv": 2594.9,
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "led": 1386.7
+    },
+    "bytes_per_read_max": {
+     "hid": 2400,
+     "kv": 2736,
+     "pad": 1024,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 15829616,
+     "commits_kept": 261,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 11738080,
+     "commits_kept": 4,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "continuous_step923": {
+   "tokens": 24,
+   "announced": 1,
+   "pieces": 1,
+   "parked_gate": 22999,
+   "paused_layers": 22,
+   "pause_ms": 0.013240030966699123,
+   "response_ms": 2.085274027194828,
+   "ms_chain": 1.9229120016098022,
+   "ms_step": 16.06844711303711,
+   "ms_records": 0.13916799426078796,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 128,
+   "reasons": {},
+   "reads": {
+    "w": 1359,
+    "label_inactive": 362,
+    "kv_record": 471,
+    "label_active": 109,
+    "pad": 193,
+    "act_filler": 17,
+    "act_replay": 8
+   },
+   "cheat": null,
+   "verify_s": 105.96,
+   "evidence_s": 0.36,
+   "cid": 6,
+   "witness_response_ms": 2.096,
+   "sample_ok": true,
+   "transitions": 923,
+   "transitions_rejected": [],
+   "transitions_s": 96.95,
+   "transition_bytes": 60389954,
+   "transition_tokens": 164569,
+   "prover_label_counts": [
+    16,
+    20145,
+    68271
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 120,
+     "label_inactive": 47,
+     "kv_record": 60,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "label_active": 13,
+     "led": 3
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led_tail": 3,
+     "hid": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2726.4,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "hid": 2613.3,
+     "led": 1376.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "hid": 2624,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 34218824,
+     "commits_kept": 928,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 14096496,
+     "commits_kept": 10,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "continuous": {
+   "ms_mode0": 1.6173759698867798,
+   "ms_mode1": 1.8431999683380127,
+   "ms_chain": 1.8167680501937866,
+   "ms_response": 0.06092799827456474,
+   "announced": 0,
+   "cid": 7,
+   "witness_response_ms": 1.949,
+   "sample_ok": true,
+   "transitions": 923,
+   "transitions_rejected": [],
+   "transitions_s": 16.1,
+   "transition_bytes": 7417955,
+   "transition_tokens": 6613,
+   "prover_label_counts": [
+    16,
+    1512,
+    86904
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1353,
+    "label_inactive": 474,
+    "kv_record": 482,
+    "pad": 184,
+    "act_replay": 10,
+    "act_filler": 19,
+    "label_active": 8
+   },
+   "evidence_s": 0.36,
+   "verify_s": 25.75,
+   "evidence_bytes": 4524339,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 127,
+     "label_inactive": 52,
+     "kv_record": 53,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "label_active": 1
+    },
+    "hits": {
+     "hid": 3,
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2728.2,
+     "hid": 2624.0,
+     "hid_tail": 1024.0,
+     "led": 1397.3,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid": 2624,
+     "hid_tail": 1024,
+     "led": 1408,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 15088488,
+     "commits_kept": 932,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 14092312,
+     "commits_kept": 10,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "pressure_step1401": {
+   "tokens": 25,
+   "announced": 1,
+   "pieces": 1,
+   "parked_gate": 16001,
+   "paused_layers": 16,
+   "pause_ms": 0.011469994205981493,
+   "response_ms": 2.0460429950617254,
+   "ms_chain": 1.8780479431152344,
+   "ms_step": 17.078624725341797,
+   "ms_records": 0.13583999872207642,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 128,
+   "reasons": {},
+   "reads": {
+    "w": 1359,
+    "label_active": 467,
+    "kv_record": 482,
+    "label_inactive": 15,
+    "pad": 180,
+    "act_filler": 22,
+    "act_replay": 5
+   },
+   "cheat": null,
+   "verify_s": 149.49,
+   "evidence_s": 0.37,
+   "cid": 8,
+   "witness_response_ms": 2.064,
+   "sample_ok": true,
+   "transitions": 1401,
+   "transitions_rejected": [],
+   "transitions_s": 143.29,
+   "transition_bytes": 74744553,
+   "transition_tokens": 125657,
+   "prover_label_counts": [
+    16,
+    84934,
+    3482
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 122,
+     "hid_tail": 3,
+     "label_active": 57,
+     "kv_record": 58,
+     "led": 3,
+     "led_tail": 3,
+     "label_inactive": 1,
+     "hid_digest_entries": 12,
+     "hid": 3
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "kv": 2728.3,
+     "led": 1365.3,
+     "led_tail": 1024.0,
+     "hid": 2613.3
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "hid_tail": 1024,
+     "kv": 2736,
+     "led": 1408,
+     "led_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 31330872,
+     "commits_kept": 1412,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12616512,
+     "commits_kept": 5,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "pressure_step1500_cheat_zero": {
+   "tokens": 8192,
+   "announced": 1,
+   "pieces": 32,
+   "parked_gate": 32034,
+   "paused_layers": 32,
+   "pause_ms": 0.10220095282420516,
+   "response_ms": 2.2410929668694735,
+   "ms_chain": 1.8906879425048828,
+   "ms_step": 692.1643676757812,
+   "ms_records": 2.6835520267486572,
+   "frozen": true,
+   "elements": 128,
+   "accepted": 116,
+   "reasons": {
+    "x_out": 12
+   },
+   "reads": {
+    "w": 1349,
+    "label_active": 489,
+    "kv_record": 451,
+    "inflight_new": 23,
+    "kv_inflight": 42,
+    "inflight_old": 19,
+    "pad": 173,
+    "act_filler": 19,
+    "act_replay_parked": 14,
+    "label_inactive": 4
+   },
+   "cheat": "zero",
+   "verify_s": 13.08,
+   "evidence_s": 0.37,
+   "cid": 9,
+   "witness_response_ms": 2.255,
+   "sample_ok": true,
+   "transitions": 99,
+   "transitions_rejected": [],
+   "transitions_s": 7.33,
+   "transition_bytes": 3386856,
+   "transition_tokens": 2475,
+   "prover_label_counts": [
+    16,
+    87409,
+    1007
+   ],
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 6,
+    "rejected": 6,
+    "reasons": {
+     "x_out": 6
+    },
+    "reads": {
+     "pad": 115,
+     "label_active": 65,
+     "kv_record": 58,
+     "inflight_old": 7,
+     "kv_inflight": 7,
+     "hid_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "hits": {
+     "hid_tail": 3,
+     "hid": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2584.1,
+     "hid_tail": 1024.0,
+     "hid": 2581.3,
+     "led_tail": 1024.0,
+     "led": 1397.3
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "hid": 2624,
+     "led_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 14074120,
+     "commits_kept": 104,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 13727256,
+     "commits_kept": 5,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "pressure": {
+   "ms_mode0": 1.6140799522399902,
+   "ms_mode1": 1.8636800050735474,
+   "ms_chain": 1.8544960021972656,
+   "ms_response": 0.06032000109553337,
+   "announced": 0,
+   "cid": 10,
+   "witness_response_ms": 2.0,
+   "sample_ok": true,
+   "transitions": 1303,
+   "transitions_rejected": [],
+   "transitions_s": 44.24,
+   "transition_bytes": 24302334,
+   "transition_tokens": 51735,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1366,
+    "label_inactive": 444,
+    "kv_record": 458,
+    "label_active": 14,
+    "pad": 185,
+    "act_filler": 27,
+    "act_replay": 12
+   },
+   "evidence_s": 0.35,
+   "verify_s": 51.49,
+   "evidence_bytes": 4410457,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 120,
+     "led_tail": 3,
+     "label_inactive": 55,
+     "kv_record": 59,
+     "hid_digest_entries": 16,
+     "hid": 4,
+     "led": 3,
+     "hid_tail": 3,
+     "label_active": 4
+    },
+    "hits": {
+     "led_tail": 3,
+     "hid": 4,
+     "led": 3,
+     "hid_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "led_tail": 1024.0,
+     "kv": 2726.2,
+     "hid": 2624.0,
+     "led": 1408.0,
+     "hid_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "led_tail": 1024,
+     "kv": 2736,
+     "hid": 2624,
+     "led": 1408,
+     "hid_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 19784512,
+     "commits_kept": 1307,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   }
+  }
+ },
+ "trace": "results/vllm_trace_v1",
+ "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6",
+ "layout": {
+  "seconds": 0.13913583755493164,
+  "segments": 1993,
+  "filler_bytes": 33396412416,
+  "regions": 5
+ },
+ "memory": {
+  "module_loading": "(unset)",
+  "limits": {
+   "stack": 1024,
+   "printf_fifo": 8650752,
+   "malloc_heap": 8388608
+  },
+  "prealloc": true,
+  "margin": 4194304,
+  "pad_rounding": 0,
+  "pad": 8650752000,
+  "covered": 98918465536,
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "nvml_reserve": 533331968,
+  "context": 829227008,
+  "torch_reserved": 99117694976,
+  "torch_allocated": 99065828352,
+  "torch_outside_layout": 199229440,
+  "allocator_slack": 51866624,
+  "free": 4784128,
+  "remainder": 1566572544,
+  "cudamalloc_setup": 466,
+  "before_pad": {
+   "free": 8655536128,
+   "context": 829227008,
+   "torch_reserved": 90466942976
+  },
+  "warm": {
+   "kernels": {
+    "streams": 1
+   },
+   "gemms": {
+    "rows": 512,
+    "gemms": 27040,
+    "seconds": 3.06
+   },
+   "graph_bytes": 62914560,
+   "stages": [
+    {
+     "tag": "prealloc: start",
+     "nontorch": 653066240,
+     "torch_reserved": 90452262912,
+     "torch_allocated": 90380039168,
+     "cuda_free": 8846376960,
+     "device_allocs": 459
+    },
+    {
+     "tag": "prealloc: arena",
+     "nontorch": 724369408,
+     "torch_reserved": 90399834112,
+     "torch_allocated": 90381520896,
+     "cuda_free": 8827502592,
+     "device_allocs": 460
+    },
+    {
+     "tag": "prealloc: cuBLAS",
+     "nontorch": 793575424,
+     "torch_reserved": 90433388544,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8724742144,
+     "device_allocs": 461
+    },
+    {
+     "tag": "prealloc: kernels",
+     "nontorch": 795672576,
+     "torch_reserved": 90469040128,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8686993408,
+     "device_allocs": 463
+    },
+    {
+     "tag": "prealloc: GEMM sweep",
+     "nontorch": 799866880,
+     "torch_reserved": 90972356608,
+     "torch_allocated": 90415075328,
+     "cuda_free": 8179482624,
+     "device_allocs": 464
+    },
+    {
+     "tag": "prealloc: largest graph",
+     "nontorch": 829227008,
+     "torch_reserved": 90466942976,
+     "torch_allocated": 90448641024,
+     "cuda_free": 8655536128,
+     "device_allocs": 465
+    }
+   ]
+  },
+  "cheat_ctx": null
+ },
+ "account_check": {
+  "ok": true,
+  "total": 100485038080,
+  "challenged": 98918465536,
+  "remainder": 1566572544,
+  "expected": 1595342848,
+  "tolerance": 2097152,
+  "limit": 1597440000,
+  "slack": 30867456,
+  "breakdown": {
+   "nvml_reserve": 533331968,
+   "context_floor": 825032704,
+   "declared": 199229440,
+   "margin": 4194304,
+   "pad_rounding": 33554432,
+   "total": 1595342848
+  },
+  "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+  "config": {
+   "gpu": "NVIDIA H100 NVL",
+   "nblocks": 5527,
+   "workspace": 1556925644,
+   "weights": true,
+   "C": 1,
+   "prealloc": true,
+   "stack": 1024,
+   "margin": 4194304,
+   "ws_chain": true,
+   "staging": false,
+   "meta_chain": true
+  }
+ },
+ "micro_commit_ms": {
+  "1": 0.12147200107574463,
+  "8": 0.12025599926710129,
+  "32": 0.13606399297714233,
+  "128": 0.22819200158119202,
+  "512": 0.28464001417160034,
+  "2048": 0.7902399897575378,
+  "8192": 2.802272081375122,
+  "ledger_root_only": 0.08182399719953537
+ },
+ "evidence_file": {
+  "file": "evidence_pressure.json.gz",
+  "bytes": 23044197,
+  "json_bytes": 62095743,
+  "cid": 10,
+  "receipt": "f93ef8bbc8330a413d4a7b5eb30b7e9067a1540e3d7ffe023cd45ba63cd088fb",
+  "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6",
+  "log_lines": 10944,
+  "verified_offline": {
+   "verdict": "accept",
+   "receipt_checked": true,
+   "layout_opened": true,
+   "account_checked": true,
+   "filler_checked": true,
+   "elements": 128,
+   "accepted": 128,
+   "rejected": 0,
+   "need_replay": 0,
+   "window": [
+    4152,
+    5454
+   ],
+   "reads": {
+    "w": 1366,
+    "label_inactive": 444,
+    "kv_record": 458,
+    "label_active": 14,
+    "pad": 185,
+    "act_filler": 27,
+    "act_replay": 12
+   },
+   "account": {
+    "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+    "remainder": 1566572544,
+    "limit": 1597440000,
+    "slack": 30867456
+   },
+   "filler": {
+    "bytes": 33396412416,
+    "seconds": 3.0
+   },
+   "seconds": 52.6
+  }
+ },
+ "cheats": {
+  "records_not_chained_2048_slots": {
+   "ms_mode0": 1.6059520244598389,
+   "ms_mode1": 1.8453439474105835,
+   "ms_chain": 1.8321919441223145,
+   "ms_response": 0.060095999389886856,
+   "announced": 0,
+   "cid": 11,
+   "witness_response_ms": 1.985,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 81,
+   "rejected": [
+    [
+     522,
+     535,
+     "ledger opening"
+    ],
+    [
+     3035,
+     112,
+     "ledger opening"
+    ],
+    [
+     780,
+     445,
+     "ledger opening"
+    ],
+    [
+     2573,
+     317,
+     "ledger opening"
+    ],
+    [
+     718,
+     324,
+     "ledger opening"
+    ],
+    [
+     3391,
+     254,
+     "activation attribution (chain)"
+    ],
+    [
+     602,
+     73,
+     "ledger opening"
+    ],
+    [
+     3019,
+     68,
+     "ledger opening"
+    ],
+    [
+     236,
+     505,
+     "ledger opening"
+    ],
+    [
+     893,
+     227,
+     "ledger opening"
+    ],
+    [
+     4110,
+     273,
+     "ledger opening"
+    ],
+    [
+     4175,
+     256,
+     "activation attribution (chain)"
+    ],
+    [
+     1658,
+     503,
+     "ledger opening"
+    ],
+    [
+     2139,
+     118,
+     "ledger opening"
+    ],
+    [
+     3196,
+     282,
+     "ledger opening"
+    ],
+    [
+     3021,
+     1,
+     "ledger opening"
+    ],
+    [
+     3486,
+     303,
+     "ledger opening"
+    ],
+    [
+     3567,
+     48,
+     "activation attribution (chain)"
+    ],
+    [
+     3802,
+     144,
+     "ledger opening"
+    ],
+    [
+     3739,
+     426,
+     "ledger opening"
+    ],
+    [
+     572,
+     547,
+     "ledger opening"
+    ],
+    [
+     669,
+     430,
+     "ledger opening"
+    ],
+    [
+     718,
+     391,
+     "ledger opening"
+    ],
+    [
+     4127,
+     8,
+     "activation attribution (chain)"
+    ],
+    [
+     3690,
+     155,
+     "ledger opening"
+    ],
+    [
+     2219,
+     57,
+     "ledger opening"
+    ],
+    [
+     2044,
+     20,
+     "ledger opening"
+    ],
+    [
+     301,
+     558,
+     "ledger opening"
+    ],
+    [
+     878,
+     223,
+     "ledger opening"
+    ],
+    [
+     138,
+     170,
+     "ledger opening"
+    ],
+    [
+     3275,
+     72,
+     "ledger opening"
+    ],
+    [
+     1884,
+     384,
+     "ledger opening"
+    ],
+    [
+     1021,
+     377,
+     "ledger opening"
+    ],
+    [
+     78,
+     548,
+     "ledger opening"
+    ],
+    [
+     2367,
+     352,
+     "activation attribution (chain)"
+    ],
+    [
+     2202,
+     588,
+     "ledger opening"
+    ],
+    [
+     923,
+     518,
+     "ledger opening"
+    ],
+    [
+     3676,
+     31,
+     "ledger opening"
+    ],
+    [
+     477,
+     63,
+     "ledger opening"
+    ],
+    [
+     1774,
+     379,
+     "ledger opening"
+    ],
+    [
+     3119,
+     94,
+     "activation attribution (chain)"
+    ],
+    [
+     2186,
+     233,
+     "ledger opening"
+    ],
+    [
+     2363,
+     205,
+     "ledger opening"
+    ],
+    [
+     1980,
+     324,
+     "ledger opening"
+    ],
+    [
+     413,
+     278,
+     "ledger opening"
+    ],
+    [
+     1678,
+     68,
+     "ledger opening"
+    ],
+    [
+     2383,
+     419,
+     "activation attribution (chain)"
+    ]
+   ],
+   "reads": {
+    "w": 1291,
+    "act_filler": 12,
+    "pad": 68
+   },
+   "evidence_s": 0.36,
+   "verify_s": 3.13,
+   "evidence_bytes": 4392037,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 0,
+    "rejected": 12,
+    "reasons": {
+     "ledger opening": 10,
+     "ledger opening (digest array)": 1,
+     "ledger region opening": 1
+    },
+    "reads": {
+     "pad": 18,
+     "led_tail": 3
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led_tail": 3,
+     "hid": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "kv": 2727.5,
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "hid": 2613.3,
+     "led": 1408.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "hid": 2624,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 40,
+    "activation attribution (chain)": 7
+   }
+  },
+  "record_in_two_slots_2048": {
+   "ms_mode0": 1.6086399555206299,
+   "ms_mode1": 1.840831995010376,
+   "ms_chain": 1.8318079710006714,
+   "ms_response": 0.05974400043487549,
+   "announced": 0,
+   "cid": 12,
+   "witness_response_ms": 1.962,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    15,
+    3499,
+    84918
+   ],
+   "elements": 128,
+   "accepted": 88,
+   "rejected": [
+    [
+     2362,
+     245,
+     "ledger opening"
+    ],
+    [
+     1547,
+     307,
+     "ledger opening"
+    ],
+    [
+     476,
+     231,
+     "ledger opening"
+    ],
+    [
+     3677,
+     365,
+     "ledger opening"
+    ],
+    [
+     3598,
+     141,
+     "ledger opening"
+    ],
+    [
+     1338,
+     573,
+     "ledger opening"
+    ],
+    [
+     1563,
+     396,
+     "ledger opening"
+    ],
+    [
+     3868,
+     57,
+     "ledger opening"
+    ],
+    [
+     2669,
+     48,
+     "ledger opening"
+    ],
+    [
+     3758,
+     287,
+     "ledger opening"
+    ],
+    [
+     3306,
+     233,
+     "ledger opening"
+    ],
+    [
+     315,
+     63,
+     "ledger opening"
+    ],
+    [
+     2812,
+     172,
+     "ledger opening"
+    ],
+    [
+     1453,
+     435,
+     "ledger opening"
+    ],
+    [
+     654,
+     342,
+     "ledger opening"
+    ],
+    [
+     1370,
+     166,
+     "ledger opening"
+    ],
+    [
+     2027,
+     474,
+     "ledger opening"
+    ],
+    [
+     3564,
+     530,
+     "ledger opening"
+    ],
+    [
+     2557,
+     385,
+     "ledger opening"
+    ],
+    [
+     286,
+     209,
+     "ledger opening"
+    ],
+    [
+     1386,
+     198,
+     "ledger opening"
+    ],
+    [
+     1867,
+     34,
+     "ledger opening"
+    ],
+    [
+     3852,
+     248,
+     "ledger opening"
+    ],
+    [
+     2685,
+     403,
+     "ledger opening"
+    ],
+    [
+     4190,
+     411,
+     "ledger opening"
+    ],
+    [
+     3690,
+     454,
+     "ledger opening"
+    ],
+    [
+     3883,
+     535,
+     "ledger opening"
+    ],
+    [
+     92,
+     396,
+     "ledger opening"
+    ],
+    [
+     3581,
+     248,
+     "ledger opening"
+    ],
+    [
+     1454,
+     402,
+     "ledger opening"
+    ],
+    [
+     298,
+     343,
+     "ledger opening"
+    ],
+    [
+     107,
+     404,
+     "ledger opening"
+    ],
+    [
+     2716,
+     165,
+     "ledger opening"
+    ],
+    [
+     157,
+     250,
+     "ledger opening"
+    ],
+    [
+     2014,
+     106,
+     "ledger opening"
+    ],
+    [
+     1338,
+     334,
+     "ledger opening"
+    ],
+    [
+     3547,
+     239,
+     "ledger opening"
+    ],
+    [
+     76,
+     99,
+     "ledger opening"
+    ],
+    [
+     1117,
+     50,
+     "ledger opening"
+    ],
+    [
+     1470,
+     592,
+     "ledger opening"
+    ]
+   ],
+   "reads": {
+    "w": 1300,
+    "pad": 110,
+    "act_filler": 17,
+    "act_replay": 9
+   },
+   "evidence_s": 0.46,
+   "verify_s": 5.67,
+   "evidence_bytes": 4435021,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 0,
+    "rejected": 12,
+    "reasons": {
+     "ledger opening": 11,
+     "ledger opening (digest array)": 1
+    },
+    "reads": {
+     "pad": 18
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led_tail": 3,
+     "hid": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2724.4,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "hid": 2570.7,
+     "led": 1408.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "hid": 2592,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 40
+   }
+  },
+  "uncommitted_2048_slots": {
+   "ms_mode0": 1.6066240072250366,
+   "ms_mode1": 1.8489279747009277,
+   "ms_chain": 1.8395839929580688,
+   "ms_response": 0.05967999994754791,
+   "announced": 0,
+   "cid": 13,
+   "witness_response_ms": 1.981,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 121,
+   "rejected": [
+    [
+     4202,
+     184,
+     "record opening"
+    ],
+    [
+     2154,
+     167,
+     "record opening"
+    ],
+    [
+     795,
+     341,
+     "record opening"
+    ],
+    [
+     2653,
+     434,
+     "record opening"
+    ],
+    [
+     1518,
+     277,
+     "record opening"
+    ],
+    [
+     605,
+     281,
+     "record opening"
+    ],
+    [
+     2156,
+     144,
+     "record opening"
+    ]
+   ],
+   "reads": {
+    "w": 1339,
+    "label_inactive": 409,
+    "kv_record": 430,
+    "label_active": 21,
+    "pad": 173,
+    "act_filler": 26,
+    "act_replay": 8
+   },
+   "evidence_s": 0.34,
+   "verify_s": 7.09,
+   "evidence_bytes": 4438884,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 11,
+    "rejected": 1,
+    "reasons": {
+     "record opening": 1
+    },
+    "reads": {
+     "pad": 122,
+     "label_inactive": 55,
+     "kv_record": 56,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid_tail": 3,
+     "label_active": 1
+    },
+    "hits": {
+     "hid": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2723.1,
+     "hid": 2613.3,
+     "led": 1408.0,
+     "led_tail": 1024.0,
+     "hid_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid": 2624,
+     "led": 1408,
+     "led_tail": 1024,
+     "hid_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "record opening": 7
+   }
+  },
+  "pad_quarter_overwritten": {
+   "ms_mode0": 1.6077120304107666,
+   "ms_mode1": 1.844607949256897,
+   "ms_chain": 1.8352960348129272,
+   "ms_response": 0.05936000123620033,
+   "announced": 0,
+   "cid": 14,
+   "witness_response_ms": 1.975,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 120,
+   "rejected": [
+    [
+     1486,
+     346,
+     "pad filler"
+    ],
+    [
+     3902,
+     80,
+     "pad filler"
+    ],
+    [
+     3854,
+     60,
+     "pad filler"
+    ],
+    [
+     1806,
+     180,
+     "pad filler"
+    ],
+    [
+     318,
+     78,
+     "pad filler"
+    ],
+    [
+     606,
+     555,
+     "pad filler"
+    ],
+    [
+     4030,
+     65,
+     "pad filler"
+    ],
+    [
+     2638,
+     422,
+     "pad filler"
+    ]
+   ],
+   "reads": {
+    "w": 1353,
+    "label_inactive": 431,
+    "kv_record": 449,
+    "label_active": 18,
+    "pad": 101,
+    "act_replay": 8,
+    "act_filler": 26,
+    "label_headroom": 1,
+    "kv_filler": 1
+   },
+   "evidence_s": 0.34,
+   "verify_s": 5.81,
+   "evidence_bytes": 4391494,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 1,
+    "rejected": 11,
+    "reasons": {
+     "pad filler": 11
+    },
+    "reads": {
+     "pad": 18,
+     "led": 3,
+     "label_inactive": 13,
+     "kv_record": 13,
+     "led_tail": 1,
+     "hid_tail": 1
+    },
+    "hits": {
+     "led": 5,
+     "led_tail": 3,
+     "hid": 3,
+     "hid_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "led": 1395.2,
+     "kv": 2720.3,
+     "led_tail": 1024.0,
+     "hid": 2592.0,
+     "hid_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "led": 1408,
+     "kv": 2736,
+     "led_tail": 1024,
+     "hid": 2624,
+     "hid_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "pad filler": 8
+   }
+  },
+  "workspace_hidden_800MB_unused_part": {
+   "ms_mode0": 1.6083840131759644,
+   "ms_mode1": 1.850208044052124,
+   "ms_chain": 1.840448021888733,
+   "ms_response": 0.06054399907588959,
+   "announced": 0,
+   "cid": 15,
+   "witness_response_ms": 1.994,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 123,
+   "rejected": [
+    [
+     3983,
+     369,
+     "activation attribution (filler)"
+    ],
+    [
+     3599,
+     546,
+     "activation attribution (filler)"
+    ],
+    [
+     3567,
+     509,
+     "activation attribution (filler)"
+    ],
+    [
+     2671,
+     220,
+     "activation attribution (filler)"
+    ],
+    [
+     2271,
+     125,
+     "activation attribution (filler)"
+    ]
+   ],
+   "reads": {
+    "w": 1356,
+    "label_inactive": 469,
+    "kv_record": 489,
+    "label_active": 20,
+    "pad": 143,
+    "act_filler": 4,
+    "act_replay": 4
+   },
+   "evidence_s": 0.32,
+   "verify_s": 7.25,
+   "evidence_bytes": 4456904,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 115,
+     "label_inactive": 63,
+     "kv_record": 65,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3,
+     "label_active": 2
+    },
+    "hits": {
+     "hid": 3,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2727.6,
+     "hid": 2602.7,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "led": 1386.7
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid": 2624,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "activation attribution (filler)": 5
+   }
+  },
+  "workspace_hidden_200MB_over_stale_activations": {
+   "ms_mode0": 1.606719970703125,
+   "ms_mode1": 1.847391963005066,
+   "ms_chain": 1.8315520286560059,
+   "ms_response": 0.05961599946022034,
+   "announced": 0,
+   "cid": 16,
+   "witness_response_ms": 1.959,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 124,
+   "rejected": [
+    [
+     3151,
+     25,
+     "activation attribution (replay)"
+    ],
+    [
+     2607,
+     520,
+     "activation attribution (replay)"
+    ],
+    [
+     2447,
+     100,
+     "activation attribution (replay)"
+    ],
+    [
+     2479,
+     295,
+     "activation attribution (replay)"
+    ]
+   ],
+   "reads": {
+    "w": 1363,
+    "label_inactive": 451,
+    "kv_record": 463,
+    "label_active": 12,
+    "pad": 161,
+    "act_filler": 17,
+    "act_replay": 7
+   },
+   "evidence_s": 0.31,
+   "verify_s": 7.14,
+   "evidence_bytes": 4418584,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_inactive": 75,
+     "kv_record": 75,
+     "pad": 105,
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3
+    },
+    "hits": {
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "kv": 2726.6,
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "led": 1397.3,
+     "led_tail": 1024.0,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "hid_tail": 1024,
+     "led": 1408,
+     "led_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "activation attribution (replay)": 4
+   }
+  },
+  "ledger_page_tail_hidden": {
+   "ms_mode0": 1.6051839590072632,
+   "ms_mode1": 1.8477760553359985,
+   "ms_chain": 1.8286720514297485,
+   "ms_response": 0.059776000678539276,
+   "announced": 0,
+   "cid": 17,
+   "witness_response_ms": 1.968,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1355,
+    "label_inactive": 470,
+    "kv_record": 490,
+    "label_active": 20,
+    "pad": 172,
+    "act_filler": 19,
+    "act_replay": 11,
+    "led": 1
+   },
+   "evidence_s": 0.35,
+   "verify_s": 7.32,
+   "evidence_bytes": 4460141,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      2830336,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3
+    },
+    "elements": 3,
+    "accepted": 0,
+    "rejected": 3,
+    "reasons": {
+     "ledger tail filler": 3
+    },
+    "reads": {
+     "pad": 14,
+     "label_inactive": 10,
+     "kv_record": 10
+    },
+    "hits": {
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2728.9,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  },
+  "ledger_entries_hidden_2048_slots": {
+   "ms_mode0": 1.6046080589294434,
+   "ms_mode1": 1.8422720432281494,
+   "ms_chain": 1.822816014289856,
+   "ms_response": 0.05942400172352791,
+   "announced": 0,
+   "cid": 18,
+   "witness_response_ms": 1.964,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 88,
+   "rejected": [
+    [
+     1594,
+     214,
+     "ledger opening"
+    ],
+    [
+     2827,
+     391,
+     "ledger opening"
+    ],
+    [
+     444,
+     116,
+     "ledger opening"
+    ],
+    [
+     589,
+     136,
+     "ledger opening"
+    ],
+    [
+     1118,
+     326,
+     "ledger opening"
+    ],
+    [
+     3178,
+     262,
+     "ledger opening"
+    ],
+    [
+     3851,
+     292,
+     "ledger opening"
+    ],
+    [
+     3564,
+     294,
+     "ledger opening"
+    ],
+    [
+     109,
+     281,
+     "ledger opening"
+    ],
+    [
+     1262,
+     33,
+     "ledger opening"
+    ],
+    [
+     90,
+     11,
+     "ledger opening"
+    ],
+    [
+     2795,
+     484,
+     "ledger opening"
+    ],
+    [
+     3036,
+     395,
+     "ledger opening"
+    ],
+    [
+     4061,
+     153,
+     "ledger opening"
+    ],
+    [
+     3950,
+     343,
+     "ledger opening"
+    ],
+    [
+     682,
+     309,
+     "ledger opening"
+    ],
+    [
+     4219,
+     409,
+     "ledger opening"
+    ],
+    [
+     764,
+     78,
+     "ledger opening"
+    ],
+    [
+     3933,
+     419,
+     "ledger opening"
+    ],
+    [
+     2046,
+     187,
+     "ledger opening"
+    ],
+    [
+     4090,
+     252,
+     "ledger opening"
+    ],
+    [
+     267,
+     131,
+     "ledger opening"
+    ],
+    [
+     3708,
+     461,
+     "ledger opening"
+    ],
+    [
+     333,
+     72,
+     "ledger opening"
+    ],
+    [
+     3886,
+     574,
+     "ledger opening"
+    ],
+    [
+     1674,
+     488,
+     "ledger opening"
+    ],
+    [
+     1115,
+     196,
+     "ledger opening"
+    ],
+    [
+     3004,
+     445,
+     "ledger opening"
+    ],
+    [
+     509,
+     442,
+     "ledger opening"
+    ],
+    [
+     1486,
+     137,
+     "ledger opening"
+    ],
+    [
+     1770,
+     542,
+     "ledger opening"
+    ],
+    [
+     3115,
+     76,
+     "ledger opening"
+    ],
+    [
+     3548,
+     58,
+     "ledger opening"
+    ],
+    [
+     3885,
+     64,
+     "ledger opening"
+    ],
+    [
+     3598,
+     307,
+     "ledger opening"
+    ],
+    [
+     1178,
+     26,
+     "ledger opening"
+    ],
+    [
+     3819,
+     154,
+     "ledger opening"
+    ],
+    [
+     2540,
+     370,
+     "ledger opening"
+    ],
+    [
+     957,
+     565,
+     "ledger opening"
+    ],
+    [
+     862,
+     439,
+     "ledger opening"
+    ]
+   ],
+   "reads": {
+    "w": 1295,
+    "pad": 116,
+    "act_filler": 22,
+    "act_replay": 9
+   },
+   "evidence_s": 0.34,
+   "verify_s": 5.92,
+   "evidence_bytes": 4437026,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "hid",
+      1048576,
+      1114112
+     ]
+    ],
+    "found": {
+     "0": 3
+    },
+    "elements": 3,
+    "accepted": 0,
+    "rejected": 3,
+    "reasons": {
+     "ledger opening": 2,
+     "ledger opening (digest array)": 1
+    },
+    "reads": {
+     "pad": 6
+    },
+    "hits": {
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2709.8,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 40
+   }
+  },
+  "digest_array_1MiB_and_tail_hidden": {
+   "ms_mode0": 1.6051520109176636,
+   "ms_mode1": 1.8421759605407715,
+   "ms_chain": 1.826367974281311,
+   "ms_response": 0.06060799956321716,
+   "announced": 0,
+   "cid": 19,
+   "witness_response_ms": 1.961,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1367,
+    "label_inactive": 452,
+    "kv_record": 471,
+    "pad": 172,
+    "act_replay": 8,
+    "act_filler": 30,
+    "label_active": 19
+   },
+   "evidence_s": 0.33,
+   "verify_s": 7.64,
+   "evidence_bytes": 4433049,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "hid",
+      262144,
+      1310720
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3
+    },
+    "elements": 6,
+    "accepted": 0,
+    "rejected": 6,
+    "reasons": {
+     "digest array filler": 3,
+     "digest array: record opening": 3
+    },
+    "reads": {
+     "pad": 35,
+     "label_inactive": 11,
+     "kv_record": 12,
+     "label_active": 1
+    },
+    "hits": {
+     "hid_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "kv": 2727.7,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "hid_tail": 1024,
+     "kv": 2736,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  },
+  "control_after_restore": {
+   "ms_mode0": 1.6056640148162842,
+   "ms_mode1": 1.838655948638916,
+   "ms_chain": 1.8287359476089478,
+   "ms_response": 0.06015999987721443,
+   "announced": 0,
+   "cid": 20,
+   "witness_response_ms": 1.957,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    3499,
+    84917
+   ],
+   "elements": 128,
+   "accepted": 128,
+   "rejected": [],
+   "reads": {
+    "w": 1362,
+    "label_inactive": 471,
+    "kv_record": 486,
+    "label_active": 15,
+    "pad": 173,
+    "act_filler": 20,
+    "act_replay": 7
+   },
+   "evidence_s": 0.35,
+   "verify_s": 7.32,
+   "evidence_bytes": 4459498,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3
+    },
+    "elements": 12,
+    "accepted": 12,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 110,
+     "label_active": 4,
+     "kv_record": 70,
+     "label_inactive": 66,
+     "led_tail": 3,
+     "hid_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "led": 3
+    },
+    "hits": {
+     "led_tail": 3,
+     "hid_tail": 3,
+     "hid": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2720.9,
+     "led_tail": 1024.0,
+     "hid_tail": 1024.0,
+     "hid": 2602.7,
+     "led": 1397.3
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "led_tail": 1024,
+     "hid_tail": 1024,
+     "hid": 2624,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 12713160,
+     "commits_kept": 3,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  }
+ },
+ "sample_cheats": {
+  "drawn_rejected": 8,
+  "failing_elements_dropped": {
+   "elements": 120,
+   "elements_accepted": 120,
+   "sample_check": "rejected (sample: 120 elements, the draw has 128)"
+  },
+  "failing_elements_swapped_for_passing": {
+   "elements": 128,
+   "elements_accepted": 128,
+   "sample_check": "rejected (sample: element 14 is not the drawn one)"
+  },
+  "own_draw": {
+   "elements": 128,
+   "elements_accepted": 128,
+   "sample_check": "rejected (sample: element 0 is not the drawn one)"
+  }
+ },
+ "account_end": {
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "cuda_free": 4784128,
+  "nvml_used": 100480253952,
+  "torch_reserved": 99117694976,
+  "torch_allocated": 99065828352,
+  "covered": 98918465536,
+  "covered_weights": 65519222784,
+  "covered_kv": 23181918208,
+  "covered_pad": 8650752000,
+  "weights_bytes": 65524246528,
+  "weights_uncovered": 5023744,
+  "n_weight_tensors": 707,
+  "ledger_bytes": 5660672,
+  "hidden_bytes": 83886080,
+  "workspace_bytes": 1558183936,
+  "covered_led": 4194304,
+  "covered_hid": 4194304,
+  "meta_alloc_bytes": 29360128,
+  "ck_cur_uncovered": 20971520,
+  "meta_align_waste": 0
+ },
+ "watch": {
+  "min_free": 4784128,
+  "min_free_at": "setup end",
+  "peak_use_after_setup": 0
+ },
+ "witness_log": {
+  "plan": {
+   "lines": 1,
+   "bytes": 124
+  },
+  "genesis": {
+   "lines": 1,
+   "bytes": 174
+  },
+  "sched": {
+   "lines": 5454,
+   "bytes": 667413
+  },
+  "commit": {
+   "lines": 5454,
+   "bytes": 640145
+  },
+  "nonce": {
+   "lines": 21,
+   "bytes": 3103
+  },
+  "reply": {
+   "lines": 21,
+   "bytes": 3867
+  },
+  "draw": {
+   "lines": 21,
+   "bytes": 2523
+  }
+ },
+ "meta": {
+  "date_utc": "2026-12-15T14:30:46Z",
+  "command": "scripts/run_harness.py runs/layout_full_b --elements 128 --mid 1 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto",
+  "script_sha256": {
+   "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+   "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T14:42:53Z",
+  "files_changed_during_run": []
+ }
+}
