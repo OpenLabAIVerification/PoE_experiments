@@ -1,0 +1,145 @@
+[W1215 15:24:25.335019152 Context.cpp:597] Warning: torch.backends.cuda.preferred_blas_library is an experimental feature. If you see any error or unexpected behavior when this flag is set please file an issue on GitHub. (function operator())
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 1024 10.0 MiB {'l2_warm_slice_us': 7.1, 'l2_warm_slice_gb_s': 1472.6, 'l2_warm_contig_us': 7.2, 'l2_warm_contig_gb_s': 1460.8, 'hbm_slice_us': 8.8, 'hbm_slice_gb_s': 1197.5} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 1664 16.2 MiB {'l2_warm_slice_us': 8.1, 'l2_warm_slice_gb_s': 2091.1, 'l2_warm_contig_us': 8.1, 'l2_warm_contig_gb_s': 2092.0, 'hbm_slice_us': 10.8, 'hbm_slice_gb_s': 1574.4} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 2048 20.0 MiB {'l2_warm_slice_us': 8.6, 'l2_warm_slice_gb_s': 2430.4, 'l2_warm_contig_us': 8.6, 'l2_warm_contig_gb_s': 2429.8, 'hbm_slice_us': 11.6, 'hbm_slice_gb_s': 1812.4} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 3328 32.5 MiB {'l2_warm_slice_us': 11.0, 'l2_warm_slice_gb_s': 3084.5, 'l2_warm_contig_us': 11.1, 'l2_warm_contig_gb_s': 3082.0, 'hbm_slice_us': 15.5, 'hbm_slice_gb_s': 2195.0} ['nvjet_tst_128x8_64x12_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 4096 40.0 MiB {'l2_warm_slice_us': 13.1, 'l2_warm_slice_gb_s': 3212.4, 'l2_warm_contig_us': 13.0, 'l2_warm_contig_gb_s': 3215.3, 'hbm_slice_us': 17.3, 'hbm_slice_gb_s': 2424.2} ['nvjet_tst_64x8_64x16_2x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 8192 80.0 MiB {'l2_warm_slice_us': 26.5, 'l2_warm_slice_gb_s': 3165.6, 'l2_warm_contig_us': 26.5, 'l2_warm_contig_gb_s': 3163.3, 'hbm_slice_us': 26.7, 'hbm_slice_gb_s': 3144.9} ['nvjet_tst_64x8_64x16_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:26 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 16384 160.0 MiB {'l2_warm_slice_us': 49.0, 'l2_warm_slice_gb_s': 3420.6, 'l2_warm_contig_us': 49.6, 'l2_warm_contig_gb_s': 3379.7, 'hbm_slice_us': 49.8, 'hbm_slice_gb_s': 3370.1} ['nvjet_tst_128x8_64x12_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 1 51200 500.0 MiB {'l2_warm_slice_us': 156.2, 'l2_warm_slice_gb_s': 3357.2, 'l2_warm_contig_us': 156.1, 'l2_warm_contig_gb_s': 3359.0, 'hbm_slice_us': 157.1, 'hbm_slice_gb_s': 3338.0} ['nvjet_tst_256x8_64x6_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 1024 10.0 MiB {'l2_warm_slice_us': 9.1, 'l2_warm_slice_gb_s': 1155.1, 'l2_warm_contig_us': 8.8, 'l2_warm_contig_gb_s': 1187.7, 'hbm_slice_us': 9.3, 'hbm_slice_gb_s': 1128.4} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 1664 16.2 MiB {'l2_warm_slice_us': 8.0, 'l2_warm_slice_gb_s': 2128.3, 'l2_warm_contig_us': 8.0, 'l2_warm_contig_gb_s': 2130.5, 'hbm_slice_us': 10.9, 'hbm_slice_gb_s': 1568.9} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 2048 20.0 MiB {'l2_warm_slice_us': 8.7, 'l2_warm_slice_gb_s': 2421.1, 'l2_warm_contig_us': 8.7, 'l2_warm_contig_gb_s': 2423.3, 'hbm_slice_us': 11.7, 'hbm_slice_gb_s': 1795.2} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 3328 32.5 MiB {'l2_warm_slice_us': 11.4, 'l2_warm_slice_gb_s': 2980.2, 'l2_warm_contig_us': 11.4, 'l2_warm_contig_gb_s': 2977.9, 'hbm_slice_us': 15.7, 'hbm_slice_gb_s': 2168.7} ['nvjet_tst_128x8_64x12_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 4096 40.0 MiB {'l2_warm_slice_us': 11.2, 'l2_warm_slice_gb_s': 3741.1, 'l2_warm_contig_us': 11.2, 'l2_warm_contig_gb_s': 3746.1, 'hbm_slice_us': 17.6, 'hbm_slice_gb_s': 2389.2} ['nvjet_tst_64x8_64x16_2x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 8192 80.0 MiB {'l2_warm_slice_us': 26.7, 'l2_warm_slice_gb_s': 3143.1, 'l2_warm_contig_us': 26.7, 'l2_warm_contig_gb_s': 3139.8, 'hbm_slice_us': 26.7, 'hbm_slice_gb_s': 3143.7} ['nvjet_tst_64x8_64x16_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:27 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 16384 160.0 MiB {'l2_warm_slice_us': 49.6, 'l2_warm_slice_gb_s': 3382.1, 'l2_warm_contig_us': 50.1, 'l2_warm_contig_gb_s': 3351.1, 'hbm_slice_us': 50.3, 'hbm_slice_gb_s': 3338.1} ['nvjet_tst_128x8_64x12_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 8 51200 500.0 MiB {'l2_warm_slice_us': 158.1, 'l2_warm_slice_gb_s': 3315.3, 'l2_warm_contig_us': 158.5, 'l2_warm_contig_gb_s': 3307.3, 'hbm_slice_us': 159.1, 'hbm_slice_gb_s': 3296.2} ['nvjet_tst_256x8_64x6_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 1024 10.0 MiB {'l2_warm_slice_us': 10.0, 'l2_warm_slice_gb_s': 1052.0, 'l2_warm_contig_us': 9.4, 'l2_warm_contig_gb_s': 1110.1, 'hbm_slice_us': 10.8, 'hbm_slice_gb_s': 972.6} ['nvjet_tst_64x32_64x16_4x2_h_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 1664 16.2 MiB {'l2_warm_slice_us': 11.1, 'l2_warm_slice_gb_s': 1534.1, 'l2_warm_contig_us': 11.0, 'l2_warm_contig_gb_s': 1549.4, 'hbm_slice_us': 11.8, 'hbm_slice_gb_s': 1441.6} ['nvjet_tst_32x64_64x16_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 2048 20.0 MiB {'l2_warm_slice_us': 11.0, 'l2_warm_slice_gb_s': 1908.1, 'l2_warm_contig_us': 11.0, 'l2_warm_contig_gb_s': 1902.4, 'hbm_slice_us': 12.0, 'hbm_slice_gb_s': 1744.2} ['nvjet_tst_24x64_64x16_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 3328 32.5 MiB {'l2_warm_slice_us': 12.0, 'l2_warm_slice_gb_s': 2846.9, 'l2_warm_contig_us': 11.8, 'l2_warm_contig_gb_s': 2891.8, 'hbm_slice_us': 14.4, 'hbm_slice_gb_s': 2365.9} ['nvjet_tst_48x64_64x15_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 4096 40.0 MiB {'l2_warm_slice_us': 12.3, 'l2_warm_slice_gb_s': 3421.8, 'l2_warm_contig_us': 12.1, 'l2_warm_contig_gb_s': 3479.0, 'hbm_slice_us': 16.4, 'hbm_slice_gb_s': 2553.2} ['nvjet_tst_48x64_64x15_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:28 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 8192 80.0 MiB {'l2_warm_slice_us': 30.2, 'l2_warm_slice_gb_s': 2778.7, 'l2_warm_contig_us': 30.8, 'l2_warm_contig_gb_s': 2724.5, 'hbm_slice_us': 32.9, 'hbm_slice_gb_s': 2551.4} ['nvjet_tst_72x64_64x12_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 16384 160.0 MiB {'l2_warm_slice_us': 56.1, 'l2_warm_slice_gb_s': 2992.9, 'l2_warm_contig_us': 59.3, 'l2_warm_contig_gb_s': 2827.0, 'hbm_slice_us': 55.6, 'hbm_slice_gb_s': 3015.0} ['nvjet_tst_144x64_64x8_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublaslt 64 51200 500.0 MiB {'l2_warm_slice_us': 179.0, 'l2_warm_slice_gb_s': 2928.9, 'l2_warm_contig_us': 178.4, 'l2_warm_contig_gb_s': 2939.0, 'hbm_slice_us': 183.0, 'hbm_slice_gb_s': 2865.3} ['nvjet_tst_448x64_64x3_4x1_v_bz_coopB_TNN']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 1024 10.0 MiB {'l2_warm_slice_us': 11.4, 'l2_warm_slice_gb_s': 922.7, 'l2_warm_contig_us': 8.7, 'l2_warm_contig_gb_s': 1208.9, 'hbm_slice_us': 10.0, 'hbm_slice_gb_s': 1046.7} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 1664 16.2 MiB {'l2_warm_slice_us': 8.4, 'l2_warm_slice_gb_s': 2017.6, 'l2_warm_contig_us': 8.5, 'l2_warm_contig_gb_s': 2016.0, 'hbm_slice_us': 10.8, 'hbm_slice_gb_s': 1576.0} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 2048 20.0 MiB {'l2_warm_slice_us': 8.7, 'l2_warm_slice_gb_s': 2407.8, 'l2_warm_contig_us': 8.7, 'l2_warm_contig_gb_s': 2414.8, 'hbm_slice_us': 11.6, 'hbm_slice_gb_s': 1812.1} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 3328 32.5 MiB {'l2_warm_slice_us': 10.9, 'l2_warm_slice_gb_s': 3123.3, 'l2_warm_contig_us': 10.9, 'l2_warm_contig_gb_s': 3125.8, 'hbm_slice_us': 15.7, 'hbm_slice_gb_s': 2177.1} ['nvjet_tst_128x8_64x12_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 4096 40.0 MiB {'l2_warm_slice_us': 13.3, 'l2_warm_slice_gb_s': 3159.0, 'l2_warm_contig_us': 13.2, 'l2_warm_contig_gb_s': 3187.5, 'hbm_slice_us': 17.7, 'hbm_slice_gb_s': 2369.2} ['nvjet_tst_64x8_64x16_2x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:29 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 8192 80.0 MiB {'l2_warm_slice_us': 26.9, 'l2_warm_slice_gb_s': 3116.8, 'l2_warm_contig_us': 27.0, 'l2_warm_contig_gb_s': 3109.4, 'hbm_slice_us': 26.7, 'hbm_slice_gb_s': 3142.5} ['nvjet_tst_64x8_64x16_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 16384 160.0 MiB {'l2_warm_slice_us': 49.2, 'l2_warm_slice_gb_s': 3406.8, 'l2_warm_contig_us': 49.8, 'l2_warm_contig_gb_s': 3367.0, 'hbm_slice_us': 49.8, 'hbm_slice_gb_s': 3369.5} ['nvjet_tst_128x8_64x12_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 1 51200 500.0 MiB {'l2_warm_slice_us': 157.3, 'l2_warm_slice_gb_s': 3332.9, 'l2_warm_contig_us': 156.8, 'l2_warm_contig_gb_s': 3343.9, 'hbm_slice_us': 158.0, 'hbm_slice_gb_s': 3317.9} ['nvjet_tst_256x8_64x6_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 1024 10.0 MiB {'l2_warm_slice_us': 9.1, 'l2_warm_slice_gb_s': 1158.5, 'l2_warm_contig_us': 8.1, 'l2_warm_contig_gb_s': 1292.2, 'hbm_slice_us': 9.6, 'hbm_slice_gb_s': 1091.1} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 1664 16.2 MiB {'l2_warm_slice_us': 8.0, 'l2_warm_slice_gb_s': 2122.8, 'l2_warm_contig_us': 8.0, 'l2_warm_contig_gb_s': 2128.3, 'hbm_slice_us': 10.8, 'hbm_slice_gb_s': 1572.6} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 2048 20.0 MiB {'l2_warm_slice_us': 8.7, 'l2_warm_slice_gb_s': 2420.5, 'l2_warm_contig_us': 8.7, 'l2_warm_contig_gb_s': 2422.9, 'hbm_slice_us': 11.7, 'hbm_slice_gb_s': 1795.3} ['nvjet_tst_64x8_64x16_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 3328 32.5 MiB {'l2_warm_slice_us': 11.5, 'l2_warm_slice_gb_s': 2957.6, 'l2_warm_contig_us': 11.5, 'l2_warm_contig_gb_s': 2963.2, 'hbm_slice_us': 15.7, 'hbm_slice_gb_s': 2168.0} ['nvjet_tst_128x8_64x12_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 4096 40.0 MiB {'l2_warm_slice_us': 11.3, 'l2_warm_slice_gb_s': 3698.2, 'l2_warm_contig_us': 11.3, 'l2_warm_contig_gb_s': 3696.6, 'hbm_slice_us': 17.6, 'hbm_slice_gb_s': 2387.0} ['nvjet_tst_64x8_64x16_2x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 8192 80.0 MiB {'l2_warm_slice_us': 26.7, 'l2_warm_slice_gb_s': 3143.4, 'l2_warm_contig_us': 26.7, 'l2_warm_contig_gb_s': 3140.9, 'hbm_slice_us': 26.8, 'hbm_slice_gb_s': 3128.1} ['nvjet_tst_64x8_64x16_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:30 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 16384 160.0 MiB {'l2_warm_slice_us': 49.7, 'l2_warm_slice_gb_s': 3375.9, 'l2_warm_contig_us': 50.1, 'l2_warm_contig_gb_s': 3348.7, 'hbm_slice_us': 50.4, 'hbm_slice_gb_s': 3331.7} ['nvjet_tst_128x8_64x12_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 8 51200 500.0 MiB {'l2_warm_slice_us': 158.6, 'l2_warm_slice_gb_s': 3305.1, 'l2_warm_contig_us': 157.4, 'l2_warm_contig_gb_s': 3331.3, 'hbm_slice_us': 160.0, 'hbm_slice_gb_s': 3276.0} ['nvjet_tst_256x8_64x6_2x1_v_bz_TNT']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 1024 10.0 MiB {'l2_warm_slice_us': 11.4, 'l2_warm_slice_gb_s': 923.4, 'l2_warm_contig_us': 10.0, 'l2_warm_contig_gb_s': 1050.8, 'hbm_slice_us': 10.8, 'hbm_slice_gb_s': 972.7} ['nvjet_tst_64x32_64x16_4x2_h_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 1664 16.2 MiB {'l2_warm_slice_us': 9.4, 'l2_warm_slice_gb_s': 1807.0, 'l2_warm_contig_us': 9.4, 'l2_warm_contig_gb_s': 1808.7, 'hbm_slice_us': 11.3, 'hbm_slice_gb_s': 1510.8} ['nvjet_tst_64x64_64x13_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 2048 20.0 MiB {'l2_warm_slice_us': 10.0, 'l2_warm_slice_gb_s': 2097.0, 'l2_warm_contig_us': 10.0, 'l2_warm_contig_gb_s': 2099.5, 'hbm_slice_us': 12.7, 'hbm_slice_gb_s': 1655.8} ['nvjet_tst_64x64_64x13_4x1_v_bz_splitK_TNT', 'void cublasLt::splitKreduce_kernel<32, 16, int, float, __nv_bfloat16, ']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 3328 32.5 MiB {'l2_warm_slice_us': 11.7, 'l2_warm_slice_gb_s': 2925.1, 'l2_warm_contig_us': 11.3, 'l2_warm_contig_gb_s': 3011.7, 'hbm_slice_us': 14.5, 'hbm_slice_gb_s': 2355.9} ['nvjet_tst_64x32_64x16_4x2_h_bz_TNT']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 4096 40.0 MiB {'l2_warm_slice_us': 11.6, 'l2_warm_slice_gb_s': 3627.3, 'l2_warm_contig_us': 11.3, 'l2_warm_contig_gb_s': 3701.6, 'hbm_slice_us': 16.6, 'hbm_slice_gb_s': 2531.8} ['nvjet_tst_64x32_64x16_1x2_h_bz_TNT']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 8192 80.0 MiB {'l2_warm_slice_us': 29.7, 'l2_warm_slice_gb_s': 2820.3, 'l2_warm_contig_us': 32.1, 'l2_warm_contig_gb_s': 2611.6, 'hbm_slice_us': 33.1, 'hbm_slice_gb_s': 2533.5} ['nvjet_tst_72x64_64x12_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:31 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 16384 160.0 MiB {'l2_warm_slice_us': 59.2, 'l2_warm_slice_gb_s': 2833.4, 'l2_warm_contig_us': 60.7, 'l2_warm_contig_gb_s': 2762.7, 'hbm_slice_us': 60.0, 'hbm_slice_gb_s': 2794.0} ['nvjet_tst_144x64_64x8_4x1_v_bz_TNN']
+USDT:2026-12-15 15:24:32 1519367:1519367 SyncActivityProfilerHandler.cpp:52] profiler_start
+USDT:2026-12-15 15:24:32 1519367:1519367 SyncActivityProfilerHandler.cpp:59] profiler_stop
+cublas 64 51200 500.0 MiB {'l2_warm_slice_us': 179.1, 'l2_warm_slice_gb_s': 2928.0, 'l2_warm_contig_us': 199.4, 'l2_warm_contig_gb_s': 2629.3, 'hbm_slice_us': 201.9, 'hbm_slice_gb_s': 2596.8} ['nvjet_tst_448x64_64x3_4x1_v_bz_coopB_TNN']

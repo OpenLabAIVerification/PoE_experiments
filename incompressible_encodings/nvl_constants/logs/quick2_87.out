@@ -1,0 +1,12 @@
+== 2026-12-14T19:21:01Z start mix_quick (GPU 87) pid 1108979 smi-logger 1108990
+== 2026-12-14T19:23:46Z end mix_quick rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.4% @ 1773 MHz | cap   4.6% @ 1780 MHz, 386 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.2% @ 1776 MHz | cap   2.3% @ 1784 MHz, 366 W
+wrote results/item5_mix_32GiB_87.json
+== 2026-12-14T19:23:47Z start host_quick (GPU 87) pid 1108979 smi-logger 1110190
+== 2026-12-14T19:24:14Z end host_quick rc=0
+mapped_rand128_8GiB    single   4.88 GB/s | cap   5.13 GB/s (8.1% of 63.0)
+mapped_rand1024_8GiB   single  40.89 GB/s | cap  43.37 GB/s (68.8% of 63.0)
+wrote results/item6_host_87.json
+ALL DONE 2026-12-14T19:24:14Z
+exit 0

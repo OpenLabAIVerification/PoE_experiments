@@ -1,0 +1,7 @@
+weights 3.6328125 GiB per copy
+M=    1  plain    1.242 ms  copy@4.0 +645.1%  copy@8.0 +397.8%  copy@16.0 +266.9%  copy@32.0 +201.0%  copy@64.0 +195.6%
+M=   64  plain    1.559 ms  copy@4.0 +537.5%  copy@8.0 +331.2%  copy@16.0 +214.8%  copy@32.0 +171.1%  copy@64.0 +154.4%
+M=  512  plain    5.335 ms  copy@4.0 +151.5%  copy@8.0  +99.6%  copy@16.0  +59.1%  copy@32.0  +42.2%  copy@64.0  +40.9%
+M= 2048  plain   18.854 ms  copy@4.0  +47.8%  copy@8.0  +33.6%  copy@16.0  +21.1%  copy@32.0  +20.5%  copy@64.0  +15.0%
+M= 8192  plain   75.794 ms  copy@4.0  +42.3%  copy@8.0  +22.1%  copy@16.0  +11.3%  copy@32.0   +1.1%  copy@64.0   +0.1%
+checks {'M1_copy_eq_plain@4.0': False, 'M1_copy_eq_plain@8.0': False, 'M1_copy_eq_plain@16.0': False, 'M1_copy_eq_plain@32.0': False, 'M1_copy_eq_plain@64.0': False, 'M64_copy_eq_plain@4.0': False, 'M64_copy_eq_plain@8.0': False, 'M64_copy_eq_plain@16.0': False, 'M64_copy_eq_plain@32.0': False, 'M64_copy_eq_plain@64.0': False, 'M512_copy_eq_plain@4.0': False, 'M512_copy_eq_plain@8.0': False, 'M512_copy_eq_plain@16.0': False, 'M512_copy_eq_plain@32.0': False, 'M512_copy_eq_plain@64.0': False, 'M2048_copy_eq_plain@4.0': False, 'M2048_copy_eq_plain@8.0': False, 'M2048_copy_eq_plain@16.0': False, 'M2048_copy_eq_plain@32.0': False, 'M2048_copy_eq_plain@64.0': True, 'M8192_copy_eq_plain@4.0': False, 'M8192_copy_eq_plain@8.0': False, 'M8192_copy_eq_plain@16.0': True, 'M8192_copy_eq_plain@32.0': True, 'M8192_copy_eq_plain@64.0': True}

@@ -1,0 +1,41 @@
+== 1. Field facts
+p = 2^64 - 189 prime: True ; p mod 4 = 3
+(p+1)/4 = 2^62 - 47 ; bits 62 ; popcount 58
+  window k = 1: 61 squarings + 57 multiplies = 118 modular products
+  window k = 2: 61 squarings + 31 multiplies = 92 modular products
+  window k = 3: 61 squarings + 24 multiplies = 85 modular products
+  window k = 4: 61 squarings + 23 multiplies = 84 modular products
+  window k = 5: 61 squarings + 28 multiplies = 89 modular products
+  structured chain (2^56 - 1) * 2^6 + 17: 61 squarings + 9 multiplies = 70 products; matches pow 200/200
+  card: 66 squarings + 10 multiplies = 76. Any chain needs >= 61 squarings (bit length - 1).
+
+== 2. S2 word encoding round trip
+round trips 6020 / 6020
+pi inverse 2000 / 2000
+all-zero plaintext, 16 words of one row: 16 distinct, mean popcount 31.4
+
+== 3. One Sloth layer (d = 2): rational-reconstruction hint
+recovered 400 / 400; hint bits: max 34, mean 32.6 -> saved 46.9% of each 64-bit word
+  rebuild per word: 2 mulmods (b^2), 1 mulmod (* y^2), an integer square root, one inversion (batched: about 3 mulmods), 1 mulmod: about 6-7 mulmods + isqrt, against 70-76 for a root
+
+== 4. Two layers, no mix (d = 4)
+recovered 400 / 400; hint bits max 50 -> saved 21.9%
+
+== 5. Two layers with pi between them (S2): the d = 4 hint on the stored word
+recovered 0 / 200 (expected 0: pi breaks the polynomial relation)
+
+== 6. S2 partial route: inner root computed, outer layer hinted (34 bits)
+recovered 400 / 400; kept 34 bits -> saves 46.9% for 1 root per word
+  work per byte saved: full drop 2 roots / 8 B = 0.250 roots/B; this route 1 root / 3.75 B = 0.267 roots/B
+
+== 7. D (8 ALT1 butterfly stages over a 4 KiB block): invertible, and word-level dependency of each probe
+D^-1(D(x)) == x: True
+D^-1(D(0)) == 0: True
+changing one 64-bit input word (low 32-bit half): 512 / 512 words reach all 32 probes of 128 B; fewest probes reached by any word: 32
+  (so a probe of 128 B needs every one of the block's 512 Sloth words: 512 roots or hint rebuilds)
+
+== 8. Work per probe (roots or hint rebuilds), by card and probe size
+  S2-64     : 128 B probe = 16 words x 2 roots = 32 roots; 1 KiB = 256 roots (per byte the same)
+  S2-64-D4K : 128 B probe = whole 4 KiB block = 512 words x 2 = 1,024 roots; 1 KiB read in vLLM's
+              token-major layout spans 4 heads of one token = 4 blocks = 4,096 roots
+  S1-64-D4K : 128 B probe = 512 roots (full drop) or 512 hint rebuilds (45% saved); 1 KiB: x4 blocks

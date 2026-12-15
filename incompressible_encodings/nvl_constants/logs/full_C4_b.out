@@ -1,0 +1,17 @@
+== 2026-12-14T19:28:57Z start mix (GPU C4) pid 1111156 smi-logger 1111165
+== 2026-12-14T19:39:46Z end mix rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.4% @ 1774 MHz | cap   4.6% @ 1776 MHz, 370 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.2% @ 1775 MHz | cap   2.3% @ 1776 MHz, 352 W
+wrote results/item5_mix_32GiB_C4.json
+== 2026-12-14T19:39:47Z start mix80 (GPU C4) pid 1111156 smi-logger 1112789
+== 2026-12-14T19:50:32Z end mix80 rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.4% @ 1773 MHz | cap   4.6% @ 1781 MHz, 381 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.2% @ 1769 MHz | cap   2.3% @ 1777 MHz, 354 W
+wrote results/item5_mix_80GiB_C4.json
+== 2026-12-14T19:50:33Z start host (GPU C4) pid 1111156 smi-logger 1114537
+== 2026-12-14T19:52:05Z end host rc=0
+mapped_rand128_64MiB   single  50.70 GB/s | cap  53.49 GB/s (84.9% of 63.0)
+mapped_rand1024_64MiB  single  50.85 GB/s | cap  53.49 GB/s (84.9% of 63.0)
+wrote results/item6_host_C4.json
+ALL DONE 2026-12-14T19:52:05Z
+exit 0

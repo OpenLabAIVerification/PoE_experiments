@@ -1,0 +1,24 @@
+ok   1. CPU reference selfcheck {'words_round_trip': 21578, 'pi_ge_p_found': 8}
+ok   2a. encode_ == CPU encode, 1,048,576 words 
+ok   2a. decode_rows(encode_(W)) == W (CPU decode of CPU encode is W by 1.) 
+ok   2a. decode_rows rows [0,1) 
+ok   2a. decode_rows rows [1023,1024) 
+ok   2a. decode_rows rows [17,317) 
+ok   2a. decode_rows rows [513,1024) 
+ok   2a. decode_rows rows [1,1023) 
+ok   2b. decode_rows == CPU decode, 1,048,576 random encoded words 
+ok   2c. encode_ == CPU, x ^ K_j = each of 263 edge values and 40 words with pi output >= p 
+ok   2c. decode_rows round trip of the edge rows 
+ok   2c. decode_rows == CPU on encoded edge words (263) and rare-path words (y_hi_all_ones 8, h0_first 6, h0_second 6, piinv_hi_all_ones 6) 
+ok   2c. word kernel (fast path + fallback) == CPU decode (rare fallbacks taken: 282; rare-path words planted: 26)
+ok   2d/2e. N=5 K=4: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   2d/2e. N=33 K=12: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   2d/2e. N=17 K=516: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   2d/2e. N=9 K=1028: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   2d/2e. N=6 K=4100: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   2d/2e. N=40 K=5120: encode_ (int64 view) == CPU; decode_rows / 8-byte path / copy_rows on 4 ranges 
+ok   3. graph replay: decoded panel == W bit for bit 
+ok   3. graph replay: mm on the decoded panel == mm on W bit for bit 
+ok   3. graph replay after new input and new encoded weights 
+FAILURES: none  (3 s)
+wrote results/test_gpu.json

@@ -1,0 +1,32 @@
+== 2026-12-14T19:24:51Z start mix (GPU 87) pid 1110374 smi-logger 1110388
+== 2026-12-14T19:35:38Z end mix rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.4% @ 1773 MHz | cap   4.6% @ 1780 MHz, 386 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.2% @ 1776 MHz | cap   2.3% @ 1781 MHz, 365 W
+wrote results/item5_mix_32GiB_87.json
+== 2026-12-14T19:35:39Z start host (GPU 87) pid 1110374 smi-logger 1112114
+== 2026-12-14T19:37:13Z end host rc=0
+mapped_rand128_64MiB   single  50.60 GB/s | cap  53.51 GB/s (84.9% of 63.0)
+mapped_rand1024_64MiB  single  50.86 GB/s | cap  53.51 GB/s (84.9% of 63.0)
+wrote results/item6_host_87.json
+== 2026-12-14T19:37:14Z start int (GPU 87) pid 1110374 smi-logger 1112352
+== 2026-12-14T19:40:34Z end int rc=0
+MODMUL.M61   single   0.759 Tops/s,    3.24/SM/clk @ 1774 MHz | cap   0.800 Tops/s @ 1782 MHz, 326 W, E 408.76 pJ/op (285.02 above idle)
+IMAD+LOP3    single  15.745 Tops/s,   67.18/SM/clk @ 1776 MHz | cap  16.809 Tops/s @ 1784 MHz, 350 W, E 21.03 pJ/op (15.06 above idle)
+wrote results/item1_int_87.json
+== 2026-12-14T19:40:35Z start tc (GPU 87) pid 1110374 smi-logger 1112979
+== 2026-12-14T19:41:53Z end tc rc=0
+fp8_fastacc_16384  single   926.7 T/s ( 55.5%) | cap   785.8 T/s ( 47.0%) @ 780.0 MHz, 400 W, cap flag 1.0
+int8_16384         single   761.5 T/s ( 45.6%) | cap   660.9 T/s ( 39.6%) @ 1245.0 MHz, 396 W, cap flag 1.0
+wrote results/item3_tc_87.json
+== 2026-12-14T19:41:54Z start hbm (GPU 87) pid 1110374 smi-logger 1113219
+== 2026-12-14T19:42:56Z end hbm rc=0
+rand1024_80GiB     single     3447 GB/s ( 88.4%) @ 1050 MHz | cap     3285 GB/s ( 84.2%) @ 340 MHz, 427 W
+rand1024_32GiB     single     3448 GB/s ( 88.4%) @ 1049 MHz | cap     3290 GB/s ( 84.4%) @ 341 MHz, 427 W
+wrote results/reads_hbm_87.json
+== 2026-12-14T19:42:57Z start l2 (GPU 87) pid 1110374 smi-logger 1113431
+== 2026-12-14T19:44:34Z end l2 rc=0
+l2_rand128_128MiB  single     4162 GB/s (106.7%) @ 691 MHz | cap     3497 GB/s ( 89.7%) @ 449 MHz, 400 W
+hbm_rand128_4GiB   single     3148 GB/s ( 80.7%) @ 1236 MHz | cap     3012 GB/s ( 77.2%) @ 1045 MHz, 400 W
+wrote results/reads_l2_87.json
+ALL DONE 2026-12-14T19:44:34Z
+exit 0

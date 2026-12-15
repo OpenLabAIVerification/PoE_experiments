@@ -1,0 +1,20 @@
+encode_ 8.01 GiB in place: 444.54 ms = 19.4 GB/s (NVML 1785.0 MHz, 112.219 W)
+encode_ 8.01 GiB in place: 419.26 ms = 20.5 GB/s (NVML 1785.0 MHz, 205.584 W)
+encode_ 8.01 GiB in place: 418.56 ms = 20.6 GB/s (NVML 1785.0 MHz, 219.557 W)
+check: decode_L2 last panel == decode_full rows True; encode(decoded rows 0..63) == encoded True
+setup done 3 s
+single done 38 s
+cap done 133 s
+stamps only (graph): first stamp end -> second stamp start 1.18 us (not subtracted)
+decode_L2        single  1313.0 GB/s ( 33.7%) event  1279.4 (+57 us) twin  1280.4 at  1757 MHz | cap  1150.1 GB/s ( 29.5%) rounds [1145, 1150, 1154] NVML MHz [1485.0, 1485.0, 1485.0] W [397, 400, 397] flag [1.0, 1.0, 1.0]
+decode_full      single  1525.6 GB/s ( 39.1%) event  1483.7 (+53 us) twin  1515.6 at  1418 MHz | cap  1244.5 GB/s ( 31.9%) rounds [1245, 1230, 1233] NVML MHz [1095.0, 1080.0, 1065.0] W [398, 398, 399] flag [1.0, 1.0, 1.0]
+copy_L2          single  1651.9 GB/s ( 42.4%) event  1599.9 (+57 us) twin  1393.2 at  1764 MHz | cap  1675.2 GB/s ( 43.0%) rounds [1665, 1685, 1683] NVML MHz [1785.0, 1627.5, 1635.0] W [394, 396, 398] flag [0.0, 1.0, 1.0]
+copy_full        single  1693.8 GB/s ( 43.4%) event  1642.7 (+53 us) twin  1699.8 at  1759 MHz | cap  1624.3 GB/s ( 41.6%) rounds [1627, 1622, 1623] NVML MHz [1155.0, 1140.0, 1140.0] W [399, 398, 397] flag [1.0, 1.0, 1.0]
+read_L2          single  2458.7 GB/s ( 63.0%) event  2341.2 (+56 us) twin  1786.3 at  1761 MHz | cap  2541.4 GB/s ( 65.2%) rounds [2509, 2545, 2548] NVML MHz [1395.0, 1350.0, 1365.0] W [399, 398, 398] flag [1.0, 1.0, 1.0]
+read_full        single  3666.1 GB/s ( 94.0%) event  3432.2 (+52 us) twin  3686.6 at  1634 MHz | cap  3476.6 GB/s ( 89.1%) rounds [3397, 3480, 3480] NVML MHz [345.0, 345.0, 345.0] W [412, 426, 427] flag [1.0, 1.0, 1.0]
+torch_copy_full  single  1230.8 GB/s ( 31.6%) event  1203.8 (+52 us) | cap  1646.4 GB/s ( 42.2%) rounds [1648, 1644, 1648] NVML MHz [1110.0, 915.0, 945.0] W [398, 397, 398] flag [1.0, 1.0, 1.0]
+ratio L2_single    decode_over_copy 0.795  decode_over_read 0.534  copy_over_read 0.672
+ratio L2_cap       decode_over_copy 0.687  decode_over_read 0.453  copy_over_read 0.659
+ratio full_single  decode_over_copy 0.901  decode_over_read 0.416  copy_over_read 0.462
+ratio full_cap     decode_over_copy 0.766  decode_over_read 0.358  copy_over_read 0.467
+wrote results/stream.json

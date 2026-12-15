@@ -1,0 +1,13 @@
+s2w_words            Used 28 registers, used 0 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_read_v2_clk      Used 40 registers, used 1 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_encode_v2_clk    Used 62 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_copy_v2_clk      Used 40 registers, used 1 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_decode_v2_clk    Used 80 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_read_v1          Used 32 registers, used 0 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_read_v2          Used 32 registers, used 0 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_encode_v1        Used 44 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_encode_v2        Used 60 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_copy_v1          Used 32 registers, used 0 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_copy_v2          Used 32 registers, used 0 barriers |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_decode_v1        Used 54 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+s2w_decode_v2        Used 80 registers, used 1 barriers, 128 bytes smem |     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads

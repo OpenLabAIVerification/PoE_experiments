@@ -1,0 +1,210 @@
+{
+ "meta": {
+  "date_cet": "2026-12-15 18:52:15 CET",
+  "command": "python sass_counts.py --listing build/s2w.sass --cubin build/s2w.cubin --out results/sass_counts.json",
+  "what": "static SASS count of the main loops of s2w_decode_v2, s2w_copy_v2 and s2w_read_v2 (rare-path blocks excluded) by sass.py; per word = per trip / words per trip; issue slots count IMAD.WIDE and IMAD.HI twice",
+  "derived": "from the SASS of the built cubin (cuobjdump -sass); no GPU used",
+  "cuobjdump": [
+   "Cuda compilation tools, release 13.4, V13.4.92",
+   "Build cuda_13.4.r13.4/compiler.38855100_0"
+  ],
+  "script_sha256": {
+   "sass_counts.py": "473634fe9f73828dcdf5deff31f06f37885cdb55ae014be8b550259f90b9f28e",
+   "sass.py": "cc1a0111a66be434ede8b0a397e0c12086809ce8ae9224f7e35496894585f31e"
+  },
+  "source": {
+   "listing": {
+    "file": "build/s2w.sass",
+    "bytes": 54334537,
+    "sha256": "e7fdf3a019fff638f744d0d767b5f36b9989a40a25f6f6517c6f46679fe58e5c"
+   },
+   "cubin": {
+    "file": "build/s2w.cubin",
+    "bytes": 8322168,
+    "sha256": "5f0896a7fbea5bf42e82364831c616a8461d53bef7f25195404b4c8befe4a4c4",
+    "modified_cet": "2026-12-15 16:33:32 CET",
+    "cuobjdump_sass_sha256": "e7fdf3a019fff638f744d0d767b5f36b9989a40a25f6f6517c6f46679fe58e5c",
+    "listing_equals_cuobjdump_of_cubin": true,
+    "sha256_txt_of_the_build": "5f0896a7fbea5bf42e82364831c616a8461d53bef7f25195404b4c8befe4a4c4",
+    "matches_sha256_txt": true,
+    "kernel_source_sha256_in_sha256_txt": "8b9e0e4acff721692ffef2db357c4e5b5c07465113ac6d7afab5ea3c67ab4cf2"
+   },
+   "equals_results_sass_json": true
+  }
+ },
+ "s2w_decode_v2": {
+  "loop_instr": 526,
+  "loop_lines": [
+   215,
+   1663
+  ],
+  "rare_path_instr_excluded": 923,
+  "words_per_trip": 8,
+  "issue_slots_per_word": 78.625,
+  "per_word_total": 65.75,
+  "per_byte_total": 8.21875,
+  "per_word_by_type": {
+   "IADD3": 13.0,
+   "IMAD.WIDE": 12.875,
+   "LOP3": 8.0,
+   "IADD3.X": 6.0,
+   "ISETP": 4.25,
+   "SEL": 4.0,
+   "IMAD": 3.75,
+   "IMAD.X": 3.0,
+   "IMAD.IADD": 2.875,
+   "SHF.W": 2.0,
+   "SHF.W.HI": 2.0,
+   "IMAD.MOV": 1.625,
+   "LDG": 0.5,
+   "STG": 0.5,
+   "BRA": 0.375,
+   "LDC": 0.25,
+   "BSSY": 0.25,
+   "VIADD": 0.25,
+   "BSYNC": 0.25
+  },
+  "per_word_minus_copy_loop": 64.125,
+  "per_trip_by_type": {
+   "IADD3": 104,
+   "IMAD.WIDE": 103,
+   "LOP3": 64,
+   "IADD3.X": 48,
+   "ISETP": 34,
+   "SEL": 32,
+   "IMAD": 30,
+   "IMAD.X": 24,
+   "IMAD.IADD": 23,
+   "SHF.W": 16,
+   "SHF.W.HI": 16,
+   "IMAD.MOV": 13,
+   "LDG": 4,
+   "STG": 4,
+   "BRA": 3,
+   "BSSY": 2,
+   "BSYNC": 2,
+   "LDC": 2,
+   "VIADD": 2
+  },
+  "per_trip_by_opcode": {
+   "IADD3": 104,
+   "IMAD.WIDE.U32": 103,
+   "LOP3.LUT": 64,
+   "IADD3.X": 48,
+   "SEL": 32,
+   "IMAD": 30,
+   "IMAD.X": 24,
+   "IMAD.IADD": 23,
+   "ISETP.LT.U32.AND": 16,
+   "ISETP.NE.AND": 16,
+   "SHF.L.W.U32.HI": 16,
+   "SHF.R.W.U32": 16,
+   "IMAD.MOV.U32": 13,
+   "LDG.E.EF.128": 4,
+   "STG.E.128": 4,
+   "BRA": 3,
+   "BSSY": 2,
+   "BSYNC": 2,
+   "LDC.64": 2,
+   "VIADD": 2,
+   "ISETP.GE.U32.AND": 1,
+   "ISETP.GT.U32.AND": 1
+  }
+ },
+ "s2w_copy_v2": {
+  "loop_instr": 52,
+  "loop_lines": [
+   97,
+   148
+  ],
+  "rare_path_instr_excluded": 0,
+  "words_per_trip": 32,
+  "issue_slots_per_word": 1.625,
+  "per_word_total": 1.625,
+  "per_byte_total": 0.203125,
+  "per_word_by_type": {
+   "LDG": 0.5,
+   "STG": 0.5,
+   "ISETP": 0.15625,
+   "VIADD": 0.125,
+   "IMAD.MOV": 0.09375,
+   "IADD3": 0.09375,
+   "MOV": 0.03125,
+   "SHF.HI": 0.03125,
+   "IMAD.X": 0.03125,
+   "IADD3.X": 0.03125,
+   "BRA": 0.03125
+  },
+  "per_trip_by_type": {
+   "LDG": 16,
+   "STG": 16,
+   "ISETP": 5,
+   "VIADD": 4,
+   "IADD3": 3,
+   "IMAD.MOV": 3,
+   "BRA": 1,
+   "IADD3.X": 1,
+   "IMAD.X": 1,
+   "MOV": 1,
+   "SHF.HI": 1
+  },
+  "per_trip_by_opcode": {
+   "LDG.E.EF.128": 16,
+   "STG.E.128": 16,
+   "ISETP.GE.U32.AND": 4,
+   "VIADD": 4,
+   "IADD3": 3,
+   "IMAD.MOV.U32": 3,
+   "BRA": 1,
+   "IADD3.X": 1,
+   "IMAD.X": 1,
+   "ISETP.NE.AND": 1,
+   "MOV": 1,
+   "SHF.R.U32.HI": 1
+  }
+ },
+ "s2w_read_v2": {
+  "loop_instr": 63,
+  "loop_lines": [
+   99,
+   161
+  ],
+  "rare_path_instr_excluded": 0,
+  "words_per_trip": 32,
+  "issue_slots_per_word": 1.96875,
+  "per_word_total": 1.96875,
+  "per_byte_total": 0.24609375,
+  "per_word_by_type": {
+   "LOP3": 1.0,
+   "LDG": 0.5,
+   "ISETP": 0.15625,
+   "VIADD": 0.15625,
+   "IMAD.MOV": 0.0625,
+   "IADD3": 0.03125,
+   "IMAD.X": 0.03125,
+   "BRA": 0.03125
+  },
+  "per_trip_by_type": {
+   "LOP3": 32,
+   "LDG": 16,
+   "ISETP": 5,
+   "VIADD": 5,
+   "IMAD.MOV": 2,
+   "BRA": 1,
+   "IADD3": 1,
+   "IMAD.X": 1
+  },
+  "per_trip_by_opcode": {
+   "LOP3.LUT": 32,
+   "LDG.E.EF.128": 16,
+   "VIADD": 5,
+   "ISETP.GE.U32.AND": 4,
+   "IMAD.MOV.U32": 2,
+   "BRA": 1,
+   "IADD3": 1,
+   "IMAD.X": 1,
+   "ISETP.NE.AND": 1
+  }
+ },
+ "s2w_words_total_static": 5656
+}

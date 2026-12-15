@@ -1,0 +1,16 @@
+80 GiB region filled in 0.1 s
+rand128_80GiB    U=128 region 80.0000 GiB, iters 253, calib 0.506 ms (1642 GB/s)
+rand128_32GiB    U=128 region 32.0000 GiB, iters 442, calib 0.290 ms (2867 GB/s)
+rand1024_80GiB   U=1024 region 80.0000 GiB, iters 357, calib 0.359 ms (3086 GB/s)
+rand1024_32GiB   U=1024 region 32.0000 GiB, iters 360, calib 0.356 ms (3115 GB/s)
+single rounds done in 10 s
+cap rounds done in 45 s
+chase_80GiB_cold 375.4 ns per dependent load (670 cycles)
+chase_4GiB_cold 375.2 ns per dependent load (668 cycles)
+bulk_80GiB         single     3729 GB/s ( 95.6%) @ 619 MHz | cap     3462 GB/s ( 88.8%) @ 345 MHz, 436 W
+bulk_8GiB_slice    single     3734 GB/s ( 95.7%) @ 1080 MHz | cap     3436 GB/s ( 88.1%) @ 343 MHz, 431 W
+rand128_80GiB      single     1759 GB/s ( 45.1%) @ 1755 MHz | cap     1759 GB/s ( 45.1%) @ 1778 MHz, 374 W
+rand128_32GiB      single     3307 GB/s ( 84.8%) @ 1250 MHz | cap     2864 GB/s ( 73.4%) @ 1035 MHz, 400 W
+rand1024_80GiB     single     3677 GB/s ( 94.3%) @ 1105 MHz | cap     3287 GB/s ( 84.3%) @ 341 MHz, 424 W
+rand1024_32GiB     single     3681 GB/s ( 94.4%) @ 1138 MHz | cap     3295 GB/s ( 84.5%) @ 341 MHz, 424 W
+wrote results/reads_hbm_87.json

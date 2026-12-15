@@ -1,0 +1,1823 @@
+{
+ "so": "build/k_c8579b58d9/nvlk_c8579b58d9.so",
+ "kernels_cu_sha256": "c8579b58d9e1262267c5ebf4803e56c33cf3068b08a09cbad9eac3f6d79feed0",
+ "kernels": {
+  "void k_lat<OpMIX, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpMIX, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "IMAD": 32,
+      "LOP3.LUT": 32,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpM61, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpM61, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 14,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 1432,
+   "loops": [
+    {
+     "start": 848,
+     "end": 22416,
+     "n": 1349,
+     "mnemonics": {
+      "UIMAD.WIDE.U32": 256,
+      "UIADD3.X": 192,
+      "UIADD3": 192,
+      "ULOP3.LUT": 192,
+      "UIMAD": 128,
+      "UMOV": 64,
+      "USHF.R.U32.HI": 64,
+      "UIMAD.WIDE.U32.X": 64,
+      "USHF.L.U32": 64,
+      "USHF.L.U64.HI": 64,
+      "ULEA.HI": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpGOLD, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpGOLD, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 14,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 1872,
+   "loops": [
+    {
+     "start": 784,
+     "end": 29520,
+     "n": 1797,
+     "mnemonics": {
+      "UIADD3": 384,
+      "UIMAD.WIDE.U32": 320,
+      "UIADD3.X": 256,
+      "USEL": 256,
+      "UIMAD": 128,
+      "UMOV": 128,
+      "UISETP.GE.U32.AND": 128,
+      "UISETP.GE.U32.AND.EX": 128,
+      "UIMAD.WIDE.U32.X": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpMONT, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpMONT, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 14,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 2584,
+   "loops": [
+    {
+     "start": 880,
+     "end": 40880,
+     "n": 2501,
+     "mnemonics": {
+      "UIMAD.WIDE.U32": 512,
+      "UIADD3": 448,
+      "UIADD3.X": 320,
+      "UIMAD": 256,
+      "USEL": 192,
+      "UMOV": 128,
+      "UIMAD.WIDE.U32.X": 128,
+      "UISETP.GE.U32.AND": 128,
+      "UISETP.NE.U32.AND": 64,
+      "UISETP.NE.AND.EX": 64,
+      "UISETP.LT.U32.AND": 64,
+      "UISETP.GE.U32.AND.EX": 64,
+      "UISETP.LT.U32.OR.EX": 64,
+      "UISETP.GE.U32.OR.EX": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpPRMT, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpPRMT, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "PRMT": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpSHF, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpSHF, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "SHF.L.W.U32.HI": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpIADD3, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpIADD3, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "IADD3": 65,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpLOP3, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpLOP3, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "LOP3.LUT": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpMUL64FULL, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpMUL64FULL, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 39,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 840,
+   "loops": [
+    {
+     "start": 3696,
+     "end": 13024,
+     "n": 584,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 256,
+      "IADD3": 179,
+      "IADD3.X": 64,
+      "IMAD.WIDE.U32.X": 64,
+      "IMAD.IADD": 13,
+      "MOV": 2,
+      "UIADD3": 1,
+      "UIADD3.X": 1,
+      "UISETP.GE.U32.AND": 1,
+      "UISETP.GE.U32.AND.EX": 1,
+      "PLOP3.LUT": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpMUL64HI, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpMUL64HI, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 720,
+   "loops": [
+    {
+     "start": 3696,
+     "end": 10992,
+     "n": 457,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 192,
+      "IADD3": 128,
+      "IADD3.X": 64,
+      "IMAD.WIDE.U32.X": 64,
+      "IMAD.MOV.U32": 2,
+      "UIADD3": 1,
+      "UIADD3.X": 1,
+      "UISETP.GE.U32.AND": 1,
+      "UISETP.GE.U32.AND.EX": 1,
+      "PLOP3.LUT": 1,
+      "MOV": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpMUL64LO, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpMUL64LO, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 39,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 520,
+   "loops": [
+    {
+     "start": 3696,
+     "end": 7904,
+     "n": 264,
+     "mnemonics": {
+      "IMAD": 128,
+      "IMAD.WIDE.U32": 64,
+      "IADD3": 64,
+      "MOV": 2,
+      "UIADD3": 1,
+      "UIADD3.X": 1,
+      "UISETP.GE.U32.AND": 1,
+      "UISETP.GE.U32.AND.EX": 1,
+      "PLOP3.LUT": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpIMADW, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpIMADW, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 38,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 328,
+   "loops": [
+    {
+     "start": 3680,
+     "end": 4800,
+     "n": 71,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 64,
+      "IADD3": 1,
+      "IADD3.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "IMAD.MOV.U32": 1,
+      "MOV": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_lat<OpIMAD, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_lat<OpIMAD, (int)32>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 32,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 304,
+   "loops": [
+    {
+     "start": 3360,
+     "end": 4448,
+     "n": 69,
+     "mnemonics": {
+      "IMAD": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_tput<OpMIX, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpMIX, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "IMAD": 32,
+      "LOP3.LUT": 32,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "IMAD+LOP3",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "IMAD": 0.5,
+    "LOP3.LUT": 0.5,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpM61, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpM61, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 576,
+   "loops": [
+    {
+     "start": 2944,
+     "end": 8384,
+     "n": 341,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 64,
+      "LOP3.LUT": 48,
+      "IMAD.X": 46,
+      "IADD3": 35,
+      "IMAD": 32,
+      "IMAD.MOV.U32": 16,
+      "IMAD.WIDE.U32.X": 16,
+      "SHF.L.U64.HI": 16,
+      "SHF.R.U32.HI": 16,
+      "LEA.HI": 16,
+      "IMAD.SHL.U32": 15,
+      "IMAD.IADD": 14,
+      "IADD3.X": 3,
+      "SHF.L.U32": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MODMUL.M61",
+   "ops_per_loop_iteration": 16,
+   "instr_per_op": 21.3125,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 4.0,
+    "LOP3.LUT": 3.0,
+    "IMAD.X": 2.875,
+    "IADD3": 2.188,
+    "IMAD": 2.0,
+    "IMAD.MOV.U32": 1.0,
+    "IMAD.WIDE.U32.X": 1.0,
+    "SHF.L.U64.HI": 1.0,
+    "SHF.R.U32.HI": 1.0,
+    "LEA.HI": 1.0,
+    "IMAD.SHL.U32": 0.938,
+    "IMAD.IADD": 0.875,
+    "IADD3.X": 0.188,
+    "SHF.L.U32": 0.062,
+    "ISETP.GE.U32.AND": 0.062,
+    "ISETP.GE.U32.AND.EX": 0.062,
+    "BRA": 0.062
+   }
+  },
+  "void k_tput<OpGOLD, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpGOLD, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 656,
+   "loops": [
+    {
+     "start": 2688,
+     "end": 9712,
+     "n": 440,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 80,
+      "IADD3": 65,
+      "SEL": 64,
+      "IMAD.X": 33,
+      "ISETP.GE.U32.AND": 33,
+      "ISETP.GE.U32.AND.EX": 33,
+      "IMAD": 32,
+      "IADD3.X": 32,
+      "IMAD.MOV.U32": 16,
+      "IMAD.WIDE.U32.X": 16,
+      "IMAD.IADD": 16,
+      "VIADD": 16,
+      "UMOV": 3,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MODMUL.GOLD",
+   "ops_per_loop_iteration": 16,
+   "instr_per_op": 27.5,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 5.0,
+    "IADD3": 4.062,
+    "SEL": 4.0,
+    "IMAD.X": 2.062,
+    "ISETP.GE.U32.AND": 2.062,
+    "ISETP.GE.U32.AND.EX": 2.062,
+    "IMAD": 2.0,
+    "IADD3.X": 2.0,
+    "IMAD.MOV.U32": 1.0,
+    "IMAD.WIDE.U32.X": 1.0,
+    "IMAD.IADD": 1.0,
+    "VIADD": 1.0,
+    "UMOV": 0.188,
+    "BRA": 0.062
+   }
+  },
+  "void k_tput<OpMONT, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpMONT, (int)4, (int)2>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 56,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 864,
+   "loops": [
+    {
+     "start": 2976,
+     "end": 13024,
+     "n": 629,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 128,
+      "IADD3": 85,
+      "IMAD.X": 68,
+      "IMAD": 64,
+      "SEL": 48,
+      "ISETP.GE.U32.AND": 33,
+      "IMAD.WIDE.U32.X": 32,
+      "IMAD.IADD": 28,
+      "IMAD.MOV.U32": 28,
+      "ISETP.GE.U32.AND.EX": 17,
+      "ISETP.NE.U32.AND": 16,
+      "ISETP.NE.AND.EX": 16,
+      "ISETP.LT.U32.AND": 16,
+      "ISETP.LT.U32.OR.EX": 16,
+      "ISETP.GE.U32.OR.EX": 16,
+      "IADD3.X": 13,
+      "MOV": 4,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MODMUL.MONT",
+   "ops_per_loop_iteration": 16,
+   "instr_per_op": 39.3125,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 8.0,
+    "IADD3": 5.312,
+    "IMAD.X": 4.25,
+    "IMAD": 4.0,
+    "SEL": 3.0,
+    "ISETP.GE.U32.AND": 2.062,
+    "IMAD.WIDE.U32.X": 2.0,
+    "IMAD.IADD": 1.75,
+    "IMAD.MOV.U32": 1.75,
+    "ISETP.GE.U32.AND.EX": 1.062,
+    "ISETP.NE.U32.AND": 1.0,
+    "ISETP.NE.AND.EX": 1.0,
+    "ISETP.LT.U32.AND": 1.0,
+    "ISETP.LT.U32.OR.EX": 1.0,
+    "ISETP.GE.U32.OR.EX": 1.0,
+    "IADD3.X": 0.812,
+    "MOV": 0.25,
+    "BRA": 0.062
+   }
+  },
+  "void k_tput<OpPRMT, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpPRMT, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "PRMT": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "PRMT",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "PRMT": 1.0,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpSHF, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpSHF, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "SHF.L.W.U32.HI": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "SHF",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "SHF.L.W.U32.HI": 1.0,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpIADD3, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpIADD3, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "IADD3": 65,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "IADD3",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "IADD3": 1.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpLOP3, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpLOP3, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "LOP3.LUT": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "LOP3",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "LOP3.LUT": 1.0,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpMUL64FULL, (int)4, (int)4>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpMUL64FULL, (int)4, (int)4>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 64,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 704,
+   "loops": [
+    {
+     "start": 5536,
+     "end": 10416,
+     "n": 306,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 128,
+      "IADD3": 69,
+      "IADD3.X": 32,
+      "IMAD.WIDE.U32.X": 32,
+      "IMAD.IADD": 27,
+      "IMAD.MOV.U32": 11,
+      "UIADD3": 1,
+      "UIADD3.X": 1,
+      "UISETP.GE.U32.AND": 1,
+      "UISETP.GE.U32.AND.EX": 1,
+      "PLOP3.LUT": 1,
+      "MOV": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MUL64.FULL",
+   "ops_per_loop_iteration": 32,
+   "instr_per_op": 9.5625,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 4.0,
+    "IADD3": 2.156,
+    "IADD3.X": 1.0,
+    "IMAD.WIDE.U32.X": 1.0,
+    "IMAD.IADD": 0.844,
+    "IMAD.MOV.U32": 0.344,
+    "UIADD3": 0.031,
+    "UIADD3.X": 0.031,
+    "UISETP.GE.U32.AND": 0.031,
+    "UISETP.GE.U32.AND.EX": 0.031,
+    "PLOP3.LUT": 0.031,
+    "MOV": 0.031,
+    "BRA": 0.031
+   }
+  },
+  "void k_tput<OpMUL64HI, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpMUL64HI, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 58,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 864,
+   "loops": [
+    {
+     "start": 5520,
+     "end": 13008,
+     "n": 469,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 192,
+      "IADD3": 129,
+      "IADD3.X": 64,
+      "IMAD.WIDE.U32.X": 64,
+      "IMAD.MOV.U32": 16,
+      "ISETP.GE.U32.AND": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MUL64.HI",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 7.328125,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 3.0,
+    "IADD3": 2.016,
+    "IADD3.X": 1.0,
+    "IMAD.WIDE.U32.X": 1.0,
+    "IMAD.MOV.U32": 0.25,
+    "ISETP.GE.U32.AND": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpMUL64LO, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpMUL64LO, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 56,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 664,
+   "loops": [
+    {
+     "start": 5520,
+     "end": 9808,
+     "n": 269,
+     "mnemonics": {
+      "IMAD": 128,
+      "IMAD.WIDE.U32": 64,
+      "IADD3": 50,
+      "IMAD.IADD": 15,
+      "MOV": 5,
+      "IMAD.MOV.U32": 3,
+      "IADD3.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "MUL64.LO",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 4.203125,
+   "mnemonics_per_op": {
+    "IMAD": 2.0,
+    "IMAD.WIDE.U32": 1.0,
+    "IADD3": 0.781,
+    "IMAD.IADD": 0.234,
+    "MOV": 0.078,
+    "IMAD.MOV.U32": 0.047,
+    "IADD3.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpIMADW, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpIMADW, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 56,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 472,
+   "loops": [
+    {
+     "start": 5552,
+     "end": 6768,
+     "n": 77,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 64,
+      "IMAD.MOV.U32": 8,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "IMAD.WIDE",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.203125,
+   "mnemonics_per_op": {
+    "IMAD.WIDE.U32": 1.0,
+    "IMAD.MOV.U32": 0.125,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_tput<OpIMAD, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_tput<OpIMAD, (int)4, (int)8>(unsigned long long, unsigned long long, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 48,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 424,
+   "loops": [
+    {
+     "start": 5024,
+     "end": 6112,
+     "n": 69,
+     "mnemonics": {
+      "IMAD": 64,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "op": "IMAD",
+   "ops_per_loop_iteration": 64,
+   "instr_per_op": 1.078125,
+   "mnemonics_per_op": {
+    "IMAD": 1.0,
+    "IADD3": 0.016,
+    "IMAD.X": 0.016,
+    "ISETP.GE.U32.AND": 0.016,
+    "ISETP.GE.U32.AND.EX": 0.016,
+    "BRA": 0.016
+   }
+  },
+  "void k_chase<(bool)0>(const unsigned long long *, unsigned long long, unsigned int, unsigned long long *)": {
+   "demangled": "void k_chase<(bool)0>(const unsigned long long *, unsigned long long, unsigned int, unsigned long long *)",
+   "resources": {
+    "REG": 26,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 152,
+   "loops": [
+    {
+     "start": 352,
+     "end": 1168,
+     "n": 52,
+     "mnemonics": {
+      "LEA": 16,
+      "LEA.HI.X": 16,
+      "LDG.E.64.STRONG.GPU": 16,
+      "LDC.64": 1,
+      "VIADD": 1,
+      "ISETP.GT.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1680,
+     "end": 1904,
+     "n": 15,
+     "mnemonics": {
+      "LEA": 4,
+      "LEA.HI.X": 4,
+      "LDG.E.64.STRONG.GPU": 4,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1968,
+     "end": 2048,
+     "n": 6,
+     "mnemonics": {
+      "LEA": 1,
+      "VIADD": 1,
+      "LEA.HI.X": 1,
+      "ISETP.NE.AND": 1,
+      "LDG.E.64.STRONG.GPU": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_chase<(bool)1>(const unsigned long long *, unsigned long long, unsigned int, unsigned long long *)": {
+   "demangled": "void k_chase<(bool)1>(const unsigned long long *, unsigned long long, unsigned int, unsigned long long *)",
+   "resources": {
+    "REG": 26,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 152,
+   "loops": [
+    {
+     "start": 352,
+     "end": 1168,
+     "n": 52,
+     "mnemonics": {
+      "LEA": 16,
+      "LEA.HI.X": 16,
+      "LDG.E.64.STRONG.SYS": 16,
+      "LDC.64": 1,
+      "VIADD": 1,
+      "ISETP.GT.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1680,
+     "end": 1904,
+     "n": 15,
+     "mnemonics": {
+      "LEA": 4,
+      "LEA.HI.X": 4,
+      "LDG.E.64.STRONG.SYS": 4,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1968,
+     "end": 2048,
+     "n": 6,
+     "mnemonics": {
+      "LEA": 1,
+      "VIADD": 1,
+      "LEA.HI.X": 1,
+      "ISETP.NE.AND": 1,
+      "LDG.E.64.STRONG.SYS": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_rand<(int)128, (int)0, (bool)1>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)0, (bool)1>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 56,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 128,
+   "loops": [
+    {
+     "start": 656,
+     "end": 1392,
+     "n": 47,
+     "mnemonics": {
+      "IMAD.MOV.U32": 16,
+      "LOP3.LUT": 8,
+      "LDG.E.EF.128": 4,
+      "IMAD.U32": 3,
+      "IADD3": 3,
+      "IADD3.X": 3,
+      "UISETP.GE.U32.AND": 2,
+      "PLOP3.LUT": 2,
+      "UIADD3": 1,
+      "UIMAD.WIDE.U32": 1,
+      "UIMAD": 1,
+      "LEA": 1,
+      "LEA.HI.X": 1,
+      "BRA": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 47,
+    "mnemonics": {
+     "IMAD.MOV.U32": 16,
+     "LOP3.LUT": 8,
+     "LDG.E.EF.128": 4,
+     "IMAD.U32": 3,
+     "IADD3": 3,
+     "IADD3.X": 3,
+     "UISETP.GE.U32.AND": 2,
+     "PLOP3.LUT": 2,
+     "UIADD3": 1,
+     "UIMAD.WIDE.U32": 1,
+     "UIMAD": 1,
+     "LEA": 1,
+     "LEA.HI.X": 1,
+     "BRA": 1
+    }
+   },
+   "work_loops": []
+  },
+  "void k_rand<(int)128, (int)4, (bool)1>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)4, (bool)1>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 62,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 176,
+   "loops": [
+    {
+     "start": 1232,
+     "end": 1520,
+     "n": 19,
+     "mnemonics": {
+      "LOP3.LUT": 8,
+      "IMAD": 4,
+      "SHF.L.W.U32.HI": 4,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 624,
+     "end": 2176,
+     "n": 98,
+     "mnemonics": {
+      "LOP3.LUT": 29,
+      "IMAD.MOV.U32": 16,
+      "IMAD": 9,
+      "SHF.L.W.U32.HI": 8,
+      "BRA": 6,
+      "ISETP.NE.AND": 5,
+      "LDG.E.EF.128": 4,
+      "IADD3": 3,
+      "IMAD.X": 3,
+      "LDC": 2,
+      "UIADD3": 2,
+      "ISETP.LE.U32.AND": 2,
+      "ISETP.GE.U32.AND": 2,
+      "IMAD.WIDE.U32": 1,
+      "LEA": 1,
+      "LEA.HI.X": 1,
+      "SHF.R.U32.HI": 1,
+      "LEA.HI": 1,
+      "IMAD.IADD": 1,
+      "VIADD": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 79,
+    "mnemonics": {
+     "LOP3.LUT": 21,
+     "IMAD.MOV.U32": 16,
+     "IMAD": 5,
+     "BRA": 5,
+     "LDG.E.EF.128": 4,
+     "ISETP.NE.AND": 4,
+     "SHF.L.W.U32.HI": 4,
+     "IADD3": 3,
+     "IMAD.X": 3,
+     "LDC": 2,
+     "UIADD3": 2,
+     "ISETP.LE.U32.AND": 2,
+     "ISETP.GE.U32.AND": 2,
+     "IMAD.WIDE.U32": 1,
+     "LEA": 1,
+     "LEA.HI.X": 1,
+     "SHF.R.U32.HI": 1,
+     "LEA.HI": 1,
+     "IMAD.IADD": 1
+    }
+   },
+   "work_loops": [
+    {
+     "start": 1232,
+     "end": 1520,
+     "n": 19,
+     "mnemonics": {
+      "LOP3.LUT": 8,
+      "IMAD": 4,
+      "SHF.L.W.U32.HI": 4,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_rand<(int)1024, (int)0, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)1024, (int)0, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 31,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 160,
+   "loops": [
+    {
+     "start": 1120,
+     "end": 1936,
+     "n": 52,
+     "mnemonics": {
+      "LOP3.LUT": 18,
+      "SHF.R.U32.HI": 6,
+      "IMAD": 5,
+      "IADD3": 4,
+      "IADD3.X": 4,
+      "LDG.E.128.STRONG.GPU": 4,
+      "ISETP.LE.U32.AND": 2,
+      "BRA": 2,
+      "IMAD.HI.U32": 2,
+      "IMAD.WIDE.U32": 2,
+      "UIADD3": 1,
+      "IMAD.SHL.U32": 1,
+      "VIADD": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 52,
+    "mnemonics": {
+     "LOP3.LUT": 18,
+     "SHF.R.U32.HI": 6,
+     "IMAD": 5,
+     "IADD3": 4,
+     "IADD3.X": 4,
+     "LDG.E.128.STRONG.GPU": 4,
+     "ISETP.LE.U32.AND": 2,
+     "BRA": 2,
+     "IMAD.HI.U32": 2,
+     "IMAD.WIDE.U32": 2,
+     "UIADD3": 1,
+     "IMAD.SHL.U32": 1,
+     "VIADD": 1
+    }
+   },
+   "work_loops": []
+  },
+  "void k_rand<(int)128, (int)3, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)3, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 60,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 712,
+   "loops": [
+    {
+     "start": 4720,
+     "end": 7728,
+     "n": 189,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 32,
+      "IADD3": 32,
+      "SEL": 32,
+      "IMAD.X": 16,
+      "ISETP.GE.U32.AND": 16,
+      "ISETP.GE.U32.AND.EX": 16,
+      "IADD3.X": 16,
+      "VIADD": 9,
+      "IMAD.MOV.U32": 8,
+      "IMAD.WIDE.U32.X": 8,
+      "UMOV": 2,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 3008,
+     "end": 10560,
+     "n": 473,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 64,
+      "IADD3": 64,
+      "SEL": 60,
+      "LOP3.LUT": 42,
+      "IADD3.X": 34,
+      "ISETP.GE.U32.AND": 31,
+      "IMAD.X": 30,
+      "ISETP.GE.U32.AND.EX": 30,
+      "VIADD": 16,
+      "SHF.R.U32.HI": 15,
+      "IMAD.MOV.U32": 15,
+      "IMAD.WIDE.U32.X": 15,
+      "BRA": 10,
+      "IMAD": 10,
+      "UMOV": 8,
+      "ISETP.NE.AND": 5,
+      "IMAD.HI.U32": 4,
+      "LDG.E.128.STRONG.GPU": 4,
+      "SHF.R.U64": 4,
+      "LDC": 3,
+      "UIADD3": 2,
+      "ISETP.LE.U32.AND": 2,
+      "ULDC": 1,
+      "ULDC.64": 1,
+      "IMAD.SHL.U32": 1,
+      "ISETP.NE.U32.AND": 1,
+      "IMAD.IADD": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 284,
+    "mnemonics": {
+     "LOP3.LUT": 42,
+     "IMAD.WIDE.U32": 32,
+     "IADD3": 32,
+     "SEL": 28,
+     "IADD3.X": 18,
+     "SHF.R.U32.HI": 15,
+     "ISETP.GE.U32.AND": 15,
+     "IMAD.X": 14,
+     "ISETP.GE.U32.AND.EX": 14,
+     "IMAD": 10,
+     "BRA": 9,
+     "IMAD.MOV.U32": 7,
+     "IMAD.WIDE.U32.X": 7,
+     "VIADD": 7,
+     "UMOV": 6,
+     "ISETP.NE.AND": 4,
+     "IMAD.HI.U32": 4,
+     "LDG.E.128.STRONG.GPU": 4,
+     "SHF.R.U64": 4,
+     "LDC": 3,
+     "UIADD3": 2,
+     "ISETP.LE.U32.AND": 2,
+     "ULDC": 1,
+     "ULDC.64": 1,
+     "IMAD.SHL.U32": 1,
+     "ISETP.NE.U32.AND": 1,
+     "IMAD.IADD": 1
+    }
+   },
+   "work_loops": [
+    {
+     "start": 4720,
+     "end": 7728,
+     "n": 189,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 32,
+      "IADD3": 32,
+      "SEL": 32,
+      "IMAD.X": 16,
+      "ISETP.GE.U32.AND": 16,
+      "ISETP.GE.U32.AND.EX": 16,
+      "IADD3.X": 16,
+      "VIADD": 9,
+      "IMAD.MOV.U32": 8,
+      "IMAD.WIDE.U32.X": 8,
+      "UMOV": 2,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_rand<(int)128, (int)2, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)2, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 64,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 888,
+   "loops": [
+    {
+     "start": 4736,
+     "end": 9264,
+     "n": 284,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 56,
+      "IADD3": 40,
+      "IMAD.X": 40,
+      "SEL": 24,
+      "IMAD": 16,
+      "IMAD.MOV.U32": 16,
+      "IMAD.WIDE.U32.X": 16,
+      "ISETP.GE.U32.AND": 16,
+      "ISETP.NE.U32.AND": 8,
+      "ISETP.NE.AND.EX": 8,
+      "IMAD.IADD": 8,
+      "ISETP.LT.U32.AND": 8,
+      "ISETP.GE.U32.AND.EX": 8,
+      "ISETP.LT.U32.OR.EX": 8,
+      "ISETP.GE.U32.OR.EX": 8,
+      "LDC.64": 1,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 3008,
+     "end": 13472,
+     "n": 655,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 109,
+      "IADD3": 79,
+      "IMAD.X": 75,
+      "SEL": 45,
+      "LOP3.LUT": 42,
+      "IMAD": 40,
+      "ISETP.GE.U32.AND": 31,
+      "IMAD.MOV.U32": 30,
+      "IMAD.WIDE.U32.X": 30,
+      "ISETP.NE.U32.AND": 16,
+      "IMAD.IADD": 16,
+      "SHF.R.U32.HI": 15,
+      "ISETP.NE.AND.EX": 15,
+      "ISETP.LT.U32.AND": 15,
+      "ISETP.GE.U32.AND.EX": 15,
+      "ISETP.LT.U32.OR.EX": 15,
+      "ISETP.GE.U32.OR.EX": 15,
+      "BRA": 10,
+      "ULDC.64": 6,
+      "ISETP.NE.AND": 5,
+      "LDC.64": 5,
+      "IMAD.HI.U32": 4,
+      "IADD3.X": 4,
+      "LDG.E.128.STRONG.GPU": 4,
+      "SHF.R.U64": 4,
+      "LDC": 3,
+      "UIADD3": 2,
+      "ISETP.LE.U32.AND": 2,
+      "ULDC": 1,
+      "IMAD.SHL.U32": 1,
+      "VIADD": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 371,
+    "mnemonics": {
+     "IMAD.WIDE.U32": 53,
+     "LOP3.LUT": 42,
+     "IADD3": 39,
+     "IMAD.X": 35,
+     "IMAD": 24,
+     "SEL": 21,
+     "SHF.R.U32.HI": 15,
+     "ISETP.GE.U32.AND": 15,
+     "IMAD.MOV.U32": 14,
+     "IMAD.WIDE.U32.X": 14,
+     "BRA": 9,
+     "ISETP.NE.U32.AND": 8,
+     "IMAD.IADD": 8,
+     "ISETP.NE.AND.EX": 7,
+     "ISETP.LT.U32.AND": 7,
+     "ISETP.GE.U32.AND.EX": 7,
+     "ISETP.LT.U32.OR.EX": 7,
+     "ISETP.GE.U32.OR.EX": 7,
+     "ULDC.64": 6,
+     "ISETP.NE.AND": 4,
+     "IMAD.HI.U32": 4,
+     "IADD3.X": 4,
+     "LDG.E.128.STRONG.GPU": 4,
+     "SHF.R.U64": 4,
+     "LDC.64": 4,
+     "LDC": 3,
+     "UIADD3": 2,
+     "ISETP.LE.U32.AND": 2,
+     "ULDC": 1,
+     "IMAD.SHL.U32": 1
+    }
+   },
+   "work_loops": [
+    {
+     "start": 4736,
+     "end": 9264,
+     "n": 284,
+     "mnemonics": {
+      "IMAD.WIDE.U32": 56,
+      "IADD3": 40,
+      "IMAD.X": 40,
+      "SEL": 24,
+      "IMAD": 16,
+      "IMAD.MOV.U32": 16,
+      "IMAD.WIDE.U32.X": 16,
+      "ISETP.GE.U32.AND": 16,
+      "ISETP.NE.U32.AND": 8,
+      "ISETP.NE.AND.EX": 8,
+      "IMAD.IADD": 8,
+      "ISETP.LT.U32.AND": 8,
+      "ISETP.GE.U32.AND.EX": 8,
+      "ISETP.LT.U32.OR.EX": 8,
+      "ISETP.GE.U32.OR.EX": 8,
+      "LDC.64": 1,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_rand<(int)128, (int)1, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)1, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 40,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 272,
+   "loops": [
+    {
+     "start": 2992,
+     "end": 3280,
+     "n": 19,
+     "mnemonics": {
+      "IMAD": 16,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1504,
+     "end": 3696,
+     "n": 138,
+     "mnemonics": {
+      "IMAD": 41,
+      "LOP3.LUT": 37,
+      "SHF.R.U32.HI": 13,
+      "BRA": 7,
+      "ISETP.NE.AND": 5,
+      "IMAD.HI.U32": 4,
+      "IMAD.WIDE.U32": 4,
+      "IADD3": 4,
+      "IADD3.X": 4,
+      "LDG.E.128.STRONG.GPU": 4,
+      "LDC": 3,
+      "UIADD3": 2,
+      "ISETP.LE.U32.AND": 2,
+      "VIADD": 2,
+      "ISETP.GE.U32.AND": 2,
+      "ULDC": 1,
+      "ULDC.64": 1,
+      "IMAD.SHL.U32": 1,
+      "IMAD.IADD": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 119,
+    "mnemonics": {
+     "LOP3.LUT": 37,
+     "IMAD": 25,
+     "SHF.R.U32.HI": 13,
+     "BRA": 6,
+     "ISETP.NE.AND": 4,
+     "IMAD.HI.U32": 4,
+     "IMAD.WIDE.U32": 4,
+     "IADD3": 4,
+     "IADD3.X": 4,
+     "LDG.E.128.STRONG.GPU": 4,
+     "LDC": 3,
+     "UIADD3": 2,
+     "ISETP.LE.U32.AND": 2,
+     "ISETP.GE.U32.AND": 2,
+     "ULDC": 1,
+     "ULDC.64": 1,
+     "IMAD.SHL.U32": 1,
+     "VIADD": 1,
+     "IMAD.IADD": 1
+    }
+   },
+   "work_loops": [
+    {
+     "start": 2992,
+     "end": 3280,
+     "n": 19,
+     "mnemonics": {
+      "IMAD": 16,
+      "VIADD": 1,
+      "ISETP.NE.AND": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "void k_rand<(int)128, (int)0, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "void k_rand<(int)128, (int)0, (bool)0>(const unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int, unsigned long long, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 36,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 216,
+   "loops": [
+    {
+     "start": 1568,
+     "end": 2784,
+     "n": 77,
+     "mnemonics": {
+      "LOP3.LUT": 29,
+      "SHF.R.U32.HI": 12,
+      "IMAD": 10,
+      "IMAD.HI.U32": 4,
+      "IMAD.WIDE.U32": 4,
+      "IADD3": 4,
+      "IADD3.X": 4,
+      "LDG.E.128.STRONG.GPU": 4,
+      "ISETP.LE.U32.AND": 2,
+      "BRA": 2,
+      "UIADD3": 1,
+      "IMAD.SHL.U32": 1
+     }
+    }
+   ],
+   "outer_body_excl_work_loops": {
+    "n": 77,
+    "mnemonics": {
+     "LOP3.LUT": 29,
+     "SHF.R.U32.HI": 12,
+     "IMAD": 10,
+     "IMAD.HI.U32": 4,
+     "IMAD.WIDE.U32": 4,
+     "IADD3": 4,
+     "IADD3.X": 4,
+     "LDG.E.128.STRONG.GPU": 4,
+     "ISETP.LE.U32.AND": 2,
+     "BRA": 2,
+     "UIADD3": 1,
+     "IMAD.SHL.U32": 1
+    }
+   },
+   "work_loops": []
+  },
+  "k_fill(unsigned long long *, unsigned long long, unsigned long long)": {
+   "demangled": "k_fill(unsigned long long *, unsigned long long, unsigned long long)",
+   "resources": {
+    "REG": 12,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 64,
+   "loops": [
+    {
+     "start": 304,
+     "end": 768,
+     "n": 30,
+     "mnemonics": {
+      "LOP3.LUT": 6,
+      "IMAD": 4,
+      "SHF.R.U32.HI": 3,
+      "SHF.R.U64": 3,
+      "IADD3": 2,
+      "IADD3.X": 2,
+      "IMAD.WIDE.U32": 2,
+      "IMAD.IADD": 2,
+      "LEA": 1,
+      "LEA.HI.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "STG.E.64": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  },
+  "k_bulk(const uint4 *, unsigned long long, unsigned long long *, unsigned long long *)": {
+   "demangled": "k_bulk(const uint4 *, unsigned long long, unsigned long long *, unsigned long long *)",
+   "resources": {
+    "REG": 64,
+    "STACK": 0,
+    "SHARED": 0,
+    "LOCAL": 0,
+    "TEXTURE": 0,
+    "SURFACE": 0,
+    "SAMPLER": 0
+   },
+   "n_instr": 152,
+   "loops": [
+    {
+     "start": 624,
+     "end": 1488,
+     "n": 55,
+     "mnemonics": {
+      "LOP3.LUT": 16,
+      "IADD3": 12,
+      "IMAD.X": 8,
+      "LDG.E.EF.128": 8,
+      "IADD3.X": 4,
+      "IMAD.MOV.U32": 2,
+      "IMAD.WIDE.U32": 1,
+      "ISETP.GE.U32.AND": 1,
+      "IMAD.IADD": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    },
+    {
+     "start": 1600,
+     "end": 1776,
+     "n": 12,
+     "mnemonics": {
+      "LOP3.LUT": 4,
+      "LEA": 1,
+      "LEA.HI.X": 1,
+      "LDG.E.EF.128": 1,
+      "IADD3": 1,
+      "IMAD.X": 1,
+      "ISETP.GE.U32.AND": 1,
+      "ISETP.GE.U32.AND.EX": 1,
+      "BRA": 1
+     }
+    }
+   ]
+  }
+ }
+}

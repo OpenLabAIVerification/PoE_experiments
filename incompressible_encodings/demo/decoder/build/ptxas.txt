@@ -1,0 +1,66 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function 's2w_words' for 'sm_90a'
+ptxas info    : Function properties for s2w_words
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 28 registers, used 0 barriers
+ptxas info    : Compile time = 172.710 ms
+ptxas info    : Compiling entry function 's2w_read_v2_clk' for 'sm_90a'
+ptxas info    : Function properties for s2w_read_v2_clk
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers
+ptxas info    : Compile time = 15.643 ms
+ptxas info    : Compiling entry function 's2w_encode_v2_clk' for 'sm_90a'
+ptxas info    : Function properties for s2w_encode_v2_clk
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 62 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 7547.528 ms
+ptxas info    : Compiling entry function 's2w_copy_v2_clk' for 'sm_90a'
+ptxas info    : Function properties for s2w_copy_v2_clk
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers
+ptxas info    : Compile time = 13.843 ms
+ptxas info    : Compiling entry function 's2w_decode_v2_clk' for 'sm_90a'
+ptxas info    : Function properties for s2w_decode_v2_clk
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 112.219 ms
+ptxas info    : Compiling entry function 's2w_read_v1' for 'sm_90a'
+ptxas info    : Function properties for s2w_read_v1
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers
+ptxas info    : Compile time = 12.215 ms
+ptxas info    : Compiling entry function 's2w_read_v2' for 'sm_90a'
+ptxas info    : Function properties for s2w_read_v2
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers
+ptxas info    : Compile time = 13.584 ms
+ptxas info    : Compiling entry function 's2w_encode_v1' for 'sm_90a'
+ptxas info    : Function properties for s2w_encode_v1
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 44 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 2802.462 ms
+ptxas info    : Compiling entry function 's2w_encode_v2' for 'sm_90a'
+ptxas info    : Function properties for s2w_encode_v2
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 60 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 8012.817 ms
+ptxas info    : Compiling entry function 's2w_copy_v1' for 'sm_90a'
+ptxas info    : Function properties for s2w_copy_v1
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers
+ptxas info    : Compile time = 11.472 ms
+ptxas info    : Compiling entry function 's2w_copy_v2' for 'sm_90a'
+ptxas info    : Function properties for s2w_copy_v2
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers
+ptxas info    : Compile time = 12.231 ms
+ptxas info    : Compiling entry function 's2w_decode_v1' for 'sm_90a'
+ptxas info    : Function properties for s2w_decode_v1
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 54 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 56.001 ms
+ptxas info    : Compiling entry function 's2w_decode_v2' for 'sm_90a'
+ptxas info    : Function properties for s2w_decode_v2
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 128 bytes smem
+ptxas info    : Compile time = 108.836 ms

@@ -1,0 +1,42 @@
+== 2026-12-14T19:21:01Z start san_mem (GPU C4) pid 1108974 smi-logger 1108996
+== 2026-12-14T19:21:07Z end san_mem rc=0
+copies H2D / D2H equal the source (187.3 us, 133.7 us)
+CHECK PASS (small, 425 comparisons)
+========= ERROR SUMMARY: 0 errors
+== 2026-12-14T19:21:08Z start san_race (GPU C4) pid 1108974 smi-logger 1109187
+== 2026-12-14T19:21:15Z end san_race rc=0
+copies H2D / D2H equal the source (56.0 us, 44.4 us)
+CHECK PASS (small, 425 comparisons)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+== 2026-12-14T19:21:16Z start san_sync (GPU C4) pid 1108974 smi-logger 1109682
+== 2026-12-14T19:21:21Z end san_sync rc=0
+copies H2D / D2H equal the source (53.9 us, 44.2 us)
+CHECK PASS (small, 425 comparisons)
+========= ERROR SUMMARY: 0 errors
+== 2026-12-14T19:21:22Z start check_big (GPU C4) pid 1108974 smi-logger 1109792
+== 2026-12-14T19:21:31Z end check_big rc=0
+random reads of mapped host memory equal the replay
+copies H2D / D2H equal the source (46.4 us, 32.7 us)
+CHECK PASS (big, 423 comparisons)
+== 2026-12-14T19:21:32Z start int (GPU C4) pid 1108974 smi-logger 1109892
+== 2026-12-14T19:24:52Z end int rc=0
+MODMUL.M61   single   0.758 Tops/s,    3.24/SM/clk @ 1774 MHz | cap   0.799 Tops/s @ 1780 MHz, 317 W, E 397.45 pJ/op (275.46 above idle)
+IMAD+LOP3    single  15.804 Tops/s,   67.48/SM/clk @ 1775 MHz | cap  16.804 Tops/s @ 1778 MHz, 341 W, E 20.47 pJ/op (14.57 above idle)
+wrote results/item1_int_C4.json
+== 2026-12-14T19:24:53Z start tc (GPU C4) pid 1108974 smi-logger 1110470
+== 2026-12-14T19:26:11Z end tc rc=0
+fp8_fastacc_16384  single   944.0 T/s ( 56.5%) | cap   770.4 T/s ( 46.1%) @ 765.0 MHz, 399 W, cap flag 1.0
+int8_16384         single   775.8 T/s ( 46.4%) | cap   662.6 T/s ( 39.7%) @ 1245.0 MHz, 397 W, cap flag 1.0
+wrote results/item3_tc_C4.json
+== 2026-12-14T19:26:12Z start hbm (GPU C4) pid 1108974 smi-logger 1110693
+== 2026-12-14T19:27:15Z end hbm rc=0
+rand1024_80GiB     single     3471 GB/s ( 89.0%) @ 1319 MHz | cap     3282 GB/s ( 84.1%) @ 340 MHz, 423 W
+rand1024_32GiB     single     3476 GB/s ( 89.1%) @ 1347 MHz | cap     3292 GB/s ( 84.4%) @ 341 MHz, 423 W
+wrote results/reads_hbm_C4.json
+== 2026-12-14T19:27:16Z start l2 (GPU C4) pid 1108974 smi-logger 1110885
+== 2026-12-14T19:28:53Z end l2 rc=0
+l2_rand128_128MiB  single     4407 GB/s (113.0%) @ 715 MHz | cap     3504 GB/s ( 89.8%) @ 449 MHz, 401 W
+hbm_rand128_4GiB   single     3214 GB/s ( 82.4%) @ 1285 MHz | cap     2793 GB/s ( 71.6%) @ 975 MHz, 400 W
+wrote results/reads_l2_C4.json
+ALL DONE 2026-12-14T19:28:53Z
+exit 0

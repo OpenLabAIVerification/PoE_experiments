@@ -1,0 +1,12 @@
+  5.43 us  s2w.decode_rows(enc, out, 0, 1, 1, SK)
+  1.09 us  s2w._rows_args(enc, out, 0, 1)
+  0.16 us  s2w._base0(1, SK)
+  0.10 us  s2w._plan(1280, 1, 2, 132)
+  0.05 us  s2w._raw_stream(0)
+  0.06 us  enc.is_contiguous()
+  0.06 us  enc.data_ptr()
+  0.15 us  enc.shape[1] * enc.element_size()
+  0.08 us  enc.device.index
+  0.12 us  enc.device != out.device
+  0.04 us  enc.is_cuda
+  2.84 us  lib.cuLaunchKernel(fn, 1, 1, 1, 256, 1, 1, 0, 0, P.ptrs, None)

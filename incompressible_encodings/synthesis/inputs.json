@@ -1,0 +1,44 @@
+{
+  "kind": "cost_model_inputs",
+  "note": "Inputs of cost_model.py that come from the accounting protocol (pull request #4 of this repository, branch claude/serving-accounting-protocol at fcf868b, folder accounting_protocol/), not yet on main. Everything else the cost model reads from the rows of this study (nvl_constants/results, demo/decoder/results, demo/vllm/results).",
+  "inputs": {
+    "honest_answer_ms": {
+      "value": [
+        1.851,
+        1.875
+      ],
+      "unit": "ms",
+      "status": "measured",
+      "what": "accounting challenge, time on the GPU, H100 NVL at the 400 W cap; the model uses the mean",
+      "source": "accounting_protocol/README.md, Results section 4 'Challenges' ('Full challenge: 1.851-1.875 ms')"
+    },
+    "challenged_image_mib": {
+      "value": 94304.0,
+      "unit": "MiB",
+      "status": "measured",
+      "what": "memory the accounting challenge covers, Qwen3-32B BF16 serving on one H100 NVL",
+      "source": "accounting_protocol/README.md, Results section 2 'The challenged image and the account check'"
+    },
+    "host_offload_not_caught_gib": {
+      "value": 0.5,
+      "unit": "GiB",
+      "status": "measured",
+      "what": "pinned host memory answered over the host link without the timing catching it",
+      "source": "accounting_protocol/README.md, Results section 6 'Cheating provers', data answered from elsewhere"
+    },
+    "nvlink_peer_not_caught_gib": {
+      "value": 4.0,
+      "unit": "GiB",
+      "status": "measured",
+      "what": "memory moved to the NVLink peer GPU without the timing catching it (the challenge covers one GPU)",
+      "source": "accounting_protocol/README.md, Results section 6 'Cheating provers', data answered from elsewhere"
+    },
+    "weights_resident_gib": {
+      "value": 61.03,
+      "unit": "GiB",
+      "status": "measured",
+      "what": "Qwen3-32B BF16 weights resident in GPU memory, all tensors including the embedding",
+      "source": "accounting_protocol/README.md, Results section 1 'What occupies memory in vLLM', configuration 'CUDA graphs'"
+    }
+  }
+}

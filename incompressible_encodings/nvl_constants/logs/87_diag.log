@@ -1,0 +1,9 @@
+IMAD tput            gap 0.1 s: event 1.6265 ms, kernel span 1.5304 ms, event - span 95.6 us [91.1-97.3], start spread 0.3 us, 1769 MHz (n=12)
+IMAD tput            gap 0.0 s: event 1.5622 ms, kernel span 1.5308 ms, event - span 31.6 us [29.3-43.1], start spread 0.3 us, 1769 MHz (n=12)
+stream opk 0 M 0     gap 0.1 s: event 1.4830 ms, kernel span 1.3736 ms, event - span 110.6 us [104.2-112.0], start spread 0.3 us, 1480 MHz (n=12)
+stream opk 0 M 0     gap 0.0 s: event 1.4144 ms, kernel span 1.3763 ms, event - span 38.0 us [35.7-40.0], start spread 0.3 us, 1485 MHz (n=12)
+stream opk 4 M 296   gap 0.1 s: event 1.7828 ms, kernel span 1.6707 ms, event - span 112.4 us [105.1-131.5], start spread 0.3 us, 1466 MHz (n=12)
+stream opk 4 M 296   gap 0.0 s: event 1.7079 ms, kernel span 1.6705 ms, event - span 37.7 us [36.5-39.4], start spread 0.3 us, 1466 MHz (n=12)
+random 128 B         gap 0.1 s: event 1.4617 ms, kernel span 1.3627 ms, event - span 100.0 us [93.7-101.5], start spread 0.3 us, 1374 MHz (n=12)
+random 128 B         gap 0.0 s: event 1.3961 ms, kernel span 1.3618 ms, event - span 34.5 us [33.2-35.7], start spread 0.3 us, 1368 MHz (n=12)
+wrote results/diag_single_87.json

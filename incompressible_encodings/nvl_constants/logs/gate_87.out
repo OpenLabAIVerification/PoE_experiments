@@ -1,0 +1,22 @@
+== 2026-12-14T19:20:17Z start san_mem (GPU 87) pid 1108131 smi-logger 1108138
+== 2026-12-14T19:20:20Z end san_mem rc=0
+copies H2D / D2H equal the source (181.9 us, 131.2 us)
+CHECK PASS (small, 425 comparisons)
+========= ERROR SUMMARY: 0 errors
+== 2026-12-14T19:20:21Z start san_race (GPU 87) pid 1108131 smi-logger 1108244
+== 2026-12-14T19:20:27Z end san_race rc=0
+copies H2D / D2H equal the source (56.6 us, 44.0 us)
+CHECK PASS (small, 425 comparisons)
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+== 2026-12-14T19:20:27Z start san_sync (GPU 87) pid 1108131 smi-logger 1108733
+== 2026-12-14T19:20:31Z end san_sync rc=0
+copies H2D / D2H equal the source (54.1 us, 43.3 us)
+CHECK PASS (small, 425 comparisons)
+========= ERROR SUMMARY: 0 errors
+== 2026-12-14T19:20:32Z start check_big (GPU 87) pid 1108131 smi-logger 1108845
+== 2026-12-14T19:20:40Z end check_big rc=0
+random reads of mapped host memory equal the replay
+copies H2D / D2H equal the source (51.8 us, 34.5 us)
+CHECK PASS (big, 423 comparisons)
+ALL DONE 2026-12-14T19:20:40Z
+exit 0
