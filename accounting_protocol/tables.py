@@ -8,8 +8,9 @@ Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged i
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
-(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 18 the
-verifier's sampled labels against the scheduler's (results/coverage_check).
+(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
+per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
+(results/coverage_check). Sections 16-17 read the full harness runs on the trace of results/vllm_trace_v1.
 """
 import argparse
 import collections
@@ -91,6 +92,16 @@ def survey(R):
         print(f"| {w} | {sm['workloads'][w]['requests']} | {len(steps):,} | {int(z['lens'].sum()):,} | "
               f"{sum(s['exec_ms'] for s in steps) / 1e3:.1f} |")
     print(f"\nIn all: {tot[0]:,} steps, {tot[1]:,} token writes.\n")
+
+
+def v1_runs(R):
+    """The full harness runs on the trace of results/vllm_trace_v1 (their recorded trace), by name."""
+    out = {}
+    for f in sorted(glob.glob(os.path.join(R, "harness", "*", "results.json"))):
+        r = load(f)
+        if r.get("trace") == "results/vllm_trace_v1" and not r["meta"]["command"].count("--quick"):
+            out[os.path.basename(os.path.dirname(f))] = r
+    return out
 
 
 def image(R):
@@ -660,6 +671,217 @@ def offline_file(R):
           f"{v['reads']}; {v['seconds']} s.\n")
 
 
+def vllm_v1_remainder(R):
+    """vLLM's remainder on the trace of results/vllm_trace_v1: the memory classes at the end of serving and the
+    coverage average (SPEC 11: per step, all five workloads in sequence) of the remainder class."""
+    sys.path.insert(0, os.path.join(HERE, "scripts"))
+    from coverage_check import events_of
+    from vllm_obs.coverage import integrate, trace_intervals
+    T = os.path.join(R, "vllm_trace_v1")
+    st, mem = load(T, "startup.json"), load(T, "memory.json")
+    served = next(x for x in mem["series"] if x["label"] == "served")
+    W, cuda, board, ws = st["geometry"]["sizes"]["weight"], st["total"], served["nvml_total"], st["peak_activation_memory"]
+    header = dict(format="kvtrace1", blocks=st["kv"]["num_blocks"], block_size=16, layers=64, kv_heads=8, head_dim=128,
+                  element_bytes=2)
+    acc = dict(cuda=0.0, board=0.0)
+    n = 0
+    for w in WORKLOADS:
+        rows = [json.loads(x) for x in open(os.path.join(T, f"steps_{w}.jsonl"))]
+        iv, _, _ = trace_intervals(events_of(np.load(os.path.join(T, f"trace_{w}.npz"))), [r["act_peak"] for r in rows],
+                                   [1] * len(rows), dict(header))
+        g = integrate(iv, len(rows), dict(slots=header["blocks"] * 16, weights=W), cuda, board=board, workspace=ws)
+        acc["cuda"] += g["fraction_of_nonweight"]["other"] * len(rows)
+        acc["board"] += g["fraction_of_board_nonweight"]["other"] * len(rows)
+        n += len(rows)
+    return dict(W=W, cuda=cuda, board=board, ws=ws, classes=served["classes"]["classes"],
+                avg_cuda=acc["cuda"] / n, avg_board=acc["board"] / n)
+
+
+def remainder(R):
+    """Requirement P2: what is not challenged, per engine and profile, by measured class."""
+    runs = v1_runs(R)
+    if not runs or not os.path.exists(os.path.join(R, "vllm_trace_v1", "memory.json")):
+        return
+    print("## 16. The remainder per engine and profile (requirement P2, measured)\n")
+    print("Emulation: the full runs on the trace of results/vllm_trace_v1, at setup (the remainder is fixed then: "
+          "allocation-free serving). MiB; share of the board's non-weight bytes (NVML total minus the weights).\n")
+    print("| Class | " + " | ".join(f"{k} ({r['account_check']['profile']})" for k, r in runs.items()) +
+          " | Could a leaner implementation use it (from the measured class) |")
+    print("|---|" + "---|" * len(runs) + "---|")
+
+    def col(f):
+        return " | ".join(f"{mib(f(r))} ({100 * f(r) / (r['memory']['nvml_total'] - r['account']['weights_bytes']):.2f}%)"
+                          for r in runs.values())
+
+    def floor(sub):                                  # section 3's rows, lazy loading
+        return min(load(f)["context_floor"] for f in glob.glob(os.path.join(R, "ctx_floor", sub, "LAZY_*.json")))
+    stack = floor("floor_shard_limits1k") - floor("floor_shard_stack16")
+    rows = [("NVML reserve", lambda r: r["memory"]["nvml_reserve"], "no: fixed per GPU model and driver"),
+            ("CUDA context and libraries (outside PyTorch)", lambda r: r["memory"]["context"],
+             f"partly: a 16-byte per-thread stack limit instead of CUDA's 1 KiB takes {mib(stack)} MiB off it "
+             f"(section 3)"),
+            ("PyTorch outside the layout: declared buffers", lambda r: r["memory"]["torch_outside_layout"] -
+             r["memory"]["allocator_slack"], "partly: the step output rows (8,192 x 5,120 BF16, 80 MiB) are the serving engine's own; the "
+             "rest is the prover's (arena, cuBLAS workspaces, staging, previous checkpoints)"),
+            ("PyTorch outside the layout: allocator slack", lambda r: r["memory"]["allocator_slack"],
+             "yes: rounding of the allocator's blocks"),
+            ("free: margin", lambda r: r["memory"]["margin"], "no: the protocol's margin"),
+            ("free: the rest (under one 2 MiB page beyond margin and rounding)",
+             lambda r: r["memory"]["free"] - r["memory"]["margin"] - r["memory"]["pad_rounding"],
+             "no: less than a page"),
+            ("free: pad rounding (G-slice rule)", lambda r: r["memory"]["pad_rounding"],
+             "no: the slice rule leaves 0 to G - 1 pages"),
+            ("**remainder**", lambda r: r["memory"]["nvml_total"] - r["account"]["covered"], "")]
+    for name, f, why in rows:
+        print(f"| {name} | {col(f)} | {why} |")
+    for name, r in runs.items():
+        c = r["account_check"]
+        print(f"\n{name}: profile {c['profile']} expects {mib(c['expected'])} MiB + tolerance {mib(c['tolerance'])}; the "
+              f"remainder is {mib(c['remainder'])} MiB ({'room' if c['ok'] else 'over by'} {mib(abs(c['slack']))} MiB). "
+              f"Measured context {mib(r['memory']['context'])} MiB against the profile's floor "
+              f"{mib(c['breakdown']['context_floor'])} MiB (the floor was measured with each step's forward captured "
+              f"as one graph; the forward is now launched in parts, whose driver memory is reserved at setup).")
+    v = vllm_v1_remainder(R)
+    c = v["classes"]
+    bnw = v["board"] - v["W"]
+    parts = [("NVML reserve", v["board"] - v["cuda"], "no: fixed per GPU model and driver"),
+             ("Outside PyTorch (CUDA context, libraries)", c["outside_torch"], "partly: the stack limit (measured on "
+              "the emulation, section 3)"),
+             ("Other PyTorch allocations (vLLM's buffers)", c["other_torch"], "no: serving's own buffers"),
+             ("The tracer's buffers (this run only)", c["tracer"], "yes: not in a deployment"),
+             ("CUDA graph pool", c["graph_pool"], "no: the captured graphs' memory (FULL decode graphs keep their "
+              "activations here)"),
+             ("PyTorch reserved, free, beyond the workspace", c["reserved_free"] - v["ws"], "yes: cached by the "
+              "allocator, not in use at the end of serving"),
+             ("Free (outside vLLM's 92% budget, and KV not taken by the pinned pool)", c["free"], "yes: unused")]
+    print(f"\nvLLM (results/vllm_trace_v1, CUDA graphs configuration, end of serving; the workspace, vLLM's profiled "
+          f"activation peak {v['ws'] / GiB:.2f} GiB, is not remainder: coverage credits its declared part). GiB; share of "
+          f"the board's non-weight bytes ({bnw / GiB:.2f} GiB):\n")
+    print("| Class | GiB | Share | Could a leaner implementation use it (from the measured class) |")
+    print("|---|---|---|---|")
+    for name, b, why in parts:
+        print(f"| {name} | {b / GiB:.2f} | {100 * b / bnw:.2f}% | {why} |")
+    tot = sum(b for _, b, _ in parts)
+    print(f"| **remainder at the end of serving** | **{tot / GiB:.2f}** | **{100 * tot / bnw:.2f}%** | |")
+    em = sorted({mib(r["memory"]["nvml_total"] - r["account"]["covered"]) for r in runs.values()})
+    print(f"\nCoverage's remainder class (SPEC 11), averaged per step over the five workloads in sequence: "
+          f"{100 * v['avg_cuda']:.2f}% of the CUDA-visible non-weight bytes, {100 * v['avg_board']:.2f}% of the "
+          f"board's. Against the emulation's {em[0] if len(em) == 1 else em[0] + '–' + em[-1]} MiB: what vLLM leaves "
+          f"free or cached ({(c['free'] + c['reserved_free'] - v['ws'] + c['tracer']) / GiB:.2f} GiB, the classes "
+          f"marked yes) is what an implementation with a pad would challenge.\n")
+
+
+def commits_by_rule(T, w, k=8, stage_rows=2048):
+    """Commits and announced steps of workload w of trace folder T under the prover's batching rule (prover.Image._join:
+    a decode step of at most 256 tokens joins the pending batch; the batch is committed first if the step does not
+    join, the batch holds k steps, the staging rows would overflow, or the step writes a pending slot again; any
+    other step is committed on its own). Challenges, which commit a pending batch too, are not counted."""
+    z = np.load(os.path.join(T, f"trace_{w}.npz"))
+    lens, slots = z["lens"], z["writes"][:, 2]
+    off = np.concatenate([[0], np.cumsum(lens)])
+    steps = [json.loads(x) for x in open(os.path.join(T, f"steps_{w}.jsonl"))]
+    commits = announced = pend_steps = pend_n = 0
+    pend = set()
+    for i, st in enumerate(steps):
+        sl = slots[off[i]:off[i + 1]]
+        n = len(sl)
+        if n == 0:
+            continue
+        announced += 1
+        batch = st.get("prefill_tokens", 1) == 0 and n <= 256
+        if pend_n and (not batch or pend_steps >= k or pend_n + n > stage_rows or not pend.isdisjoint(sl.tolist())):
+            commits, pend_steps, pend_n, pend = commits + 1, 0, 0, set()
+        if batch:
+            pend_steps, pend_n = pend_steps + 1, pend_n + n
+            pend.update(sl.tolist())
+        else:
+            commits += 1
+    return commits + (1 if pend_n else 0), announced, len(steps), int(lens.sum())
+
+
+def storage(R):
+    """Requirement R5: storage per GPU-day: bytes measured in the harness rows, rates of bare default vLLM."""
+    runs = v1_runs(R)
+    if not runs or not os.path.exists(os.path.join(R, "vllm_config", "board_a")):
+        return
+    DAY = 86400
+    print("## 17. Storage per GPU-day (requirement R5; bytes measured, rates of vLLM's default configuration)\n")
+    cols = {}
+    A = vcfg_measured(vcfg_runs(R)["board_a"])["default"]
+    T = os.path.join(R, "vllm_trace_v1")
+    for w in ("pressure", "continuous"):
+        c_, a_, S, wr = commits_by_rule(T, w)
+        rows = [x["sm"]["workloads"][w] for x in A]
+        meas = [r["workloads"][w]["commits"] / r["workloads"][w]["steps"] for r in runs.values()]
+        cols[w] = dict(src=f"results/vllm_trace_v1, A", sps=float(np.median([x["steps"] / x["seconds"] for x in rows])),
+                       tps=float(np.median([wr / x["seconds"] for x in rows])), cpst=float(np.median(meas)),
+                       rule=c_ / S, apst=a_ / S)
+    T30 = os.path.join(R, "vllm_trace_v1_30min")
+    w30 = sorted(glob.glob(os.path.join(R, "vllm_config", "w30_default_r*", "summary.json")))
+    w30t = sorted(load(T30, "summary.json")["workloads"]) if os.path.exists(os.path.join(T30, "summary.json")) else []
+    have30 = bool(w30t) and all(os.path.exists(os.path.join(T30, f"{x}_{w}.{e}")) for w in w30t
+                                for x, e in (("trace", "npz"), ("steps", "jsonl")))
+    if have30 and w30:
+        bare = [load(f) for f in w30]
+        for w in w30t:
+            c_, a_, S, wr = commits_by_rule(T30, w)
+            rows = [b["workloads"][w] for b in bare if w in b["workloads"]]
+            cols[w] = dict(src="results/vllm_trace_v1_30min, bare default", sps=float(np.median([x["steps"] / x["seconds"] for x in rows])),
+                           tps=float(np.median([wr / x["seconds"] for x in rows])), cpst=c_ / S, rule=c_ / S, apst=a_ / S)
+    r0 = next(iter(runs.values()))
+    L = r0["witness_log"]
+    per = lambda t: L[t]["bytes"] / L[t]["lines"] if t in L else 0.0          # noqa: E731
+    nch = L.get("nonce", dict(lines=0))["lines"]
+    ch_b = sum(L[t]["bytes"] for t in ("nonce", "reply", "draw", "missed") if t in L) / max(1, nch)
+    hon = [c for r in runs.values() for k, c in r["challenges"].items() if not c.get("cheat") and "history" in c]
+    aft = [c["history"]["after_prune"]["bytes"] for c in hon]
+    bef = [c["history"]["before_prune"]["bytes"] for c in hon]
+    opb = float(np.median([c["transition_bytes"] / c["transition_tokens"] for c in hon if c.get("transition_tokens")]))
+    evb = [c["evidence_bytes"] for c in hon if "evidence_bytes" in c]
+    evf = [(k, r["evidence_file"]["bytes"]) for k, r in runs.items() if "evidence_file" in r]
+    print(f"Bytes: records 32 B per KV slot write (the ledger entry), record contents 80 B (KV digest 32, output-row "
+          f"digest 32, header 16); the witness's log lines as it writes them (JSON; "
+          f"{', '.join(f'{t} {per(t):.0f} B' for t in ('commit', 'sched', 'nonce', 'reply', 'draw') if t in L)} per "
+          f"line in {next(iter(runs))}); chain values 32 B per commit; the commit-update openings per token written "
+          f"(median over the honest challenges of {', '.join(runs)}); the evidence of one challenge: the m drawn "
+          f"elements' reads (pickled size, median over the same challenges; the openings are their own row). Rates: per workload, steps per second as served bare in vLLM's default "
+          f"configuration (pressure, continuous: A, results/vllm_config/board_a, measured rounds "
+          f"{', '.join(x['p']['run'] for x in A)}; the 30-minute workloads: the bare default runs "
+          f"results/vllm_config/w30_default_r*), median over rounds; token writes per second: the trace's writes of "
+          f"the workload over the bare run's seconds; commits per step: measured in the full runs (pressure, "
+          f"continuous) or from the trace by the batching rule (the 30-minute workloads; the rule gives "
+          + ", ".join(f"{w} {c['rule']:.3f}" for w, c in cols.items() if w in ("pressure", "continuous")) +
+          f" against the measured " + ", ".join(f"{w} {c['cpst']:.3f}" for w, c in cols.items() if w in ("pressure", "continuous"))
+          + "; each challenge can add one commit); one challenge per second. GB = 10^9 B.\n")
+    if len(cols) == 2:
+        print("results/vllm_trace_v1_30min: " + ("its per-step files (trace_*.npz, steps_*.jsonl) are not in this "
+              "checkout" if w30t else "not in the rows") + "; its columns are left out.\n")
+    print("| Item | Unit size | " + " | ".join(f"{w} ({c['src']}: {c['sps']:.1f} steps/s, {c['tps']:,.0f} tokens/s, "
+                                             f"{c['cpst'] * c['sps']:.1f} commits/s)" for w, c in cols.items()) + " |")
+    print("|---|---|" + "---|" * len(cols))
+    items = [("Records (prover)", "32 B per write", lambda c: 32 * c["tps"] * DAY / 1e9, "GB/day"),
+             ("Record contents (prover, for the openings)", "80 B per write", lambda c: 80 * c["tps"] * DAY / 1e9, "GB/day"),
+             ("Witness log: commit lines", f"{per('commit'):.0f} B per commit",
+              lambda c: per("commit") * c["cpst"] * c["sps"] * DAY / 1e9, "GB/day"),
+             ("Witness log: announcement lines", f"{per('sched'):.0f} B per step with writes",
+              lambda c: per("sched") * c["apst"] * c["sps"] * DAY / 1e9, "GB/day"),
+             ("Witness log: challenge lines", f"{ch_b:.0f} B per challenge", lambda c: ch_b * DAY / 1e9, "GB/day"),
+             ("Chain values", "32 B per commit", lambda c: 32 * c["cpst"] * c["sps"] * DAY / 1e6, "MB/day"),
+             ("Commit-update openings (sent per challenge)", f"{opb:,.0f} B per token", lambda c: opb * c["tps"] * DAY / 1e9,
+              "GB/day"),
+             ("Evidence of the drawn elements, if every challenge's is kept", f"{np.median(evb) / 1e6:.2f} MB per challenge",
+              lambda c: np.median(evb) * DAY / 1e9, "GB/day")]
+    for name, unit, f, u in items:
+        print(f"| {name} | {unit} | " + " | ".join(f"{f(c):,.2f} {u}" for c in cols.values()) + " |")
+    print(f"\nThe prover's kept history is not per day: it is pruned at every challenge. Over the {len(hon)} honest "
+          f"challenges of {', '.join(runs)} (about a workload apart): {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB "
+          f"after pruning, at most {max(bef) / 1e6:.1f} MB before. At one challenge per second the history between "
+          f"two challenges holds about " + ", ".join(f"{w} {c['cpst'] * c['sps']:.0f}" for w, c in cols.items()) +
+          " commits." + (" The evidence file for offline verification (one challenge with its openings and the "
+          "witness's whole log since genesis, gzip JSON): " + ", ".join(f"{k} {b / 1e6:.2f} MB" for k, b in evf) + "."
+          if evf else "") + "\n")
+
+
 def coverage_check(R):
     """Requirement M: the verifier's sampled labels against coverage.py's, from results/coverage_check."""
     p = os.path.join(R, "coverage_check", "coverage_check.json")
@@ -701,7 +923,7 @@ def main():
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file, coverage_check):
+              engine_config, stall, offline_file, remainder, storage, coverage_check):
         f(R)
 
 
