@@ -62,6 +62,6 @@ rows. GPU commands are in each study's README ("Running it").
 
 ## Knowledge base
 This project is part of the AI Verification Observatory; its knowledge base is
-https://github.com/ai-verification-observatory/knowledge-base. Before starting, read its `index.md` and
+https://github.com/OpenLabAIVerification/knowledge-base. Before starting, read its `index.md` and
 `tracks/memory-exhaustion.md`. To report a result there, draft a finding from `templates/finding.md` and open a pull
 request to the knowledge base, with the commit and command behind it, including what failed.
