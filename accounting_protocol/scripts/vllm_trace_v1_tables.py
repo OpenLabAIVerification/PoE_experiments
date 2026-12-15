@@ -330,9 +330,7 @@ def coverage(R, header, events, kind="measured"):
     for w in WORKLOADS:
         print(f"| {w} | " + " | ".join(f"{100 * res[(wt, 'cuda', w)]['active'] * (cuda - W) / pool:.2f}%"
                                         for wt in ("step", "exec")) + " |")
-    print("\nThe codex branch's figure (79.17% active KV) is the KV-active column alone, over the CUDA-visible "
-          "non-weight bytes, time-weighted between the witness's cuts, on its own long-context workload and arena; "
-          "see the comparison in the report.\n")
+    print()
     return res
 
 
