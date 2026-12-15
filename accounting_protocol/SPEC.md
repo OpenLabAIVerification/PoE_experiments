@@ -1,8 +1,12 @@
 # Serving accounting protocol: specification (v1 draft)
 
-Status: draft of 2026-12-14. This document is the contract between the protocol code in `src/`, the engines that run
-it, and the tests. `REQUIREMENTS.md` maps every requirement to a test or a measurement. The rows in `results/`,
-`baseline/` and `anomalies/` were measured with the code before the amendments of section 13 and do not cover them.
+Status: draft of 2026-12-14, status updated 2026-12-15. This document is the contract between the protocol code in
+`src/`, the engines that run it, and the tests. `REQUIREMENTS.md` maps every requirement to a test or a measurement
+and gives each row's status. The full runs `results/harness/v1trace_board_{a,b}`, the stall runs
+`results/challenge_stall/v1trace_r6_1hz_board_{a,b}` and `results/coverage_check` were measured with the amended code
+of section 13; the other rows in `results/`, `baseline/` and `anomalies/` predate the amendments (`tables.py`
+section 0 compares every row's recorded code with the shipped code). Where the code does not yet do what this
+document says, the README lists it under "Differences from the measured code".
 
 ## 1. Purpose and scope
 
@@ -254,13 +258,18 @@ vLLM is **observed, not modified**, in a separate tracing run whose timing is no
 - The second source's tensor enumeration and memory meter give the classes of section 3 on real vLLM, at each startup
   stage and over serving. vLLM's own memory grows after startup.
 - The recorder needs vLLM's V1 model runner and synchronous scheduling, which differ from vLLM's defaults. A survey of
-  bare vLLM measured the difference: this configuration took 1.3–3.0% longer than the default on four workloads, and
-  its schedule matched the default's to within one step, or about 1% of steps under load (development runs; rows to
-  be recorded). The baseline of section 1 is the default configuration.
+  bare vLLM measured the difference (`results/vllm_config`, two boards; `tables.py` section 13): this configuration
+  took 1.007–1.037 times the default's time per workload and 1.016–1.017 times in total; its step counts are in the
+  same section. The baseline of section 1 is the default configuration.
 
 **Tests.** The source's test scripts stay the tests: `scripts/witness_test.py` (CPU), `attribution_test.py`,
 `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py` and the cheating provers of `run_harness.py` (GPU,
-small image). `scripts/verify_offline.py` on a small saved evidence file gives a CPU test of the whole statement.
+small image). The attribution test's section 1g checks G1 (sampled reads of KV filler, the pad and workspace filler
+get no credit); its sections 6–9 check several announced steps in flight, a challenge at every gate, the boundary
+case of section 8.1 and malformed evidence. On a CPU: `scripts/offline_test.py` runs `verify_offline.py` on the
+small evidence file shipped in `results/offline_evidence/` (accepted with its receipt; tampered and malformed copies
+rejected); `scripts/replay_test.py` tests the replay of the scheduler's events (G1 included);
+`scripts/coverage_check.py` compares the verifier's sampled labels with the scheduler's (section 11).
 
 ## 8. The offline statement
 
@@ -440,8 +449,22 @@ the draw, the labels, the account check.
 - Pruning of the witness's log.
 - The growth of commit-update openings with tokens written.
 - The protocol inside a real engine (out of scope, section 1): pause gates inside vLLM's CUDA graphs, reproducible
-  placement of its activations, and the contention between protocol work and inference.
-- Reply deadlines that transfer across boards; challenging an NVLink domain as a whole.
+  placement of its activations, and the contention between protocol work and inference. vLLM's mixed and prefill
+  steps of up to 512 tokens allocate about one attention output per layer outside the graph pool, which buffer is
+  not identified (`scripts/vllm_trace_v1_tables.py`, section 3c).
+- Reply deadlines that transfer across boards (P3) and KV moved off the GPU while replies stay on time (P1): both
+  parked (decided 2026-12-15). Challenging an NVLink domain as a whole.
+- Retention (section 10): which evidence and openings the prover keeps, and for how long, depends on when the sample
+  of challenges to prove is drawn (at each challenge, or later). Not decided here.
+- The timeouts of section 15: `reply_timeout_ns` is unset in every row (no challenge is closed as missed), and
+  `draw_timeout_ns` is not implemented (the emulation waits up to 60 s for a draw).
+- Opening from what was copied while parked (section 6.4): the emulation copies the drawn reads out under
+  `--policy hold` but still builds the openings from snapshots and replays, before its next step; the full runs do
+  not hold. The cost of the copy-out on the serving path against resuming at the reply.
+- The receipt: the verifier applies the rules of section 8.1 over the verified challenge's window, and the earlier
+  lines of the log are bound only by the receipt, which must come from the witness.
+- Same-step prefix sharing (a prefix-cache hit on a block filled in the same step) never occurred in the recorded
+  traces; its handling in the replay is tested on synthetic events only.
 
 ## 15. Parameters
 
