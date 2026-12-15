@@ -38,10 +38,10 @@ server while it serves?
   - **Prefill:** every design meets the 1.2× bar from about 512–2,048 tokens per pass on a dense model. On a sparse
     MoE the expert matrices need 8k–16k tokens per pass when each token uses 1/16 of the experts, and 16k–32k at
     1/32.
-  - **Decode:** no design meets the 1.2× bar. The cheapest Sloth design (a wide Sloth layer with a cheap key, not
-    built) costs about 1.8–1.9× at batch 1 and 1.5× at batch 64. S2-64 costs 2.4× and 1.8×. The power cap is the
-    limit: at the cap, a decoded read that is the whole step allows only about 0.5 integer instructions per byte for
-    1.2× (T2).
+  - **Decode:** no design meets the 1.2× bar. The keystream TBK-64 costs about 1.6–1.7× at batch 1 and 1.35–1.4× at
+    batch 64. The cheapest Sloth design (a wide Sloth layer with a cheap key, not built) costs about 1.8–1.9× at batch
+    1 and 1.5× at batch 64. S2-64 costs 2.4× and 1.8×. The power cap is the limit: at the cap, a decoded read that is
+    the whole step allows only about 0.5 integer instructions per byte for 1.2× (T2).
   - **KV in decode** adds time on top in proportion to the live KV, for every design (T6).
 - **Security, estimated** (T9, T10). The keystreams leave a cheater the memory it can rewrite within the deadline's
   slack, as plain memory does. The Sloth designs limit that by computation. Against them, the larger hole is a cheater
