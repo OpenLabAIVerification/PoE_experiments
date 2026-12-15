@@ -2,11 +2,16 @@
 
   python vllm_trace_v1_tables.py [--rows results/vllm_trace_v1]
 
+  python vllm_trace_v1_tables.py --rows results/vllm_trace_v1_30min [--bare results/vllm_config]
+
 Sections: 0 how the rows were made; 1 the checks; 2 the replay of the scheduler's events (exact labels) and its
-agreement with vLLM's block pool; 3 coverage (SPEC section 11), per workload, two weightings, two denominators; 4 the
-HBM classes of vLLM at each startup stage and at the end, against the earlier measurement (README, Results 1);
-5 the trace files, and the harness's loader on them; 6 storage per step and per GPU-day. The run's timing is not a
-result: it is used only as the time base of the coverage average and the step rate of the storage estimate, and both
+agreement with vLLM's block pool; 3 coverage (SPEC section 11), per workload, two weightings, two denominators: 3a with
+the measured act_peak credited (as first reported), 3b with the declared activation computed from each step's token and
+sampled-row counts, 3c that formula against the measured eager footprint; 4 the HBM classes of vLLM at each startup
+stage and at the end, against the earlier measurement (README, Results 1); 5 the trace files, and the harness's loader
+on them; 6 storage per step and per GPU-day (at the bare default configuration's rate where its rows exist); 7 the
+weight commitment over vLLM's tensors, where the run digested them. The tracing run's timing is not a result: it is
+used only as the time base of the coverage average (and of the storage estimate where no bare rows exist), and both
 say so.
 """
 import argparse
@@ -19,7 +24,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 STUDY = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(STUDY, "src"))
-from vllm_obs.coverage import ROW, integrate, trace_intervals  # noqa: E402
+from vllm_obs.coverage import ROW, declared_activation, integrate, trace_intervals  # noqa: E402
 
 WORKLOADS = ["single_decode", "long_prefill", "batch_decode", "continuous", "pressure"]
 GiB, MiB = 1 << 30, 1 << 20
@@ -82,6 +87,33 @@ def provenance(R):
     print()
 
 
+def identical_rewrites(R, w, fp_steps, bs=16):
+    """Per fingerprint interval (the steps after the previous fingerprint up to this one), the blocks written in it
+    whose every written slot ends the interval holding the same (request, position, token) as before it. Returns
+    (count over all intervals, {fingerprint step: count})."""
+    z = np.load(os.path.join(R, f"trace_{w}.npz"))
+    wr, tok, lens = z["writes"], z["tok"], z["lens"]
+    fs = np.array(fp_steps)
+    iv = np.searchsorted(fs, np.repeat(np.arange(len(lens)), lens), side="left")
+    o = np.lexsort((np.arange(len(wr)), iv, wr[:, 2]))           # by slot, interval, order of writing
+    sl, ivo = wr[o, 2], iv[o]
+    last = np.r_[(sl[1:] != sl[:-1]) | (ivo[1:] != ivo[:-1]), True]
+    g = o[last]                                                    # last write of each (slot, interval)
+    prev = np.r_[-1, g[:-1]]
+    has = np.r_[False, wr[g[1:], 2] == wr[g[:-1], 2]]             # the slot was written in an earlier interval
+    same = has & (wr[g, 0] == wr[prev, 0]) & (wr[g, 1] == wr[prev, 1]) & (tok[g] == tok[prev])
+    nb = int(wr[:, 2].max()) // bs + 1
+    key = iv[g] * nb + wr[g, 2] // bs
+    uk, inv = np.unique(key, return_inverse=True)
+    allsame = np.ones(len(uk), bool)
+    np.logical_and.at(allsame, inv, same)
+    cnt = {}
+    for k in (uk[allsame] // nb).tolist():
+        if k < len(fs):
+            cnt[int(fs[k])] = cnt.get(int(fs[k]), 0) + 1
+    return int(allsame.sum()), cnt
+
+
 def checks(R):
     sm = load(R, "summary.json")
     print("## 1. Checks per workload (counts; a failure count is the number of steps or items that failed)\n")
@@ -103,6 +135,24 @@ def checks(R):
           f"{tot['spot_records']} records recomputed on the CPU from the KV bytes. In no step did the scheduler ask "
           "for blocks to be zeroed or copied, a KV connector, speculative tokens or encoder inputs (the recorder "
           "raises on any).")
+    expl = []
+    for w in WORKLOADS:
+        fpr = load(R, f"fingerprint_{w}.json") if os.path.exists(os.path.join(R, f"fingerprint_{w}.json")) else []
+        su = [r for r in fpr if r["scheduled_unchanged"]]
+        if not su:
+            continue
+        rep, nrep = identical_rewrites(R, w, [r["step"] for r in fpr])
+        bad = [r["step"] for r in fpr if r["scheduled_unchanged"] > nrep.get(r["step"], 0)]
+        expl.append(f"{w}: {sum(r['scheduled_unchanged'] for r in su)} in {len(su)} interval(s); written blocks whose every "
+                    f"written slot ends the interval with the (request, position, token) it held before: "
+                    f"{sum(nrep.get(r['step'], 0) for r in su)} in those intervals ({rep} in all intervals); intervals with "
+                    f"more unchanged blocks than these: {len(bad)}" + (f" (steps {bad[:5]})" if bad else ""))
+    if expl:
+        print("Scheduled, unchanged: blocks the scheduler wrote whose bytes did not change between two fingerprints. A "
+              "preempted request whose block was evicted recomputes its positions with the same tokens; when the pool is "
+              "full it can get the same block back (after another request wrote into it and released it), and the block "
+              "then ends the interval with its earlier contents. "
+              + "; ".join(expl) + ".")
     print("Checked per step: slots inside the pool (before any KV read); positions equal the scheduler's; slot % 16 == "
           "position % 16; (request, position, slot) equal what the scheduler's block tables give; no position or slot "
           "twice; the token equals the request's token at that position; one record per write. Per workload: the "
@@ -133,10 +183,65 @@ def replay(R):
               f"{len(z['release']):,} | {held_ok:,} of {len(ev):,} |")
     print("\nEvery event applied without a TraceError. Held blocks: the replay's blocks with a holder after step t's "
           "event against vLLM's blocks with ref_cnt > 0 right after step t's schedule.\n")
+    for w in WORKLOADS:
+        p = prefix_computations(R, w)
+        if p:
+            n, comp = p
+            print(f"Shared prefixes in {w}: {n:,} requests start with one of the four prefixes; a prefix's first block was "
+                  f"computed (not a prefix-cache hit) {len(comp)} times (step, prefix: "
+                  + ", ".join(f"{s} {q}" for s, q, _ in comp) + "); in "
+                  f"{sum(1 for *_, o in comp if o)} of these steps the scheduler first scheduled another request with the "
+                  "same prefix, the only way a hit on a block filled in the same step can arise.\n")
     return header, out
 
 
-def coverage(R, header, events):
+def prefix_computations(R, w, npre=4, plen=1500, probe=16):
+    """The steps in which a shared prefix's first block was computed rather than hit, and whether another request with
+    that prefix was first scheduled in the same step. The prefixes are scripts/vllm_memory.py's
+    [rand_tokens(random.Random(7), 1500) for _ in range(4)], rand_tokens = randrange(1000, 150000) per token (repeated
+    here: that script imports vLLM). A request's prefix is read from the tokens of its first `probe` positions when it
+    computed them, or from the physical block its logical block 0 hit."""
+    import random
+    rng = random.Random(7)
+    P = [tuple(rng.randrange(1000, 150000) for _ in range(plen))[:probe] for _ in range(npre)]
+    z = np.load(os.path.join(R, f"trace_{w}.npz"))
+    wr, tok = z["writes"], z["tok"]
+    m = wr[:, 1] < probe
+    first = {}
+    for (q, p, _), t in zip(wr[m].tolist(), tok[m].tolist()):
+        first.setdefault(q, {})[p] = t
+    pid = {q: P.index(tuple(d[k] for k in range(probe))) for q, d in first.items()
+           if len(d) == probe and tuple(d[k] for k in range(probe)) in P}
+    b, bs = z["bind"], np.repeat(np.arange(len(z["bind_lens"])), z["bind_lens"])
+    src, comp, of = {}, [], {}
+    for (q, lb, pb, h), s in zip(b[b[:, 1] == 0].tolist(), bs[b[:, 1] == 0].tolist()):
+        if h == 0:
+            src[pb] = pid.get(q)
+            if src[pb] is not None:
+                comp.append((s, q, src[pb]))
+        of[q] = src.get(pb)
+    if not comp:
+        return None
+    nr, ns = z["new_reqs"], np.repeat(np.arange(len(z["new_lens"])), z["new_lens"])
+    first_sched = {}
+    for (q, _, _), s in zip(nr.tolist(), ns.tolist()):
+        first_sched.setdefault(q, s)
+    out = [(s, p, any(ss == s and r != q and of.get(r) == p for r, ss in first_sched.items())) for s, q, p in comp]
+    return sum(1 for v in of.values() if v is not None), out
+
+
+def sampled_of(R, w):
+    """Rows the forward computed logits for, per step: recorded (npz `sampled`), or, for rows recorded before that
+    field, the step's write ranges less one in steps that used the whole token budget (the one prefill chunk the
+    budget cut samples nothing; exact unless that chunk ended exactly at its prompt's end)."""
+    z = np.load(os.path.join(R, f"trace_{w}.npz"))
+    if "sampled" in z.files:
+        return z["sampled"].astype(np.int64), True
+    budget = load(R, "startup.json")["max_num_batched_tokens"]
+    return z["wrange_lens"] - (z["lens"] >= budget).astype(np.int64), False
+
+
+def coverage(R, header, events, kind="measured"):
     st, mem = load(R, "startup.json"), load(R, "memory.json")
     W = st["geometry"]["sizes"]["weight"]
     cuda = st["total"]
@@ -145,40 +250,64 @@ def coverage(R, header, events):
     ws = st["peak_activation_memory"]
     slots = header["blocks"] * 16
     image = dict(slots=slots, weights=W)
-    print("## 3. Coverage (SPEC section 11): time-averaged share of non-weight bytes\n")
+    if kind == "measured":
+        print("## 3a. Coverage with the measured act_peak credited (as reported before)\n")
+    else:
+        exact = all(sampled_of(R, w)[1] for w in WORKLOADS)
+        print("## 3b. Coverage (SPEC section 11) with the declared activation credited, computed from each step's "
+              "token and sampled-row counts (src/vllm_obs/coverage.declared_activation); the measured act_peak beside "
+              "it, not credited\n")
+        print("Declared = 2 B x max(81,920 n, 157,056 r) for n tokens and r sampled rows (see section 3c). Sampled rows: "
+              + ("recorded per step (the logits' rows)." if exact else "the step's write ranges, less one in steps that "
+                 "used the whole 8,192-token budget (rows recorded before the per-step count existed)."))
+        print()
     print(f"Weights {W:,} B (the model's parameters); non-weight bytes: CUDA-visible {cuda - W:,} B "
           f"({(cuda - W) / GiB:.2f} GiB), board {board - W:,} B ({(board - W) / GiB:.2f} GiB). KV pool "
           f"{slots * ROW / GiB:.2f} GiB ({slots:,} slots of {ROW // 1024} KiB). The state of a step is the one after its "
           "events. KV active: written slots in blocks a live request holds, each physical slot once; inactive: written "
-          "slots in blocks no live request holds (prefix cache); headroom: never written. Activation, declared: the "
-          "step's act_peak (the bytes its forward allocated, outside the CUDA graph pool), credited as declared by "
-          f"inference. Workspace unused by the step: vLLM's profiled peak activation ({ws / GiB:.2f} GiB, the "
+          "slots in blocks no live request holds (prefix cache); headroom: never written. Activation: "
+          + ("the step's act_peak (the bytes its forward allocated, outside the CUDA graph pool), credited as declared "
+             "by inference. " if kind == "measured" else "the declared activation (computed), credited. ") +
+          f"Workspace unused by the step: vLLM's profiled peak activation ({ws / GiB:.2f} GiB, the "
           "workspace vLLM budgets) minus the step's bytes; not credited. Weighting: per step (each step counts once), "
           "and by the step's execute time in this tracing run (a time base only; the run's timing is not a result).\n")
     res = {}
     cols = ("active", "stale", "activation", "credited", "workspace_unused", "initial", "other")
+    head = ("| Workload | KV active | KV inactive | Activation, declared | Credited (sum) | Workspace unused by the step "
+            "| KV headroom | Remainder |") if kind == "measured" else (
+            "| Workload | KV active | KV inactive | Activation, declared (computed) | Credited (sum) | act_peak, measured "
+            "(not credited) | Workspace unused by the step | KV headroom | Remainder |")
     for weighting in ("step", "exec"):
         for denom in ("cuda", "board"):
             print(f"### Weighted per {'step' if weighting == 'step' else 'execute time'}, denominator: "
                   f"{'CUDA-visible' if denom == 'cuda' else 'board (NVML)'} non-weight bytes\n")
-            print("| Workload | KV active | KV inactive | Activation, declared | Credited (sum) | Workspace unused by "
-                  "the step | KV headroom | Remainder |")
-            print("|---|---|---|---|---|---|---|---|")
-            acc, dur = dict.fromkeys(cols, 0.0), 0
+            print(head)
+            print("|---" * (head.count("|") - 1) + "|")
+            acc, dur = dict.fromkeys(cols + ("measured",), 0.0), 0
             for w in WORKLOADS:
                 rows = steps_of(R, w)
-                act = [r["act_peak"] for r in rows]
+                meas = [r["act_peak"] for r in rows]
+                if kind == "measured":
+                    act = meas
+                else:
+                    smp, _ = sampled_of(R, w)
+                    act = [declared_activation(int(r["tokens"]), int(k)) for r, k in zip(rows, smp, strict=True)]
                 wt = [1] * len(rows) if weighting == "step" else [max(1, round(r["exec_ms"] * 1000)) for r in rows]
                 iv, counts, _ = trace_intervals(events[w], act, wt, dict(header))
                 g = integrate(iv, sum(wt), image, cuda, board=board, workspace=ws)
-                f = g["fraction_of_nonweight"] if denom == "cuda" else g["fraction_of_board_nonweight"]
+                f = dict(g["fraction_of_nonweight"] if denom == "cuda" else g["fraction_of_board_nonweight"])
+                f["measured"] = sum(a * b for a, b in zip(meas, wt)) / sum(wt) / ((cuda if denom == "cuda" else board) - W)
                 res[(weighting, denom, w)] = f
-                for k in cols:
+                for k in cols + ("measured",):
                     acc[k] += f[k] * sum(wt)
                 dur += sum(wt)
-                print(f"| {w} | " + " | ".join(f"{100 * f[k]:.2f}%" for k in cols) + " |")
-            print("| all five, in sequence | " + " | ".join(f"{100 * acc[k] / dur:.2f}%" for k in cols) + " |")
+                show = cols if kind == "measured" else cols[:4] + ("measured",) + cols[4:]
+                print(f"| {w} | " + " | ".join(f"{100 * f[k]:.2f}%" for k in show) + " |")
+            if len(WORKLOADS) > 1:
+                print(f"| all {len(WORKLOADS)}, in sequence | " + " | ".join(f"{100 * acc[k] / dur:.2f}%" for k in show) + " |")
             print()
+    if kind == "measured":
+        return res
     c = served["classes"]["classes"]
     parts = [("CUDA graph pool (FULL decode graphs keep their activations here)", c["graph_pool"]),
              ("Other PyTorch allocations (vLLM's buffers)", c["other_torch"]),
@@ -311,23 +440,55 @@ def trace_files(R):
         print(f"\nscripts/run_harness.py load_trace FAILED: {type(e).__name__}: {e}\n")
 
 
-def storage(R):
+def bare_rates(bare):
+    """{workload: (rounds, median seconds, median engine steps)} of the bare runs in vLLM's default configuration."""
+    import glob
+    runs = sorted(glob.glob(os.path.join(bare, "w30_default_r*", "summary.json")))
+    by = {}
+    for f in runs:
+        for w, d in load(f)["workloads"].items():
+            by.setdefault(w, []).append((d["seconds"], d["steps"]))
+    return {w: (len(v), float(np.median([x[0] for x in v])), float(np.median([x[1] for x in v]))) for w, v in by.items()}
+
+
+def storage(R, bare=None):
     sm = load(R, "summary.json")
-    print("## 6. Storage from the real trace (bytes per step, and per GPU-day at this run's step rate)\n")
+    br = bare_rates(bare) if bare else {}
+    use_bare = bool(br) and all(w in br for w in WORKLOADS)
+    print("## 6. Storage from the real trace (bytes per step, and per GPU-day)\n")
     print("Per write: its record (32 B, the ledger entry) and the record's contents (KV digest 32 B, output-row digest "
           "32 B, header of request, position, token and slot 16 B: 80 B), which the commit-update openings need for "
           "every write since the previous challenge. Per step to the witness: the slot-list commitment S (32 B) and the "
           "chain value R (32 B; one per commit, so less with batched decode steps): 64 B unbatched, payload only. "
           "Events for exact labels, binary: bind 13 B (request, logical block, block u32, hit u8), release 4 B, write "
-          "range 12 B. The step rate is this tracing run's (step_ms: the engine step's wall time with the tracer's "
-          "work included; exec_ms: the forward alone); it is not a measured serving rate.\n")
-    print("| Workload | Steps | Writes per step | Records B/step | Record contents B/step | Witness B/step | Events "
-          "B/step | Steps per s (step_ms / exec_ms) | Records GB/day | Record contents GB/day | Events GB/day | "
-          "Witness MB/day |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    T = dict(steps=0, writes=0, ev=0, step_s=0.0, exec_s=0.0)
+          "range 12 B.")
+    if use_bare:
+        print("Per GPU-day: the trace's totals over the time the same workload took bare in vLLM's default "
+              "configuration (V2 runner, async scheduling; median of the rounds in "
+              f"{os.path.relpath(bare, STUDY)}/w30_default_r*), and the witness's 64 B per step at the bare run's step "
+              "rate (the bare run takes its own number of steps). The tracing run's own rate is not used. Events: binds, "
+              "releases and write ranges. A workload with arrivals in wall time runs at its offered load, not at the "
+              "engine's largest throughput.\n")
+        print("| Workload | Trace steps | Writes per step | Records B/step | Record contents B/step | Events B/step | Bare "
+              "rounds | Bare seconds | Bare steps per s | Records per day (M) | Events per day (M) | Records GB/day | "
+              "Record contents GB/day | Events GB/day | Witness MB/day |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    else:
+        print("The step rate is this tracing run's (step_ms: the engine step's wall time with the tracer's work included; "
+              "exec_ms: the forward alone); it is not a measured serving rate.\n")
+        print("| Workload | Steps | Writes per step | Records B/step | Record contents B/step | Witness B/step | Events "
+              "B/step | Steps per s (step_ms / exec_ms) | Records GB/day | Record contents GB/day | Events GB/day | "
+              "Witness MB/day |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    T = dict(steps=0, writes=0, ev=0, nev=0, step_s=0.0, exec_s=0.0, bare_s=0.0, bare_steps=0.0)
 
-    def line(name, S, wr, ev, ss, es):
+    def line(name, S, wr, ev, ss, es, bs=None, bsteps=None, rounds=None, nev=0):
+        if bs is not None:
+            g = DAY / bs
+            print(f"| {name} | {S:,} | {wr / S:,.1f} | {32 * wr / S:,.0f} | {80 * wr / S:,.0f} | {ev / S:,.1f} | "
+                  f"{rounds} | {bs:,.1f} | {bsteps / bs:.1f} | {wr * g / 1e6:,.1f} | {nev * g / 1e6:,.2f} | "
+                  f"{32 * wr * g / 1e9:.2f} | {80 * wr * g / 1e9:.2f} | {ev * g / 1e9:.3f} | {64 * bsteps * g / 1e6:.0f} |")
+            return
         rate = S / ss
         print(f"| {name} | {S:,} | {wr / S:,.1f} | {32 * wr / S:,.0f} | {80 * wr / S:,.0f} | 64 | {ev / S:,.1f} | "
               f"{rate:.1f} / {S / es:.1f} | {32 * wr / S * rate * DAY / 1e9:.2f} | {80 * wr / S * rate * DAY / 1e9:.2f} | "
@@ -337,29 +498,143 @@ def storage(R):
         z = np.load(os.path.join(R, f"trace_{w}.npz"))
         S, wr = len(rows), int(z["lens"].sum())
         ev = 13 * len(z["bind"]) + 4 * len(z["release"]) + 12 * len(z["wrange"])
+        nev = len(z["bind"]) + len(z["release"]) + len(z["wrange"])
         ss, es = sum(r["step_ms"] for r in rows) / 1e3, sum(r["exec_ms"] for r in rows) / 1e3
-        for k, v in (("steps", S), ("writes", wr), ("ev", ev), ("step_s", ss), ("exec_s", es)):
+        for k, v in (("steps", S), ("writes", wr), ("ev", ev), ("nev", nev), ("step_s", ss), ("exec_s", es)):
             T[k] += v
-        line(w, S, wr, ev, ss, es)
-    line("all five", T["steps"], T["writes"], T["ev"], T["step_s"], T["exec_s"])
+        if use_bare:
+            k, bs, bsteps = br[w]
+            T["bare_s"] += bs
+            T["bare_steps"] += bsteps
+            line(w, S, wr, ev, ss, es, bs, bsteps, k, nev)
+        else:
+            line(w, S, wr, ev, ss, es)
+    if len(WORKLOADS) > 1:
+        line(f"all {len(WORKLOADS)}", T["steps"], T["writes"], T["ev"], T["step_s"], T["exec_s"],
+             *((T["bare_s"], T["bare_steps"], "", T["nev"]) if use_bare else ()))
     st = load(R, "startup.json")
     ns = st["tracer"]["nslots"]
     print(f"\nRetained prover state after pruning (SPEC 10, first row) for this pool: {ns:,} slots x (80 B record "
           f"contents + 32 B ledger entry) = {ns * 112 / 1e6:.2f} MB, constant.\n")
 
 
+def activation_check(R):
+    """Section 3c: the declared activation's formula against vLLM's measured eager footprint."""
+    print("## 3c. The declared activation, and the measured eager footprint\n")
+    print("Qwen3-32B in vLLM's fused layout (BF16): residual stream and normed input [n, 5,120]; qkv_proj output "
+          "[n, 10,240] (64 query heads and 2 x 8 KV heads of 128); attention output [n, 8,192]; gate_up_proj output "
+          "[n, 51,200]; SiLU-and-mul output [n, 25,600]; down_proj and o_proj outputs [n, 5,120]; logits [r, 151,936] "
+          "for the r sampled rows. Declared (minimum live set at the step's peak, no recomputation, every operator over "
+          "the whole batch): 2 B x max(n x (5,120 + 3 x 25,600), n x (5,120 + 10,240 + 8,192), r x (5,120 + 151,936)) "
+          "= max(163,840 n, 47,104 n, 314,112 r) bytes.\n")
+    X, Y, D = [], [], []
+    rows_small = []
+    for w in WORKLOADS:
+        rows = steps_of(R, w)
+        smp, _ = sampled_of(R, w)
+        for r, k in zip(rows, smp):
+            d = declared_activation(int(r["tokens"]), int(k))
+            if r["tokens"] > 512:
+                X.append(r["tokens"])
+                Y.append(r["act_peak"])
+                D.append(d)
+            else:
+                rows_small.append((r["act_peak"], d, int(r["tokens"]), int(k)))
+    if X:
+        X, Y, D = np.array(X), np.array(Y), np.array(D)
+        a, b = np.polyfit(X, Y, 1)
+        big = X == X.max()
+        print(f"Steps of more than 512 tokens (they run without CUDA graphs: everything they hold is in act_peak): "
+              f"{len(X):,}. Measured act_peak = {a:,.1f} B per token x n + {b:,.0f} B (least squares); at "
+              f"{int(X.max()):,} tokens {int(Y[big].max()):,} B = {Y[big].max() / X.max():,.1f} B per token, against "
+              f"the declared {int(D[big].max()):,} B ({163840:,} B per token): declared / measured = "
+              f"{D[big].max() / Y[big].max():.3f}. Over these steps declared / measured ranges "
+              f"{(D / Y).min():.3f}-{(D / Y).max():.3f}.")
+        print("The measured footprint is 2 B x (2 x 5,120 + 3 x 25,600 + 8,192) = 190,464 B per token: vLLM keeps one "
+              "more [n, 5,120] tensor and one [n, 8,192] tensor alive through the MLP (consistent with the inputs of "
+              "its compiled graph pieces staying alive while the piece runs). The declared minimum does not count them.")
+    sv = os.path.join(STUDY, "results", "vllm_survey", "eager", "startup.json")
+    if os.path.exists(sv):
+        e = load(sv)
+        n, rq = e["max_num_batched_tokens"], e["max_num_seqs"]
+        d = declared_activation(n, rq)
+        print(f"vLLM's profiled peak in eager mode (results/vllm_survey/eager, the survey's D): "
+              f"{e['peak_activation_memory']:,} B for its {n:,}-token profile step = "
+              f"{e['peak_activation_memory'] / n:,.1f} B per token; declared for n = {n:,}, r = {rq}: {d:,} B "
+              f"(declared / profiled = {d / e['peak_activation_memory']:.3f}).")
+    allr = [(a, d) for a, d in zip(Y, D)] + [(x[0], x[1]) for x in rows_small] if len(X) else \
+        [(x[0], x[1]) for x in rows_small]
+    below = [(a, d) for a, d in allr if a < d]
+    print(f"Over all {len(allr):,} steps, the measured act_peak is below the declared value in {len(below):,}"
+          + (f" (largest shortfall {max(d - a for a, d in below):,.0f} B)" if below else "") + ".")
+    if rows_small:
+        m = np.array(rows_small, dtype=float)          # act_peak, declared, n, r
+        dec, mix = m[m[:, 2] == m[:, 3]], m[m[:, 2] != m[:, 3]]
+        if len(dec):
+            q = dec[:, 0] / dec[:, 3]
+            print(f"Decode-only steps (one token per request, every row sampled; FULL CUDA graphs): {len(dec):,}. Their "
+                  f"declared value is the logits term, "
+                  f"314,112 B per sampled row; act_peak per sampled row: median {np.median(q):,.0f} B (range "
+                  f"{q.min():,.0f}-{q.max():,.0f}). vLLM computes the logits after the graph, so act_peak sees them; the "
+                  "layers' activations stay in the CUDA graph pool, which act_peak does not count.")
+        if len(mix):
+            q = mix[:, 0] / mix[:, 2]
+            print(f"Other steps of up to 512 tokens (prefill chunks, or a preempted request recomputing its tokens; "
+                  f"PIECEWISE CUDA graphs): {len(mix):,}. act_peak per token: "
+                  f"median {np.median(q):,.0f} B (range {q.min():,.0f}-{q.max():,.0f}), declared / act_peak median "
+                  f"{np.median(mix[:, 1] / mix[:, 0]):.3f}. That is about 64 x 16.5 KB per token: per layer, about one "
+                  "attention output ([n, 8,192] BF16, 16,384 B per token) allocated outside the graph pool and held for "
+                  "the whole forward (which buffer it is was not identified). The layer activations of the graph "
+                  "pieces themselves stay in the pool.")
+    print()
+
+
+def weights(R):
+    p = os.path.join(R, "weights.json")
+    if not os.path.exists(p):
+        return
+    w = load(p)["summary"]
+    print("## 7. The weight commitment over the tensors vLLM holds (REQUIREMENTS R1, weights row)\n")
+    print(f"Keyed BLAKE3 digest (K_w) per tensor of vLLM's fused layout: on the CPU from the safetensors shards "
+          f"(scripts/vllm_weights_cpu.py; every shard checked against its LFS hash; q, k, v concatenated into "
+          f"qkv_proj, gate and up into gate_up_proj), and on the GPU from vLLM's live tensors right after load_model "
+          f"and again at the end of serving.\n")
+    print("| Quantity | Value |")
+    print("|---|---|")
+    for k, v in (("tensors (CPU / vLLM)", f"{w['cpu_tensors']} / {w['vllm_tensors']}"),
+                 ("digests equal on the CPU, after load_model and at the end", f"{w['matching']} of {w['tensors']}"),
+                 ("mismatches", ", ".join(w["mismatches"]) or "none"),
+                 ("bytes digested", f"{w['bytes']:,}"),
+                 ("weights root (CPU = after load_model = at the end)", f"{w['roots']['cpu']} ({'equal' if w['roots_equal'] else 'NOT equal'})"),
+                 ("bytes in whole 2 MiB pages (challenged by the layout)", f"{w['challenged_bytes']:,}"),
+                 ("tensors under one page (no region; digest only)",
+                  f"{w['under_one_page']['tensors']} tensors, {w['under_one_page']['bytes']:,} B ({', '.join(w['under_one_page']['kinds'])})"),
+                 ("tails past the last whole page (digest only)", f"{w['tails']['tensors']} tensors, {w['tails']['bytes']:,} B"),
+                 ("GPU time for all digests (s), after load / at end", f"{w['gpu_seconds']['load']} / {w['gpu_seconds']['end']}")):
+        print(f"| {k} | {v} |")
+    print()
+
+
 def main():
+    global WORKLOADS
     ap = argparse.ArgumentParser()
     ap.add_argument("--rows", default=os.path.join(STUDY, "results", "vllm_trace_v1"))
+    ap.add_argument("--bare", default=None, help="folder of bare runs in vLLM's default configuration (w30_default_r*): "
+                    "storage per GPU-day at their rate (default for the 30-minute rows: results/vllm_config)")
     a = ap.parse_args()
     R = a.rows
+    WORKLOADS = list(load(R, "summary.json")["workloads"])
+    bare = a.bare or (os.path.join(STUDY, "results", "vllm_config") if "mixed" in WORKLOADS else None)
     provenance(R)
     checks(R)
     header, ev = replay(R)
-    coverage(R, header, ev)
+    coverage(R, header, ev, "measured")
+    coverage(R, header, ev, "declared")
+    activation_check(R)
     memory(R)
     trace_files(R)
-    storage(R)
+    storage(R, bare)
+    weights(R)
 
 
 if __name__ == "__main__":

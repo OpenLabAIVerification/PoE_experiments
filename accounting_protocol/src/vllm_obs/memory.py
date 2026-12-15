@@ -2,7 +2,8 @@
 
 No device index and no model path in the info (the study's rows do not record which GPU; the revision is a
 constant). `initialization(classify=...)` also calls classify(runner) at every exit and stores its result under
-"classes" (the HBM classes by tensor, src/vllm_obs/memmap.py).
+"classes" (the HBM classes by tensor, src/vllm_obs/memmap.py); `at_load(runner)` runs right after load_model's exit
+sample (the weight digests of the loaded model).
 """
 
 import time
@@ -85,7 +86,7 @@ class Meter:
         return d
 
     @contextmanager
-    def initialization(self, classify=None):
+    def initialization(self, classify=None, at_load=None):
         from vllm.v1.worker.gpu_model_runner import GPUModelRunner
 
         def instrument(name, fn):
@@ -102,6 +103,8 @@ class Meter:
                     d["weights"] = n
                 if classify is not None:
                     d["classes"] = classify(runner)
+                if name == "load_model" and at_load is not None:
+                    at_load(runner)                     # after the sample: e.g. weight digests of the loaded model
                 return ret
 
             return call

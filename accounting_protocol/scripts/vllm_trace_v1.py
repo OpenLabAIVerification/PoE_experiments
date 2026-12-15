@@ -54,7 +54,8 @@ import b3k  # noqa: E402
 import rowmeta  # noqa: E402
 import vllm_memory as vm  # noqa: E402   (read-only: workloads, request streams, Probe, startup report)
 from prover import BS, HID, L, SLOT, Keys  # noqa: E402
-from vllm_obs import memmap, record  # noqa: E402
+from vllm_obs import memmap, record, w30  # noqa: E402
+from vllm_obs import model_image as mi  # noqa: E402
 from vllm_obs import runner as vrun  # noqa: E402
 from vllm_obs.memory import Meter  # noqa: E402
 from vllm_obs.serve import runner_of  # noqa: E402
@@ -74,6 +75,7 @@ TRACE_FIELDS = {
     "rec_digest": "per step: D_t = keyed BLAKE3 (key K_dstep) of the step's records in row order (32 bytes)",
     "ledger_root": "per step: Lambda_t = keyed BLAKE3 root (key K_led) of the per-slot ledger after the step",
     "step_us": "per step: microseconds since the workload's start when the step settled (tracing-run time)",
+    "sampled": "per step: rows the forward computed logits for (execute_model_state.logits rows)",
     "final_release": "request codes still mapped at the end of the workload",
     "records": "per written token: its 32-byte record (only with --keep-records)",
 }
@@ -139,7 +141,8 @@ class Tracer:
             if c not in self.rid_of:
                 self.rid_of[c] = rid
         n = int(sum(w[2] for w in wr))
-        st = dict(event=event, n=n)
+        lg = self.runner.execute_model_state.logits
+        st = dict(event=event, n=n, sampled=0 if lg is None else int(lg.shape[0]))
         self.chk["steps"] += 1
         if n == 0:
             self.steps.append(st)
@@ -216,7 +219,7 @@ class Tracer:
         """Fields for the step row (steps_<w>.jsonl)."""
         st = self.steps[-1]
         ev = st["event"]
-        return dict(records=st["n"], n_bind=len(ev["bind"]), n_hit=int(sum(ev["obs"]["hit"])),
+        return dict(records=st["n"], sampled=st["sampled"], n_bind=len(ev["bind"]), n_hit=int(sum(ev["obs"]["hit"])),
                     n_release=len(ev["release"]), tracer_ms=round(st.get("tracer_ms", 0.0), 3))
 
     def finish_checks(self):
@@ -260,6 +263,7 @@ class Tracer:
         out["rec_digest"] = np.frombuffer(b"".join(s.get("D", z32) for s in S), dtype=np.uint8).reshape(-1, 32)
         out["ledger_root"] = np.frombuffer(b"".join(s.get("root", z32) for s in S), dtype=np.uint8).reshape(-1, 32)
         out["step_us"] = np.array([s["event"]["us"] for s in S], dtype=np.int64)
+        out["sampled"] = np.array([s["sampled"] for s in S], dtype=np.int64)
         out["final_release"] = np.array(self.final["release"] if self.final else [], dtype=np.int64)
         if self.keep:
             out["records"] = np.concatenate([s["records"] for s in S if s["n"]]) if lens.sum() \
@@ -355,6 +359,37 @@ def files_used():
         sorted(os.path.join(ob, f) for f in os.listdir(ob) if f.endswith(".py"))
 
 
+def weights_report(wdig, cpu_json, key, path):
+    """Compare the GPU digests (after load_model, at the end of serving) with the CPU digests from the safetensors;
+    write path; return the counts."""
+    cpu = json.load(open(cpu_json))
+    cd = {t["name"]: (t["bytes"], bytes.fromhex(t["digest"])) for t in cpu["tensors"]}
+    ld, ed = wdig["load"], wdig["end"]
+    names = sorted(set(cd) | set(ld))
+    rows, mism = [], []
+    for n in names:
+        c, a, b = cd.get(n), ld.get(n), ed.get(n)
+        ok = c is not None and a is not None and b is not None and c == a == b
+        pg, tail = mi.pages((c or a)[0])
+        rows.append(dict(name=n, bytes=(c or a)[0], cpu=c[1].hex() if c else None, gpu_load=a[1].hex() if a else None,
+                         gpu_end=b[1].hex() if b else None, match=ok, pages=pg, tail=tail))
+        if not ok:
+            mism.append(n)
+    roots = dict(cpu=cpu["root"], gpu_load=mi.root(ld, key).hex(), gpu_end=mi.root(ed, key).hex())
+    small = [r for r in rows if r["pages"] == 0]
+    tails = [r for r in rows if r["pages"] and r["tail"]]
+    rep = dict(tensors=len(names), cpu_tensors=len(cd), vllm_tensors=len(ld), matching=len(names) - len(mism),
+               mismatches=mism, roots=roots, roots_equal=len(set(roots.values())) == 1,
+               bytes=sum(r["bytes"] for r in rows), challenged_bytes=sum(r["pages"] for r in rows) * mi.PAGE,
+               under_one_page=dict(tensors=len(small), bytes=sum(r["bytes"] for r in small),
+                                   kinds=sorted({r["name"].split(".")[-2] for r in small})),
+               tails=dict(tensors=len(tails), bytes=sum(r["tail"] for r in tails), names=[r["name"] for r in tails]),
+               gpu_seconds=dict(load=wdig.get("load_seconds"), end=wdig.get("end_seconds")),
+               cpu_file_sha256=rowmeta.sha256(cpu_json), cpu_root=cpu["root"])
+    json.dump(dict(summary=rep, tensors=rows), open(path, "w"), indent=1)
+    return rep
+
+
 def meta():
     m = rowmeta.meta(__file__, extra_files=files_used())
     m["job_id"] = m.get("job_id") or "none (no scheduler)"
@@ -372,9 +407,14 @@ def main():
     ap.add_argument("--blocks", type=int, default=5527,
                     help="pin vLLM's KV pool to this many blocks (num_gpu_blocks_override; 5,527 is what vLLM's default "
                          "configuration reserves on this GPU; 0: let vLLM size it)")
+    ap.add_argument("--workloads", choices=("study", "w30"), default="study",
+                    help="study: scripts/vllm_memory.py's five; w30: the 30-minute mixed and saturating ones (vllm_obs/w30.py)")
+    ap.add_argument("--weights", default=None, metavar="CPU_JSON",
+                    help="digest vLLM's weight tensors on the GPU after load_model and at the end of serving, and compare "
+                         "with this file of CPU digests from the safetensors (scripts/vllm_weights_cpu.py)")
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
-    args.config = "trace_v1"
+    args.config = "trace_v1" if args.workloads == "study" else "trace_v1_w30"
     os.makedirs(args.out, exist_ok=True)
     h = vm.nvml_handle()
     meter = Meter()
@@ -383,11 +423,20 @@ def main():
     cache0 = compile_cache()
     t0 = time.time()
     holder = {}
+    keys = Keys(*mi.TRACE_SECRETS)
+    wdig = {}
 
     def classify(r):
         holder["runner"] = r
         return memmap.classify(r, nvml_handle=h)
-    with meter.initialization(classify=classify):
+
+    def at_load(r):                                    # the weight digests right after load_model (scratch freed again)
+        if args.weights:
+            t = time.time()
+            wdig["load"] = mi.gpu_digests(vrun.weights_of(r), keys.w)
+            wdig["load_seconds"] = round(time.time() - t, 2)
+            torch.cuda.empty_cache()
+    with meter.initialization(classify=classify, at_load=at_load):
         llm = profile.open()
     init_s = time.time() - t0
     runner = runner_of(llm)
@@ -402,7 +451,6 @@ def main():
     probe = TraceProbe(llm, h)
     probe.fp_every = args.fingerprint
     rep = vm.startup_report(llm, probe, h, args)
-    keys = Keys(b"prover secret (tracing run)", b"verifier secret (tracing run)")
     tracer = Tracer(llm, probe, keys, cfg.scheduler_config.max_num_batched_tokens, args.spot, args.keep_records)
     probe.tracer = tracer
     meter.sample("tracer_ready", detail=True, classes=memmap.classify(runner, extra=tracer.tensors(), nvml_handle=h))
@@ -431,7 +479,12 @@ def main():
     summary = dict(config=args.config, startup_seconds=round(init_s, 1), capacity_tokens=cap_tokens,
                    kv_blocks=len(probe.pool.blocks), blocks_pinned=args.blocks or None,
                    workload_cap_tokens=args.cap_tokens or cap_tokens, workloads={})
-    for name, reqs in vm.workloads(args.cap_tokens or cap_tokens, args.quick):
+    wls = w30.workloads(args.quick) if args.workloads == "w30" else vm.workloads(args.cap_tokens or cap_tokens, args.quick)
+    if args.workloads == "w30":
+        summary["workload_definitions"] = dict(module="src/vllm_obs/w30.py", rate=w30.RATE, n_saturating=w30.N_SAT,
+                                               quick=args.quick, **{n: dict(requests=len(r), prompt_tokens=sum(x[1] for x in r),
+                                                                    output_tokens=sum(x[2] for x in r)) for n, r in wls})
+    for name, reqs in wls:
         llm.reset_prefix_cache()
         probe.trace, probe.fp_rows, probe.touched_since = [], [], set()
         probe.fp_prev_host = probe.fingerprint() if probe.fp_every else None
@@ -471,6 +524,12 @@ def main():
     end = meter.sample("served", detail=True, classes=memmap.classify(runner, extra=tracer.tensors(), nvml_handle=h))
     summary.update(end_classes=end["classes"], end_torch_reserved=torch.cuda.memory_reserved(),
                    end_nvml_used=vm.nvml_used(h), runner=rep["model_runner"], async_scheduling=rep["async_scheduling"])
+    if args.weights:
+        t = time.time()
+        wdig["end"] = mi.gpu_digests(vrun.weights_of(runner), keys.w)
+        wdig["end_seconds"] = round(time.time() - t, 2)
+        summary["weights"] = weights_report(wdig, args.weights, keys.w, os.path.join(args.out, "weights.json"))
+        print(f"weights: {summary['weights']}", flush=True)
     summary["meta"] = meta()
     json.dump(dict(info=meter.info, series=meter.series, peak_activation_memory=rep.get("peak_activation_memory"),
                    cudagraph_memory_estimate=rep.get("cudagraph_memory_estimate")),

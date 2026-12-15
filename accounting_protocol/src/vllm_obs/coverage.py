@@ -3,7 +3,8 @@
 SPEC section 11:
 - `integrate`: integer byte-time accumulation over left-continuous intervals, with the classes of SPEC 11: KV
   active, KV inactive ("stale"), KV headroom ("initial": never written), the activation workspace declared by
-  inference (the bytes the step's forward allocated), the part of the workspace the step does not use (with
+  inference (`declared_activation`: computed from the step's token and sampled-row counts and the architecture; the
+  bytes the step's forward allocated can be passed instead, as measured), the part of the workspace the step does not use (with
   `workspace`: the workspace's size minus the step's bytes; not credited), and the remainder (everything else that
   is not weights, "other"). Fractions are reported over the non-weight bytes of the CUDA-visible total and, with `board`, of the
   board total (NVML's), which adds NVML's reserve to the remainder.
@@ -18,6 +19,32 @@ import numpy as np
 from .replay import Replay
 
 ROW = 1 << 18
+
+# Qwen3-32B in vLLM's fused layout (one GPU, BF16): rows x columns of the tensors a forward pass materialises
+HID = 5120            # hidden size: the residual stream, the normed input, the o_proj and down_proj outputs
+QKV = 10240           # qkv_proj output: 64 query heads x 128 + 2 x 8 KV heads x 128
+ATT = 8192            # attention output (o_proj input): 64 heads x 128
+INTER = 25600         # MLP width: gate_up_proj outputs 2 x 25,600 (gate | up), SiLU-and-mul outputs 25,600
+VOCAB = 151936        # logits per sampled row (lm_head, 151,936 x 5,120)
+BF16 = 2
+
+
+def declared_activation(n, r):
+    """The activation bytes a forward over n tokens with r sampled rows must hold at its peak (SPEC 3.1, declared by
+    inference), under the assumption that activations are not compressible: every operator of vLLM's fused layout
+    reads its whole input and writes its whole output (no recomputation, no chunking within the step's batch), and a
+    tensor lives from its producer to its last consumer. The largest live set of the step:
+
+      decoder layer, at the MLP's SiLU-and-mul: residual [n, 5120] + gate_up [n, 51200] + its output [n, 25600]
+                                                   = n x 81,920 x 2 B = 163,840 B per token
+      decoder layer, at attention:               residual [n, 5120] + qkv [n, 10240] + output [n, 8192]
+                                                   = n x 23,552 x 2 B (always smaller)
+      after the last layer, the logits:          final hidden rows of the sampled tokens [r, 5120] + logits
+                                                   [r, 151936] = r x 157,056 x 2 B = 314,112 B per sampled row
+
+    declared = 2 B x max(81,920 n, 23,552 n, 157,056 r). KV writes go to the KV pool and are not counted; the
+    sampler's float32 copy of the logits and vLLM's padding of a step to a CUDA-graph size are not required."""
+    return BF16 * max(n * (HID + 3 * INTER), n * (HID + QKV + ATT), r * (HID + VOCAB))
 
 
 def integrate(intervals, stop, image, capacity, *, board=None, bin_seconds=None, workspace=0):
