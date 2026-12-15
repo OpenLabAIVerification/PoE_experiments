@@ -13,15 +13,18 @@ harness runs (--harness DIR_OR_RESULTS_JSON, default: the four shipped full runs
 4. Pause gates per workload: gates per step under three rules, cost per gate (gates row, by token count), the cost
    of cutting GEMMs into pieces, the central and upper estimates.
 5. The commit, gate and challenge costs of each harness run over the bare wall time of vLLM's default configuration
-   (results/vllm_config, configuration A, warm rounds), next to the estimate over the trace's execute time.
+   (results/vllm_config, configuration A, warm rounds): first the current full runs on the trace of
+   results/vllm_trace_v1 (--harness-v1, default: every full run on that trace), then the --harness runs (older code,
+   the trace results/vllm_trace) compactly, next to the estimate over that trace's execute time.
 
 Every percentage is an estimate: GPU time added by in-line kernels over vLLM's measured time, assuming the added
 kernels add no CPU work and overlap with nothing (see the study's README).
 
-    python baseline/tables.py [--harness results/harness/final ...] [--trace results/vllm_trace]
-           [--ceilings ...] [--commit ...] [--gates ...] [--json OUT]
+    python baseline/tables.py [--harness results/harness/final ...] [--harness-v1 results/harness/v1trace_board_a ...]
+           [--trace results/vllm_trace] [--ceilings ...] [--commit ...] [--gates ...] [--json OUT]
 """
 import argparse
+import glob
 import json
 import os
 import sys
@@ -95,6 +98,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--harness", nargs="*", default=[os.path.join(C.ROOT, "results", "harness", n) for n in
                                                       ("final", "unbatched", "batched_sampled", "batched_no_workspace")])
+    ap.add_argument("--harness-v1", nargs="*", default=sorted(
+        os.path.dirname(f) for f in glob.glob(os.path.join(C.ROOT, "results", "harness", "*", "results.json"))
+        if json.load(open(f)).get("trace") == "results/vllm_trace_v1"
+        and "--quick" not in json.load(open(f))["meta"]["command"]),
+        help="full harness runs on the trace of results/vllm_trace_v1 (section 5 only: their steps are not --trace's)")
     ap.add_argument("--trace", default=M.default_trace())
     ap.add_argument("--ceilings", default=os.path.join(R, "ceilings.json"))
     ap.add_argument("--commit", default=os.path.join(R, "commit_cost.json"))
@@ -280,8 +288,9 @@ def main():
               f"from a GPU synchronize to a GPU synchronize, median over {n_a} warm runs on {len(a_runs)} board(s) "
               f"({', '.join(a_runs)}); B = the existing estimate's denominator, vLLM's execute time summed over the "
               "recorded trace's steps (configuration B: V2 runner, async scheduling off). Assumption: every cost is added "
-              "in line to serving, with no overlap with vLLM's work and no contention, and adds no CPU work; commit and "
-              "gate counts follow the recorded trace's steps (configuration B). A's wall time includes the host side and, "
+              "in line to serving, with no overlap with vLLM's work and no contention, and adds no CPU work; gate counts "
+              "follow the recorded trace's steps (configuration B), commit counts the steps of the trace each harness run "
+              "replayed. A's wall time includes the host side and, "
               "in continuous, waiting for arrivals. Challenges: as many as the harness ran in that workload, honest ones "
               "only (one between steps, plus one during a step in long_prefill, continuous and pressure); challenge "
               "frequency is out of scope. Each challenge's cost is its GPU time as the harness measured it (between steps: "
@@ -310,12 +319,8 @@ def main():
                 gx = out["gates"][w]
                 gu, gcut = gx["gate_ms_uncut"], gx["gate_ms_cut"] + gx["cutting_ms"]
                 print(f"| {w} | {gu:.0f} | {sh(gu, w)[0]} | {sh(gu, w)[1]} | {gcut:.0f} | {sh(gcut, w)[0]} | {sh(gcut, w)[1]} |")
-        for hp in a.harness:
-            h, f = load_harness(hp)
-            print(f"\nHarness run {C.rel(f)} (decode steps pooled per commit: {h.get('batch') or 'no'}):\n")
-            print("| Workload | Commit GPU time (ms) | over B execute (existing) | over A wall | Challenges: n, GPU time (ms) "
-                  "| over B execute | over A wall | Commit + uncut gates + challenges: over B execute | over A wall |")
-            print("|---|---|---|---|---|---|---|---|---|")
+        def costs(h):
+            """Per workload: commit GPU time, the honest challenges' GPU time, the uncut gates (section 4), shares."""
             rows = {}
             for w in M.WORKLOADS:
                 if w not in h["workloads"]:
@@ -328,8 +333,43 @@ def main():
                 rows[w] = dict(commit_ms=cm, challenges=len(ch), challenge_ms=cms, gates_uncut_ms=gu,
                                commit_over_a=cm / (wall[w] * 1e3), challenge_over_a=cms / (wall[w] * 1e3),
                                total_over_a=tot / (wall[w] * 1e3), total_over_b=tot / (full[w]["exec_s"] * 1e3))
-                print(f"| {w} | {cm:.1f} | {sh(cm, w)[0]} | {sh(cm, w)[1]} | {len(ch)}, {cms:.2f} | {sh(cms, w)[0]} | "
-                      f"{sh(cms, w)[1]} | {sh(tot, w)[0]} | {sh(tot, w)[1]} |")
+            return rows
+
+        def ab(vals):
+            return vals[0] if len(set(vals)) == 1 else " / ".join(vals)
+
+        cur = [load_harness(hp) for hp in a.harness_v1]
+        if cur:
+            cr = [costs(h) for h, _ in cur]
+            print(f"\nHarness runs on the trace of results/vllm_trace_v1 (the current result; where the runs differ, "
+                  f"{' / '.join(C.rel(os.path.dirname(f)) for _, f in cur)}). Their commits follow that trace's steps "
+                  "(vLLM's V1 runner with synchronous scheduling, configuration C of tables.py section 13, on the same "
+                  "workloads token for token), so B's execute time is not their denominator; the gates are the section 4 "
+                  "estimate on the recorded trace's steps.\n")
+            print("| Workload | Commit GPU time (ms) | over A wall | Challenges: n, GPU time (ms) | over A wall | "
+                  "Commit + uncut gates + challenges: over A wall |")
+            print("|---|---|---|---|---|---|")
+            for w in M.WORKLOADS:
+                x = [r[w] for r in cr if w in r]
+                print(f"| {w} | {ab([format(v['commit_ms'], '.1f') for v in x])} | "
+                      f"{ab([pct(v['commit_over_a']) for v in x])} | "
+                      f"{ab([str(v['challenges']) + ', ' + format(v['challenge_ms'], '.2f') for v in x])} | "
+                      f"{ab([pct(v['challenge_over_a']) for v in x])} | {ab([pct(v['total_over_a']) for v in x])} |")
+            for (h, f), r in zip(cur, cr):
+                out["over_default"]["harness"][C.rel(f)] = r
+        print("\nEarlier harness runs (older code; the trace results/vllm_trace, no longer replayed), range over the five "
+              "workloads:\n")
+        print("| Harness run (decode steps pooled per commit) | Commit: over B execute (existing) | over A wall | "
+              "Challenges: n, over A wall | Commit + uncut gates + challenges: over B execute | over A wall |")
+        print("|---|---|---|---|---|---|")
+        for hp in a.harness:
+            h, f = load_harness(hp)
+            rows = costs(h)
+            rg = lambda k: f"{pct(min(r[k] for r in rows.values()))}–{pct(max(r[k] for r in rows.values()))}"  # noqa: E731
+            cb = [r["commit_ms"] / (full[w]["exec_s"] * 1e3) for w, r in rows.items()]
+            print(f"| {C.rel(f)} ({h.get('batch') or 'no'}) | {pct(min(cb))}–{pct(max(cb))} | {rg('commit_over_a')} | "
+                  f"{sum(r['challenges'] for r in rows.values())}, {rg('challenge_over_a')} | {rg('total_over_b')} | "
+                  f"{rg('total_over_a')} |")
             out["over_default"]["harness"][C.rel(f)] = rows
         print()
     if a.json:

@@ -3,14 +3,17 @@ this card's ceilings are printed by baseline/tables.py.
 
     python tables.py [--results results]
 
-Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged image and the account check, 3 the CUDA context floor,
+Sections: 0 how the rows were made (versions; every row's recorded code against the shipped code), 1 vLLM's memory
+(survey), 2 the challenged image and the account check, 3 the CUDA context floor,
 4 online commitment cost (measured in the harness), 5 challenge times, 6 honest challenges, commit updates, evidence,
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
 (bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
 (results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence), 16 the remainder
 per engine and profile, 17 storage per GPU-day, 18 the verifier's sampled labels against the scheduler's
-(results/coverage_check). Section 2 and 16-17 read the full harness runs on the trace of results/vllm_trace_v1.
+(results/coverage_check). Sections 2, 4-8, 12 and 16-17 read the full harness runs on the trace of
+results/vllm_trace_v1 (the current result); sections 2 and 4-8 also print the earlier rows (results/harness/final and
+its siblings: older code, the trace results/vllm_trace), compactly and labelled as such.
 """
 import argparse
 import collections
@@ -44,8 +47,80 @@ def mib(b):
     return f"{b / MiB:,.1f}"
 
 
+def ab(vals, f="{}"):
+    """One value if the runs agree, else each run's value in run order, separated by ' / '."""
+    s = ["–" if v is None else f.format(v) for v in vals]
+    return s[0] if len(set(s)) == 1 else " / ".join(s)
+
+
+def span(vals, f="{:.3f}"):
+    """min–max of vals, formatted (one value if they are equal)."""
+    lo, hi = f.format(min(vals)), f.format(max(vals))
+    return lo if lo == hi else f"{lo}–{hi}"
+
+
+def sha256_of(p):
+    import hashlib
+    with open(p, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def row_meta(d):
+    """A row's provenance with its script hashes (meta, harness_meta or the row itself), or None."""
+    if not isinstance(d, dict):
+        return None
+    for k in ("meta", "harness_meta"):
+        if isinstance(d.get(k), dict) and "script_sha256" in d[k]:
+            return d[k]
+    return d if "script_sha256" in d else None
+
+
+def code_check(m):
+    """{file: True if the hash the row recorded is the shipped file's} (paths relative to the study folder)."""
+    return {f: os.path.exists(os.path.join(HERE, f)) and sha256_of(os.path.join(HERE, f)) == h
+            for f, h in m["script_sha256"].items()}
+
+
+def code_vs_shipped(R):
+    """Every row file that records script hashes, grouped by row folder: which recorded files are the shipped ones."""
+    groups = collections.OrderedDict()
+    for root, lab in ((R, "results"), (os.path.join(HERE, "baseline", "results"), "baseline/results"),
+                      (os.path.join(HERE, "anomalies", "results"), "anomalies/results")):
+        for f in sorted(glob.glob(os.path.join(root, "**", "*.json"), recursive=True)):
+            m = row_meta(load(f))
+            if m is None:
+                continue
+            rel = os.path.relpath(f, root).split(os.sep)
+            two = rel[0] in ("harness", "challenge_stall", "vllm_config") and len(rel) > 2
+            groups.setdefault(lab if lab != "results" else "/".join([lab] + rel[:2 if two else 1]), []).append(m)
+    print("Recorded code against the shipped code: every row file that records the SHA-256 of its script and modules, "
+          "by row folder; a file differs when its recorded hash is not the hash of the file in this checkout (any "
+          "change counts, comments included). Hashes taken when the row file was written, except in row files of "
+          "runs made after the harness took them at the start of the run and checked them again at the end (last "
+          "column).\n")
+    print("| Rows | Row files | Files recorded | Same as shipped in every row file | Differ (row files with another "
+          "hash, of those recording the file) | Row files with hashes from the start of the run |")
+    print("|---|---|---|---|---|---|")
+    n_all = n_same = 0
+    for g, ms in groups.items():
+        chk = [code_check(m) for m in ms]
+        files = sorted({f for c in chk for f in c})
+        rec = {f: [c[f] for c in chk if f in c] for f in files}
+        diff = [f"{f.replace('<STUDY>/', '')} ({sum(not x for x in v)} of {len(v)})" for f, v in rec.items()
+                if not all(v)]
+        st = [m for m in ms if "files_changed_during_run" in m]
+        when = (f"{len(st)}: " + ("no file changed during the run" if not any(m["files_changed_during_run"] for m in st)
+                                  else "files CHANGED during the run")) if st else "none"
+        print(f"| {g} | {len(ms)} | {len(files)} | {sum(all(v) for v in rec.values())} | {', '.join(diff) or 'none'} | "
+              f"{when} |")
+        n_all += len(ms)
+        n_same += sum(all(c.values()) for c in chk)
+    print(f"\nRow files recording exactly the shipped code: {n_same} of {n_all}.\n")
+
+
 def provenance(R):
-    m = load(R, "harness", "final", "results.json")["meta"]
+    runs = v1_runs(R)
+    m = (next(iter(runs.values())) if runs else load(R, "harness", "final", "results.json"))["meta"]
     st = load(R, "vllm_trace", "startup.json")
     print("## 0. How the rows were made\n")
     print(f"Harness: {m['gpu']} ({m['memory_total_mib']:,.0f} MiB, power cap {m['power_cap_w']:.0f} W, max SM clock "
@@ -53,6 +128,7 @@ def provenance(R):
           f"{m['cuda_runtime']}), cuBLAS {m['cublas']}, numpy {m.get('numpy')}, blake3 {m.get('blake3')}; job id "
           f"{m['job_id']} (no scheduler). vLLM rows: vLLM {st['vllm']}, torch {st['torch']}, model {st['model']} revision "
           f"{st['revision'][:8]}.\n")
+    code_vs_shipped(R)
 
 
 def survey(R):
@@ -214,109 +290,206 @@ def ctx(R):
     print()
 
 
+OLDER = "older code; the trace results/vllm_trace, no longer replayed"
+
+
+def current(R, what):
+    """The section's heading line for the current runs: their names, in the order ' / ' separates their values."""
+    runs = v1_runs(R)
+    print(f"Full runs on the trace of results/vllm_trace_v1 (the current result{what}); where the runs differ, "
+          f"{' / '.join(runs)}:\n")
+    return list(runs.values())
+
+
 def online(R):
     print("## 4. Commitment cost in the harness (GPU time of the records kernel and the ledger root, measured)\n")
+    if v1_runs(R):
+        rs = current(R, ": decode steps committed 8 at a time, workspace attributed, every commit checked")
+        print("| Workload | Steps | Tokens | Commits | Commit GPU time (ms) | Max per step (ms) | Host side (ms) |")
+        print("|---|---|---|---|---|---|---|")
+        for w in WORKLOADS:
+            x = [r["workloads"][w] for r in rs]
+            print(f"| {w} | {ab([v['steps'] for v in x], '{:,}')} | {ab([v['tokens'] for v in x], '{:,}')} | "
+                  f"{ab([v.get('commits') for v in x], '{:,}')} | {ab([v['commit_ms'] for v in x], '{:.1f}')} | "
+                  f"{ab([v['commit_ms_max'] for v in x], '{:.3f}')} | {ab([v['host_ms'] for v in x], '{:.1f}')} |")
+        mcs = [r["micro_commit_ms"] for r in rs]
+        print("\nOne commit by tokens (median of 20, ms): " + ", ".join(
+            f"{k}: {ab([m[k] for m in mcs], '{:.3f}')}" for k in mcs[0] if k != "ledger_root_only")
+            + f"; the ledger root alone {ab([m['ledger_root_only'] for m in mcs], '{:.3f}')}.\n")
+        print("The shares of serving time are in baseline/tables.py section 5 (over the bare wall time of vLLM's default "
+              "configuration). These rows also hold a ratio over the tracing run's execute time; it is not printed, "
+              "because that run's timing is not a result.\n")
+    print(f"Earlier rows ({OLDER}): commit GPU time per workload in ms (its ratio over that trace's vLLM execute time, "
+          "an estimate); one commit of 1 and of 8,192 tokens and the ledger root alone (median of 20, ms):\n")
+    print("| Row | " + " | ".join(WORKLOADS) + " | One commit: 1 / 8,192 tokens; root alone |")
+    print("|---|" + "---|" * len(WORKLOADS) + "---|")
     for name, what in HARNESS:
         r = load(R, "harness", name, "results.json")
-        print(f"{name} ({what}):\n")
-        print("| Workload | Steps | Tokens | Commit GPU time (ms) | Max per step (ms) | vLLM execute time (s) | "
-              "Ratio | Host side (ms) |")
-        print("|---|---|---|---|---|---|---|---|")
-        for w in WORKLOADS:
-            x = r["workloads"][w]
-            print(f"| {w} | {x['steps']:,} | {x['tokens']:,} | {x['commit_ms']:.1f} | {x['commit_ms_max']:.3f} | "
-                  f"{x['vllm_exec_ms'] / 1e3:.1f} | {100 * x['overhead_vs_exec']:.3f}% | {x['host_ms']:.1f} |")
         mc = r["micro_commit_ms"]
-        print(f"\nOne commit by tokens (median of 20, ms): " + ", ".join(f"{k}: {v:.3f}" for k, v in mc.items()
-                                                                       if k != "ledger_root_only")
-              + f"; the ledger root alone {mc['ledger_root_only']:.3f}.\n")
-    print("The ratio is the commit GPU time over vLLM's measured execute time for the same steps (an estimate of the "
-          "share in serving: see baseline/tables.py).\n")
+        print(f"| {name} ({what}) | " + " | ".join(
+            f"{r['workloads'][w]['commit_ms']:.1f} ({100 * r['workloads'][w]['overhead_vs_exec']:.3f}%)" for w in WORKLOADS)
+            + f" | {mc['1']:.3f} / {mc['8192']:.3f}; {mc['ledger_root_only']:.3f} |")
+    print()
 
 
 def challenges(R):
+    print("## 5. Challenge times (measured)\n")
+    if v1_runs(R):
+        rs = current(R, "; the witness in the harness's process, on its own clock")
+        print("Between steps (5 timed runs each, median; 4,224 lanes x 600 rounds x 16 reads of 128 bytes):\n")
+        print("| Challenge | Bytes read (GB) | Read-only (ms) | Read-only, % of 3.9 TB/s | Full (ms) | Full, % of 3.9 TB/s | "
+              "Response hash (ms) | Witness clock: nonce to reply (ms) |")
+        print("|---|---|---|---|---|---|---|---|")
+        for w in WORKLOADS:
+            cs = [r["challenges"][w] for r in rs]
+            print(f"| {w} | {ab([c['bytes_read'] / 1e9 for c in cs], '{:.2f}')} | {ab([c['ms_mode0'] for c in cs], '{:.3f}')} | "
+                  f"{ab([100 * c['bytes_read'] / 1e9 / c['ms_mode0'] / PEAK_TBS for c in cs], '{:.1f}%')} | "
+                  f"{ab([c['ms_mode1'] for c in cs], '{:.3f}')} | "
+                  f"{ab([100 * c['bytes_read'] / 1e9 / c['ms_mode1'] / PEAK_TBS for c in cs], '{:.1f}%')} | "
+                  f"{ab([c['ms_response'] for c in cs], '{:.3f}')} | {ab([c['witness_response_ms'] for c in cs], '{:.3f}')} |")
+        print("\nDuring KV-writing steps (the forward parked at its next gate; gate = 1000 x layers written + place in the "
+              "layer):\n")
+        print("| Challenge | Tokens | GEMM pieces | Gate parked | Layers written | Pause (µs) | Response, prover (ms) | "
+              "Witness clock (ms) | Forward frozen |")
+        print("|---|---|---|---|---|---|---|---|---|")
+        for k, c0 in rs[0]["challenges"].items():
+            if "parked_gate" in c0:
+                cs = [r["challenges"][k] for r in rs]
+                print(f"| {k} | {ab([c['tokens'] for c in cs], '{:,}')} | {ab([c['pieces'] for c in cs])} | "
+                      f"{ab([c['parked_gate'] for c in cs])} | {ab([c['paused_layers'] for c in cs])} | "
+                      f"{ab([1e3 * c['pause_ms'] for c in cs], '{:.0f}')} | {ab([c['response_ms'] for c in cs], '{:.3f}')} | "
+                      f"{ab([c['witness_response_ms'] for c in cs], '{:.3f}')} | {ab([c['frozen'] for c in cs])} |")
+        print()
     r = load(R, "harness", "final", "results.json")
-    print("## 5. Challenge times (final run, measured)\n")
-    print("Between steps (5 timed runs each, median; 4,224 lanes x 600 rounds x 16 reads of 128 bytes):\n")
-    print("| Challenge | Bytes read (GB) | Read-only (ms) | Read-only, % of 3.9 TB/s | Full (ms) | Full, % of 3.9 TB/s | "
-          "Response hash (ms) | Witness clock: nonce to reply (ms) |")
-    print("|---|---|---|---|---|---|---|---|")
-    for w in WORKLOADS:
-        c = r["challenges"][w]
-        gb = c["bytes_read"] / 1e9
-        print(f"| {w} | {gb:.2f} | {c['ms_mode0']:.3f} | {100 * gb / c['ms_mode0'] / PEAK_TBS:.1f}% | {c['ms_mode1']:.3f} | "
-              f"{100 * gb / c['ms_mode1'] / PEAK_TBS:.1f}% | {c['ms_response']:.3f} | {c['witness_response_ms']:.3f} |")
-    print("\nDuring KV-writing steps (forward parked at its next gate):\n")
-    print("| Challenge | Tokens | GEMM pieces | Gate parked | Layers written | Pause (µs) | Response, prover (ms) | "
-          "Witness clock (ms) | Forward frozen |")
-    print("|---|---|---|---|---|---|---|---|---|")
-    for k, c in r["challenges"].items():
-        if "parked_gate" in c:
-            print(f"| {k} | {c['tokens']:,} | {c['pieces']} | {c['parked_gate']} | {c['paused_layers']} | "
-                  f"{1e3 * c['pause_ms']:.0f} | {c['response_ms']:.3f} | {c['witness_response_ms']:.3f} | {c['frozen']} |")
-    print()
+    bt = [r["challenges"][w] for w in WORKLOADS]
+    md = [c for c in r["challenges"].values() if "parked_gate" in c]
+    print(f"Earlier row (final: {OLDER}; each step's forward one CUDA graph): between steps read-only "
+          f"{span([c['ms_mode0'] for c in bt])} ms, full {span([c['ms_mode1'] for c in bt])} ms, response hash "
+          f"{span([c['ms_response'] for c in bt])} ms, witness clock {span([c['witness_response_ms'] for c in bt])} ms; "
+          f"during {len(md)} KV-writing steps pause {span([1e3 * c['pause_ms'] for c in md], '{:.0f}')} µs, response "
+          f"(prover) {span([c['response_ms'] for c in md])} ms, witness clock "
+          f"{span([c['witness_response_ms'] for c in md])} ms, gates parked {span([c['parked_gate'] for c in md], '{}')}, "
+          f"forward frozen in {sum(bool(c['frozen']) for c in md)} of {len(md)}.\n")
+
+
+def history_line(rs, label):
+    hs = [c["history"] for r in rs for c in list(r["challenges"].values()) + list(r["cheats"].values()) if "history" in c]
+    aft = [h["after_prune"]["bytes"] for h in hs]
+    bef = [h["before_prune"]["bytes"] for h in hs]
+    tok = sum(x["tokens"] for x in rs[0]["workloads"].values())
+    return (f"Kept history over all {len(hs)} challenges of {label}: {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB after "
+            f"pruning (per-slot record table {hs[0]['after_prune']['slot_table'] / 1e6:.1f} MB), at most "
+            f"{max(bef) / 1e6:.1f} MB before; without pruning the per-commit logs alone grow by 128 bytes per token "
+            f"written ({128 * tok / 1e6:.1f} MB over a run's {tok:,} tokens).")
 
 
 def honest(R):
+    print("## 6. Honest challenges, commit updates, evidence, the prover's kept history (measured)\n")
+    if v1_runs(R):
+        rs = current(R, "; each run's witness draws its own sample")
+        print("| Challenge | Steps announced, not yet committed | Elements accepted | Commit updates checked | Tokens in them | "
+              "Openings (MB) | Check (s) | KB per token | Evidence (MB) | KV reads: headroom, active, inactive | "
+              "Workspace reads: filler, replay | History kept after pruning (MB) | Before (MB, commits) |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+        for k, c0 in rs[0]["challenges"].items():
+            if c0.get("cheat"):
+                continue
+            cs = [r["challenges"][k] for r in rs]
+            rd = [c["reads"] for c in cs]
+            h = [c["history"] for c in cs]
+            cols = [ab([c.get("announced") for c in cs]), ab([f"{c['accepted']}/{c['elements']}" for c in cs]),
+                    ab([f"{c['transitions'] - len(c['transitions_rejected'])}/{c['transitions']}" for c in cs]),
+                    ab([c["transition_tokens"] for c in cs], "{:,}"), ab([c["transition_bytes"] / 1e6 for c in cs], "{:.2f}"),
+                    ab([c["transitions_s"] for c in cs]),
+                    ab([c["transition_bytes"] / max(1, c["transition_tokens"]) / 1e3 for c in cs], "{:.2f}"),
+                    ab([c["evidence_bytes"] / 1e6 if c.get("evidence_bytes") else None for c in cs], "{:.1f}"),
+                    ab([", ".join(str(x.get(f"label_{lab}", 0)) for lab in ("headroom", "active", "inactive"))
+                        for x in rd]),
+                    ab([f"{x.get('act_filler', 0)}, {x.get('act_replay', 0) + x.get('act_replay_parked', 0)}" for x in rd]),
+                    ab([x["after_prune"]["bytes"] / 1e6 for x in h], "{:.1f}"),
+                    ab([f"{x['before_prune']['bytes'] / 1e6:.1f}, {x['before_prune']['commits_kept']}" for x in h])]
+            print(f"| {k} | " + " | ".join(cols) + " |")
+        print("\nSteps announced: the steps the reply answers for that have no commit yet (SPEC 6.3): decode steps waiting "
+              "for their batched commit, and the running step where the forward is parked. Evidence: the drawn elements' "
+              "openings, measured as their pickled size (a size only; the evidence file is gzip JSON, section 8). "
+              "Challenges named <workload>_step<k> ran during step k, the forward parked; the others after the workload.\n")
+        print(history_line(rs, " and ".join(v1_runs(R))) + "\n")
     r = load(R, "harness", "final", "results.json")
-    print("## 6. Honest challenges, commit updates, evidence, the prover's kept history (final run, measured)\n")
-    print("| Challenge | Elements accepted | Commit updates checked | Tokens in them | Openings (MB) | Check (s) | "
-          "KB per token | Evidence (MB) | KV reads: headroom / active / inactive | Workspace reads: filler / replay | History kept after "
-          "pruning (MB) | Before (MB, commits) |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for k, c in r["challenges"].items():
-        if c.get("cheat"):
-            continue
-        rd = c["reads"]
-        h = c.get("history", {})
-        ev = f"{c['evidence_bytes'] / 1e6:.1f}" if "evidence_bytes" in c else "–"
-        print(f"| {k} | {c['accepted']}/{c['elements']} | {c['transitions'] - len(c['transitions_rejected'])}/"
-              f"{c['transitions']} | {c['transition_tokens']:,} | {c['transition_bytes'] / 1e6:.2f} | {c['transitions_s']} | "
-              f"{c['transition_bytes'] / max(1, c['transition_tokens']) / 1e3:.2f} | {ev} | {rd.get('label_headroom', 0)} / {rd.get('label_active', 0)} / {rd.get('label_inactive', 0)} | "
-              f"{rd.get('act_filler', 0)} / {rd.get('act_replay', 0) + rd.get('act_replay_parked', 0)} | "
-              f"{h['after_prune']['bytes'] / 1e6:.1f} | {h['before_prune']['bytes'] / 1e6:.1f}, "
-              f"{h['before_prune']['commits_kept']} |")
-    hs = [c["history"] for c in list(r["challenges"].values()) + list(r["cheats"].values()) if "history" in c]
-    aft = [h["after_prune"]["bytes"] for h in hs]
-    bef = [h["before_prune"]["bytes"] for h in hs]
-    tok = sum(x["tokens"] for x in r["workloads"].values())
-    print(f"\nKept history over all {len(hs)} challenges of the run: {min(aft) / 1e6:.1f}–{max(aft) / 1e6:.1f} MB after "
-          f"pruning (per-slot record table {hs[0]['after_prune']['slot_table'] / 1e6:.1f} MB), at most "
-          f"{max(bef) / 1e6:.1f} MB before; without pruning the per-commit logs alone grow by 128 bytes per token "
-          f"written ({128 * tok / 1e6:.1f} MB over the run's {tok:,} tokens).\n")
+    hon = [c for c in r["challenges"].values() if not c.get("cheat")]
+    big = max(hon, key=lambda c: c["transition_tokens"])
+    print(f"Earlier row (final: {OLDER}): {len(hon)} honest challenges, "
+          f"{sum(c['accepted'] == c['elements'] for c in hon)} of them with every element accepted; commit updates "
+          f"checked per challenge {span([c['transitions'] for c in hon], '{}')} (all ok in "
+          f"{sum(not c['transitions_rejected'] for c in hon)}), the largest window {big['transition_tokens']:,} tokens, "
+          f"{big['transition_bytes'] / 1e6:.2f} MB of openings, {big['transitions_s']} s to check; evidence "
+          f"{span([c['evidence_bytes'] / 1e6 for c in hon if 'evidence_bytes' in c], '{:.1f}')} MB. "
+          + history_line([r], "the run") + "\n")
 
 
 def cheats(R):
+    print("## 7. Cheating provers (128 drawn elements each; aimed elements where the region is small)\n")
+    if v1_runs(R):
+        rs = current(R, "; each cheat undone before the next; the draws differ between the runs")
+        print("| Cheat | Challenge rejected | Drawn elements rejected | Reasons | Aimed elements rejected | Reasons |")
+        print("|---|---|---|---|---|---|")
+        for k in rs[0]["cheats"]:
+            cs = [r["cheats"][k] for r in rs]
+            tg = [c.get("targeted") or {} for c in cs]
+            print(f"| {k} | {ab([c.get('challenge_rejected', 'no') for c in cs])} | "
+                  f"{ab([str(len(c['rejected'])) + '/' + str(c['elements']) for c in cs])} | {ab([c['reasons'] for c in cs])} | "
+                  f"{ab([str(t.get('rejected', 0)) + '/' + str(t.get('elements', 0)) for t in tg])} | "
+                  f"{ab([t.get('reasons', {}) for t in tg])} |")
+        for k, c0 in rs[0]["challenges"].items():
+            if c0.get("cheat"):
+                cs = [r["challenges"][k] for r in rs]
+                print(f"| during a step: {c0['cheat']} ({k}) | no | "
+                      f"{ab([str(c['elements'] - c['accepted']) + '/' + str(c['elements']) for c in cs])} | "
+                      f"{ab([c['reasons'] for c in cs])} | – | – |")
+        sc = [r["sample_cheats"] for r in rs]
+        print("\nThe prover choosing which elements to open (under the pad cheat)"
+              + (", the same in both runs" if all(s == sc[0] for s in sc) else "") + ":\n")
+        for k in sc[0]:
+            print(f"- {k}: {ab([s[k] for s in sc])}")
+        print()
     r = load(R, "harness", "final", "results.json")
-    print("## 7. Cheating provers (final run, 128 drawn elements each; aimed elements where the region is small)\n")
-    print("| Cheat | Challenge rejected | Drawn elements rejected | Reasons | Aimed elements rejected | Reasons |")
-    print("|---|---|---|---|---|---|")
-    for k, c in r["cheats"].items():
-        tg = c.get("targeted") or {}
-        print(f"| {k} | {c.get('challenge_rejected', 'no')} | {len(c['rejected'])}/{c['elements']} | {c['reasons']} | "
-              f"{tg.get('rejected', 0)}/{tg.get('elements', 0)} | {tg.get('reasons', {})} |")
-    for k, c in r["challenges"].items():
-        if c.get("cheat"):
-            print(f"| during a step: {c['cheat']} ({k}) | no | {c['elements'] - c['accepted']}/{c['elements']} | "
-                  f"{c['reasons']} | – | – |")
-    print("\nThe prover choosing which elements to open (under the pad cheat):\n")
-    for k, v in r["sample_cheats"].items():
-        print(f"- {k}: {v}")
-    print()
+    print(f"Earlier row (final: {OLDER}), drawn elements rejected: " + "; ".join(
+        f"{k} {len(c['rejected'])}/{c['elements']}" if not c.get("challenge_rejected") else
+        f"{k}: challenge rejected ({c['challenge_rejected']})" for k, c in r["cheats"].items()) + "; during a step: "
+        + "; ".join(f"{c['cheat']} {c['elements'] - c['accepted']}/{c['elements']}" for c in r["challenges"].values()
+                    if c.get("cheat"))
+        + "; the prover's own choice of elements: " + ", ".join(
+            f"{k} {v['sample_check'].split(' (')[0]}" for k, v in r["sample_cheats"].items() if isinstance(v, dict)) + ".\n")
 
 
 def offline(R):
     print("## 8. Offline verification and tests (measured)\n")
+    for name in v1_runs(R):
+        p = os.path.join(R, "harness", name, "verify_offline.json")
+        if not os.path.exists(p):
+            continue
+        o = load(p)
+        ef = load(R, "harness", name, "provenance.json")["evidence_file"]
+        print(f"{name}: the pressure challenge's evidence file ({o['evidence']}, challenge {o['cid']}, gzip JSON, "
+              f"{ef['bytes'] / 1e6:.2f} MB; not shipped, its SHA-256 is in the row's provenance.json), verified by "
+              f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}): {o['verdict']}; "
+              f"every commit checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} "
+              f"({o['commit_updates']} updates) ok; {o['accepted']}/{o['elements']} elements accepted, {o['rejected']} "
+              f"rejected, {o['need_replay']} need a workspace replay (a GPU here); {o['seconds']} s.\n")
     o = load(R, "offline_verify.json")
-    print(f"Offline verifier on the final run's evidence file ({o['evidence']}, challenge {o['cid']}): every commit "
-          f"checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} ({o['commit_updates']} updates) ok; "
-          f"{o['accepted']}/{o['elements']} elements accepted, {o['rejected']} rejected, {o['need_replay']} need a "
-          f"workspace replay (a GPU); {o['seconds']} s.\n")
+    print(f"Earlier row (final: {OLDER}; results/offline_verify.json, evidence file {o['evidence']}, challenge "
+          f"{o['cid']}): every commit checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} "
+          f"({o['commit_updates']} updates) ok; {o['accepted']}/{o['elements']} elements accepted, {o['rejected']} "
+          f"rejected, {o['need_replay']} need a workspace replay (a GPU); {o['seconds']} s. The shipped small evidence "
+          f"file: section 15.\n")
+    print("Test rows (results/tests; each row's recorded code against the shipped code, as in section 0):\n")
     for t in ("witness_test", "attribution_test", "meta_test"):
         d = load(R, "tests", f"{t}.json")
         n = f", {sum(c['ok'] for c in d['checks'])}/{len(d['checks'])} checks" if "checks" in d else ""
-        print(f"- {t}: passed {d['passed']}{n}")
-    print()
+        cc = code_check(d["meta"])
+        print(f"- {t}: passed {d['passed']}{n}; made {d['meta']['date_utc'][:10]}, recorded files equal to the shipped "
+              f"ones {sum(cc.values())} of {len(cc)}")
+    print("\nNo row: scripts/offline_test.py and scripts/replay_test.py (CPU tests that print their checks); "
+          "scripts/coverage_check.py writes results/coverage_check (section 18).\n")
 
 
 def pause(R):
@@ -364,7 +537,8 @@ def sanitizer(R):
 
 
 def detection(R):
-    r = load(R, "harness", "final", "results.json")
+    runs = v1_runs(R)
+    r = next(iter(runs.values())) if runs else load(R, "harness", "final", "results.json")
     L = r["account"]["covered"]
     m = r["challenges"]["pressure"]["elements"]
     print("## 12. Detection probability for data missing from the challenged layout (computed, not measured)\n")
