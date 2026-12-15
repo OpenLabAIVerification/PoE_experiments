@@ -322,10 +322,11 @@ VCFG = {"default": "A", "v2_sync": "B", "v1_sync": "C", "v1_sync_eager": "D", "v
 
 
 def vcfg_runs(R):
-    """{board: {run: dict(p=provenance, st=startup, sm=summary, d=folder)}} from results/vllm_config/<board>/<run>/."""
+    """{board: {run: dict(p=provenance, st=startup, sm=summary, d=folder)}} from results/vllm_config/<board>/<run>/
+    (the survey's board_* folders; the 30-minute bare runs w30_* beside them are read by vllm_trace_v1_tables.py)."""
     base = os.path.join(R, "vllm_config")
     out = {}
-    for b in sorted(os.listdir(base)):
+    for b in sorted(x for x in os.listdir(base) if x.startswith("board_")):
         for run in sorted(os.listdir(os.path.join(base, b))):
             d = os.path.join(base, b, run)
             out.setdefault(b, {})[run] = dict(p=load(d, "provenance.json"), st=load(d, "startup.json"),

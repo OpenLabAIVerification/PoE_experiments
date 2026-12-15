@@ -265,7 +265,7 @@ def main():
     # ---------------- 5. the same costs over configuration A's bare wall time
     bare = {}                                     # (configuration, board) -> list of summary.json of measured runs
     if os.path.isdir(a.configs):
-        for b in sorted(os.listdir(a.configs)):
+        for b in sorted(x for x in os.listdir(a.configs) if x.startswith("board_")):    # the survey's boards
             for run in sorted(os.listdir(os.path.join(a.configs, b))):
                 d = os.path.join(a.configs, b, run)
                 p = json.load(open(os.path.join(d, "provenance.json")))
