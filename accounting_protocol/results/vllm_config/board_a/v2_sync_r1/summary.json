@@ -1,0 +1,86 @@
+{
+ "config": "v2_sync_r1",
+ "startup_seconds": 58.7,
+ "capacity_tokens": 82112,
+ "workloads": {
+  "single_decode": {
+   "requests": 1,
+   "steps": 512,
+   "seconds": 11.97,
+   "finished": 1,
+   "prompt_tokens": 1024,
+   "generated_tokens": 512
+  },
+  "long_prefill": {
+   "requests": 1,
+   "steps": 35,
+   "seconds": 7.49,
+   "finished": 1,
+   "prompt_tokens": 30000,
+   "generated_tokens": 32
+  },
+  "batch_decode": {
+   "requests": 32,
+   "steps": 258,
+   "seconds": 9.48,
+   "finished": 32,
+   "prompt_tokens": 16384,
+   "generated_tokens": 8192
+  },
+  "continuous": {
+   "requests": 160,
+   "steps": 1856,
+   "seconds": 74.03,
+   "finished": 160,
+   "prompt_tokens": 213823,
+   "generated_tokens": 45311
+  },
+  "pressure": {
+   "requests": 40,
+   "steps": 2962,
+   "seconds": 109.64,
+   "finished": 40,
+   "prompt_tokens": 80000,
+   "generated_tokens": 60000
+  }
+ },
+ "end_torch_blocks_by_class": {
+  "kv": 21529362432,
+  "weights": 65535420416,
+  "other_allocated": 252817920,
+  "reserved_free": 2809603584
+ },
+ "end_torch_pools": {
+  "(0, 0)": {
+   "segments": 273,
+   "total": 89703579648,
+   "allocated": 87317600768
+  },
+  "(0, 1)": {
+   "segments": 9,
+   "total": 423624704,
+   "allocated": 0
+  }
+ },
+ "end_nvml_used": 91967913984,
+ "end_torch_reserved": 90127204352,
+ "meta": {
+  "date_utc": "2026-12-14T23:00:33Z",
+  "command": "scripts/vllm_memory.py --config v2_sync_r1 --out <POE_SCRATCH>/runs/vllm_config/v2_sync_r1 --bare --cap-tokens 88416",
+  "script_sha256": {
+   "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f"
+  },
+  "job_id": null,
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

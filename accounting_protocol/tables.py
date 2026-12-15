@@ -6,12 +6,14 @@ this card's ceilings are printed by baseline/tables.py.
 Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged image and the account check, 3 the CUDA context floor,
 4 online commitment cost (measured in the harness), 5 challenge times, 6 honest challenges, commit updates, evidence,
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
-10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed).
+10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
+(bare serving time and memory, results/vllm_config).
 """
 import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -313,11 +315,199 @@ def detection(R):
     print()
 
 
+VCFG = {"default": "A", "v2_sync": "B", "v1_sync": "C", "v1_sync_eager": "D", "v1_sync_full512": "E",
+        "v1_sync_mbt512": "F"}
+
+
+def vcfg_runs(R):
+    """{board: {run: dict(p=provenance, st=startup, sm=summary, d=folder)}} from results/vllm_config/<board>/<run>/."""
+    base = os.path.join(R, "vllm_config")
+    out = {}
+    for b in sorted(os.listdir(base)):
+        for run in sorted(os.listdir(os.path.join(base, b))):
+            d = os.path.join(base, b, run)
+            out.setdefault(b, {})[run] = dict(p=load(d, "provenance.json"), st=load(d, "startup.json"),
+                                              sm=load(d, "summary.json"), d=d)
+    return out
+
+
+def vcfg_measured(rr):
+    """{configuration: [runs of the measured (warm) rounds, in round order]}"""
+    m = {}
+    for x in sorted(rr.values(), key=lambda x: x["p"]["round"]):
+        if x["p"]["role"].startswith("measured"):
+            m.setdefault(x["p"]["configuration"], []).append(x)
+    return {c: m[c] for c in VCFG if c in m}
+
+
+def graph_pool(pools):
+    """Bytes in the PyTorch pools other than the default one (CUDA-graph private pools)."""
+    return sum(v["total"] for k, v in pools.items() if k != "(0, 0)")
+
+
+def engine_config(R):
+    if not os.path.isdir(os.path.join(R, "vllm_config")):
+        return
+    sys.path.insert(0, os.path.join(HERE, "baseline"))
+    from common import VOCAB  # noqa: E402
+    runs = vcfg_runs(R)
+    print("## 13. vLLM engine configurations: bare serving time and memory (measured)\n")
+    print("Six configurations of vLLM 0.28.1 serving Qwen3-32B (BF16, model length 32,768, 256 sequences, 92% memory "
+          "budget, prefix caching on, greedy), the same five workloads token for token (sized for 88,416 KV tokens), "
+          "each run a fresh in-process engine. Bare: no hooks; each workload timed from a GPU synchronize to a GPU "
+          "synchronize. A: vLLM's defaults (V2 runner, async scheduling as vLLM resolves it); B: V2, async scheduling off "
+          "(the trace's configuration); C: V1 runner, async off; D: C eager; E: C with CUDA graphs FULL and 512 tokens "
+          "per step; F: C with 512 tokens per step.\n")
+    for b, rr in runs.items():
+        p = next(iter(rr.values()))["p"]
+        g, v = p["gpu"], p["versions"]
+        meas = vcfg_measured(rr)
+        rounds = sorted({x["p"]["round"] for xs in meas.values() for x in xs})
+        order = {x["p"]["round"]: x["p"]["round_order"] for xs in meas.values() for x in xs}
+        print(f"{b}: {g['gpu']}, power cap {g['power_cap_w']:.0f} W, driver {g['driver']}, vLLM {v['vllm']}, torch "
+              f"{v['torch']}; job id {p['job_id']}; measured rounds " + ", ".join(
+                  f"{r} (" + ", ".join(VCFG[c] for c in order[r]) + ")" for r in rounds) + ".")
+    for b, rr in runs.items():
+        meas = vcfg_measured(rr)
+        if not meas:
+            continue
+        print(f"\n{b}, bare seconds per workload, median [min–max] over the measured rounds:\n")
+        print("| Configuration | KV capacity (tokens) | " + " | ".join(WORKLOADS) + " | total |")
+        print("|---|---|" + "---|" * (len(WORKLOADS) + 1))
+        med, worst = {}, 0.0
+        for c, xs in meas.items():
+            caps = sorted({x["sm"]["capacity_tokens"] for x in xs})
+            cells = []
+            for w in WORKLOADS + ["total"]:
+                s = [sum(x["sm"]["workloads"][k]["seconds"] for k in WORKLOADS) if w == "total"
+                     else x["sm"]["workloads"][w]["seconds"] for x in xs]
+                med[(c, w)] = float(np.median(s))
+                if w != "total":
+                    worst = max(worst, (max(s) - min(s)) / med[(c, w)])
+                cells.append(f"{med[(c, w)]:.2f} [{min(s):.2f}–{max(s):.2f}]")
+            print(f"| {VCFG[c]} {c} | {'/'.join(f'{k:,}' for k in caps)} | " + " | ".join(cells) + " |")
+        print(f"\nLargest spread between rounds on one workload: {100 * worst:.2f}% of its median.")
+        if "default" in meas:
+            print(f"\n{b}, ratio of medians to A:\n")
+            print("| Configuration | " + " | ".join(WORKLOADS) + " | total |")
+            print("|---|" + "---|" * (len(WORKLOADS) + 1))
+            for c in meas:
+                print(f"| {VCFG[c]} {c} | " + " | ".join(f"{med[(c, w)] / med[('default', w)]:.3f}"
+                                                         for w in WORKLOADS + ["total"]) + " |")
+        print(f"\n{b}, engine steps (engine.step() calls; with async scheduling one more call drains the queue) per "
+              "measured round, and preemptions in pressure where recorded:\n")
+        print("| Configuration | " + " | ".join(WORKLOADS) + " | pressure preemptions |")
+        print("|---|" + "---|" * (len(WORKLOADS) + 1))
+        for c, xs in meas.items():
+            pre = [x for x in rr.values() if x["p"]["configuration"] == c and x["p"]["round"] == "hooked"]
+            pre_s = "not recorded (bare)"
+            if pre:
+                n = sum(json.loads(r).get("preempted", 0) for r in open(os.path.join(pre[0]["d"], "steps_pressure.jsonl")))
+                pre_s = f"{n} (hooked run, {pre[0]['sm']['workloads']['pressure']['steps']:,} steps)"
+            print(f"| {VCFG[c]} {c} | " + " | ".join(" / ".join(f"{x['sm']['workloads'][w]['steps']:,}" for x in xs)
+                                                     for w in WORKLOADS) + f" | {pre_s} |")
+        ok = all(x["sm"]["workloads"][w].get(k) == xs[0]["sm"]["workloads"][w].get(k) for xs in meas.values() for x in xs
+                 for w in WORKLOADS for k in ("finished", "prompt_tokens", "generated_tokens"))
+        x0 = next(iter(meas.values()))[0]["sm"]["workloads"]
+        print("\nFinished requests, prompt and generated tokens per workload, " + ("identical in every measured run" if ok
+              else "NOT identical across runs") + ": " + "; ".join(
+                  f"{w} {x0[w]['finished']}, {x0[w]['prompt_tokens']:,}, {x0[w]['generated_tokens']:,}" for w in WORKLOADS)
+              + ".")
+    tr = [json.loads(r) for r in open(os.path.join(R, "vllm_trace", "steps_pressure.jsonl"))]
+    print(f"\nFor comparison, results/vllm_trace (configuration B, hooked, earlier token content of the same lengths): "
+          f"{len(tr):,} pressure steps, {sum(r.get('preempted', 0) for r in tr)} preemptions.")
+    both = [b for b in runs if "default" in vcfg_measured(runs[b])]
+    if len(both) > 1:
+        print("\nA and C on each board (bare seconds, median over the measured rounds; C/A):\n")
+        print("| Board | Configuration | " + " | ".join(WORKLOADS) + " | total |")
+        print("|---|---|" + "---|" * (len(WORKLOADS) + 1))
+        for b in both:
+            meas = vcfg_measured(runs[b])
+            t = {c: {w: float(np.median([sum(x["sm"]["workloads"][k]["seconds"] for k in WORKLOADS) if w == "total"
+                                         else x["sm"]["workloads"][w]["seconds"] for x in meas[c]]))
+                     for w in WORKLOADS + ["total"]} for c in ("default", "v1_sync") if c in meas}
+            for c in t:
+                print(f"| {b} | {VCFG[c]} {c} | " + " | ".join(f"{t[c][w]:.2f}" for w in WORKLOADS + ["total"]) + " |")
+            if len(t) == 2:
+                print(f"| {b} | C/A | " + " | ".join(f"{t['v1_sync'][w] / t['default'][w]:.3f}"
+                                                   for w in WORKLOADS + ["total"]) + " |")
+    print("\nRecords outside the medians (cold starts compile torch.compile in-process and get less KV memory; "
+          "warm-ups and the smoke test ran reduced workloads):\n")
+    print("| Board | Run | Role | Compile cache | KV capacity (tokens) | pressure (s, steps) | total (s) |")
+    print("|---|---|---|---|---|---|---|")
+    for b, rr in runs.items():
+        for run, x in rr.items():
+            if x["p"]["role"].startswith(("measured", "hooked")):
+                continue
+            wl = x["sm"]["workloads"]
+            print(f"| {b} | {run} | {x['p']['role'].split(' (')[0].split(';')[0]} | {x['p']['compile_cache'].split(' (')[0]} | "
+                  f"{x['sm']['capacity_tokens']:,} | {wl['pressure']['seconds']:.2f}, {wl['pressure']['steps']:,} | "
+                  f"{sum(wl[w]['seconds'] for w in WORKLOADS):.2f} |")
+    print("\nMemory per configuration (measured runs; identical in every measured round unless a range is shown). "
+          "Activation peak and graph estimate: vLLM's profile. Graph pool: vLLM's log line \"CUDA graph pool memory "
+          "(actual)\", and the PyTorch pools other than the default one in the tracer's snapshots at the start and the "
+          "end of serving.\n")
+    print("| Board | Configuration | KV blocks | KV capacity (tokens) | KV pool (GiB) | Activation peak (GiB) | Graph "
+          "estimate (GiB) | Graph pool, vLLM log (GiB) | Graph pool, PyTorch start / end (GiB) | PyTorch reserved start → "
+          "end (GiB) | NVML used at end (GiB) |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for b, rr in runs.items():
+        for c, xs in vcfg_measured(rr).items():
+            cols = []
+            for x in xs:
+                st, sm = x["st"], x["sm"]
+                m = re.search(r"CUDA graph pool memory: ([0-9.]+) GiB \(actual\)", open(os.path.join(x["d"], "run.log")).read())
+                cols.append((f"{st['kv']['num_blocks']:,}", f"{sm['capacity_tokens']:,}",
+                             f"{st['torch_blocks_by_class']['kv'] / GiB:.2f}", f"{st['peak_activation_memory'] / GiB:.2f}",
+                             f"{st['cudagraph_memory_estimate'] / GiB:.2f}", m.group(1) if m else "none",
+                             f"{graph_pool(st['torch_pools']) / GiB:.3f} / {graph_pool(sm['end_torch_pools']) / GiB:.3f}",
+                             f"{st['torch_reserved'] / GiB:.2f} → {sm['end_torch_reserved'] / GiB:.2f}",
+                             f"{sm['end_nvml_used'] / GiB:.2f}"))
+            cells = [v[0] if len(set(v)) == 1 else "–".join(sorted(set(v))) for v in zip(*cols)]
+            print(f"| {b} | {VCFG[c]} {c} | " + " | ".join(cells) + " |")
+    hooked = [(b, x) for b, rr in runs.items() for x in rr.values() if x["p"]["round"] == "hooked"]
+    if hooked:
+        print("\nPer-step activation memory allocated outside the CUDA-graph pools (the tracer's act_peak: peak allocated "
+              "during execute_model above the allocation before it), hooked runs; results/vllm_trace for comparison:\n")
+        print("| Rows | Max tokens per step | Max requests per step | decode steps: n, median, max (MiB) | mixed steps | "
+              "prefill steps | act_peak / (requests x vocabulary x 2 bytes), min–max | PyTorch reserved over the steps "
+              "(GiB) |")
+        print("|---|---|---|---|---|---|---|---|")
+        srcs = [(f"{b}/{x['p']['run']} ({VCFG.get(x['p']['configuration'])}, {x['st']['cudagraph_mode']}, "
+                 f"{x['st']['max_num_batched_tokens']} tokens per step)", x["d"]) for b, x in hooked]
+        srcs.append(("vllm_trace (B, FULL_AND_PIECEWISE, 8192 tokens per step)", os.path.join(R, "vllm_trace")))
+        for lab, d in srcs:
+            rows = [json.loads(r) for w in WORKLOADS for r in open(os.path.join(d, f"steps_{w}.jsonl"))]
+            rows = [r for r in rows if "act_peak" in r]
+            kinds = {"decode": [], "mixed": [], "prefill": []}
+            for r in rows:
+                if r["prefill_tokens"] == 0 and r["decode_tokens"] > 0:
+                    kinds["decode"].append(r["act_peak"])
+                elif r["prefill_tokens"] > 0 and r["decode_tokens"] > 0:
+                    kinds["mixed"].append(r["act_peak"])
+                elif r["prefill_tokens"] > 0:
+                    kinds["prefill"].append(r["act_peak"])
+            ratio = [r["act_peak"] / ((r["n_new_reqs"] + r["n_cached_reqs"]) * VOCAB * 2) for r in rows
+                     if r["n_new_reqs"] + r["n_cached_reqs"] > 0]
+            f = lambda v: f"{len(v):,}, {np.median(v) / MiB:.2f}, {max(v) / MiB:.2f}" if v else "0"
+            print(f"| {lab} | {max(r['tokens'] for r in rows):,} | {max(r['n_new_reqs'] + r['n_cached_reqs'] for r in rows)} | "
+                  f"{f(kinds['decode'])} | {f(kinds['mixed'])} | {f(kinds['prefill'])} | {min(ratio):.3f}–{max(ratio):.3f} | "
+                  f"{min(r['torch_reserved'] for r in rows) / GiB:.3f}–{max(r['torch_reserved'] for r in rows) / GiB:.3f} |")
+        for b, x in hooked:
+            bare = vcfg_measured(runs[b]).get(x["p"]["configuration"], [])
+            if bare:
+                print(f"\n{b}/{x['p']['run']}: hooked seconds vs the bare median: " + "; ".join(
+                    f"{w} {x['sm']['workloads'][w]['seconds']:.2f} vs "
+                    f"{np.median([y['sm']['workloads'][w]['seconds'] for y in bare]):.2f}" for w in WORKLOADS) + ".")
+    print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
-    for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection):
+    for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
+              engine_config):
         f(R)
 
 

@@ -12,6 +12,8 @@ harness runs (--harness DIR_OR_RESULTS_JSON, default: the four shipped full runs
    and decode steps pooled 8 at a time (the final configuration).
 4. Pause gates per workload: gates per step under three rules, cost per gate (gates row, by token count), the cost
    of cutting GEMMs into pieces, the central and upper estimates.
+5. The commit, gate and challenge costs of each harness run over the bare wall time of vLLM's default configuration
+   (results/vllm_config, configuration A, warm rounds), next to the estimate over the trace's execute time.
 
 Every percentage is an estimate: GPU time added by in-line kernels over vLLM's measured time, assuming the added
 kernels add no CPU work and overlap with nothing (see the study's README).
@@ -98,6 +100,8 @@ def main():
     ap.add_argument("--commit", default=os.path.join(R, "commit_cost.json"))
     ap.add_argument("--gates", default=os.path.join(R, "gates.json"))
     ap.add_argument("--json", default=None, help="also write the numbers as JSON here")
+    ap.add_argument("--configs", default=os.path.join(C.ROOT, "results", "vllm_config"),
+                    help="bare vLLM runs (<board>/<run>/), for section 5")
     a = ap.parse_args()
     ceil = json.load(open(a.ceilings))
     out = dict(inputs={C.rel(p): C.sha256(p) for p in [a.ceilings, a.commit, a.gates] if os.path.exists(p)})
@@ -256,6 +260,77 @@ def main():
                   f"{pct(uu['sustained'])} | {pct(uu['burst'])} | median {np.median(gm):.0f}, max {gm.max():.0f} | {t_m:.0f} ms | "
                   f"{t_cut:.0f} ms | {pct(um['central'])} | {pct(um['sustained'])} | {pct(um['burst'])} | {pct(um['advertised'])} "
                   f"| median {np.median(gc):.0f}, max {gc.max():.0f} |")
+        print()
+
+    # ---------------- 5. the same costs over configuration A's bare wall time
+    bare = {}                                     # (configuration, board) -> list of summary.json of measured runs
+    if os.path.isdir(a.configs):
+        for b in sorted(os.listdir(a.configs)):
+            for run in sorted(os.listdir(os.path.join(a.configs, b))):
+                d = os.path.join(a.configs, b, run)
+                p = json.load(open(os.path.join(d, "provenance.json")))
+                if p["role"].startswith("measured"):
+                    bare.setdefault((p["configuration"], b), []).append(json.load(open(os.path.join(d, "summary.json"))))
+    a_runs = {b: v for (c, b), v in bare.items() if c == "default"}
+    if a_runs:
+        wall = {w: float(np.median([s["workloads"][w]["seconds"] for v in a_runs.values() for s in v])) for w in M.WORKLOADS}
+        n_a = sum(len(v) for v in a_runs.values())
+        print("## 5. Online costs over vLLM's default configuration (A), bare wall time\n")
+        print(f"Denominators: A = vLLM's defaults (V2 runner, async scheduling on), no hooks, each workload's wall time "
+              f"from a GPU synchronize to a GPU synchronize, median over {n_a} warm runs on {len(a_runs)} board(s) "
+              f"({', '.join(a_runs)}); B = the existing estimate's denominator, vLLM's execute time summed over the "
+              "recorded trace's steps (configuration B: V2 runner, async scheduling off). Assumption: every cost is added "
+              "in line to serving, with no overlap with vLLM's work and no contention, and adds no CPU work; commit and "
+              "gate counts follow the recorded trace's steps (configuration B). A's wall time includes the host side and, "
+              "in continuous, waiting for arrivals. Challenges: as many as the harness ran in that workload, honest ones "
+              "only (one between steps, plus one during a step in long_prefill, continuous and pressure); challenge "
+              "frequency is out of scope. Each challenge's cost is its GPU time as the harness measured it (between steps: "
+              "the full challenge; during a step: the prover's response time, pause included).\n")
+        print("| Workload | A bare wall time (s), per board: median [min–max] | A, all boards: median | Engine steps, A "
+              "(engine.step() calls) / trace | B execute time, trace (s) | B bare wall time (s) |")
+        print("|---|---|---|---|---|---|")
+        tsteps = {w: full[w]["steps"] for w in M.WORKLOADS}
+        for w in M.WORKLOADS:
+            pb = "; ".join(f"{b} {np.median([s['workloads'][w]['seconds'] for s in v]):.2f} "
+                           f"[{min(s['workloads'][w]['seconds'] for s in v):.2f}–{max(s['workloads'][w]['seconds'] for s in v):.2f}]"
+                           for b, v in a_runs.items())
+            st_a = sorted({s["workloads"][w]["steps"] for v in a_runs.values() for s in v})
+            bb = [s["workloads"][w]["seconds"] for (c, b), v in bare.items() if c == "v2_sync" for s in v]
+            bbs = f"{np.median(bb):.2f}" if bb else "-"
+            print(f"| {w} | {pb} | {wall[w]:.2f} | {'–'.join(map(str, (st_a[0], st_a[-1]) if len(st_a) > 1 else st_a))} / "
+                  f"{tsteps[w]} | {full[w]['exec_s']:.2f} | {bbs} |")
+        sh = lambda ms, w: (pct(ms / (full[w]["exec_s"] * 1e3)), pct(ms / (wall[w] * 1e3)))
+        out["over_default"] = dict(a_wall_s=wall, a_runs=n_a, boards=list(a_runs), harness={})
+        if "gates" in out:
+            print("\nPause gates (the section 4 estimate; the same for every harness run):\n")
+            print("| Workload | Gate time, uncut (ms) | over B execute (existing) | over A wall | Gates cut to ~0.1 ms + "
+                  "cutting (ms) | over B execute (existing) | over A wall |")
+            print("|---|---|---|---|---|---|---|")
+            for w in M.WORKLOADS:
+                gx = out["gates"][w]
+                gu, gcut = gx["gate_ms_uncut"], gx["gate_ms_cut"] + gx["cutting_ms"]
+                print(f"| {w} | {gu:.0f} | {sh(gu, w)[0]} | {sh(gu, w)[1]} | {gcut:.0f} | {sh(gcut, w)[0]} | {sh(gcut, w)[1]} |")
+        for hp in a.harness:
+            h, f = load_harness(hp)
+            print(f"\nHarness run {C.rel(f)} (decode steps pooled per commit: {h.get('batch') or 'no'}):\n")
+            print("| Workload | Commit GPU time (ms) | over B execute (existing) | over A wall | Challenges: n, GPU time (ms) "
+                  "| over B execute | over A wall | Commit + uncut gates + challenges: over B execute | over A wall |")
+            print("|---|---|---|---|---|---|---|---|---|")
+            rows = {}
+            for w in M.WORKLOADS:
+                if w not in h["workloads"]:
+                    continue
+                cm = h["workloads"][w]["commit_ms"]
+                ch = [v for k, v in h["challenges"].items() if (k == w or k.startswith(f"{w}_step")) and "cheat" not in k]
+                cms = sum(v["response_ms"] if "parked_gate" in v else v["ms_mode1"] for v in ch)
+                gu = out["gates"][w]["gate_ms_uncut"] if "gates" in out else 0.0
+                tot = cm + gu + cms
+                rows[w] = dict(commit_ms=cm, challenges=len(ch), challenge_ms=cms, gates_uncut_ms=gu,
+                               commit_over_a=cm / (wall[w] * 1e3), challenge_over_a=cms / (wall[w] * 1e3),
+                               total_over_a=tot / (wall[w] * 1e3), total_over_b=tot / (full[w]["exec_s"] * 1e3))
+                print(f"| {w} | {cm:.1f} | {sh(cm, w)[0]} | {sh(cm, w)[1]} | {len(ch)}, {cms:.2f} | {sh(cms, w)[0]} | "
+                      f"{sh(cms, w)[1]} | {sh(tot, w)[0]} | {sh(tot, w)[1]} |")
+            out["over_default"]["harness"][C.rel(f)] = rows
         print()
     if a.json:
         hs = {C.rel(f): C.sha256(f) for f in [x if x.endswith(".json") else os.path.join(x, "results.json") for x in a.harness]}
