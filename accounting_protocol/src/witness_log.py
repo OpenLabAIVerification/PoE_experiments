@@ -86,6 +86,14 @@ def _entry(e):
             raise Reject("witness log: plan" if e["type"] == "plan" else f"witness log: field {k} of a {e['type']} entry")
 
 
+def _encoded(e):
+    """witness.encoded(e), or None for a value nested too deeply to encode (no canonical line has nesting)."""
+    try:
+        return W.encoded(e)
+    except (ValueError, RecursionError):
+        return None
+
+
 def _lines(src):
     """The lines of a sealed file given as its path or as its bytes (an evidence file carries the bytes)."""
     if isinstance(src, (bytes, bytearray)):
@@ -110,9 +118,9 @@ def commitments_only(path):
     for line in _lines(path):
         try:
             e = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):              # RecursionError: nesting deeper than the parser's limit
             raise Reject("witness log: a line is not JSON") from None
-        if not isinstance(e, dict) or W.encoded(e) != line:
+        if not isinstance(e, dict) or _encoded(e) != line:
             raise Reject("witness log: noncanonical line")
         ty = e.get("type")
         want = {"type", *CLOSE} if ty == "close" else {"type", *FIELDS.get(ty, ("?",))}
@@ -278,9 +286,9 @@ def read(path, receipt=None):
             raise Reject("witness log: data after the close line")
         try:
             item = json.loads(line)
-        except ValueError:
+        except (ValueError, RecursionError):              # RecursionError: nesting deeper than the parser's limit
             raise Reject("witness log: a line is not JSON") from None
-        if not isinstance(item, dict) or W.encoded(item) != line:
+        if not isinstance(item, dict) or _encoded(item) != line:
             raise Reject("witness log: noncanonical line")
         if item.get("type") == "close":
             if set(item) != {"type", "entries", "sha256"} or item["entries"] != len(out) or \

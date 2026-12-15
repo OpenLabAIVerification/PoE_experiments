@@ -42,7 +42,8 @@ def _malformed(f):
     def g(*a, **k):
         try:
             return f(*a, **k)
-        except (KeyError, IndexError, TypeError, ValueError, AttributeError, ArithmeticError, struct.error) as e:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError, ArithmeticError, struct.error,
+                RecursionError) as e:
             raise Reject(f"malformed evidence ({type(e).__name__}: {e})") from None
     return g
 
