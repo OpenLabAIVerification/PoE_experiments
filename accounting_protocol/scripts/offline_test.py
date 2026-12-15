@@ -121,6 +121,19 @@ def main():
     rd["chunk"] = bytes([rd["chunk"][0] ^ 1]) + rd["chunk"][1:]
     rejected(f"one byte of an opened chunk (element ({el['lane']}, {el['seg']}), a {rd['kind']} read)", e,
              want="elements rejected")
+    # a request id + 2**32 in a header: b3k.header keeps 32 bits of each field, so the record is the same, and the
+    # verifier's label would follow the changed id (KV reads' headers: active -> inactive; the last commit's records:
+    # the active set)
+    e = vo.load(path)
+    kvh = [rd["hdr"] for el in e["private"]["evidence"]["elements"] for rd in el["reads"]
+           if rd["kind"] == "kv" and "hdr" in rd and not rd.get("inflight")]
+    for h in kvh:
+        h["req"] += 1 << 32
+    rejected(f"request id + 2**32 in {len(kvh)} KV reads' headers (the same records)", e, want="32-bit range")
+    e = vo.load(path)
+    for r_ in e["private"]["openings"]["last_step"]:
+        r_["hdr"]["req"] += 1 << 32
+    rejected("request id + 2**32 in the last commit's records (the active set)", e, want="32-bit range")
     # one line of the witness's log: the chain value of the challenge's last commit T, one hex digit
     lines = d["witness_log"].splitlines(keepends=True)
 

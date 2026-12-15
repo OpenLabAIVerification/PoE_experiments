@@ -49,6 +49,22 @@ def _malformed(f):
 
 
 HID, BS = 5120, 16
+HDR_FIELDS = ("req", "pos", "tok", "slot")
+HDR_RANGE = (-2 ** 31, 2 ** 31)
+
+
+def record_header(h):
+    """b3k.header of a record's header {req, pos, tok, slot}, each field checked first. The header holds each field as
+    a 32-bit word (b3k.header, the record kernel), so a value and the same value plus a multiple of 2**32 give the
+    same record; the verifier compares the fields themselves (the request for the label, the slot for the address).
+    Each must therefore lie in the one range a word stands for here, [-2**31, 2**31) (the kernel takes request and
+    token as int32; slot -1 is a padding token); any other value is malformed evidence."""
+    for k in HDR_FIELDS:
+        v = h[k]
+        if not isinstance(v, (int, np.integer)) or isinstance(v, (bool, np.bool_)) or \
+                not HDR_RANGE[0] <= v < HDR_RANGE[1]:
+            raise Reject(f"malformed evidence (header field {k} outside its 32-bit range)")
+    return b3k.header(*(int(h[k]) for k in HDR_FIELDS))
 
 
 def chain_value(pub, R_prev, t, n, D, L, W):
@@ -139,7 +155,7 @@ def check_record(pub, el, witness, s, ci, cand, leaf, t_new=None):
     h = cand["hdr"]
     if h["slot"] != s:
         raise Reject("record names another slot")
-    rec = b3k.record_from_digests(K, kvdig, cand["hiddig"], b3k.header(h["req"], h["pos"], h["tok"], h["slot"]))
+    rec = b3k.record_from_digests(K, kvdig, cand["hiddig"], record_header(h))
     if leaf is not None:
         if rec != leaf:
             raise Reject("record opening")
@@ -267,9 +283,7 @@ def verify_transition(pub, op, chain, sched):
         raise Reject("transition: previous last-writer map")
     if len(op["recs"]) != n:
         raise Reject("transition: record count")
-    recs = [b3k.record_from_digests(K["rec"], r["kvdig"], r["hiddig"], b3k.header(r["hdr"]["req"], r["hdr"]["pos"],
-                                                                                 r["hdr"]["tok"], r["hdr"]["slot"]))
-            for r in op["recs"]]
+    recs = [b3k.record_from_digests(K["rec"], r["kvdig"], r["hiddig"], record_header(r["hdr"])) for r in op["recs"]]
     D = blake3.blake3(b"".join(recs), key=K["dstep"]).digest()
     if chain_value(pub, chain[t - 1], t, n, D, op["L"], op["W"]) != chain[t]:
         raise Reject("transition: commit not the chain's")
@@ -471,7 +485,7 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     h = rd["hdr"]
                     if h["slot"] != s:
                         raise Reject("record names another slot")
-                    rec = b3k.record_from_digests(pub["keys"]["rec"], kvdig, rd["hiddig"], b3k.header(h["req"], h["pos"], h["tok"], h["slot"]))
+                    rec = b3k.record_from_digests(pub["keys"]["rec"], kvdig, rd["hiddig"], record_header(h))
                     if rec != leaf:
                         raise Reject("record opening")
                     # every commit's update is checked (this challenge: the commits since the previous one; earlier
@@ -527,8 +541,7 @@ def _meta_read(pub, chrec, fkeys, rd, kind, off, c, RB, stats):
                 if h["slot"] != s:
                     raise Reject("digest array: record names another slot")
                 dig = ch[p:p + 32]
-                if b3k.record_from_digests(pub["keys"]["rec"], op["kvdig"], dig,
-                                           b3k.header(h["req"], h["pos"], h["tok"], h["slot"])) != leaf:
+                if b3k.record_from_digests(pub["keys"]["rec"], op["kvdig"], dig, record_header(h)) != leaf:
                     raise Reject("digest array: record opening")
                 exp[32 * s - off:32 * s - off + 32] = dig
                 inc("hid_digest_entries")
@@ -567,8 +580,7 @@ def active_requests(pub, chrec, witness):
     t = chrec["t"]
     if t == 0:
         return set()
-    recs = b"".join(b3k.record_from_digests(pub["keys"]["rec"], r["kvdig"], r["hiddig"],
-                                            b3k.header(r["hdr"]["req"], r["hdr"]["pos"], r["hdr"]["tok"], r["hdr"]["slot"]))
+    recs = b"".join(b3k.record_from_digests(pub["keys"]["rec"], r["kvdig"], r["hiddig"], record_header(r["hdr"]))
                     for r in chrec["last_step"])
     D = blake3.blake3(recs, key=pub["keys"]["dstep"]).digest()
     if chain_value(pub, witness[t - 1], t, len(chrec["last_step"]), D, chrec["ledger_root"], chrec["W"]) != witness[t]:
