@@ -32,34 +32,36 @@ records over its real KV, and its bare serving time.
   vLLM, the weight digests of all 515 live tensors equal those computed on a CPU from the checkpoint; its workspace
   can only be accounted by inference (declared from token counts), since vLLM was not modified.
 - **Every cheat tried was rejected (R2), on two boards:** 12 memory cheats, 3 lies about a parked forward and 3
-  attempts by the prover to choose the opened elements (section 7). The ledger's tail and the digest array were
-  caught only by elements aimed at them; a random draw catches 1 MB missing with 2.05% per challenge (computed). Not
-  covered: slots declared after the nonce (accepted by the memory checks by design, left to the inference proofs),
-  the prover's choice of reply time and so of gate within the deadline, and KV moved off the GPU (P1, parked).
-- **Offline verification runs on a CPU (R3).** The full run's pressure challenge, as a 15.24 MB gzip JSON evidence
-  file, was accepted with the witness's receipt in 18.2 s: 121 of 128 elements accepted, 7 left for a workspace
-  replay that needs a GPU (board a; board b 122 and 6, 18.3 s). A shipped 1.09 MB file verifies 16 of 16 in 1.2 s.
-  Those verifications took the layout and filler keys from the file; the verifier now checks them against its setup
-  record (Differences).
+  attempts by the prover to choose the opened elements (section 7). The ledger's tail, the digest array and here the
+  previous checkpoints were caught only by elements aimed at them; a random draw catches 1 MB missing with 2.05% per
+  challenge (computed). Not covered: slots declared after the nonce (accepted by the memory checks by design, left to
+  the inference proofs), the prover's choice of reply time and so of gate within the deadline, and KV moved off the
+  GPU (P1, parked).
+- **Offline verification runs on a CPU (R3).** The full run's pressure challenge, as a 15.13 MB gzip JSON evidence
+  file, was accepted with the witness's receipt and the verifier's setup record in 18.5 s: 125 of 128 elements
+  accepted, 3 left for a workspace replay that needs a GPU (board a; board b 15.12 MB, 124 and 4, 18.4 s). With those
+  reads replayed on its GPU, each run accepted its own file 128 of 128. A shipped 1.09 MB file verifies 16 of 16 in
+  1.2 s (its row took the layout and filler keys from the file; `offline_test.py` accepts it with its setup record).
   The prover keeps 10.8–14.3 MB of history after pruning.
 - **Online cost against vLLM serving undisturbed in its default configuration (R4; estimates from measured
-  pieces):** commitments 0.109–0.174% of vLLM's bare wall time per workload; a challenge 1.833–1.908 ms of GPU time;
+  pieces):** commitments 0.110–0.175% of vLLM's bare wall time per workload; a challenge 1.833–1.912 ms of GPU time;
   pause gates the largest piece, 2.06–3.95% of vLLM's execute time on decode-heavy workloads (rechecked with
   interleaved rounds; probably an underestimate, see R4 below). With the witness in a separate process, a challenge
-  that arrives during a forward stops serving for a median 2,181–2,207 µs if the prover resumes at its reply, and
-  22,657–23,902 µs if it keeps memory as read until the draw (SPEC 6.4), of which 20,233–21,537 µs is copying the
+  that arrives during a forward stops serving for a median 2,165–2,212 µs if the prover resumes at its reply, and
+  25,106–26,010 µs if it keeps memory as read until the draw (SPEC 6.4), of which 22,670–23,688 µs is copying the
   drawn reads out (section 14).
 - **Storage (R5), per GPU-day at vLLM's default rates:** records 4.93–7.55 GB and their contents 12.33–18.88 GB;
-  commit-update openings 34.55–52.90 GB; the drawn elements' evidence 375.01 GB if every challenge's were kept. Which
+  commit-update openings 34.55–52.90 GB; the drawn elements' evidence 374.12 GB if every challenge's were kept. Which
   of these must be retained, and for how long, depends on when the sample of challenges to prove is drawn: open.
 - **Coverage on vLLM over 30 minutes (M, T):** per step, 66.78% (mixed) and 67.36% (saturating) of the CUDA-visible
   non-weight bytes are credited to committed inference (active and inactive KV, declared activation); 26.16% is
   remainder, mostly memory vLLM leaves free or cached (P2). The verifier's sampled labels agree with the prover's
-  exact counts under the verifier's definitions in 108–110 of 112 challenges per class (section 18).
+  exact counts under the verifier's definitions in 108–110 of 112 challenges per class (section 18; the previous
+  measurement's challenges).
 
 ## Setup
 - **Hardware.** H100 NVL 94 GB boards (labels board a, board b), 400 W power cap; advertised 3.9 TB/s and 835.5
-  TFLOPS dense BF16. One GPU per run, chosen free by the free-GPU check; no job scheduler (empty job ids).
+  TFLOPS dense BF16. One GPU per run, chosen free by the free-GPU check; no job scheduler (no job ids).
 - **Software** (`tables.py` section 0): harness on driver 595.112.07, Python 3.12.16, torch 2.13.0+cu130, cuBLAS
   13.1.1.3, numpy 2.3.5, blake3 1.0.12; vLLM 0.28.1rc1.dev472+gd9105ea80 with torch 2.13.0+cu129. Model
   `Qwen/Qwen3-32B` (revision 9216db57), BF16.
@@ -160,8 +162,11 @@ the tokens each forward processed, and the architecture the activation that need
 for n tokens and r sampled rows. It is credited, not challenged.
 
 ## Results
-Sections are those of `tables.py` unless named otherwise. "a / b": the full runs `results/harness/v1trace_board_{a,b}`
-(amended code, `results/vllm_trace_v1`); `tables.py` still prints the earlier rows (older code and trace) compactly.
+Sections are those of `tables.py` unless named otherwise. "a / b": the full runs
+`results/harness/v1trace_setup_board_{a,b}` (the shipped code, with the verifier's setup record;
+`results/vllm_trace_v1`). `tables.py` prints the previous measurement on the same trace (`v1trace_board_{a,b}`,
+`v1trace_r6_1hz_board_{a,b}`: code before the fixes of 2026-12-15) and the earlier rows (older code and trace)
+compactly.
 
 ### R1. Every class has its own answer (measured; sections 2, 3)
 | Challenged region | MiB | Share of NVML total |
@@ -173,9 +178,9 @@ Sections are those of `tables.py` unless named otherwise. "a / b": the full runs
 | ledger, output-row digest array, previous checkpoints | 4.0, 4.0, 20.0 | 0.00%, 0.00%, 0.02% |
 | **challenged** | **94,304.0** | **98.41%** |
 
-The same on both boards. **The remainder**, 1,526.0 MiB: NVML's reserve 508.6, the CUDA context and libraries 790.8,
-PyTorch memory outside the layout 210.0 (of it allocator slack 49.5), free 16.6 (margin 4.0, pad rounding 12.0).
-Device memory used beyond setup: 0 bytes.
+The same on both boards. **The remainder**, 1,526.0 MiB: NVML's reserve 508.6, the CUDA context and libraries
+790.9 / 790.8, PyTorch memory outside the layout 210.0 (of it allocator slack 49.5), free 16.5 / 16.6 (margin 4.0, pad
+rounding 12.0). Device memory used beyond setup: 0 bytes. The previous measurement had the same remainder and room.
 
 **The account check passes on both boards**: profile `h100nvl_prealloc_lazy_stack1k_batch_meta`, expected 1,541.4
 MiB (reserve 508.6 + context floor 786.8 + declared buffers 210.0 + margin 4.0 + rounding 32.0) + tolerance 2.0 =
@@ -194,8 +199,8 @@ Setup-only checks (separate process starts, older code, profiles without the pro
 | no allocation-free setup, 160 MiB margin | 1,782.0 | 1,511.4 | FAIL (over by 270.6) |
 
 **The context floor** (section 3; 5 process starts each, no variation): lazy kernel loading 786.8 MiB with CUDA's 1
-KiB stack, 526.8 MiB with a 16-byte stack; eager loading 1,870.8 and 1,610.8 MiB. The full runs' context, 790.8 MiB,
-is above it: the floor was measured with each forward as one CUDA graph, the runs launch it in parts.
+KiB stack, 526.8 MiB with a 16-byte stack; eager loading 1,870.8 and 1,610.8 MiB. The full runs' context, 790.9 /
+790.8 MiB, is above it: the floor was measured with each forward as one CUDA graph, the runs launch it in parts.
 
 **Weights on real vLLM** (`scripts/vllm_trace_v1_tables.py --rows results/vllm_trace_v1_30min`, section 7): keyed
 digests of the 515 tensors of vLLM's fused layout, on the GPU after loading and again at the end of 30 minutes of
@@ -208,26 +213,28 @@ One cheat per row, undone before the next; 128 drawn elements, plus elements aim
 
 | Cheat | Caught by | Drawn rejected | Aimed rejected |
 |---|---|---|---|
-| fresh records for 2,048 slots, never chained | ledger opening | 46 / 47 of 128 | 18/18 |
+| fresh records for 2,048 slots, never chained | ledger opening | 47 / 46 of 128 | 18/18 |
 | one record claimed in 2,048 other slots | ledger opening | 40/128 | 18/18 |
-| KV of 2,048 slots rewritten, no new records | record opening | 7/128 | 1 / 4 of 18 |
-| a quarter of the pad overwritten | pad filler | 8/128 | 18/18 |
-| 800 MB hidden in the never-written part of the workspace | workspace attribution (filler) | 5 / 8 of 128 | 0/18 |
-| 200 MB hidden over stale activations | workspace attribution (replay) | 4 / 3 of 128 | 0/18 |
+| KV of 2,048 slots rewritten, no new records | record opening | 5 / 10 of 128 | 4 / 2 of 18 |
+| a quarter of the pad overwritten | pad filler | 8/128 | 18 / 17 of 18 |
+| 800 MB hidden in the never-written part of the workspace | workspace attribution (filler) | 6 / 7 of 128 | 0/18 |
+| 200 MB hidden over stale activations | workspace attribution (replay) | 5 / 4 of 128 | 0/18 |
 | the ledger page's tail hidden | tail filler | 0/128 | 3/3 |
 | ledger entries of 2,048 slots hidden | ledger opening | 40/128 | 3/3 |
 | 1 MiB of the digest array and its tail hidden | filler, record opening | 0/128 | 6/6 |
-| 4 MiB of the previous checkpoints and the tail hidden | previous reply's root, filler | 1/128 | 6/6 |
-| 2,016 unannounced slots written, committed after the nonce | record opening | 6 / 12 of 128 | 0 / 2 of 18 |
+| 4 MiB of the previous checkpoints and the tail hidden | previous reply's root, filler | 0/128 | 6/6 |
+| 2,016 unannounced slots written, committed after the nonce | record opening | 12 / 5 of 128 | 0 / 2 of 18 |
 | the same commit, at the next challenge | commit-update check: whole challenge rejected | – | – |
-| parked forward: challenge run as if parked 4 layers later | reads fold to another state | 4 / 5 of 128 | – |
+| parked forward: challenge run as if parked 4 layers later | reads fold to another state | 9 / 6 of 128 | – |
 | parked forward: reply states a gate 4 layers later | reads fold to another state | 128/128 | – |
-| parked forward: slots zeroed before the forward | reads fold to another state | 12/128 | – |
+| parked forward: slots zeroed before the forward | reads fold to another state | 13 / 14 of 128 | – |
 | control, after every cheat is undone | – | 0/128 | 0/18 |
 
 Under the pad cheat the prover also tried choosing what is opened: dropping the 8 failing elements, swapping them
 for passing ones, and drawing a sample itself. Every element passed on its own; the sample check rejected all three,
-on both boards.
+on both boards. The pad cheat's aimed elements are those aimed at the ledger, digest-array and checkpoint pages,
+rejected where their other reads land in the overwritten quarter. The previous measurement rejected every cheat
+alike, with other draws (section 7).
 
 **Detection by sampling** (section 12, computed): one challenge of 128 elements catches 1 MB missing from the 98.9 GB
 layout with 2.05%, 100 MB with 87.41%; 445 challenges catch 1 MB with 99.99%. This holds because the draw is derived
@@ -244,10 +251,13 @@ shows what timing sees.
 
 ### R3. Offline verification (measured; sections 8, 15)
 - **Board a's pressure challenge** (challenge 10): its evidence file (gzip JSON, format `accounting-evidence/1`;
-  15.24 MB) verified by `scripts/verify_offline.py` on a CPU with the witness's receipt: accept; every commit since
-  the previous challenge checked, 692..858 (167 updates); 121 of 128 elements accepted, 0 rejected, 7 need a workspace
-  replay (a GPU); 18.2 s. Board b: 122, 0 and 6; 18.3 s. These files are not shipped; their SHA-256 is in each row's
-  `provenance.json` (rows `verify_offline.json`).
+  15.13 MB) verified by `scripts/verify_offline.py` on a CPU with the witness's receipt, the verifier's setup record
+  (`--setup`: the SHA-256 the run computed at setup, the row's `evidence_pressure.setup`) and `--cid 10`: accept; every
+  commit since the previous challenge checked, 692..858 (167 updates); 125 of 128 elements accepted, 0 rejected, 3
+  need a workspace replay (a GPU); 18.5 s. Board b: 15.12 MB; 124, 0 and 4; 18.4 s. Each run verified its own file
+  with the receipt and the setup record, those reads replayed on its GPU: 128 of 128 accepted (22.3 / 20.6 s). These
+  files are not shipped; their SHA-256 is in each row's `provenance.json` (rows `verify_offline.json`). The previous
+  measurement verified its files without the setup record: 121 / 122 accepted, 7 / 6 need a replay.
 - **A shipped file** (`results/offline_evidence/evidence_pressure.json.gz`, 1.09 MB; a small image: no weights, no
   workspace, 28.12 GiB challenged): 16 of 16 accepted, 0 need a replay, commits 157..160 checked, 1.2 s on a CPU.
   `scripts/offline_test.py` checks that it is accepted with its receipt and setup record and that tampered and
@@ -262,20 +272,21 @@ line to serving, with no overlap and no added CPU work.
 
 | Workload | A wall time (s) | Commit GPU time (ms) | over A | Challenges: n, GPU time (ms) | over A | Commit + uncut gates + challenges, over A |
 |---|---|---|---|---|---|---|
-| single_decode | 11.30 | 12.3 / 12.8 | 0.109 / 0.113% | 1, 1.88 / 1.83 | 0.017 / 0.016% | 2.84% |
-| long_prefill | 7.38 | 10.8 | 0.146% | 2, 4.01 / 4.10 | 0.054 / 0.056% | 0.479 / 0.480% |
-| batch_decode | 9.11 | 13.4 / 13.8 | 0.147 / 0.152% | 1, 1.88 / 1.84 | 0.021 / 0.020% | 1.93% |
-| continuous | 70.74 | 120.5 / 123.3 | 0.170 / 0.174% | 2, 3.99 / 3.89 | 0.006% | 1.92% |
-| pressure | 100.83 | 123.4 / 127.1 | 0.122 / 0.126% | 2, 3.92 / 3.95 | 0.004% | 1.96% |
+| single_decode | 11.30 | 12.4 / 12.8 | 0.110 / 0.113% | 1, 1.89 / 1.84 | 0.017 / 0.016% | 2.84% |
+| long_prefill | 7.38 | 10.8 | 0.146% | 2, 4.22 / 4.12 | 0.057 / 0.056% | 0.482 / 0.480% |
+| batch_decode | 9.11 | 13.6 / 13.8 | 0.150 / 0.152% | 1, 1.90 / 1.85 | 0.021 / 0.020% | 1.93% |
+| continuous | 70.74 | 123.0 / 123.7 | 0.174 / 0.175% | 2, 4.06 / 3.87 | 0.006 / 0.005% | 1.92% |
+| pressure | 100.83 | 124.4 / 127.1 | 0.123 / 0.126% | 2, 4.06 / 3.95 | 0.004% | 1.96% |
 
 - **Commitments** (section 4): 64, 8, 34, 384 and 364 commits per workload. One commit, median of 20 including host
-  time: 0.128 / 0.121 ms for 1 token, 2.902 / 2.799 ms for 8,192 tokens, the ledger root alone 0.083 ms. GPU time
+  time: 0.128 / 0.122 ms for 1 token, 2.886 / 2.794 ms for 8,192 tokens, the ledger root alone 0.082 ms. GPU time
   alone (rechecked on two GPUs, `anomalies/tables.py` section 2): 0.104–0.106 ms for 1 token, 0.0456–0.0461 ms for the
-  root. The host side (digests to the host, step hash, chain), in Python here: 17.0–237.8 ms per workload.
-- **Challenges** (section 5, 5 timed runs each): between steps the full challenge takes 1.833–1.908 ms (69.8–72.6% of
-  3.9 TB/s over 5.19 GB read), read-only 1.611–1.625 ms, the response hash 0.059–0.061 ms; nonce to reply on the
-  witness's clock 1.956–2.040 ms. During KV-writing steps the forward parked 14–190 µs after the nonce, the prover's
-  response took 2.014–2.378 ms, and the forward stayed frozen in all 12.
+  root. The host side (digests to the host, step hash, chain), in Python here: 17.2–236.5 ms per workload.
+- **Challenges** (section 5, 5 timed runs each): between steps the full challenge takes 1.833–1.912 ms (69.6–72.6% of
+  3.9 TB/s over 5.19 GB read), read-only 1.610–1.635 ms, the response hash 0.059–0.061 ms; nonce to reply on the
+  witness's clock 1.968–2.076 ms. During KV-writing steps the forward parked 23–160 µs after the nonce, the prover's
+  response took 2.034–2.358 ms, and the forward stayed frozen in all 12. The previous measurement: 1.833–1.908 ms
+  between steps, 2.014–2.378 ms during a step.
 - **Pause gates** (estimate): vLLM's Qwen3 step has 321 places for a gate (64 layers × 4 GEMMs and a KV write, plus
   the output projection). At 2.36–2.64 µs per gate at 1–32 tokens (measured in a CUDA graph between real-shaped GEMMs,
   paired and interleaved, two GPUs), 321 gates add 3.58–3.95% (single_decode), 2.06–2.54% (batch_decode,
@@ -293,13 +304,13 @@ line to serving, with no overlap and no added CPU work.
 | Records, 32 B per KV write | 4.93 GB | 6.67 GB | 7.55 GB | 4.95 GB |
 | Record contents, 80 B per write (for the openings) | 12.33 GB | 16.68 GB | 18.88 GB | 12.38 GB |
 | Commit-update openings, 224 B per token | 34.55 GB | 46.73 GB | 52.90 GB | 34.68 GB |
-| Drawn elements' evidence, 4.34 MB per challenge, if every challenge's is kept | 375.01 GB | 375.01 GB | 375.01 GB | 375.01 GB |
+| Drawn elements' evidence, 4.33 MB per challenge, if every challenge's is kept | 374.12 GB | 374.12 GB | 374.12 GB | 374.12 GB |
 | Witness log, per line type | 0.04–0.29 GB | 0.04–0.28 GB | 0.04–0.25 GB | 0.04–0.27 GB |
 
 - The prover's kept history is pruned at every challenge: 10.8–14.3 MB after pruning (a per-slot record table of 7.8
   MB plus the commits the workspace map still names), at most 34.2 MB before, over the 48 challenges of both full
   runs (section 6); without pruning its per-commit logs would grow by 128 bytes per token written. The evidence file
-  of one challenge, with the witness's whole log since genesis: 15.24 / 15.15 MB.
+  of one challenge, with the witness's whole log since genesis: 15.13 / 15.12 MB.
 - **What must be kept, and for how long, depends on when the sample of challenges to prove is drawn.** The drawn
   elements' evidence is needed only for the challenges that are proven: if that sample is drawn at each challenge,
   the others' evidence can be dropped at once; if later, every challenge's must be kept until then. The commit-update
@@ -309,30 +320,35 @@ line to serving, with no overlap and no added CPU work.
   the same host while the 30-minute tracing run was in progress.
 
 ### R6, R7. One timed exchange; a witness that knows nothing online (measured; section 14)
-Stall runs: the witness a separate process on its Poisson schedule (mean 1 per second), over a local socket; 6 rounds
-of 200 steps of each workload, alternating two policies. µs, median (10th–90th percentile), n, prover's clock:
+Stall runs `results/challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`: the witness a separate process on its Poisson
+schedule (mean 1 per second), over a local socket; 6 rounds of 200 steps of each workload, alternating two policies.
+µs, median (10th–90th percentile), n, prover's clock:
 
 | During a forward, parked at its next gate | board a | board b |
 |---|---|---|
-| **Reply**: nonce received → serving resumes | 2207 (2127–2299), 40 | 2181 (2102–2280), 54 |
-| of it: challenge starts → reply sent | 2167 (2103–2256), 40 | 2137 (2058–2231), 54 |
-| **Hold** (SPEC 6.4): nonce received → serving resumes | 22657 (19619–30550), 46 | 23902 (19430–30202), 49 |
-| of it: reply sent → draw received | 187 (182–207), 46 | 189 (181–227), 49 |
-| of it: drawn reads copied out (`copy_reads`) | 20233 (17209–28070), 46 | 21537 (17172–27802), 49 |
-| Witness's clock: nonce sent → reply received, hold / reply | 2402 / 2404 | 2400 / 2404 |
-| Evidence assembly (emulation): openings built, hold / reply | 335652 / 337318 | 346712 / 347221 |
+| **Reply**: nonce received → serving resumes | 2212 (2162–2333), 54 | 2165 (2097–2269), 64 |
+| of it: challenge starts → reply sent | 2176 (2126–2289), 54 | 2127 (2061–2225), 64 |
+| **Hold** (SPEC 6.4): nonce received → serving resumes | 25106 (21697–31705), 61 | 26010 (21678–31724), 68 |
+| of it: reply sent → draw received | 187 (127–207), 61 | 189 (183–215), 68 |
+| of it: drawn reads copied out (`copy_reads`) | 22670 (19290–29184), 61 | 23688 (19304–29338), 68 |
+| Witness's clock: nonce sent → reply received, hold / reply | 2403 / 2418 | 2391 / 2391 |
+| Evidence assembly (emulation): openings built, hold / reply | 335380 / 337986 | 344792 / 348336 |
 
 - **Reply vs hold.** Resuming at the reply stops serving for one response time. Holding until the draw adds the draw's
-  round trip and the copy-out, which here is one gather per region and dominates (the shipped prover gathers in
-  batches, Differences); the copied chunks equalled the openings' chunks (291,680 of 291,680 on board a) and no
-  element's rounds missed their checkpoint.
+  round trip and the copy-out, which dominates; the shipped prover copies the drawn chunks per round in batches of up
+  to 256 through the record buffers. The copied chunks equalled the openings' chunks (264,742 of 264,742 on board a,
+  298,965 of 298,965 on board b) and no element's rounds missed their checkpoint. The previous measurement
+  (`v1trace_r6_1hz_board_{a,b}`, one gather per region through the step output rows): reply 2207 / 2181, hold 22657 /
+  23902, of it the copy-out 20233 / 21537 (medians); the batched copy-out's medians are 2.4 / 2.2 ms longer, inside
+  both runs' spread.
 - **Evidence assembly is off the serving path in a deployment.** The emulation builds openings from snapshots and
-  replays before its next step: 326,984–350,483 µs per challenge (medians). So a nonce arriving between steps waited
-  288,538–362,049 µs (medians) for serving to go on, behind a previous challenge, its openings or the step. Per-step
-  graph capture is an artifact too: a nonce arriving during it waited 2,680 / 15,759 µs (median, hold) for a gate.
-- All 262 (board a) and 266 (board b) challenges were verified from the sealed log and accepted; 0 missed, 0 stray.
-  The witness sends nothing during ordinary steps and draws only after logging the reply (`witness_test.py`, row
-  `tests/2026-12-15/witness_test.json`).
+  replays before its next step: 331,082–348,336 µs per challenge (medians of 12 or more challenges). So a nonce
+  arriving between steps waited 326,757–393,623 µs (medians) for serving to go on, behind a previous challenge, its
+  openings or the step. Per-step graph capture is an artifact too: a nonce arriving during it waited 4,908 / 3,937 µs
+  (median, hold) for a gate.
+- All 271 (board a) and 300 (board b) challenges were verified from the sealed log with the receipt and the
+  verifier's setup record, and accepted; 0 missed, 0 stray. The witness sends nothing during ordinary steps and draws
+  only after logging the reply (`witness_test.py`, row `tests/2026-12-15/witness_test.json`).
 
 ### C1. Every challenged non-weight page maps to one writer (measured)
 - In the full runs (section 6) challenges answered for up to 8 announced, uncommitted steps (decode steps waiting for
@@ -368,7 +384,8 @@ ceiling. They took 1,827.5 s and 1,713.3 s bare in configuration A. The measured
 declared value in 0 of 83,519 steps (0 of 5,454 in the five workloads, whose credited share is 55.22%).
 
 **The verifier's samples against the scheduler** (section 18; `scripts/coverage_check.py`, 112 honest challenges of
-the full and stall runs, 53,790 KV reads): headroom, defined alike on both sides, falls inside the samples' Wilson 95%
+the previous measurement's full and stall runs, `v1trace_*`, 53,790 KV reads; not rerun on the current rows):
+headroom, defined alike on both sides, falls inside the samples' Wilson 95%
 interval at 108 of 112 challenges (pooled z 0.73), and the prover's exact headroom count equals the scheduler's at
 112 of 112. Active and inactive differ by definition (the verifier's "active" is "wrote in the last commit"): against
 the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full count under the verifier's definitions
@@ -379,10 +396,10 @@ the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full co
   pad and workspace filler get no credit (rows `tests/2026-12-15/replay_test.json`, 11 of 11 checks, and
   `tests/2026-12-15/attribution_test.json`). In the coverage tables headroom and the remainder are never credited.
 - G2: the witness's schedule draws from the operating system's random source and ignores what it receives
-  (`witness_test.py`). In the stall runs challenges parked forwards of 4,096 tokens or more at a median layer of 17,
-  23, 26 and 40 of 64 (section 14). A challenge at every gate of a step: attribution test section 7 (row
-  `tests/2026-12-15/attribution_test.json`); a stated gate outside the running step's forward is rejected
-  (`witness_test.py`).
+  (`witness_test.py`). In the stall runs challenges parked forwards of 4,096 tokens or more at a median layer of 28,
+  23, 31 and 40 of 64 (board a hold and reply, board b hold and reply; section 14). A challenge at every gate of a
+  step: attribution test section 7 (row `tests/2026-12-15/attribution_test.json`); a stated gate outside the running
+  step's forward is rejected (`witness_test.py`).
 
 ### P2. The remainder on each engine (measured; section 16)
 - **Emulation:** 1,526.0 MiB, 4.58% of the board's non-weight bytes, fixed at setup. A leaner implementation could
@@ -399,13 +416,14 @@ the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full co
 - **Emulation.** KV bytes and the forward are stand-ins; costs depend on token counts, not on content. The shares of
   serving time are estimates over vLLM's measured time; contention between protocol work and inference is not
   measured. Two artifacts inflate the stall: openings built before the next step (R6, R7 above), and per-step graph
-  capture. The context floor (786.8 MiB) was measured with one graph per forward; the runs' context is 790.8 MiB.
+  capture. The context floor (786.8 MiB) was measured with one graph per forward; the runs' context is 790.8–790.9
+  MiB.
 - **Engine integration is out of scope.** On vLLM the workspace is only declared by inference: steps of up to 512
   tokens with prefill (PIECEWISE graphs) allocate about 16.5 KB per token per layer outside the graph pool, which
   was not identified (declared / measured median 0.155 over 30 minutes). Gates inside vLLM's CUDA graphs,
   reproducible placement of its activations, and attention that can be interrupted are needed and not built.
 - **P1 and P3 are parked** (2026-12-15). P3 has partial data from two boards: nonce to reply on the witness's clock
-  1.956–2.040 ms between steps and 2,400–2,404 µs during a forward (medians, sections 5 and 14), but no deadline was
+  1.968–2.076 ms between steps and 2,391–2,418 µs during a forward (medians, sections 5 and 14), but no deadline was
   frozen and tested across boards. The NVLink domain must be challenged as a whole (one board here); about 0.5 GiB
   moved to host memory is not seen by timing.
 - **Weight tensors under one page** (5,023,744 B) are bound by digest only. **Same-step prefix sharing** (a hit on a
@@ -420,7 +438,7 @@ the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full co
 - **Each proof assumes the previous one was checked**; a missing proof breaks the chain until the ledger is opened
   whole. A reply never checked leaves its 20 MiB checkpoint buffer unchecked once. Proof work grows with tokens.
 - **Workspace attribution needs deterministic kernels** and, for an old step, its inputs, including context KV
-  overwritten since. Offline on a CPU such reads stay "need replay" (6–7 of 128 above).
+  overwritten since. Offline on a CPU such reads stay "need replay" (3–4 of 128 above).
 - **No timeouts, no chosen sample of challenges to prove.** The witness never closes a challenge as missed and the
   prover has no `draw_timeout_ns` (Differences). When the challenges to prove are drawn decides retention (R5). The
   witness keeps its whole log. Privacy is structural, not proven. Stale KV keeps earlier users' data on the GPU.
@@ -444,7 +462,7 @@ the scheduler 99 and 97 of 112 (z 7.2 and −7.48); against the prover's full co
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh`, `pause_graph.py`, `relocate.py`, `gpu_free.sh` | context floor; setup-only account checks; gates in the stand-in forward; relocation timing; the free-GPU check |
 | `tables.py` | the tables of this README from `results/`; section 0 compares every row's recorded code with the shipped code |
 | `baseline/`, `anomalies/` | ceilings, commit and gate costs, the estimates over vLLM's time (`baseline/tables.py`); rechecks with interleaved rounds (`anomalies/tables.py`) |
-| `results/` | `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (current); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
+| `results/` | `harness/v1trace_setup_board_{a,b}` and `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` (current); `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (previous measurement); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
 
 ## Running it
 - Python 3.12 with torch (CUDA 13.0), numpy, `blake3==1.0.12`, `nvidia-ml-py`; nvcc 13 for the kernels, built with
@@ -482,8 +500,10 @@ scripts/run_config.sh GPU default_r1 --async-scheduling auto --bare --cap-tokens
 scripts/run_w30_bare.sh GPU                       # the bare 30-minute runs
 ```
 The receipt and the setup record are written beside the evidence file (`.receipt`, `.setup`) and into the run's
-`results.json`; the shipped rows' receipts are in their `provenance.json`. Every row records its exact command, script
-and module hashes, and versions; the earlier harness rows add `--trace results/vllm_trace` and their own options.
+`results.json`; the shipped rows' receipts are in their `provenance.json`, and the current rows' setup records too
+(the full rows also keep the `.setup` file; a stall run records it as `setup_sha256` in `stall.json`). Every row
+records its exact command, script and module hashes, and versions; the earlier harness rows add `--trace
+results/vllm_trace` and their own options.
 
 ## Differences from the measured code
 - **Hold (SPEC 6.4, amendment 5) is implemented only in the stall runs.** The full runs' prover does not wait for
@@ -501,12 +521,17 @@ and module hashes, and versions; the earlier harness rows add `--trace results/v
   the verified challenge's window; earlier lines are bound only by the receipt. Without it, a changed and resealed
   line outside the window is accepted (`offline_test.py` shows this).
 - **`inflight_slots`** is written into every challenge's record and evidence and never read.
-- **Verifier fixes of 2026-12-15**, after every row except `tests/2026-12-15/`:
+- **Verifier fixes of 2026-12-15.** The current rows (`harness/v1trace_setup_board_{a,b}`,
+  `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`) and `tests/2026-12-15/` were made with them; every other row
+  predates them, the previous measurement (`v1trace_board_{a,b}`, `v1trace_r6_1hz_board_{a,b}`) included:
   - **The setup record.** `verify_offline.py --setup` checks the file's public record and filler keys against the
     verifier's SHA-256 of them, which `run_harness.py` computes at setup and writes beside the evidence (`.setup`).
-    Every verification in the earlier rows (the full and stall runs' own, `verify_offline.json`, `offline_evidence`,
-    `offline_verify.json`) took the layout and filler keys from the evidence file: a file with a layout the prover
-    chose, under its own filler key, was accepted with its receipt.
+    The current rows verify with it: each full run its own evidence file and `verify_offline.py` on a CPU, each stall
+    run every challenge. Every verification in the earlier rows (the previous measurement's own and its
+    `verify_offline.json`, `offline_evidence`, `offline_verify.json`) took the layout and filler keys from the evidence
+    file: a file with a layout the prover chose, under its own filler key, was accepted with its receipt.
+    The harness derives the verifier's filler keys from a fixed string, so every run of the same layout has the same
+    setup record (both boards here); a deployment's verifier draws its key.
   - **Record headers.** The record kernel hashes request, position, token and slot as 32-bit words; `verify.py`
     compared the request id unmasked, so a request id shifted by 2^32 in a KV read's header was accepted and changed
     its label. Header fields outside the 32-bit range are now malformed evidence.
@@ -517,28 +542,32 @@ and module hashes, and versions; the earlier harness rows add `--trace results/v
   - **The copy-out under hold** (`copy_reads`) gathered the drawn chunks through the forward's output rows; for a
     challenge at gate −1 (the forward done, the step not committed) the commit then hashed the copied bytes as output
     rows. It now gathers in batches of up to 256 chunks through the record buffers, which the commit refills
-    (attribution test section 10). The stall rows' one challenge at gate −1 (board b) was under reply (section 14);
-    the copy-out times above were measured with one gather per region.
+    (attribution test section 10). The current stall rows were measured with the batched copy-out and had no
+    challenge at gate −1; the previous measurement's copy-out times (section 14, R6) were measured with one gather
+    per region, and its one challenge at gate −1 (board b) was under reply.
   - `run_harness.py --expect-remainder-mib` without a profile and without `--account-tol-mib` failed; the tolerance
     is then `account.TOLERANCE`, the profiles' 2 MiB.
 - **Hashed files.** Since 2026-12-15 rows hash every module of this folder they loaded (`rowmeta.src_files()`:
   `src/*.py` and imported scripts, such as `verify_offline.py` in the harness and `src/vllm_obs/` in
-  `replay_test.py`), at the start and again at the end. Earlier, `run_harness.py`'s `script_sha256` did not list
-  `verify_offline.py`; the stall rows record its hash separately (`imported_not_in_script_sha256`), as does each
-  `verify_offline.json`.
+  `replay_test.py`), at the start and again at the end; the current rows found no file changed. Earlier,
+  `run_harness.py`'s `script_sha256` did not list `verify_offline.py`; the previous measurement's stall rows record
+  its hash separately (`imported_not_in_script_sha256`), as does each `verify_offline.json`.
 - **The account check's configuration does not include `--limits`.** `account.config_of` takes the stack limit, not
-  whether the limits were set: the v1 full runs ran without `--limits` and selected
+  whether the limits were set: the full runs on `results/vllm_trace_v1` ran without `--limits` and selected
   `h100nvl_prealloc_lazy_stack1k_batch_meta`, measured with it (`setup/batch_honest_{1,2}`) and without it
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2).
-- **Recorded code** (`tables.py` section 0; 69 of 185 row files record exactly the shipped code):
-  - The five rows in `tests/2026-12-15/` and `coverage_check` record exactly the shipped code; the test rows took
-    their hashes at the start and found no file changed by the end.
-  - `harness/v1trace_board_b` and its `verify_offline.json` record the code before the verifier fixes of 2026-12-15
-    (`run_harness.py`, `verify_offline.py`, `account.py`, `prover.py`, `rowmeta.py`, `verify.py` and `witness_log.py`
-    differ); board b's run took its hashes at the start and found no file changed by the end.
-  - `harness/v1trace_board_a` and both `challenge_stall/v1trace` rows record a `run_harness.py` that matches no
-    committed version and the `rowmeta.py` before that start-of-run check: they took hashes when each row was
-    written. Their results agree with board b's within the spread above.
+- **Recorded code** (`tables.py` section 0; 81 of 197 row files record exactly the shipped code):
+  - The current rows (`harness/v1trace_setup_board_{a,b}`, `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}`: 12
+    row files), the five rows in `tests/2026-12-15/` and `coverage_check` record exactly the shipped code; the runs
+    and tests took their hashes at the start and found no file changed by the end (the current rows'
+    `provenance.json` copies the run's).
+  - The previous measurement: `harness/v1trace_board_b` and its `verify_offline.json` record the code before the
+    verifier fixes of 2026-12-15 (`run_harness.py`, `verify_offline.py`, `account.py`, `prover.py`, `rowmeta.py`,
+    `verify.py` and `witness_log.py` differ); board b's run took its hashes at the start and found no file changed by
+    the end. `harness/v1trace_board_a` and both `challenge_stall/v1trace_r6_1hz` rows record a `run_harness.py` that
+    matches no committed version and the `rowmeta.py` before that start-of-run check: they took hashes when each row
+    was written. Their results agree with board b's, and with the current rows', within the spread of sections 5 and
+    14.
   - The earlier harness rows, `setup/`, `ctx_floor/`, `tests/`, `pause_graph/`, `relocate.json`,
     `offline_verify.json` and `sanitizer.json` were made with protocol code before the amendments of SPEC 13 (7 or 8
     of their 13 recorded files differ). The CUDA kernels (`src/b3k.py`, `src/chal.py`, `src/chal_kb.py`) are the
@@ -557,7 +586,8 @@ and module hashes, and versions; the earlier harness rows add `--trace results/v
 - **Run folders.** The rows' commands name local run folders under `runs/`; each row folder here is one such run.
   In shipped rows and logs, absolute local paths are replaced by `<STUDY>`, `<POE_MODEL_CACHE>`, `<POE_SCRATCH>`,
   `<VLLM_CACHE_ROOT>` and `<TMPDIR>`.
-- **Not shipped:** the full runs' evidence files (15.24 and 15.15 MB; SHA-256 in each `provenance.json`), the
+- **Not shipped:** the full runs' evidence files (15.13 and 15.12 MB; the previous measurement's 15.24 and 15.15 MB;
+  SHA-256 in each `provenance.json`), the
   earlier runs' pickled evidence, and the per-step rows of the four survey configurations. One small evidence file
   is shipped (`results/offline_evidence/`).
 - **Comments left as measured** name working notes not in the repository ("PLAN.md", "the review's cases") or "the
