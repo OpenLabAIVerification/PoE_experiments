@@ -21,6 +21,7 @@ results/vllm_trace), compactly and labelled as such.
 import argparse
 import collections
 import glob
+import gzip
 import json
 import os
 import re
@@ -1100,7 +1101,7 @@ def vllm_v1_remainder(R):
     acc = dict(cuda=0.0, board=0.0)
     n = 0
     for w in WORKLOADS:
-        rows = [json.loads(x) for x in open(os.path.join(T, f"steps_{w}.jsonl"))]
+        rows = steps_rows(T, w)
         iv, _, _ = trace_intervals(events_of(np.load(os.path.join(T, f"trace_{w}.npz"))), [r["act_peak"] for r in rows],
                                    [1] * len(rows), dict(header))
         g = integrate(iv, len(rows), dict(slots=header["blocks"] * 16, weights=W), cuda, board=board, workspace=ws)
@@ -1205,7 +1206,7 @@ def commits_by_rule(T, w, k=8, stage_rows=2048):
     z = np.load(os.path.join(T, f"trace_{w}.npz"))
     lens, slots = z["lens"], z["writes"][:, 2]
     off = np.concatenate([[0], np.cumsum(lens)])
-    steps = [json.loads(x) for x in open(os.path.join(T, f"steps_{w}.jsonl"))]
+    steps = steps_rows(T, w)
     commits = announced = pend_steps = pend_n = 0
     pend = set()
     for i, st in enumerate(steps):
@@ -1223,6 +1224,20 @@ def commits_by_rule(T, w, k=8, stage_rows=2048):
         else:
             commits += 1
     return commits + (1 if pend_n else 0), announced, len(steps), int(lens.sum())
+
+
+
+def steps_path(d, w):
+    """The step rows of workload w in d: steps_<w>.jsonl, or steps_<w>.jsonl.gz (the 30-minute rows ship compressed);
+    None if neither is there."""
+    p = os.path.join(d, f"steps_{w}.jsonl")
+    return p if os.path.exists(p) else (p + ".gz" if os.path.exists(p + ".gz") else None)
+
+
+def steps_rows(d, w):
+    p = steps_path(d, w)
+    with (gzip.open(p, "rt") if p.endswith(".gz") else open(p)) as f:
+        return [json.loads(x) for x in f]
 
 
 def storage(R):
@@ -1245,8 +1260,8 @@ def storage(R):
     T30 = os.path.join(R, "vllm_trace_v1_30min")
     w30 = sorted(glob.glob(os.path.join(R, "vllm_config", "w30_default_r*", "summary.json")))
     w30t = sorted(load(T30, "summary.json")["workloads"]) if os.path.exists(os.path.join(T30, "summary.json")) else []
-    have30 = bool(w30t) and all(os.path.exists(os.path.join(T30, f"{x}_{w}.{e}")) for w in w30t
-                                for x, e in (("trace", "npz"), ("steps", "jsonl")))
+    have30 = bool(w30t) and all(os.path.exists(os.path.join(T30, f"trace_{w}.npz")) and steps_path(T30, w)
+                                for w in w30t)
     if have30 and w30:
         bare = [load(f) for f in w30]
         for w in w30t:

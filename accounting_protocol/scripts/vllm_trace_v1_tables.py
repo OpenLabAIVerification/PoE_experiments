@@ -15,6 +15,7 @@ used only as the time base of the coverage average (and of the storage estimate 
 say so.
 """
 import argparse
+import gzip
 import json
 import os
 import sys
@@ -37,7 +38,11 @@ def load(*p):
 
 
 def steps_of(R, w):
-    return [json.loads(x) for x in open(os.path.join(R, f"steps_{w}.jsonl"))]
+    """The step rows of workload w: steps_<w>.jsonl, or steps_<w>.jsonl.gz (the 30-minute rows ship compressed)."""
+    p = os.path.join(R, f"steps_{w}.jsonl")
+    f = open(p) if os.path.exists(p) else gzip.open(p + ".gz", "rt")
+    with f:
+        return [json.loads(x) for x in f]
 
 
 def split(z, name, lens_name):
@@ -423,17 +428,30 @@ def trace_files(R):
         a = sorted(d["npz_array_bytes"].items(), key=lambda x: -x[1])[:4]
         print(f"| {w} | {d['steps']:,} | {d['checks'].get('writes', 0):,} | {d['npz_file_bytes']:,} | "
               f"{d['npz_file_bytes'] / d['steps']:,.0f} | {', '.join(f'{k} {v:,}' for k, v in a)} |")
-    # the harness's loader, unchanged
+    # the harness's loader, unchanged; it reads steps_<w>.jsonl, so compressed step rows are expanded into a temporary
+    # folder first (beside links to the trace files), as a replay with the harness would need them
     try:
+        import tempfile
         from run_harness import load_trace
-        n = []
-        for w in WORKLOADS:
-            tr = load_trace(R, w)
-            z = np.load(os.path.join(R, f"trace_{w}.npz"))
-            assert len(tr) == len(z["lens"]) and sum(x[0].shape[0] for x in tr) == int(z["lens"].sum())
-            assert all(x[0].shape[1] == 3 for x in tr)
-            n.append(f"{w} {len(tr):,} steps")
-        print(f"\nscripts/run_harness.py load_trace loads every workload: {', '.join(n)}.\n")
+        n, gz = [], []
+        with tempfile.TemporaryDirectory() as tmp:
+            for w in WORKLOADS:
+                src = R
+                if not os.path.exists(os.path.join(R, f"steps_{w}.jsonl")):
+                    src = tmp
+                    gz.append(w)
+                    os.symlink(os.path.abspath(os.path.join(R, f"trace_{w}.npz")), os.path.join(tmp, f"trace_{w}.npz"))
+                    with gzip.open(os.path.join(R, f"steps_{w}.jsonl.gz"), "rb") as fi, \
+                            open(os.path.join(tmp, f"steps_{w}.jsonl"), "wb") as fo:
+                        fo.write(fi.read())
+                tr = load_trace(src, w)
+                z = np.load(os.path.join(R, f"trace_{w}.npz"))
+                assert len(tr) == len(z["lens"]) and sum(x[0].shape[0] for x in tr) == int(z["lens"].sum())
+                assert all(x[0].shape[1] == 3 for x in tr)
+                n.append(f"{w} {len(tr):,} steps")
+        print(f"\nscripts/run_harness.py load_trace loads every workload: {', '.join(n)}"
+              + (f" (step rows of {', '.join(gz)} expanded from steps_<w>.jsonl.gz first; the harness reads "
+                 f"steps_<w>.jsonl)" if gz else "") + ".\n")
     except Exception as e:   # reported, not hidden
         print(f"\nscripts/run_harness.py load_trace FAILED: {type(e).__name__}: {e}\n")
 

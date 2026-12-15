@@ -478,8 +478,10 @@ differ by definition (the verifier's "active" is "wrote in the last commit"): ag
   GPU (UUID or index) and stop unless it is free.
 - The vLLM scripts need a vLLM 0.28.1 environment with `VLLM_NO_USAGE_STATS=1`, `DO_NOT_TRACK=1` and
   `HF_HUB_OFFLINE=1`; not the repository's `POE_VLLM_VENV` (vLLM 0.34.0).
-- The tables of `results/vllm_trace_v1_30min/` need its `trace_{mixed,saturating}.npz` and
-  `steps_{mixed,saturating}.jsonl`, which are not yet committed (their storage is undecided).
+- The tables of `results/vllm_trace_v1_30min/` need its `trace_{mixed,saturating}.npz` (48.2 and 32.4 MB), which
+  are not committed: they are to be release assets of this branch once it is pushed. Its step rows ship compressed
+  (`steps_{mixed,saturating}.jsonl.gz`; the table scripts read them as they are). A replay of the 30-minute trace with
+  the harness needs them expanded first (`gunzip -k`): `run_harness.py` reads `steps_<w>.jsonl`.
 
 ```bash
 python tables.py; python baseline/tables.py; python anomalies/tables.py      # CPU: the tables of this README
