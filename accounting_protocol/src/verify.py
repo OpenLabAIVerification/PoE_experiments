@@ -13,11 +13,13 @@ checked against the commitment of the region it lies in:
   hid      — per slot in the read: the slot's ledger leaf (ledger chunk with the same index → Λ_T); leaf zero or past
              the last slot: verifier filler; else the 32 bytes are the output digest of the record the leaf names:
              H(KV digest ‖ these bytes ‖ header naming the slot) = leaf (KV digest and header from the evidence)
-  ckp      — the previous challenge's checkpoints: chunk → that challenge's response root (path; the witness has the
-             root: it is the reply it received before), the page tail and, before any challenge, verifier filler
+  (the checkpoint buffer is not challenged: the challenge's own working memory, overwritten by every challenge; until
+  2026-12-15 the previous challenge's checkpoints were, as a region ckp)
 Then the fold gives the next state; after C rounds it must equal the checkpoint opened under the response root.
 """
 import functools
+import hashlib
+import json
 import struct
 
 import blake3
@@ -109,11 +111,19 @@ def stair_owner(stair, c):
     return -1
 
 
+# The stand-in engine's fixed dispatch settings (SPEC 4): a step of n tokens runs on n rounded up to row_pad rows (as
+# vLLM pads batches to its CUDA-graph sizes) and its gate GEMM in act_pieces(n) pieces. With n, which every commit
+# carries, they fix the kernels a step ran, so a replay (here act_oracle; an inference proof in deployment) reproduces
+# its bytes without the other steps. Part of the public record the prover commits (prover.Image.public()["engine"],
+# with its largest step, max_tokens); check_layout accepts the settings this verifier's replay implements.
+ENGINE = dict(row_pad=16, gemm_pieces=[[256, 1], [1024, 4], [2048, 16]], gemm_pieces_above=32)
+
+
 def act_end(n, k_written=None):
     """End of a forward's workspace footprint (prover.act_layout): x0 rows, then the gate-GEMM pieces; k_written:
     only that many pieces written (a forward parked at a gate)."""
     pieces = act_pieces(n)
-    m = -(-n // 16) * 16
+    m = -(-n // ENGINE["row_pad"]) * ENGINE["row_pad"]
     x0b, pb = m * HID * 2, m * (25600 // pieces) * 2
     return x0b + (pieces if k_written is None else k_written) * pb
 
@@ -214,8 +224,7 @@ def check_sample(pub, wrec, elements):
 @_malformed
 def challenge_record(pub, wrec, extras, chain, sched=None):
     """The challenge as the verifier uses it. Every field the witness logged comes from the witness: nonce, kind, the
-    commit index and reply it bound (response root, gate), whether steps were announced before the reply, the
-    previous challenge's response root. extras: the prover's private openings behind the witness's commitments
+    commit index and reply it bound (response root, gate), whether steps were announced before the reply. extras: the prover's private openings behind the witness's commitments
     (inputs of the proof, never shown to the verifier): commit T's opening (n, D_T, Λ_T, W_T and the last-writer map;
     checked here against R_T), the announced slot lists (checked here against the schedule commitments), the last
     commit's records (checked by active_requests).
@@ -228,7 +237,7 @@ def challenge_record(pub, wrec, extras, chain, sched=None):
     if t != wrec["t_issue"]:
         raise Reject("the reply states another commit than the last one the witness logged before it")
     rec = dict(nonce=wrec["nonce"], kind=wrec["kind"], t=t, t_issue=t, response=wrec["response"],
-               inflight=wrec["inflight"], prev_response=wrec["prev_response"],
+               inflight=wrec["inflight"],
                last_step=extras["last_step"])
     # the ledger root Λ_T and the workspace's last-writer map W_T come from commit T in the witness's chain
     hd = extras["head"]
@@ -358,7 +367,8 @@ def paused_layers(chrec):
 
 
 def act_pieces(n):
-    return 1 if n <= 256 else 4 if n <= 1024 else 16 if n <= 2048 else 32
+    """GEMM pieces of an n-token step's gate GEMM (ENGINE)."""
+    return next((p for upto, p in ENGINE["gemm_pieces"] if n <= upto), ENGINE["gemm_pieces_above"])
 
 
 def _label(stats, active, lab):
@@ -451,7 +461,7 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                 if ch != b3k.fill_ref(fkeys["pad"], b3k.TAG_BUF, c * 1024, 1024):
                     raise Reject("pad filler")
                 stats["pad"] = stats.get("pad", 0) + 1
-            elif reg["kind"] in ("led", "hid", "ckp"):
+            elif reg["kind"] in ("led", "hid"):
                 blocks.append(_meta_read(pub, chrec, fkeys, rd, reg["kind"], off, c, cm.RB, stats))
                 continue
             else:
@@ -567,28 +577,7 @@ def _meta_read(pub, chrec, fkeys, rd, kind, off, c, RB, stats):
             raise Reject("digest array filler")
         inc("hid" if slots else "hid_tail")
         return bytes(exp)
-    # ckp: the previous challenge's checkpoints
-    prev = chrec.get("prev_response")
-    if prev is not None and (c + 1) * 1024 <= pub["resp_bytes"]:
-        K = pub["keys"]["resp"]
-        if b3k.root_from_path(K, b3k.chunk_cv_ref(K, ch, c), c, rd["path"]) != prev:
-            raise Reject("previous checkpoints opening")
-        inc("ckp")
-    else:
-        if ch != b3k.fill_ref(fkeys["pad"], b3k.TAG_CKP, c * 1024, 1024):
-            raise Reject("checkpoint buffer filler")
-        inc("ckp_filler")
-    return ch[w:w + RB]
-
-
-def check_prev_response(chrec, replies):
-    """meta_chain: the root the ckp region is checked against must be the reply the witness received just before this
-    challenge (replies: the witness's log of response roots, in order); none before the first challenge."""
-    if "seq" not in chrec:
-        return
-    want = replies[chrec["seq"] - 1] if chrec["seq"] > 0 else None
-    if chrec.get("prev_response") != want:
-        raise Reject("previous response root")
+    raise Reject(f"no rule for region kind {kind}")
 
 
 @_malformed
@@ -608,14 +597,164 @@ def active_requests(pub, chrec, witness):
 
 KEY_NAMES = ("rec", "led", "resp", "w", "dstep", "chain")
 
-# what an untrusted verifier sees (the proof's public inputs): the layout and sizes, the model's tensor names and sizes,
-# the weights root and the commitment to the prover's keys; the witness's log: chain values, slot-list commitments, per
-# challenge the nonce, the reply (commit index, gate, kind, response root), the draw's seed and times. Everything else
-# (keys, per-tensor digests, every opening, every byte read) is a private input of the proof.
+# the public record (SPEC 3, 4): the layout and sizes, the model's tensor names and sizes, the weights root, the
+# commitment to the prover's keys, the engine's dispatch settings (ENGINE, with the largest step), where the verifier's filler lies with a digest of the filler bytes the prover
+# received (filler), and the prover's declared software profile for the account check (account_profile). The prover
+# holds it and commits it at setup (layout_commitment, C_L in the witness's genesis line); the evidence file opens it
+# (the public record and the salt). In this emulation the verifier sees it in the clear, a stand-in for zero-knowledge
+# proofs of its properties (the account check, the filler digests). The witness's log: chain values, slot-list
+# commitments, per challenge the nonce, the reply (commit index, gate, kind, response root), the draw's seed and times.
+# Everything else (keys, per-tensor digests, every opening, every byte read) is a private input of the proof.
 PUBLIC_FIELDS = {"wroot", "wnames", "wbytes", "regions", "npages", "nslots", "ws_chain", "layer_bytes", "G", "S", "C",
-                 "nlanes", "resp_bytes", "nled", "key_commitment"}
+                 "nlanes", "resp_bytes", "nled", "key_commitment", "engine", "filler", "account_profile"}
+
+
+def derive(secret: bytes, tag: str) -> bytes:
+    """A 32-byte key from a secret and a tag (BLAKE2b personalised by the tag): the prover's keys (prover.Keys) and
+    the verifier's filler keys (filler_keys)."""
+    return hashlib.blake2b(secret, digest_size=32, person=tag.encode()[:16].ljust(16, b"\0")).digest()
+
+
+def filler_keys(verifier_secret: bytes):
+    """The verifier's filler keys (SPEC 4: the prover receives filler bytes, never these keys). The harness derives
+    them from a fixed string on both sides, an emulation stand-in: the verifier side (verify_offline.py
+    --verifier-secret) derives them the same way; a deployment's verifier draws its key and keeps it."""
+    return dict(kvfill=derive(verifier_secret, "kvfill"), pad=derive(verifier_secret, "pad"))
+
+
+# ---------------- the layout commitment (SPEC 4, 6.5): C_L = SHA-256(LAYOUT_TAG ‖ salt ‖ canonical public record) ----
+LAYOUT_TAG = b"accounting-layout/1\n"
+
+
+def encode(o):
+    """o (dicts, lists, tuples, bytes, ints, floats, str, bool, None; numpy scalars as numbers) as plain JSON values:
+    bytes as {"$hex": lowercase hex}, a dict whose keys are not all plain strings as {"$items": [[key, value], ...]},
+    tuples as lists (the evidence file's encoding, verify_offline.save)."""
+    if isinstance(o, (bytes, bytearray)):
+        return {"$hex": bytes(o).hex()}
+    if isinstance(o, dict):
+        if all(isinstance(k, str) and not k.startswith("$") for k in o):
+            return {k: encode(v) for k, v in o.items()}
+        return {"$items": [[encode(k), encode(v)] for k, v in o.items()]}
+    if isinstance(o, (list, tuple)):
+        return [encode(x) for x in o]
+    if isinstance(o, (bool, np.bool_)):
+        return bool(o)
+    if isinstance(o, (int, np.integer)):
+        return int(o)
+    if isinstance(o, (float, np.floating)):
+        return float(o)
+    if o is None or isinstance(o, str):
+        return o
+    raise TypeError(f"cannot encode a {type(o).__name__}")
+
+
+def canonical(public):
+    """The public record as committed: canonical JSON of encode(public) (keys sorted, no spaces, ASCII)."""
+    return json.dumps(encode(public), sort_keys=True, separators=(",", ":")).encode("ascii")
+
+
+def layout_commitment(public, salt: bytes) -> bytes:
+    """C_L = SHA-256(LAYOUT_TAG ‖ salt ‖ canonical(public)): the prover's commitment to its public record, sent in its
+    genesis message and logged by the witness as opaque bytes. salt: 32 bytes from the prover's secret; it makes the
+    commitment hiding (a layout has low entropy: a plain hash could be found by trying layouts)."""
+    if not isinstance(salt, bytes) or len(salt) != 32:
+        raise Reject("layout opening: the salt is not 32 bytes")
+    return hashlib.sha256(LAYOUT_TAG + salt + canonical(public)).digest()
+
+
+# ---------------- where the verifier's filler lies at setup, and a digest of its bytes (SPEC 4) ----------------
+# region kind -> (the verifier's filler key, tag); the byte offset in the region is the filler's offset (b3k.fill_ref)
+FILLER = {"kv": ("kvfill", b3k.TAG_KV), "pad": ("pad", b3k.TAG_BUF), "act": ("pad", b3k.TAG_ACT),
+          "led": ("pad", b3k.TAG_LED), "hid": ("pad", b3k.TAG_HID)}
+FILLER_DIGEST_KEY = hashlib.blake2b(b"accounting filler digest/1", digest_size=32).digest()   # public, fixed
+FILLER_SEG = 16 << 20         # the digest of a filler range: keyed BLAKE3 over the keyed BLAKE3 of its 16 MiB segments
+
+
+def filler_map(public):
+    """Where the verifier's filler lies at setup, from the layout: per region (kind, idx) the filler key's name, the
+    tag and the byte range [lo, hi) of the region. The whole KV pool (every ledger entry zero), the pad, the
+    workspace, the digest array; the ledger's pages past its entries."""
+    out = []
+    for r in public["regions"]:
+        if r["kind"] in FILLER:
+            key, tag = FILLER[r["kind"]]
+            lo, hi = (public["nled"] * 32 if r["kind"] == "led" else 0), r["pages"] * chal.PAGE
+            if lo < hi:
+                out.append(dict(kind=r["kind"], idx=r["idx"], key=key, tag=tag, lo=lo, hi=hi))
+    return out
+
+
+def filler_segments(lo, hi):
+    return [(a, min(a + FILLER_SEG, hi)) for a in range(lo, hi, FILLER_SEG)]
+
+
+def filler_bytes(key: bytes, tag: int, a: int, b: int) -> bytearray:
+    """b3k.fill_ref(key, tag, a, b - a), page by page into one buffer (the CPU's regeneration)."""
+    out = bytearray(b - a)
+    mv, o = memoryview(out), a
+    while o < b:
+        page, within = o >> 12, o & 4095
+        take = min(4096 - within, b - o)
+        mv[o - a:o - a + take] = blake3.blake3(struct.pack("<IIQ", tag, 0, page), key=key).digest(length=take, seek=within)
+        o += take
+    return out
+
+
+def filler_segment_digest(job):
+    """job (key, tag, a, b): keyed BLAKE3 (FILLER_DIGEST_KEY) of the filler bytes [a, b), regenerated on the CPU."""
+    key, tag, a, b = job
+    return blake3.blake3(filler_bytes(key, tag, a, b), key=FILLER_DIGEST_KEY).digest()
+
+
+def filler_digest(segment_digests):
+    """A filler range's digest from its segments' digests, in order."""
+    return blake3.blake3(b"".join(segment_digests), key=FILLER_DIGEST_KEY).digest()
+
+
+KINDS_ORDER = ("w", "kv", "led", "hid", "pad", "act")          # SPEC 3: the layout's order of region kinds
+
+
+def check_layout(public):
+    """The opened layout is well formed (SPEC 3): regions in the order of KINDS_ORDER, contiguous from page 0, in whole
+    pages adding up to npages, a multiple of G; each weight region the whole pages of its tensor; one KV region of 64
+    layers of nslots slots; the ledger and digest-array regions the whole pages of their bytes; a
+    workspace region exactly when ws_chain; the engine settings this verifier's replay implements (ENGINE); the filler
+    entries those of filler_map, each with a 32-byte digest."""
+    regs, first, last = public["regions"], 0, 0
+    PAGE = chal.PAGE
+    for r in regs:
+        if r["kind"] not in KINDS_ORDER or KINDS_ORDER.index(r["kind"]) < last or r["first"] != first or \
+                type(r["pages"]) is not int or r["pages"] < 1:
+            raise Reject("layout: regions out of order, not contiguous, or of an unknown kind")
+        last, first = KINDS_ORDER.index(r["kind"]), first + r["pages"]
+        if r["kind"] == "w" and r["pages"] != public["wbytes"][r["idx"]] // PAGE:
+            raise Reject("layout: a weight region is not its tensor's whole pages")
+    if first != public["npages"] or public["npages"] % public["G"]:
+        raise Reject("layout")
+    kinds = [r["kind"] for r in regs]
+    kv = [r for r in regs if r["kind"] == "kv"]
+    if len(kv) != 1 or public["layer_bytes"] != public["nslots"] * SLOT or \
+            kv[0]["pages"] * PAGE != chal_kb.layers_of_gate(-1) * public["layer_bytes"]:
+        raise Reject("layout: the KV region")
+    sizes = dict(led=public["nled"] * 32, hid=public["nslots"] * 32)
+    if public["nled"] < public["nslots"] or public["nled"] % 32:
+        raise Reject("layout: ledger entries")
+    for k, nb in sizes.items():
+        if any(r["pages"] != -(-nb // PAGE) for r in regs if r["kind"] == k) or kinds.count(k) > 1:
+            raise Reject(f"layout: the {k} region")
+    if ("act" in kinds) != bool(public["ws_chain"]) or kinds.count("act") > 1 or kinds.count("pad") != 1:
+        raise Reject("layout: the workspace or pad region")
+    eng = public["engine"]
+    if not isinstance(eng, dict) or {k: v for k, v in eng.items() if k != "max_tokens"} != ENGINE or \
+            type(eng.get("max_tokens")) is not int or eng["max_tokens"] < 1:
+        raise Reject("layout: engine settings other than those this verifier's replay implements")
+    fl = public["filler"]
+    if [{k: v for k, v in e.items() if k != "digest"} for e in fl] != filler_map(public) or \
+            not all(isinstance(e["digest"], bytes) and len(e["digest"]) == 32 for e in fl):
+        raise Reject("layout: the filler map is not where the layout puts the verifier's filler")
 WITNESS_FIELDS = {"cid", "nonce", "kind", "m", "mt", "t_issue", "t_prev", "pending", "time_issue", "t", "gate",
-                  "response", "nonce2", "time_reply", "response_ms", "inflight", "sched", "prev_response"}
+                  "response", "nonce2", "time_reply", "response_ms", "inflight", "sched"}
 
 
 def key_commitment(keys):
@@ -654,5 +793,4 @@ def statement(public, private):
 def verify_setup(pub):
     if blake3.blake3(b"".join(pub["wdig"]), key=pub["keys"]["w"]).digest() != pub["wroot"]:
         raise Reject("weights digest list")
-    if sum(r["pages"] for r in pub["regions"]) != pub["npages"] or pub["npages"] % pub["G"]:
-        raise Reject("layout")
+    check_layout(pub)

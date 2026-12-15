@@ -59,7 +59,8 @@ Wd = (torch.randn(5120, 25600, device="cuda", generator=g) * 0.02).to(torch.bflo
 for l_ in range(prover.L):
     img.wmap[f"model.layers.{l_}.mlp.gate_proj.weight"] = Wg
     img.wmap[f"model.layers.{l_}.mlp.down_proj.weight"] = Wd
-WIT = witness.Witness(b"witness secret (attribution test)", img.chainlog[0], m=16, kind="lane128")
+WIT = witness.Witness(b"witness secret (attribution test)", img.chainlog[0], m=16, kind="lane128",
+                      layout=img.layout_commitment)
 img.link = WIT
 ORACLE = ActOracle(img)
 fails = []

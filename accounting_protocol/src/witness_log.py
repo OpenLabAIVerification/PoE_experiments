@@ -4,7 +4,8 @@ The witness logs every message and checks framing only (witness.Witness). Indice
 witness's view are checked here, from the log alone. A log is a list of entries in the format of SPEC 6.5
 (Witness.entries) or a sealed file (read). Every violation raises verify.Reject.
 
-    state(log)                  the order rules; chain values, announcements, each challenge's view
+    state(log)                  the order rules; chain values, the layout commitment, announcements, each
+                                challenge's view
     view(log, cid)              the witness's view of one challenge, from the log up to its draw
     challenge_record(log, cid)  view + the reply rules, in the shape verify.challenge_record takes
     log_view(log)               chain values, announcements and every challenge's record (Witness.log())
@@ -22,7 +23,7 @@ import witness as W
 from verify import Reject
 
 FIELDS = {"plan": ("version", "rate_hz", "kind", "m", "reply_timeout_ns", "test"),
-          "genesis": ("R", "t_ns"),
+          "genesis": ("R", "L", "t_ns"),
           "sched": ("t", "j", "S", "t_ns"),
           "commit": ("t", "R", "t_ns"),
           "nonce": ("cid", "nonce", "scheduled_ns", "t_ns"),
@@ -31,14 +32,14 @@ FIELDS = {"plan": ("version", "rate_hz", "kind", "m", "reply_timeout_ns", "test"
           "draw": ("cid", "nonce2", "t_ns"),
           "stray": ("raw", "t_ns")}
 CLOSE = ("entries", "sha256")                                      # the close line (read)
-HEX = dict(R=32, S=32, nonce=32, nonce2=32, reply=64, raw=1 + W.FRAMES[b"R"].size, sha256=32)  # bytes behind each hex field
+HEX = dict(R=32, L=32, S=32, nonce=32, nonce2=32, reply=64, raw=1 + W.FRAMES[b"R"].size, sha256=32)  # bytes behind each hex field
 COUNTS = {"t", "j", "m", "cid", "scheduled_ns", "t_ns", "entries"}
 PROVER = {"genesis", "sched", "commit", "reply", "stray"}          # the prover's messages
 KINDS = ("lane128", "kb")                                          # challenge kinds (chal_kb.kind)
 # C5, no plaintext reaches the verifier: every field of every line of the log (SPEC 6.5) is of one of these classes,
 # with its fixed size; nothing else (no slot list, label, record, token, key or tensor bytes). Checked on every entry
 # (_entry) and on every line of a sealed file, the close line included (commitments_only).
-CLASS = dict(type="line type", R="commitment", S="commitment", nonce="nonce", nonce2="nonce", reply="reply",
+CLASS = dict(type="line type", R="commitment", L="commitment", S="commitment", nonce="nonce", nonce2="nonce", reply="reply",
              raw="reply frame", sha256="seal", t="index", j="index", cid="index", entries="index", t_ns="time",
              scheduled_ns="time", version="plan", rate_hz="plan", kind="plan", m="plan", reply_timeout_ns="plan",
              test="plan")
@@ -143,17 +144,18 @@ def state(log, upto=None):
     other prover message, once; commits for t = 1, 2, ... in order, each preceded by its announcements (t, 0), (t, 1),
     ..., (t, k-1), k >= 1, in that order, all logged after commit t-1 (k > 1: decode steps committed together);
     challenge ids 0, 1, ..., one open at a time, each reply or miss for the open challenge, each draw right after its
-    reply; times never decreasing. Returns the plan, the chain values (index t), the announcements {(t, j): S_{t,j}}
-    and per challenge the witness's view (as view): T and the announced steps as logged before its reply."""
+    reply; times never decreasing. Returns the plan, the chain values (index t), the layout commitment C_L of the
+    genesis line (layout; None before it), the announcements {(t, j): S_{t,j}} and per challenge the witness's view (as
+    view): T and the announced steps as logged before its reply."""
     E = entries(log)[:upto]
     if not E:
         raise Reject("witness log: empty")
     _entry(E[0])
     if E[0]["type"] != "plan":
         raise Reject("witness log: no plan first")
-    chain, sched, chs = [], {}, []
+    chain, sched, chs, layout = [], {}, [], None
     T, k, op, last, sch = 0, 0, None, 0, 0               # k: announcements logged for commit T+1
-    prev = (0, None)                     # the latest challenge with a logged reply: its T and response root
+    t_prev = 0                           # the latest challenge with a logged reply: its T
     for i, e in enumerate(E[1:], 1):
         _entry(e)
         ty = e["type"]
@@ -167,6 +169,7 @@ def state(log, upto=None):
                 raise Reject("witness log: the prover's genesis is not its first message, or comes twice")
         if ty == "genesis":
             chain.append(bytes.fromhex(e["R"]))
+            layout = bytes.fromhex(e["L"])
         elif ty == "sched":
             if (e["t"], e["j"]) != (T + 1, k):
                 raise Reject(f"announcement ({e['t']}, {e['j']}) out of order (next is ({T + 1}, {k}))")
@@ -182,7 +185,7 @@ def state(log, upto=None):
                 raise Reject(f"witness log: nonce {e['cid']} (open challenge, id or schedule)")
             sch = e["scheduled_ns"]
             op = dict(cid=e["cid"], nonce=bytes.fromhex(e["nonce"]), scheduled_ns=sch, time_issue=e["t_ns"], T=None,
-                      pending=None, S=None, genesis=None, t_prev=prev[0], prev_response=prev[1], reply=None,
+                      pending=None, S=None, genesis=None, t_prev=t_prev, reply=None,
                       time_reply=None, missed=False, nonce2=None)
             chs.append(op)
         elif ty in ("reply", "missed"):
@@ -191,7 +194,7 @@ def state(log, upto=None):
             if ty == "reply":                  # the state is read at the reply (SPEC 8.1)
                 op.update(reply=bytes.fromhex(e["reply"]), time_reply=e["t_ns"], T=T, pending=k,
                           S=[sched[(T + 1, j)] for j in range(k)], genesis=bool(chain))
-                prev = (op["T"], op["reply"][32:])
+                t_prev = op["T"]
             else:
                 op["missed"] = True
             op = None
@@ -199,7 +202,7 @@ def state(log, upto=None):
             if E[i - 1]["type"] != "reply" or E[i - 1]["cid"] != e["cid"]:
                 raise Reject(f"witness log: draw {e['cid']} not right after its reply")
             chs[e["cid"]]["nonce2"] = bytes.fromhex(e["nonce2"])
-    return dict(plan=E[0], chain=chain, sched=sched, challenges=chs, T=T, pending=k, open=op)
+    return dict(plan=E[0], chain=chain, layout=layout, sched=sched, challenges=chs, T=T, pending=k, open=op)
 
 
 def view(log, cid):
@@ -207,8 +210,8 @@ def view(log, cid):
     commits logged before the reply), pending (the announcements for commit T+1 logged before it; announced: pending
     >= 1) and S (their commitments, in order); entries logged between the nonce and the reply are ordinary entries
     and count. Also the reply (t, gate, kind, response root), nonce2, the response time (the reply's arrival minus the
-    nonce's send time, on the witness's clock), t_prev and prev_response (the latest earlier challenge with a logged
-    reply: its T and response root). T, pending and S are None without a reply."""
+    nonce's send time, on the witness's clock), t_prev (the latest earlier challenge with a logged reply: its T). T,
+    pending and S are None without a reply."""
     E = entries(log)
     end = next((i for i, e in enumerate(E) if isinstance(e, dict) and e.get("type") in ("draw", "missed")
                 and e.get("cid") == cid), len(E) - 1)
@@ -253,7 +256,7 @@ def _record(v):
     return dict(cid=v["cid"], nonce=v["nonce"], kind=v["kind"], m=v["m"], mt=0, t_issue=T, t_prev=v["t_prev"],
                 pending=k, time_issue=v["time_issue"], t=v["t"], gate=v["gate"], response=v["response"],
                 nonce2=v["nonce2"], time_reply=v["time_reply"], response_ms=v["response_ms"],
-                inflight=T + 1 if k else None, sched=list(v["S"]), prev_response=v["prev_response"])
+                inflight=T + 1 if k else None, sched=list(v["S"]))
 
 
 def challenge_record(log, cid):

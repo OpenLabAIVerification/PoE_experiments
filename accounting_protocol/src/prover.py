@@ -9,14 +9,15 @@ output (hidden) rows, an activation workspace of the size vLLM needs, the CUDA c
 
 Per step: records of the written tokens → ledger[slot] (+ the rest CV); ledger root Λ_t; chain R_t on the host.
 
-Option meta_chain (default off): the ledger, the per-slot output digests and two checkpoint buffers live in one
-2-MiB-aligned allocation made before the pad, and three more region kinds join the challenge (after the KV pool):
+Option meta_chain (default off): the ledger, the per-slot output digests and the checkpoint buffer live in one
+2-MiB-aligned allocation made before the pad, and two more region kinds join the challenge (after the KV pool):
   led  the ledger's pages: entries (bound by Λ_T, which the reply carries anyway), then the verifier's filler
   hid  the output-digest array's pages: per slot the output digest inside the record the ledger names, filler for
        slots without a record and for the page tail
-  ckp  the checkpoint buffer the previous challenge wrote (bound by that challenge's response root, which the witness
-       received), or filler before the first challenge. The challenge writes its own checkpoints into the other
-       buffer; after each reply the two swap (page-table entries of the region and the Challenge objects' ck).
+The checkpoint buffer is the challenge's own working memory: every challenge writes it, and its evidence is built
+from it before the next challenge starts (ck_of), so it is not challenged and holds no earlier challenge's output
+that a later one would depend on. (Until 2026-12-15 two buffers alternated and the previous challenge's checkpoints
+were challenged as a region ckp; the rows of that time record it.)
 """
 import gc
 import glob
@@ -52,8 +53,9 @@ TAG_ACT = b3k.TAG_ACT
 
 
 def act_pieces(n):
-    """GEMM pieces of the stand-in forward for an n-token step (no kernel between two gates much over ~0.1 ms)."""
-    return 1 if n <= 256 else 4 if n <= 1024 else 16 if n <= 2048 else 32
+    """GEMM pieces of the stand-in forward for an n-token step (no kernel between two gates much over ~0.1 ms): the
+    engine settings of the public record (verify.ENGINE)."""
+    return vf.act_pieces(n)
 
 
 PART_KERNELS = 1024          # kernels per launched part of a step's forward graph (launch_parts)
@@ -77,7 +79,7 @@ def act_layout(n, pieces):
     batches to its graph sizes) and all m rows are computed, so every tensor covers whole 1 KiB chunks: x0
     (m x 5,120 BF16) at 0, then the gate GEMM's pieces (m x 25,600/pieces BF16 each), back to back."""
     o = 25600 // pieces
-    m = -(-n // 16) * 16
+    m = -(-n // vf.ENGINE["row_pad"]) * vf.ENGINE["row_pad"]
     x0b = m * HID * 2
     pb = m * o * 2
     assert x0b % 1024 == 0 and pb % 1024 == 0
@@ -93,21 +95,26 @@ class Keys:
     def __init__(self, prover_secret: bytes, verifier_secret: bytes):
         self.rec, self.led, self.resp, self.w, self.chain, self.dstep = (derive(prover_secret, t) for t in
                                                                            ("rec", "led", "resp", "w", "chain", "dstep"))
+        self.salt = derive(prover_secret, "layout salt")   # the layout commitment's salt (verify.layout_commitment)
         # filler keys belong to the verifier: in deployment the prover receives the filler BYTES, never these keys
-        self.kvfill, self.pad = derive(verifier_secret, "kvfill"), derive(verifier_secret, "pad")
+        # (the emulation fills its memory itself; verify.filler_keys derives them on the verifier's side)
+        fk = vf.filler_keys(verifier_secret)
+        self.kvfill, self.pad = fk["kvfill"], fk["pad"]
         self.sim = derive(prover_secret, "sim")          # stand-in for the forward's KV values (simulation only)
 
 
 class Image:
     def __init__(self, nblocks, keys: Keys, workspace_bytes, margin_bytes=160 << 20, G=16, load_weights=True, max_tokens=8192,
                  C=1, ws_chain=False, meta_chain=False, prealloc=False, limits=None, stage_rows=2048,
-                 pre_pad_hook=None):
+                 pre_pad_hook=None, account_profile=None):
         """prealloc: allocation-free serving. Everything the prover (and the harness's checks) touches after setup is
         allocated, loaded or created before the pad is sized (src/warmup.py; per-step index buffers; scratch in buffers
         that are idle between steps), the allocator's cache is emptied, and nothing is allocated afterwards, so the
         margin only has to cover a stated safety. limits: dict {CU_LIMIT_*: bytes} (or True: devmem.FIXED_LIMITS) set
         on the context first. stage_rows: rows of the batched-decode staging buffer (0: none; batching then off).
-        pre_pad_hook(img): called right before the pad is sized (the cheat tests inflate the context there)."""
+        pre_pad_hook(img): called right before the pad is sized (the cheat tests inflate the context there).
+        account_profile: the name of the software profile (account.PROFILES) the prover declares for the account check;
+        part of the public record it commits at setup end (layout_commitment)."""
         t0 = time.time()
         self.prealloc = prealloc
         self.limits = devmem.set_fixed_limits(None if limits is True else limits) if limits else None
@@ -115,6 +122,7 @@ class Image:
         self.meta_chain = meta_chain
         self.kv_hiddig_from_log = False     # KV openings take output digests from the host log, not GPU memory (a test)
         self.kt = {k: b3k.key_tensor(getattr(keys, k)) for k in ("rec", "led", "resp", "w", "kvfill", "pad", "sim")}
+        self.kt["fdig"] = b3k.key_tensor(vf.FILLER_DIGEST_KEY)      # filler digests (layout commitment), public key
         self.weights = []
         if load_weights:
             from safetensors import safe_open
@@ -132,7 +140,7 @@ class Image:
         b3k.ext().fill(self.kv.data_ptr(), self.kv.numel(), 0, self.kt["kvfill"], b3k.TAG_KV)
         self.nled = -(-self.nslots // 32) * 32          # whole 1-KiB chunks of 32 entries; extra entries stay zero
         if self.meta_chain:
-            self._meta_alloc(C)                         # ledger, digests, checkpoint buffers: whole pages, before the pad
+            self._meta_alloc(C)                         # ledger, digests, checkpoint buffer: whole pages, before the pad
         else:
             self.ledger = torch.zeros(self.nled, 8, dtype=torch.int32, device="cuda")
             self.hiddig = torch.zeros(self.nslots, 8, dtype=torch.int32, device="cuda")   # per slot: its record's output-row digest
@@ -196,7 +204,6 @@ class Image:
             mp = self.meta_pages
             regions.append(("led", 0, self.led_region.data_ptr(), mp["led"]))
             regions.append(("hid", 0, self.hid_region.data_ptr(), mp["hid"]))
-            regions.append(("ckp", 0, self.ck_regions[self.ckp_buf].data_ptr(), mp["ck"]))
         npre = sum(r[3] for r in regions) + (self.workspace.numel() // chal.PAGE if self.ws_chain else 0)
         if prealloc:
             self._prealloc_setup(max_tokens, npre, G, C)
@@ -248,18 +255,14 @@ class Image:
         if not prealloc:
             self.chal = chal.Challenge(self.pt, G=G, C=C, contig=1)
             self.chal_kb = chal_kb.ChallengeKB(self.pt, G=G, C=C, contig=1, share=self.chal)   # 1 KiB reads, same buffers
-        if self.meta_chain:
-            # both challenge kinds write their checkpoints into the meta allocation's buffers (they read .ck at run
-            # time); without prealloc, the buffer chal.Challenge made for itself goes back to the driver (prealloc: it
-            # was never kept, _prealloc_setup)
-            if not prealloc:
-                assert self.chal.ck.numel() == self.ck_t[0].numel(), "checkpoint buffer size"
-                self.chal.ck = self.chal_kb.ck = self.ck_t[self.ck_cur]
-                torch.cuda.synchronize()
-                torch.cuda.empty_cache()
-            rk = next(r for r in self.regions if r["kind"] == "ckp")
-            self.ckp_first = rk["first"]
-            assert torch.equal(self.pt[self.ckp_first:self.ckp_first + rk["pages"]].cpu(), self._ckp_pt[self.ckp_buf].cpu())
+        if self.meta_chain and not prealloc:
+            # both challenge kinds write their checkpoints into the meta allocation's buffer (they read .ck at run time);
+            # the buffer chal.Challenge made for itself goes back to the driver (prealloc: it was never kept,
+            # _prealloc_setup)
+            assert self.chal.ck.numel() == self.ck_t.numel(), "checkpoint buffer size"
+            self.chal.ck = self.chal_kb.ck = self.ck_t
+            torch.cuda.synchronize()
+            torch.cuda.empty_cache()
         # online state (host): the chain the witness receives, each step's record digests and writes, last writes
         self.t, self.nstep = 0, 0                                  # chain entries, engine steps
         self.chainlog = [derive(keys.chain, "genesis")]
@@ -285,9 +288,39 @@ class Image:
         self.pruned_to = 0                           # per-commit logs before this commit are gone (see prune)
         self.host_s = 0.0
         self.set_batching(0)
+        self.account_profile = account_profile
+        self._commit_layout()
         torch.cuda.synchronize()
         self.setup_state = devmem.state("setup end")
         self.t_setup = time.time() - t0
+
+    def _commit_layout(self):
+        """SPEC 4: the prover holds its public record (layout, sizes, engine settings, where the verifier's filler lies
+        with a digest of the filler bytes it holds, the declared account profile) and commits to it at setup end,
+        before any step: C_L = verify.layout_commitment(public, salt), sent with R_0 in the witness's genesis message.
+        The filler digests are computed here on the GPU over the bytes memory holds (keyed BLAKE3 of each 16 MiB
+        segment, as verify.filler_segment_digest regenerates them; nothing is allocated: scratch in lvbuf)."""
+        t0 = time.time()
+        segs_n = 0
+        fl = []
+        for e in vf.filler_map(dict(regions=self.regions, nled=self.nled)):
+            r = next(r for r in self.regions if (r["kind"], r["idx"]) == (e["kind"], e["idx"]))
+            src = self._region_tensor(r)
+            segs = []
+            for a, b in vf.filler_segments(e["lo"], e["hi"]):
+                if b - a >= 2048 and (b - a) % 1024 == 0:
+                    b3k.ext().root(src.data_ptr() + a, b - a, self.kt["fdig"], self._root_scratch(b - a), self.root_out)
+                    segs.append(self.root_out.cpu().numpy().tobytes())
+                else:
+                    import blake3
+                    segs.append(blake3.blake3(src[a:b].cpu().numpy().tobytes(), key=vf.FILLER_DIGEST_KEY).digest())
+            segs_n += len(segs)
+            fl.append(dict(e, digest=vf.filler_digest(segs)))
+        self.filler = fl
+        self.layout_commitment = vf.layout_commitment(self.public(), self.keys.salt)
+        self.t_layout = time.time() - t0
+        self.layout_info = dict(seconds=self.t_layout, segments=segs_n,
+                                filler_bytes=sum(e["hi"] - e["lo"] for e in fl), regions=len(fl))
 
     # ---------------- allocation-free serving (prealloc) ----------------
     def _prealloc_setup(self, max_tokens, npre, G, C):
@@ -314,7 +347,7 @@ class Image:
                 ("_pt_buf", (npre + torch.cuda.mem_get_info()[1] // chal.PAGE + G,), torch.int64),
                 ("ck", tuple(self.chal.ck.shape), torch.int64), ("qcnt", tuple(self.chal.qcnt.shape), torch.int32),
                 ("sink", tuple(self.chal.sink.shape), torch.int64)]
-        if self.meta_chain:                # ledger, digest array, checkpoints: in the challenged meta allocation
+        if self.meta_chain:                # ledger, digest array, checkpoints: in the meta allocation
             spec = [x for x in spec if x[0] not in ("ledger", "hiddig", "ck")]
         offs, o = [], 0
         for name, shape, dt in spec:
@@ -339,7 +372,7 @@ class Image:
                 setattr(self, name, v)
         self.chal.pt = self.chal_kb.pt = self._pt_buf[:G]
         if self.meta_chain:
-            self.chal.ck = self.chal_kb.ck = self.ck_t[self.ck_cur]
+            self.chal.ck = self.chal_kb.ck = self.ck_t
         self.arena_bytes = o
         self._gen = torch.Generator(device=dev)                              # reseeded per step (act_init)
         st.append(devmem.state("prealloc: arena"))
@@ -440,15 +473,15 @@ class Image:
 
     # ---------------- meta_chain: the prover's own buffers in the challenge ----------------
     def _meta_alloc(self, C):
-        """One allocation of whole 2-MiB pages (2-MiB-aligned): ledger pages, digest-array pages, two checkpoint
-        buffers. Setup content: ledger entries zero, everything else the verifier's filler (its pad key; per region
+        """One allocation of whole 2-MiB pages (2-MiB-aligned): ledger pages, digest-array pages, the checkpoint
+        buffer. Setup content: ledger entries zero, everything else the verifier's filler (its pad key; per region
         its own tag, offset = byte offset in the region)."""
         P = chal.PAGE
         self.led_bytes, self.hid_bytes = self.nled * 32, self.nslots * 32
         self.ck_bytes = 4224 * (600 // C) * 8              # chal.Challenge's checkpoints (nlanes 4,224, S 600)
         pg = lambda b: -(-b // P)
         self.meta_pages = dict(led=pg(self.led_bytes), hid=pg(self.hid_bytes), ck=pg(self.ck_bytes))
-        n = self.meta_pages["led"] + self.meta_pages["hid"] + 2 * self.meta_pages["ck"]
+        n = self.meta_pages["led"] + self.meta_pages["hid"] + self.meta_pages["ck"]
         buf = torch.empty(n * P, dtype=torch.uint8, device="cuda")
         o0 = 0
         if buf.data_ptr() % P:                              # not page-aligned: one page more, aligned inside
@@ -457,23 +490,17 @@ class Image:
             o0 = (-buf.data_ptr()) % P
         self.meta_buf, self.meta_align_waste = buf, o0
         o, views = o0, {}
-        for k, np_ in (("led", self.meta_pages["led"]), ("hid", self.meta_pages["hid"]), ("ckA", self.meta_pages["ck"]),
-                       ("ckB", self.meta_pages["ck"])):
+        for k, np_ in (("led", self.meta_pages["led"]), ("hid", self.meta_pages["hid"]), ("ck", self.meta_pages["ck"])):
             views[k] = buf[o:o + np_ * P]
             o += np_ * P
-        self.led_region, self.hid_region = views["led"], views["hid"]
-        self.ck_regions = [views["ckA"], views["ckB"]]
+        self.led_region, self.hid_region, self.ck_region = views["led"], views["hid"], views["ck"]
         assert all(v.data_ptr() % P == 0 for v in views.values())
         self.ledger = self.led_region[:self.led_bytes].view(torch.int32).view(self.nled, 8)
         self.hiddig = self.hid_region[:self.hid_bytes].view(torch.int32).view(self.nslots, 8)
-        self.ck_t = [r[:self.ck_bytes].view(torch.int64) for r in self.ck_regions]
-        self._ckp_pt = [torch.tensor([b.data_ptr() + i * P for i in range(self.meta_pages["ck"])], dtype=torch.int64,
-                                     device="cuda") for b in self.ck_regions]
-        self.ckp_buf, self.ck_cur = 0, 1                    # buffer in the ckp region / buffer the next challenge writes
-        self.ck_last_root, self.ck_seq, self.replies = None, 0, []
+        self.ck_t = self.ck_region[:self.ck_bytes].view(torch.int64)
+        self.ck_seq, self.replies = 0, []
         self.meta_reset()
-        for r in self.ck_regions:
-            b3k.ext().fill(r.data_ptr(), r.numel(), 0, self.kt["pad"], b3k.TAG_CKP)
+        b3k.ext().fill(self.ck_region.data_ptr(), self.ck_region.numel(), 0, self.kt["pad"], b3k.TAG_CKP)
         torch.cuda.synchronize()
 
     def meta_reset(self):
@@ -492,34 +519,27 @@ class Image:
             self.hiddig.zero_()
 
     def _ck_info(self):
-        """For the challenge record: which buffer this challenge writes, which one is in the ckp region, and the
-        response root of the challenge that wrote it (None: setup filler). The witness holds that root already: it is
-        the reply it received last (seq = this challenge's number among replies)."""
+        """For the challenge record: this challenge's number among replies (seq), to tie its evidence to the
+        checkpoint buffer's current content."""
         if not self.meta_chain:
             return {}
-        return dict(ck_buf=self.ck_cur, ckp_buf=self.ckp_buf, prev_response=self.ck_last_root, seq=self.ck_seq)
+        return dict(seq=self.ck_seq)
 
     def _rotate_ck(self, resp):
-        """After a reply (a challenge that wrote checkpoints): its buffer becomes the ckp region (page-table entries),
-        the other one takes the next challenge's checkpoints. Off the response path; the caller makes sure no forward
-        is parked (the stream is synchronized here)."""
+        """After a reply (a challenge that wrote checkpoints): count it. The buffer keeps this challenge's checkpoints
+        until the next challenge overwrites them; nothing is swapped and no region changes."""
         if not self.meta_chain:
             return
-        w = self.ck_cur
         self.replies.append(resp)
-        self.ck_last_root, self.ck_seq = resp, self.ck_seq + 1
-        self.ckp_buf, self.ck_cur = w, 1 - w
-        n = self.meta_pages["ck"]
-        self.pt[self.ckp_first:self.ckp_first + n].copy_(self._ckp_pt[w])
-        self.chal.ck = self.chal_kb.ck = self.ck_t[self.ck_cur]
-        torch.cuda.current_stream().synchronize()
+        self.ck_seq += 1
 
     def ck_of(self, ch):
-        """The checkpoints of challenge ch (still in its buffer until the next challenge but one)."""
+        """The checkpoints of challenge ch: in the buffer until the next challenge overwrites them, so its evidence is
+        built before then (SPEC 6.4)."""
         if not self.meta_chain:
             return self.chal.ck
         assert ch["seq"] + 1 == self.ck_seq, "evidence must be built before the next challenge"
-        return self.ck_t[ch["ck_buf"]]
+        return self.ck_t
 
     # ---------------- per step ----------------
     def simulate_forward(self, slots_t, n):
@@ -1214,7 +1234,7 @@ class Image:
                    workspace_bytes=0 if self.workspace is None else self.workspace.numel())
         if self.meta_chain:
             mp = self.meta_pages
-            out.update(covered_led=mp["led"] * P, covered_hid=mp["hid"] * P, covered_ckp=mp["ck"] * P,
+            out.update(covered_led=mp["led"] * P, covered_hid=mp["hid"] * P,
                        meta_alloc_bytes=self.meta_buf.numel(), ck_cur_uncovered=mp["ck"] * P,
                        meta_align_waste=self.meta_align_waste)
         return out
@@ -1228,8 +1248,7 @@ class Image:
         call, made right after the response (gives out["nonce2"]). protocol=False: a timing run outside the protocol
         (no witness, no evidence): it writes the checkpoint buffer the next challenge overwrites anyway and swaps
         nothing. hold(cid, challenge) (SPEC 6.4, as in step_with_pause): called right after the reply, before anything
-        changes memory (the pending steps' commit, the checkpoint buffers' swap): it waits for the draw and copies out
-        what the drawn elements read. out["stamps"]: time.monotonic_ns() at the start, after the reply is sent, when
+        changes memory (the pending steps' commit): it waits for the draw and copies out what the drawn elements read. out["stamps"]: time.monotonic_ns() at the start, after the reply is sent, when
         the prover may go on (after hold), at the end."""
         stamps = dict(start=time.monotonic_ns())
         e = [torch.cuda.Event(enable_timing=True) for _ in range(3)]
@@ -1304,8 +1323,8 @@ class Image:
         if r["kind"] == "w":
             t = self.weights[r["idx"]][1]
             return t.view(-1).view(torch.uint8)
-        if r["kind"] in ("led", "hid", "ckp"):
-            return dict(led=self.led_region, hid=self.hid_region, ckp=self.ck_regions[self.ckp_buf])[r["kind"]]
+        if r["kind"] in ("led", "hid"):
+            return dict(led=self.led_region, hid=self.hid_region)[r["kind"]]
         return dict(kv=self.kv, pad=self.pad, ws=self.workspace, act=self.workspace)[r["kind"]]
 
     def _gather_chunks(self, need):
@@ -1382,14 +1401,13 @@ class Image:
         NCK = S // C
         if picks is None:
             picks = witness_mod.draw(nonce2, m, nl, G, NCK)    # the witness's sample (verify.check_sample)
-        ck_t = self.ck_of(ch)               # this challenge's checkpoints (meta_chain: one of the two buffers)
+        ck_t = self.ck_of(ch)               # this challenge's checkpoints (meta_chain: the meta allocation's buffer)
         ck = ck_t.view(nl, NCK).cpu().numpy().view(np.uint64)
         resp_bytes = ck_t.cpu().numpy().tobytes()
         if not self.prealloc:
             torch.cuda.empty_cache()
         meta_src = {}                       # meta_chain: host copies of what the challenge read in the new regions
         if self.meta_chain:
-            meta_src["ckp"] = self.ck_regions[ch["ckp_buf"]]
             meta_src["led"] = snap["led_region"] if snap is not None else self.led_region
             meta_src["hid"] = snap["hid_region"] if snap is not None else self.hid_region
         mreads = []
@@ -1531,8 +1549,7 @@ class Image:
         led: entry chunks get their path to Λ_T (the page tail is filler: nothing to open).
         hid: the ledger chunk with the same index (32 bytes per slot in both arrays) and its path to Λ_T; for every
              slot in the read whose ledger entry is a record: (KV digest, header) of that record, so the verifier can
-             recompute record = H(KV digest ‖ digest read ‖ header) and compare it with the entry.
-        ckp: the chunk's path to the previous challenge's response root (tree built over that buffer)."""
+             recompute record = H(KV digest ‖ digest read ‖ header) and compare it with the entry."""
         last_t = self.last_t if snap is None else snap["last_t"]
         last_i = self.last_i if snap is None else snap["last_i"]
         nlc = self.led_bytes // 1024
@@ -1555,14 +1572,6 @@ class Image:
                     kvd_s, _, req_s, pos_s, _ = self.rec_of(s, snap)
                     op[s] = dict(kvdig=kvd_s, hdr=dict(req=req_s, pos=pos_s, tok=token_of(req_s, pos_s), slot=int(s)))
                 rd["open"] = op
-        nck = self.ck_bytes // 1024
-        ckr = [rd for rd in mreads if rd["kind"] == "ckp" and ch.get("prev_response") is not None and rd["c"] < nck]
-        if ckr:
-            src = self.ck_regions[ch["ckp_buf"]]
-            b3k.ext().chunk_cvs(src.data_ptr(), self.ck_bytes, self.kt["resp"], buf[:nck])
-            lev = b3k.gpu_levels(buf[:nck], self.kt["resp"], buf[nck:])
-            for rd in ckr:
-                rd["path"] = b3k.path_from_levels(lev, rd["c"])
 
     def find_elements(self, ch, targets, per_target=4, seed=0):
         """(lane, segment) pairs whose round reads a byte range of a region, for tests of the rules on small regions
@@ -1630,4 +1639,6 @@ class Image:
                     regions=[dict(kind=r["kind"], idx=r["idx"], pages=r["pages"], first=r["first"]) for r in self.regions],
                     npages=self.npages, nslots=self.nslots, ws_chain=self.ws_chain, layer_bytes=self.layer_bytes, G=self.G,
                     S=self.chal.S, C=self.chal.C, nlanes=self.chal.nlanes, resp_bytes=self.chal.ck.numel() * 8, nled=self.nled,
-                    key_commitment=vf.key_commitment({k: getattr(self.keys, k) for k in vf.KEY_NAMES}))
+                    key_commitment=vf.key_commitment({k: getattr(self.keys, k) for k in vf.KEY_NAMES}),
+                    engine=dict(vf.ENGINE, max_tokens=int(self.hidden.shape[0])), filler=self.filler,
+                    account_profile=self.account_profile)

@@ -1,6 +1,7 @@
-"""Small functional test of option meta_chain without weights (a few GiB): the ledger, digest-array and previous-
-checkpoint regions, their rules, the checkpoint-buffer swap, both challenge kinds, cheats in each region; and a smoke
-test with the option off.   python meta_test.py"""
+"""Small functional test of option meta_chain without weights (a few GiB): the ledger and digest-array regions, their
+rules, the checkpoint buffer (not challenged, overwritten by every challenge), both challenge kinds, cheats in each
+region; the layout commitment's filler digests against the CPU's regeneration; and a smoke test with the option
+off.   python meta_test.py"""
 import os
 import sys
 
@@ -18,7 +19,7 @@ FILES = rowmeta.src_files()
 M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 P = chal.PAGE
 keys = prover.Keys(b"prover secret (meta test)", b"verifier secret (meta test)")
-fkeys = dict(kvfill=keys.kvfill, pad=keys.pad)
+fkeys = verify.filler_keys(b"verifier secret (meta test)")        # the verifier's own
 
 
 def image(meta, nblocks=999):
@@ -60,7 +61,7 @@ def check(img, ch, picks=None, m=48, expect_reject=False, tag=""):
         except verify.Reject as e:
             bad[str(e)] = bad.get(str(e), 0) + 1
     n = len(ev["elements"])
-    meta_reads = {k: v for k, v in stats.items() if k.split("_")[0] in ("led", "hid", "ckp")}
+    meta_reads = {k: v for k, v in stats.items() if k.split("_")[0] in ("led", "hid")}
     print(f"  {tag}: {ok}/{n} accepted; meta checks {meta_reads}; rejected {bad}", flush=True)
     if not expect_reject:
         assert ok == n, (tag, bad)
@@ -70,7 +71,7 @@ def check(img, ch, picks=None, m=48, expect_reject=False, tag=""):
 def targets(img):
     mp = img.meta_pages
     return [("led", 0, img.led_bytes), ("led", img.led_bytes, mp["led"] * P), ("hid", 0, img.hid_bytes),
-            ("hid", img.hid_bytes, mp["hid"] * P), ("ckp", 0, img.ck_bytes), ("ckp", img.ck_bytes, mp["ck"] * P)]
+            ("hid", img.hid_bytes, mp["hid"] * P)]
 
 
 def picks_for(img, ch, tg, k=6):
@@ -90,26 +91,39 @@ def main():
     assert img.led_region[img.led_bytes:img.led_bytes + 1024].cpu().numpy().tobytes() == \
         b3k.fill_ref(keys.pad, b3k.TAG_LED, img.led_bytes, 1024)
     assert img.hid_region[:1024].cpu().numpy().tobytes() == b3k.fill_ref(keys.pad, b3k.TAG_HID, 0, 1024)
-    for r in img.ck_regions:
-        assert r[P - 1024:P].cpu().numpy().tobytes() == b3k.fill_ref(keys.pad, b3k.TAG_CKP, P - 1024, 1024)
+    assert "ckp" not in [r["kind"] for r in img.regions], "the checkpoint buffer is not challenged"
     assert int(img.ledger.abs().sum()) == 0
+    # the layout commitment: the public record opens it, its form is accepted, and every filler digest the GPU
+    # computed at setup equals the CPU's regeneration from the verifier's own keys (one process)
+    pub = img.public()
+    assert verify.layout_commitment(pub, keys.salt) == img.layout_commitment
+    verify.check_layout(pub)
+    import verify_offline
+    nb, sec = verify_offline.filler_check(pub, fkeys, workers=1)
+    print(f"layout commitment: opened; filler digests of {len(pub['filler'])} regions ({nb / 2**30:.2f} GiB) = the "
+          f"CPU's regeneration ({sec} s)", flush=True)
+    try:
+        verify_offline.filler_check(pub, dict(fkeys, pad=bytes(32)), workers=1)
+        raise AssertionError("filler digests accepted under another pad key")
+    except verify.Reject as e:
+        print(f"  another pad key: rejected ({e})", flush=True)
     steps(img, 80, rng)
     for kind in ("lane128", "kb", "lane128"):
         for i in range(2):
             ch = img.challenge(f"{kind}-{i}".encode(), 1, kind)
-            verify.check_prev_response(ch, img.replies)
-            print(f"challenge {kind} #{ch['seq']}: prev root {'none (filler)' if ch['prev_response'] is None else 'set'}", flush=True)
+            print(f"challenge {kind} #{ch['seq']}", flush=True)
             check(img, ch, tag=f"{kind}-{i} random")
             check(img, ch, picks=picks_for(img, ch, targets(img)), tag=f"{kind}-{i} targeted")
             steps(img, 5, rng)
-    # a wrong previous root (e.g. the one before) is refused
-    ch = img.challenge(b"prev", 1, "lane128")
-    bad = dict(ch, prev_response=img.replies[-3])
+    # evidence of a challenge is built before the next one overwrites its checkpoints
+    ch = img.challenge(b"late", 1, "lane128")
+    img.challenge(b"next", 1, "lane128")
     try:
-        verify.check_prev_response(bad, img.replies)
-        raise AssertionError("wrong previous root accepted")
-    except verify.Reject as e:
-        print(f"wrong previous root: rejected ({e})")
+        img.evidence(ch, b"x" * 32, 4)
+        raise AssertionError("evidence built after the next challenge")
+    except AssertionError as e:
+        assert "before the next challenge" in str(e), e
+        print("evidence after the next challenge: refused (the checkpoints are overwritten)")
     # cheats, each undone
     mp = img.meta_pages
     for kind in ("lane128", "kb"):
@@ -152,19 +166,6 @@ def main():
         img.hid_region[:img.hid_bytes].copy_(hk)
         b3k.ext().fill(img.hid_region.data_ptr() + img.hid_bytes, mp["hid"] * P - img.hid_bytes, img.hid_bytes, img.kt["pad"],
                        b3k.TAG_HID)
-        # the previous checkpoints overwritten after their reply
-        r = img.ck_regions[img.ckp_buf]
-        b3k.ext().fill(r.data_ptr(), 4 << 20, 0, img.kt["sim"], 0xBADB)
-        b3k.ext().fill(r.data_ptr() + img.ck_bytes, mp["ck"] * P - img.ck_bytes, 0, img.kt["sim"], 0xBADC)
-        ch = img.challenge(b"c10" + kind.encode(), 1, kind)
-        ok, n, why, _ = check(img, ch, picks=picks_for(img, ch, [("ckp", 0, 4 << 20)]), expect_reject=True, tag="checkpoints")
-        # an element aimed at the body can also read the (equally overwritten) tail: either reason rejects the cheat
-        assert ok == 0 and "previous checkpoints opening" in why and \
-            set(why) <= {"previous checkpoints opening", "checkpoint buffer filler"}, why
-        ok, n, why, _ = check(img, ch, picks=picks_for(img, ch, [("ckp", img.ck_bytes, mp["ck"] * P)]), expect_reject=True,
-                              tag="checkpoints tail")
-        assert ok == 0 and set(why) <= {"checkpoint buffer filler", "previous checkpoints opening"}, why
-        b3k.ext().fill(r.data_ptr() + img.ck_bytes, mp["ck"] * P - img.ck_bytes, img.ck_bytes, img.kt["pad"], b3k.TAG_CKP)
         # control
         ch = img.challenge(b"ctl" + kind.encode(), 1, kind)
         check(img, ch, tag="control random")

@@ -58,6 +58,12 @@ PROFILES = {
     "h100nvl_prealloc_lazy_stack1k_batch_meta": dict(nvml_reserve=533331968, context_floor=825032704, declared=220200960,
                                                       margin=4 << 20, rounding="worst", tolerance=TOLERANCE,
                                                       config=dict(CONFIG, staging=True, meta_chain=True)),
+    # --meta-chain with one commit per step (no --batch, so no staging buffer; decided 2026-12-15): the profile above
+    # without its 20 MiB staging buffer. Derived (the checkpoint buffer stays declared: one buffer, not challenged);
+    # the runs made with it record the measured PyTorch memory outside the layout beside it.
+    "h100nvl_prealloc_lazy_stack1k_meta": dict(nvml_reserve=533331968, context_floor=825032704,
+                                                declared=220200960 - STAGING, margin=4 << 20, rounding="worst",
+                                                tolerance=TOLERANCE, config=dict(CONFIG, meta_chain=True)),
     # the same with a per-thread stack limit of 16 bytes (harness --limits --stack-bytes 16) instead of CUDA's 1 KiB
     # default: the driver reserves the stack for all 132 x 2,048 resident threads, so 260 MiB less context
     "h100nvl_prealloc_lazy_stack16": dict(nvml_reserve=533331968, context_floor=552402944, declared=186646528,
@@ -110,6 +116,46 @@ def check_account(total_bytes, challenged, expected, tolerance):
     return dict(ok=bool(rem <= limit), total=int(total_bytes), challenged=int(challenged), remainder=rem, expected=exp,
                 tolerance=int(tolerance), limit=limit, slack=limit - rem,
                 breakdown=expected if isinstance(expected, dict) else None)
+
+
+# Total memory per GPU model, public (NVML total; the same in every row of this node: results/harness/v1trace_setup_board_a
+# and _b, results/challenge_stall/v1trace_setup_r6_1hz_board_a and _b, memory.nvml_total).
+GPU_MEMORY = {"NVIDIA H100 NVL": 100485038080}
+
+
+def check_public(public, tolerance=None):
+    """The account check offline, from the committed public record alone (SPEC 4): the declared profile
+    (public["account_profile"]) must be one of PROFILES, and what the layout shows must be its configuration (KV
+    blocks, weights, C, the workspace region and its size, the meta regions); the remainder, the GPU model's total
+    memory minus the challenged pages, must be within the profile's expected remainder plus tolerance. What the layout
+    cannot show (staging buffer, allocation-free setup, stack limit, margin) is what the profile declares. Raises
+    verify.Reject; returns check_account's result with the profile's name."""
+    from verify import Reject
+    name = public.get("account_profile")
+    if name not in PROFILES:
+        raise Reject(f"account check: no declared profile, or an unknown one ({name!r})")
+    pr = PROFILES[name]
+    cfg = pr["config"]
+    kinds = [r["kind"] for r in public["regions"]]
+    act = [r for r in public["regions"] if r["kind"] == "act"]
+    shown = dict(nblocks=public["nslots"] // 16, weights=bool(public["wnames"]), C=public["C"],
+                 ws_chain=bool(public["ws_chain"]), meta_chain="led" in kinds)
+    want = {k: cfg[k] for k in shown}
+    if shown != want:
+        raise Reject(f"account check: the layout is not the configuration of profile {name} (layout's, profile's): "
+                     + str({k: (shown[k], want[k]) for k in shown if shown[k] != want[k]}))
+    if act and act[0]["pages"] != -(-cfg["workspace"] // PAGE):
+        raise Reject(f"account check: the workspace region is not the size of profile {name}")
+    if cfg["gpu"] not in GPU_MEMORY:
+        raise Reject(f"account check: no public total memory for {cfg['gpu']}")
+    exp = expected_remainder(pr["nvml_reserve"], pr["context_floor"], pr["declared"], pr["margin"], G=public["G"],
+                             rounding=pr.get("rounding", "worst"))
+    res = check_account(GPU_MEMORY[cfg["gpu"]], challenged_bytes(public), exp,
+                        pr["tolerance"] if tolerance is None else tolerance)
+    res["profile"] = name
+    if not res["ok"]:
+        raise Reject("account check: " + describe(res))
+    return res
 
 
 def describe(res):

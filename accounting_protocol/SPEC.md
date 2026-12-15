@@ -63,8 +63,8 @@ Existing code is reused, not rewritten.
 - The **prover** runs the engine, computes commitments and answers challenges.
 - The **witness** is online and verifier-owned. It is a clock, a source of nonces and an append-only log. It checks
   framing only (section 6.1).
-- The **verifier** is offline and untrusted by the prover. It sees the public record and the witness's log. Keys,
-  openings and every byte read are private inputs of the proof.
+- The **verifier** is offline and untrusted by the prover. It sees the witness's log and what the prover proves about
+  its public record (section 4). Keys, openings and every byte read are private inputs of the proof.
 
 **Memory classes.** Every byte of the GPU belongs to exactly one class, and every class has a rule (R1).
 
@@ -75,13 +75,19 @@ Existing code is reused, not rewritten.
 | KV, inactive | `kv` | Challenged. The same; label *inactive*. |
 | KV, headroom | `kv` | Challenged. Verifier filler (ledger entry zero). |
 | Pad | `pad` | Challenged. Verifier filler. |
-| Prover's own buffers | `led`, `hid`, `ckp` | Challenged. Ledger pages, output-digest array, previous checkpoints. |
+| Prover's own buffers | `led`, `hid` | Challenged. Ledger pages, output-digest array. |
+| Checkpoint buffer | none | Not challenged: the challenge's own working memory, overwritten by every challenge. Declared in the remainder (section 9). |
 | Activation workspace | `act` | Accounted on every engine; challenged where the engine can attribute its bytes (section 3.1). |
 | Remainder | none | Not challenged. Bounded by the account check (section 9). |
 
 **Layout.** The challenged space is a list of regions in whole 2 MiB pages, in the order weights (by tensor name),
-`kv`, `led`, `hid`, `ckp`, `pad`, `act`. The page count is a multiple of the slice count G. A page table maps each
-logical page to a device address. The layout is fixed at setup and is public (kinds, sizes, order; no addresses).
+`kv`, `led`, `hid`, `pad`, `act`. The page count is a multiple of the slice count G. A page table maps each
+logical page to a device address. The layout is fixed at setup (kinds, sizes, order; no addresses). The prover holds
+it and commits to it (section 4); nothing about it reaches the witness but the commitment.
+
+Until 2026-12-15 the previous challenge's checkpoints were a challenged region `ckp`, in a second buffer: each
+challenge read the checkpoints of the one before. That kept one challenge's output in memory and in every later
+explanation of it; the rows of that time record it.
 A weight tensor under one page, and the tail past a tensor's last whole page, get no region: they are bound by the
 tensor's digest and the weights root only, and their bytes count in the remainder (Qwen3-32B in vLLM: 257 tensors
 under one page, 1,353,728 B, and 2 tails, 3,670,016 B; `scripts/vllm_trace_v1_tables.py`, section 7).
@@ -125,6 +131,28 @@ As in the source:
 4. A commitment to the prover's keys.
 5. Everything the prover will touch is allocated before the pad is sized. Nothing is allocated afterwards.
 
+New (2026-12-15): **the prover holds its public record and commits to it.** The record is the layout and sizes, the
+weights root, the key commitment, the engine's dispatch settings, where the verifier's filler lies with a digest of
+the filler bytes the prover holds (keyed BLAKE3 of each 16 MiB segment, a root over the segments' digests), and the
+software profile it declares for the account check. At the end of setup, before any step, the prover sends
+
+```
+C_L = SHA-256("accounting-layout/1\n" ‖ salt ‖ canonical JSON of the record)
+```
+
+with R_0 in its genesis message. The salt (32 bytes from the prover's secret) makes the commitment hiding: a layout
+has little entropy. The witness logs C_L as opaque bytes; it keeps no layout and checks only the length. Offline, the
+statement is about the record behind the logged C_L: its form (regions in order and in whole pages, a KV region of the
+pool's size, the filler where the layout puts it), the account check (section 9), and the filler digests against the
+verifier's own filler keys. Holding the record and committing it, rather than publishing it, keeps the option of
+proving these properties in zero knowledge without revealing the layout. In the emulation the evidence file opens it
+(the record and the salt) and the verifier checks the properties in the clear, a stand-in for those proofs.
+
+**Engine settings.** A step's kernels follow from the number of tokens it wrote, n, which every commit carries
+(section 5), and the engine's fixed dispatch settings: the emulation pads a step to a multiple of 16 rows, as vLLM pads
+batches to its CUDA-graph sizes, and cuts its gate GEMM into a number of pieces that depends on n. With both in the
+committed record, a replay of one step needs neither the batch's other requests nor the steps around it.
+
 ## 5. Online commitments
 
 As in the source. For every engine step, with no pause:
@@ -134,7 +162,10 @@ As in the source. For every engine step, with no pause:
    place, output-row digest, header of request, position, token and slot) and writes it into the ledger; a second
    kernel computes the ledger root Λ_t; the host updates the workspace's last-writer map (hash W_t) and sends the
    chain value R_t = H(R_{t−1} ‖ t ‖ n ‖ D_t ‖ Λ_t ‖ W_t).
-3. **Batching.** Decode steps can be committed several at a time (j = 0 … k−1 under one commit t), as in the source.
+3. **One commit per step** (default since 2026-12-15). The source's "batching" commits several decode steps at a
+   time (j = 0 … k−1 under one commit t); this is not the inference batch, which is all the sequences of one step.
+   It remains an option (harness `--batch k`, the earlier rows). One commit per step keeps every local check within
+   one forward pass: a challenge's state and each commit update are relative to the last commit.
 
 Both messages are one-way. Nothing waits for the witness.
 
@@ -159,6 +190,7 @@ The witness holds a secret key and a monotonic clock. Its whole online behaviour
 
 | Direction | Message | Content | Timed |
 |---|---|---|---|
+| prover → witness | genesis | R_0, C_L (32 bytes each), once, at the end of setup | no |
 | prover → witness | announcement | t, j, S_{t,j} (32 bytes) | no |
 | prover → witness | commit | t, R_t (32 bytes) | no |
 | witness → prover | **nonce** | challenge id, nonce (32 bytes), kind | start of the clock |
@@ -179,7 +211,7 @@ inference is a valid one; it need not be the state the witness had on record whe
 and no gate.
 
 **One or more steps announced since then.** All of them but the last have finished their forward and wait for their
-commit (batching); the last may be running. The running forward parks at its next **gate**, a tiny kernel placed in
+commit (with commit grouping); the last may be running. The running forward parks at its next **gate**, a tiny kernel placed in
 the forward's stream. The reply states t and the gate id:
 
 ```
@@ -199,9 +231,20 @@ The response root is the keyed BLAKE3 root over all checkpoints.
 
 ### 6.4 The draw and the openings
 
-After the reply the prover keeps memory as the challenge read it: a parked forward stays parked, and no new step
-starts. When the draw arrives it copies out what the drawn elements need, then resumes. It waits at most
-`draw_timeout_ns`; after that it resumes and the challenge stays unopened. None of this is on the clock.
+After the reply the prover resumes at once (policy reply, the default since 2026-12-15): a challenge creates its
+asymmetry in the time from nonce to reply, and anything after the reply only adds serving time. The draw arrives
+shortly after. The prover then takes the drawn elements' checkpoints and their paths to the response root from its
+checkpoint buffer, before the next challenge overwrites it, and keeps them with the elements until the challenge is
+proven or left unchosen. The bytes the elements read follow from commitments: records and the committed inference
+that wrote them, the verifier's filler, the workspace's last writer; the emulation rebuilds them from its snapshots
+and replays. None of this is on the clock.
+
+The earlier policy, hold, kept memory as the challenge read it until the draw had come and the drawn reads were copied
+out (a parked forward stayed parked, no new step started), at most `draw_timeout_ns`. It remains a harness option
+(`--policy hold`); the earlier rows use it.
+
+The draw right after the reply is optional. A draw at proving time, from a value the prover cannot know when it
+replies, needs no online draw message, at the cost of keeping each challenge's whole checkpoint array until then.
 
 The drawn sample is `m` elements (lane, segment), derived from nonce2 as in the source. Because nonce2 depends on the
 witness's key and on the reply, the prover cannot steer it.
@@ -217,7 +260,7 @@ witness's monotonic clock since it started.
 | `type` | Other fields | Logged when |
 |---|---|---|
 | `plan` | `version`, `rate_hz`, `kind`, `m`, `reply_timeout_ns`, `test` | first line |
-| `genesis` | `R`, `t_ns` | the prover's R_0 arrives |
+| `genesis` | `R`, `L`, `t_ns` | the prover's R_0 and C_L arrive |
 | `sched` | `t`, `j`, `S`, `t_ns` | an announcement arrives |
 | `commit` | `t`, `R`, `t_ns` | a commit arrives |
 | `nonce` | `cid`, `nonce`, `scheduled_ns`, `t_ns` | the witness sends a challenge (`t_ns`: send time) |
@@ -278,7 +321,8 @@ rejected); `scripts/replay_test.py` tests the replay of the scheduler's events (
 ## 8. The offline statement
 
 As in the source (`src/verify.py`), with the changes marked new. Anything malformed or missing is a rejection, never
-an exception (new).
+an exception (new). New: the public record behind the C_L of the genesis line, with the properties of section 4 (its
+form, the account check, the filler digests against the verifier's own filler keys).
 
 ### 8.1 The witness's log is well-formed and the reply fits it (new)
 
@@ -321,7 +365,7 @@ As in the source:
 | A KV slot with a record | The chunk under the record's KV digest; the record under the ledger root Λ_T; the header names this slot. |
 | A slot an announced step is writing | Exactly one version: the new record (from commit T+1) for a finished step and below the gate's layer count for the running step, the content at T otherwise. |
 | The pad | Verifier filler. |
-| The ledger, digest-array and previous-checkpoint pages | Openings to Λ_T, to the records, or to the previous reply's response root; filler in the unused tails. |
+| The ledger and digest-array pages | Openings to Λ_T or to the records; filler in the unused tails. |
 | The workspace | The bytes of the one forward the chained map names, from `act_oracle`, or setup filler. |
 
 New: the source's verifier refuses a challenge with more than one announced step in flight. That refusal goes; the
@@ -362,7 +406,9 @@ does not change the coverage total. The exact split is reported from the engine'
 
 As in the source (`account.py`): the verifier knows the GPU's total memory and the challenged bytes (pages × 2 MiB)
 and rejects when the remainder exceeds the expected remainder of the prover's declared software profile plus a
-tolerance. A profile is measured per engine and software stack and published with it.
+tolerance. A profile is measured per engine and software stack and published with it. New: the check runs on the
+committed record alone (`account.check_public`): the profile it declares, and what the layout shows of that profile's
+configuration (KV blocks, weights, C, the workspace region and its size, the meta regions).
 
 The check bounds the remainder. It does not bound how much of the remainder a leaner implementation could reuse; the
 README must state both numbers.
@@ -381,10 +427,10 @@ Every engine reports, in bytes, for the storage table of the README (R5):
 
 Retention (assumption of 2026-12-15): the metadata a replay needs (record headers, step boundaries) and the
 commitments sent to the witness (its log) are kept indefinitely. The records, their contents and the commit-update
-openings follow from them by a deterministic replay (8.4). The drawn elements' evidence does not: a challenge reads
-the previous challenge's checkpoints (an output of that challenge, not of inference) and the verifier's filler (whose
-keys the prover never has). It is built after the draw, while both are at hand, and kept until the challenge is
-proven or left unchosen.
+openings follow from them by a deterministic replay (8.4). The drawn elements' checkpoints do not: they are an output
+of the challenge, in a buffer the next challenge overwrites. They are taken after the draw and kept until the challenge
+is proven or left unchosen. So are the filler bytes the drawn reads touched, unless the prover keeps a copy of the
+filler it received (it never has the keys).
 
 ## 11. The coverage metric
 
@@ -433,7 +479,7 @@ Forced by running the witness as a separate process with no acknowledgements:
    the log. Sections 6.1, 8.1.
 2. **The witness is a separate process** with a Poisson schedule and a sealed log file, adapted from the second
    source. Sections 6.1, 6.5.
-3. **The reply answers for the prover's current state, and the log is read at the reply.** Steps waiting for a batched
+3. **The reply answers for the prover's current state, and the log is read at the reply.** Steps waiting for a grouped
    commit count as announced steps that have finished; the source's "commit after the nonce" case goes. Sections 6.3,
    8.1.
 
@@ -441,14 +487,21 @@ Forced by challenges arriving at any time:
 4. **Several announced steps in flight are accepted** by the verifier (the source refuses more than one, and its
    harness commits pending steps before a step it is about to challenge). Sections 6.3, 8.3.
 5. **The prover stays parked until the draw** or its timeout, and opens from memory as the challenge read it.
-   Section 6.4.
+   Section 6.4. Superseded on 2026-12-15: the prover resumes at the reply (policy reply); hold is an option.
 
 For robustness, and for an engine that cannot place its activations:
 6. **Malformed evidence is a rejection.** Section 8.
 7. **The workspace is accounted by inference** on an engine that cannot yet attribute its bytes. Section 3.1.
 
-Unchanged: records and their header, the ledger, the chain value, the announcement, batching, the challenge kernels,
-the draw, the labels, the account check.
+Made on 2026-12-15 (decisions of that day):
+8. **The prover commits its public record** (layout, engine settings, filler map and digests, account profile) with
+   R_0; the verifier checks the record behind the logged commitment. Section 4. This replaces the verifier's setup
+   record (a hash of the public record and the filler keys the verifier kept), made the same day.
+9. **One checkpoint buffer, not challenged**, instead of two with the previous checkpoints challenged. Section 3.
+10. **One commit per step** by default; commit grouping is an option. Section 5.
+
+Unchanged: records and their header, the ledger, the chain value, the announcement, the challenge kernels, the draw,
+the labels.
 
 ## 14. Open items
 
@@ -471,9 +524,12 @@ the draw, the labels, the account check.
   implemented nor timed.
 - The timeouts of section 15: `reply_timeout_ns` is unset in every row (no challenge is closed as missed), and
   `draw_timeout_ns` is not implemented (the emulation waits up to 60 s for a draw).
-- Opening from what was copied while parked (section 6.4): the emulation copies the drawn reads out under
-  `--policy hold` but still builds the openings from snapshots and replays, before its next step; the full runs do
-  not hold. The cost of the copy-out on the serving path against resuming at the reply.
+- Rebuilding the drawn reads' bytes from commitments at proving time (section 6.4): the emulation builds the openings
+  from its snapshots and replays before its next step; the prover keeping only the drawn checkpoints and their paths
+  is not implemented, nor timed.
+- An age limit on inactive residue in HBM, in steps (KV blocks no live request holds, workspace bytes beyond the
+  current step's footprint), for global checks with a bounded history: computed from the traces (README, section
+  19 of `tables.py`), not part of the protocol.
 - The receipt: the verifier applies the rules of section 8.1 over the verified challenge's window, and the earlier
   lines of the log are bound only by the receipt, which must come from the witness.
 - Same-step prefix sharing (a prefix-cache hit on a block filled in the same step) never occurred in the recorded
@@ -486,7 +542,7 @@ the draw, the labels, the account check.
 | `lanes`, `rounds`, `C`, `G` | 4,224, 600, 1, 16 | lane chain geometry |
 | `kind` | `lane128` | or `kb` |
 | `m` | 128 | drawn elements per challenge |
-| batch | 8 | decode steps per commit |
+| commit grouping (`--batch`) | off (1 step per commit) | decode steps per commit; 8 in the rows before 2026-12-15 |
 | `rate` | 1 per second | mean challenge rate |
 | `reply_timeout_ns` | to be measured | witness closes an unanswered challenge |
 | `draw_timeout_ns` | to be measured | prover resumes without a draw |

@@ -4,7 +4,7 @@ same in both modes) and a sealed log file. The prover's end is Link: R_0, S_{t,j
 wait; nonces and draws arrive on a reader thread. No acknowledgements, no pause handshake: the timed exchange is the
 nonce and the reply (R6). In deployment the witness runs on the verifier's side; here the prover's end starts it.
 
-    link = Link(path, R0, m=128, kind="lane128")        # starts the process
+    link = Link(path, R0, layout=C_L, m=128, kind="lane128")   # starts the process
     link.schedule(t, j, S); link.commit(t, R)            # one-way
     cid, nonce, kind = link.nonces.get()                 # (or on_nonce=callback)
     link.reply(cid, T, gate, response); nonce2 = link.draw(cid, timeout)   # T, gate: the prover's own state
@@ -101,9 +101,10 @@ def worker(sock, path, *, m=128, kind="lane128", rate_hz=1.0, reply_timeout_ns=N
 class Link:
     """The prover's end of the witness. schedule and commit have the names prover.Image calls on its link."""
 
-    def __init__(self, path, genesis, *, m=128, kind="lane128", rate_hz=1.0, reply_timeout_ns=None, gaps=None,
+    def __init__(self, path, genesis, *, layout, m=128, kind="lane128", rate_hz=1.0, reply_timeout_ns=None, gaps=None,
                  secret=None, on_nonce=None, on_draw=None):
-        """Starts the witness process (logging to path) and sends R_0. gaps, secret: test hooks (a deterministic
+        """Starts the witness process (logging to path) and sends R_0 and the layout commitment C_L (layout, SPEC 4).
+        gaps, secret: test hooks (a deterministic
         schedule; a known witness key, to compare with an in-process witness). on_nonce(cid, nonce, kind),
         on_draw(cid, nonce2): called on the reader thread; without them, nonces and draws go to the queues."""
         self.socket, child = socket.socketpair()
@@ -118,8 +119,8 @@ class Link:
         self.on_nonce, self.on_draw = on_nonce, on_draw
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.reader.start()
-        assert len(genesis) == 32
-        self._send(b"G" + W.FRAMES[b"G"].pack(genesis))
+        assert len(genesis) == 32 and len(layout) == 32
+        self._send(b"G" + W.FRAMES[b"G"].pack(genesis, layout))
 
     def _send(self, frame):
         self.socket.sendall(frame)                  # one-way: nothing waits for the witness

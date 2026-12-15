@@ -94,15 +94,14 @@ class ActOracle:
         self.cache = {}
 
 
-META = ("led", "hid", "ckp")
+META = ("led", "hid")
 
 
 def meta_targets(img):
     """Byte ranges of the prover's own buffers (option meta_chain) to aim elements at: entries and page tail of each."""
     P, mp = chal.PAGE, img.meta_pages
     return [("led", 0, img.led_bytes), ("led", img.led_bytes, mp["led"] * P),
-            ("hid", 0, img.hid_bytes), ("hid", img.hid_bytes, mp["hid"] * P),
-            ("ckp", 0, img.ck_bytes), ("ckp", img.ck_bytes, mp["ck"] * P)]
+            ("hid", 0, img.hid_bytes), ("hid", img.hid_bytes, mp["hid"] * P)]
 
 
 def read_payload(rd):
@@ -120,7 +119,7 @@ def read_payload(rd):
 def read_class(img, rd):
     if rd["kind"] not in META:
         return rd["kind"]
-    body = dict(led=img.led_bytes, hid=img.hid_bytes, ckp=img.ck_bytes)[rd["kind"]]
+    body = dict(led=img.led_bytes, hid=img.hid_bytes)[rd["kind"]]
     return rd["kind"] + ("" if rd["o"] < body else "_tail")
 
 
@@ -193,8 +192,6 @@ def witness_view(img, cid, ch, ev, log, tag):
         labinfo = None
         info.update(labels_rejected=str(e))
         log(f"  challenge {tag}: LAST COMMIT'S RECORDS REJECTED: {e}")
-    if img.meta_chain:                                 # the prover's own idea of the previous root, for the log
-        info["prev_response_ok"] = ch.get("prev_response") == wrec["prev_response"]
     return wrec, chrec, labinfo, info
 
 
@@ -276,7 +273,6 @@ ORACLE = None
 WIT = None            # the witness: created after the micro benchmark, from then on every protocol challenge goes through it
 TARGETED = 3          # meta_chain: elements aimed at each byte range of the new regions, per challenge
 WATCH = None                 # --watch: device memory after setup (devmem.Watch)
-SETUP = None          # the verifier's setup record (verify_offline.setup_hash), computed at setup before any step
 
 
 def mark(tag):
@@ -298,7 +294,7 @@ def after_challenge(img, T, out, log):
 def run_challenge(img, tag, m, fkeys, log, targets=None, pre_final=None):
     """Time read-only and full challenges, then evidence for m elements and their verification.
     meta_chain: also elements aimed at the new regions (targets: byte ranges; default all of them); pre_final: a
-    cheat applied right before the final challenge (the checkpoint buffers swap at every challenge)."""
+    cheat applied right before the final challenge."""
     out = {}
     for mode in (0, 1):
         ts = []
@@ -410,8 +406,8 @@ def stall_run(img, a, fkeys, log, res, cfg):
     sys.setswitchinterval(1e-4)        # a waiting thread (the link's reader) gets the GIL within 0.1 ms, not 5 ms
     wpath = f"{a.out}/witness.log"
     p0 = time.monotonic_ns()
-    link = witness_proc.Link(wpath, img.chainlog[0], m=a.elements, kind=KIND, rate_hz=a.witness_proc,
-                             on_nonce=on_nonce, on_draw=on_draw)
+    link = witness_proc.Link(wpath, img.chainlog[0], layout=img.layout_commitment, m=a.elements, kind=KIND,
+                             rate_hz=a.witness_proc, on_nonce=on_nonce, on_draw=on_draw)
     img.link = st = Stamped(link)
 
     def reply(cid, T, gate, resp):
@@ -534,22 +530,26 @@ def stall_run(img, a, fkeys, log, res, cfg):
     log(f"clocks: the witness started between {clock['origin_lo_ns']} and {clock['origin_hi_ns']} ns after the link on "
         f"the prover's clock ({clock['width_us']} µs apart); witness log {lines}, receipt {receipt}")
     # verification of every challenge, from the sealed log alone (plus the prover's openings)
+    # (the account check and the filler digests are properties of the committed public record, the same for every
+    # challenge of the session: checked with the first one)
     t_v, verdicts = time.time(), []
-    for kc in kept:
-        d = dict(cid=kc["cid"], witness_log=sealed, public=img.public(), verifier_keys=fkeys,
+    for i_, kc in enumerate(kept):
+        d = dict(cid=kc["cid"], witness_log=sealed, public=img.public(), salt=img.keys.salt,
                  private=dict(img.private_inputs(), openings=kc["extras"], transitions=kc["ops"], evidence=kc["ev"]))
         try:
-            v = verify_offline.check(d, receipt, act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay,
-                                     setup=SETUP, cid=kc["cid"])
+            v = verify_offline.check(d, fkeys, receipt, act_oracle=ORACLE if ORACLE is not None else
+                                     verify_offline.no_replay, cid=kc["cid"],
+                                     account_check=i_ == 0 and img.account_profile is not None, filler=i_ == 0)
             verdicts.append(dict(cid=kc["cid"], accepted=v["accepted"], rejected=v["rejected"],
-                                 need_replay=v["need_replay"], rejected_first=v["rejected_first"][:2], reads=v["reads"]))
+                                 need_replay=v["need_replay"], rejected_first=v["rejected_first"][:2], reads=v["reads"],
+                                 **({k: v[k] for k in ("account", "filler")} if i_ == 0 else {})))
         except verify.Reject as e:
             verdicts.append(dict(cid=kc["cid"], challenge_rejected=str(e)))
         if ORACLE is not None:
             ORACLE.restore()
     bad = [v for v in verdicts if v.get("challenge_rejected") or v.get("rejected")]
-    log(f"verification from the sealed log and the setup record: {len(verdicts) - len(bad)}/{len(verdicts)} challenges "
-        f"accepted"
+    log(f"verification from the sealed log and the opened public record: {len(verdicts) - len(bad)}/{len(verdicts)} "
+        f"challenges accepted"
         + (f"; REJECTED {bad[:3]}" if bad else "") + f" ({time.time() - t_v:.0f} s)")
     ms_ = {k: {x: s_[x] for x in ("nontorch", "torch_reserved", "cuda_free")} for k, s_ in
            (("setup_end", img.setup_state), ("replay_end", mem_end))}
@@ -559,7 +559,8 @@ def stall_run(img, a, fkeys, log, res, cfg):
         f"{ms_['replay_end']['cuda_free'] / 2**20:.1f} MiB")
     out = dict(rate_hz=a.witness_proc, rounds=a.rounds, policy=a.policy, quick=a.quick, elements=a.elements, kind=KIND, batch=a.batch,
                workloads=WORKLOADS, steps_per_workload=200 if a.quick else None, clock=clock, receipt=receipt,
-               log_lines=lines, missed=lines.get("missed", 0), stray=lines.get("stray", 0), setup_sha256=SETUP,
+               log_lines=lines, missed=lines.get("missed", 0), stray=lines.get("stray", 0),
+               layout_commitment=img.layout_commitment.hex(),
                challenges=recs,
                verification=verdicts, replay_s=round(time.time() - t_run, 1), gil_switch_interval_s=1e-4,
                launch=dict(part_kernels=prover.PART_KERNELS, parts_ahead=prover.PARTS_AHEAD,
@@ -586,8 +587,8 @@ def main():
     ap.add_argument("--batch", type=int, default=0, help="commit decode steps k at a time")
     ap.add_argument("--kind", default="lane128", choices=["lane128", "kb"], help="challenge: 128-byte reads or 1 KiB reads")
     ap.add_argument("--ws-chain", action="store_true", help="challenge the activation workspace as it is; attribute reads offline")
-    ap.add_argument("--meta-chain", action="store_true", help="challenge the ledger, the output-digest array and the "
-                    "previous challenge's checkpoints (double-buffered)")
+    ap.add_argument("--meta-chain", action="store_true", help="challenge the ledger and the output-digest array (the "
+                    "checkpoint buffer joins their allocation, not challenged)")
     ap.add_argument("--targeted", type=int, default=3, help="meta-chain: elements aimed at each part of the new regions")
     ap.add_argument("--margin-mib", type=float, default=160, help="free memory the pad leaves (MiB; default 160 as before)")
     ap.add_argument("--watch", action="store_true", help="record every device allocation after setup (alloc_report.json)")
@@ -610,9 +611,10 @@ def main():
                     "witness as a separate process (witness_proc.Link) on its Poisson schedule of this mean rate, the "
                     "trace replayed --rounds times with every forward gated; writes stall.json (stall_run), no cheats")
     ap.add_argument("--rounds", type=int, default=1, help="--witness-proc: replays of the trace")
-    ap.add_argument("--policy", default="hold", choices=["hold", "reply", "alternate"], help="--witness-proc: a parked "
-                    "forward resumes after the draw and the copy-out (hold, SPEC 6.4), right after the reply (reply: "
-                    "the emulation's openings are rebuilt from snapshots and replays), or rounds alternate (hold first)")
+    ap.add_argument("--policy", default="reply", choices=["hold", "reply", "alternate"], help="--witness-proc: a parked "
+                    "forward resumes right after the reply (reply, the default since 2026-12-15: the emulation's "
+                    "openings are rebuilt from snapshots and replays), after the draw and the copy-out (hold, SPEC 6.4, "
+                    "the earlier rows), or rounds alternate (hold first)")
     ap.add_argument("--evidence-window", type=int, default=0, metavar="K", help="the evidence file is of a challenge "
                     "after K more pressure steps (default: of the pressure challenge itself)")
     a = ap.parse_args()
@@ -622,7 +624,7 @@ def main():
     if a.trace is None:
         import paths
         a.trace = paths.trace_dir()
-    global KIND, ORACLE, TARGETED, WIT, WATCH, SETUP
+    global KIND, ORACLE, TARGETED, WIT, WATCH
     KIND = a.kind
     TARGETED = a.targeted
     os.makedirs(a.out, exist_ok=True)
@@ -636,7 +638,7 @@ def main():
     st = json.load(open(f"{a.trace}/startup.json"))
     nblocks = st["kv"]["num_blocks"]
     keys = prover.Keys(b"prover secret (harness)", b"verifier secret (harness)")
-    fkeys = dict(kvfill=keys.kvfill, pad=keys.pad)
+    fkeys = verify.filler_keys(b"verifier secret (harness)")         # the verifier's own (verify_offline --verifier-secret)
     limits = None
     if a.limits:
         limits = dict(devmem.FIXED_LIMITS)
@@ -669,12 +671,18 @@ def main():
                      f"--profile-mismatch-test for a test of the check itself")
     img = prover.Image(nblocks, keys, int(a.workspace_gib * GiB), margin_bytes=int(a.margin_mib * 2 ** 20),
                        load_weights=not a.no_weights, C=a.C, ws_chain=a.ws_chain, meta_chain=a.meta_chain,
-                       prealloc=a.prealloc, limits=limits, stage_rows=stage_rows, pre_pad_hook=hook)
+                       prealloc=a.prealloc, limits=limits, stage_rows=stage_rows, pre_pad_hook=hook,
+                       account_profile=prof_name)
     ORACLE = ActOracle(img) if img.ws_chain else None
-    # the verifier's setup record (SPEC 3, 4): the public record and the verifier's filler keys, fixed now, before any
-    # step; every offline verification of this run (verify_offline --setup) checks the evidence against it
-    SETUP = verify_offline.setup_hash(img.public(), fkeys)
-    log(f"setup record (public record and the verifier's filler keys): SHA-256 {SETUP}")
+    # the prover's layout commitment (SPEC 4): its public record (layout, engine settings, filler map and digests, the
+    # declared account profile), salted, committed at setup end; it goes to the witness with R_0
+    li = img.layout_info
+    log(f"layout commitment C_L {img.layout_commitment.hex()}: public record of {img.npages} pages, profile "
+        f"{prof_name}; filler digests over {li['filler_bytes'] / 1e9:.2f} GB ({li['segments']} segments of 16 MiB, "
+        f"{li['regions']} regions) in {li['seconds']:.2f} s")
+    # the opened record beside the row (what an evidence file opens; offline_test.py checks the account from it)
+    json.dump(dict(public=verify.encode(img.public()), salt=verify.encode(img.keys.salt),
+                   layout_commitment=img.layout_commitment.hex()), open(f"{a.out}/public_record.json", "w"), indent=1)
     acc = img.account()
     if a.watch:
         WATCH = devmem.Watch(history=True)
@@ -688,11 +696,11 @@ def main():
         f"{acc['covered'] / GiB:.2f} GiB of {acc['cuda_total'] / GiB:.2f} (CUDA) / {acc['nvml_total'] / GiB:.2f} (NVML)")
     log(f"  account (bytes): covered {acc['covered']}, pad {acc['covered_pad']}, CUDA free {acc['cuda_free']}, NVML used "
         f"{acc['nvml_used']}, torch reserved {acc['torch_reserved']}, allocated {acc['torch_allocated']}, pages {img.npages}"
-        + (f"; meta regions: ledger {acc['covered_led']}, digests {acc['covered_hid']}, previous checkpoints "
-           f"{acc['covered_ckp']}; checkpoint buffer being written (not challenged) {acc['ck_cur_uncovered']}; "
+        + (f"; meta regions: ledger {acc['covered_led']}, digests {acc['covered_hid']}; checkpoint buffer (not "
+           f"challenged) {acc['ck_cur_uncovered']}; "
            f"meta allocation {acc['meta_alloc_bytes']} (alignment waste {acc['meta_align_waste']})" if img.meta_chain else ""))
     res = dict(batch=a.batch, account=acc, nblocks=nblocks, workspace=int(a.workspace_gib * GiB), workloads={}, challenges={},
-               trace=study_rel(a.trace), setup_sha256=SETUP)
+               trace=study_rel(a.trace), layout_commitment=img.layout_commitment.hex(), layout=img.layout_info)
     # memory at the end of setup, and the account check (public inputs only: NVML total, layout pages, expected)
     ss, ps = img.setup_state, img.pre_pad_state
     covered = img.npages * chal.PAGE
@@ -759,7 +767,8 @@ def main():
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
         log("done (stall run)")
         return
-    WIT = witness.Witness(b"witness secret (harness)", img.chainlog[0], m=a.elements, kind=KIND)   # every commit checked
+    WIT = witness.Witness(b"witness secret (harness)", img.chainlog[0], m=a.elements, kind=KIND,     # every commit checked
+                          layout=img.layout_commitment)
     img.link = WIT                                            # from here on: R_t and S_{t,j} go to the witness
     mark("reset after micro steps")
     for wname in WORKLOADS:
@@ -817,30 +826,33 @@ def main():
             verify.check_public(img.public(), WIT.log())
             sealed, receipt = witness_log.seal(WIT.entries)
             efile = f"{a.out}/evidence_{wname}.json.gz"
-            raw = verify_offline.save(efile, v["cid"], img.public(), sealed,
-                                      dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev), fkeys)
+            raw = verify_offline.save(efile, v["cid"], img.public(), img.keys.salt, sealed,
+                                      dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev))
             with open(f"{a.out}/evidence_{wname}.receipt", "w") as f:
                 f.write(receipt + "\n")
-            with open(f"{a.out}/evidence_{wname}.setup", "w") as f:       # the verifier's setup record, from setup
-                f.write(SETUP + "\n")
             res["evidence_file"] = dict(file=os.path.basename(efile), bytes=os.path.getsize(efile), json_bytes=raw,
-                                        cid=v["cid"], receipt=receipt, setup=SETUP, log_lines=len(WIT.entries) + 1)
+                                        cid=v["cid"], receipt=receipt, layout_commitment=img.layout_commitment.hex(),
+                                        log_lines=len(WIT.entries) + 1)
             log(f"  evidence file {os.path.basename(efile)}: {os.path.getsize(efile) / 1e6:.2f} MB (JSON "
                 f"{raw / 1e6:.2f} MB), challenge {v['cid']}, witness log {len(WIT.entries) + 1} lines, receipt {receipt}")
-            # the file verified as the offline verifier does: with the receipt and the setup record computed at setup
+            # the file verified as the offline verifier does: with the receipt, the verifier's own filler keys, the
+            # layout opening against the logged C_L, the account check (if a profile was declared) and the filler digests
             t_v = time.time()
-            ok_v, r_v = verify_offline.verdict(efile, receipt, setup=SETUP, cid=v["cid"],
+            acct = img.account_profile is not None
+            ok_v, r_v = verify_offline.verdict(efile, fkeys, receipt, cid=v["cid"], account_check=acct,
                                                act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay)
             if ORACLE is not None:
                 ORACLE.restore()
             res["evidence_file"]["verified_offline"] = dict(
-                verdict="accept" if ok_v else "reject", receipt_checked=True, setup_checked=True,
-                **{k: r_v[k] for k in ("reason", "elements", "accepted", "rejected", "need_replay", "window", "reads")
-                   if k in r_v}, seconds=round(time.time() - t_v, 1))
-            log(f"  evidence file verified (verify_offline, receipt and setup record): "
+                verdict="accept" if ok_v else "reject", receipt_checked=True, layout_opened=True,
+                account_checked=acct, filler_checked=True,
+                **{k: r_v[k] for k in ("reason", "elements", "accepted", "rejected", "need_replay", "window", "reads",
+                                       "account", "filler") if k in r_v}, seconds=round(time.time() - t_v, 1))
+            log(f"  evidence file verified (verify_offline: receipt, layout opening, "
+                + ("account check, " if acct else "no account profile, ") + "filler digests): "
                 f"{'ACCEPTED' if ok_v else 'REJECTED'}" + (f": {r_v['reason']}" if not ok_v else "") +
-                (f"; {r_v['accepted']}/{r_v['elements']} elements accepted, {r_v['need_replay']} need a replay"
-                 if "elements" in r_v else ""))
+                (f"; {r_v['accepted']}/{r_v['elements']} elements accepted, {r_v['need_replay']} need a replay; filler "
+                 f"{r_v['filler']['bytes'] / 1e9:.1f} GB in {r_v['filler']['seconds']} s" if "elements" in r_v else ""))
     # cheating provers: each touches its own memory, gives the best evidence it can, and is undone afterwards
     res["cheats"] = {}
     kv3 = img.kv.view(prover.L, img.nslots, prover.SLOT)
@@ -1032,7 +1044,7 @@ def main():
         cheat("workspace_hidden_200MB_over_stale_activations", "cheat_act_stale")
         ws[lo2:hi2].copy_(keep)
         del keep
-    # (7)-(10) meta_chain: data hidden in the prover's own buffers. Random sampling reaches these small regions rarely;
+    # (7)-(9) meta_chain: data hidden in the prover's own buffers. Random sampling reaches these small regions rarely;
     #          each cheat is also checked with elements aimed at the cheated ranges (found from the checkpoints)
     if img.meta_chain:
         P, mp = chal.PAGE, img.meta_pages
@@ -1067,24 +1079,6 @@ def main():
         img.hid_region[s1 * 32:s1 * 32 + nb1].copy_(hid_keep)
         b3k.ext().fill(img.hid_region.data_ptr() + ht0, ht1 - ht0, ht0, img.kt["pad"], b3k.TAG_HID)
         del hid_keep
-        # (10) the previous challenge's checkpoint buffer: its first 4 MiB and its page tail overwritten after that
-        #      challenge's reply, right before the next challenge reads it
-        ckb = 4 << 20
-        ck_keep = {}
-
-        def corrupt_ckp():
-            r = img.ck_regions[img.ckp_buf]
-            ck_keep.update(buf=img.ckp_buf, body=r[:ckb].cpu())
-            b3k.ext().fill(r.data_ptr(), ckb, 0, img.kt["sim"], 0xBADB)
-            b3k.ext().fill(r.data_ptr() + img.ck_bytes, mp["ck"] * P - img.ck_bytes, 0, img.kt["sim"], 0xBADC)
-            torch.cuda.synchronize()
-        cheat("checkpoints_4MiB_and_tail_hidden", "cheat_ckp", targets=[("ckp", 0, ckb), ("ckp", img.ck_bytes, mp["ck"] * P)],
-              pre_final=corrupt_ckp)
-        r = img.ck_regions[ck_keep["buf"]]
-        r[:ckb].copy_(ck_keep["body"])
-        b3k.ext().fill(r.data_ptr() + img.ck_bytes, mp["ck"] * P - img.ck_bytes, img.ck_bytes, img.kt["pad"], b3k.TAG_CKP)
-        torch.cuda.synchronize()
-        del ck_keep
     # (11) batched decode: slots written, and committed after the reply, without being announced. One honest
     #      decode step is announced and left waiting for its commit; right before the challenge the cheater adds
     #      writes to ~2,000 other slots to that step (new KV, not in its announced slot list); the commit after the

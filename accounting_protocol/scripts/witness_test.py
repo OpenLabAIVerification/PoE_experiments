@@ -19,8 +19,9 @@ FILES = rowmeta.src_files()
 M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 
 K = b"k" * 32
+LAY = b"l" * 32                                           # the prover's layout commitment C_L (opaque to the witness)
 clock = itertools.count(0, 1000).__next__                 # nanoseconds
-w = witness.Witness(b"s", b"g" * 32, m=16, clock=clock)
+w = witness.Witness(b"s", b"g" * 32, layout=LAY, m=16, clock=clock)
 pub = dict(nlanes=4224, G=16, S=600, C=1, keys=dict(chain=K))
 
 
@@ -30,6 +31,11 @@ def raises(f, exc):
     except exc:
         return True
     return False
+
+
+assert raises(lambda: witness.Witness(b"s", b"g" * 32, m=16), witness.ProtocolError), "genesis without C_L"
+assert raises(lambda: witness.Witness(b"s", b"g" * 32, layout=b"l" * 31, m=16), witness.ProtocolError), "C_L size"
+assert witness_log.state(w.entries)["layout"] == LAY, "C_L as logged"
 
 
 def rejected(f):
@@ -46,9 +52,9 @@ cid, n = w.issue()
 assert raises(lambda: w.issue(), witness.ProtocolError), "two open challenges"
 n2 = w.reply(cid, 1, None, b"r" * 32)
 r0 = w.record(cid)
-assert r0["inflight"] is None and r0["prev_response"] is None and r0["t"] == 1
+assert r0["inflight"] is None and r0["t_prev"] == 0 and r0["t"] == 1 and "prev_response" not in r0
 # the draw depends on the reply: another reply gives another nonce2
-w2 = witness.Witness(b"s", b"g" * 32, m=16, clock=clock)
+w2 = witness.Witness(b"s", b"g" * 32, layout=LAY, m=16, clock=clock)
 w2.schedule(1, 0, b"S" * 32); w2.commit(1, b"R" * 32)
 c2, _ = w2.issue()
 assert w2.reply(c2, 1, None, b"q" * 32) != n2, "nonce2 must depend on the reply"
@@ -57,7 +63,7 @@ w.schedule(2, 0, b"T" * 32)
 cid, n = w.issue()
 n2b = w.reply(cid, 1, 7003, b"s" * 32)
 r1 = w.record(cid)
-assert r1["inflight"] == 2 and r1["gate"] == 7003 and r1["prev_response"] == b"r" * 32 and r1["sched"] == [b"T" * 32]
+assert r1["inflight"] == 2 and r1["gate"] == 7003 and r1["t_prev"] == 1 and r1["sched"] == [b"T" * 32]
 w.commit(2, b"U" * 32)
 # batched: two decode steps announced and waiting for their commit: the reply states T, gate -1, and the commit follows
 # the reply (amendment 3)
@@ -91,7 +97,7 @@ sl = np.array([5, 9, 11], dtype="<i8").tobytes()
 S = verify.sched_commitment(K, R0, 1, 0, sl)
 pub.update(nled=64, keys=dict(chain=K, led=b"L" * 32))
 wrec = dict(nonce=b"n" * 32, kind="lane128", t=0, t_issue=0, response=b"r" * 32, inflight=1,
-            gate=5001, pending=1, sched=[S], prev_response=None)
+            gate=5001, pending=1, sched=[S])
 ex = dict(last_step=[], announced=[sl],
           head=dict(n=0, D=bytes(32), L=verify.ledger_root0(pub), W=verify.stair_hash(pub, []), stair=[]))
 cr = verify.challenge_record(pub, wrec, ex, [R0])
@@ -131,13 +137,13 @@ assert [verify.stair_owner(st, c) for c in (0, 1, 2, 7, 8)] == [2, 2, 1, 1, -1]
 # the commits to check: every one since the previous challenge, in order (v1, mt = 0); the witness refuses mt != 0
 assert witness.draw_commits(10, 14) == [11, 12, 13, 14] and witness.draw_commits(10, 500) == list(range(11, 501))
 assert witness.draw_commits(3, 3) == []
-assert raises(lambda: witness.Witness(b"s", b"g" * 32, m=16, mt=8), ValueError), "mt != 0 refused"
+assert raises(lambda: witness.Witness(b"s", b"g" * 32, layout=LAY, m=16, mt=8), ValueError), "mt != 0 refused"
 
 
 # ---------------- the witness logs, the verifier rejects (SPEC 6.1, 6.2, 8.1; R2, R6, R7, G2) ----------------
 def steps(n, secret=b"s", **kw):
     """A witness after R_0 and n steps, each announced (j = 0) and committed."""
-    w_ = witness.Witness(secret, b"g" * 32, m=16, clock=itertools.count(0, 1000).__next__, **kw)
+    w_ = witness.Witness(secret, b"g" * 32, layout=LAY, m=16, clock=itertools.count(0, 1000).__next__, **kw)
     for t in range(1, n + 1):
         w_.schedule(t, 0, bytes([t]) * 32)
         w_.commit(t, bytes([100 + t]) * 32)
@@ -169,7 +175,7 @@ for what, bad in (("commit out of order", lambda w_: w_.commit(3, b"x" * 32)),
                   ("announcement j=1 before j=0", S(2, 1)),
                   ("announcement repeated", lambda w_: (S(2)(w_), S(2)(w_))),
                   ("commit not announced", C(2)),
-                  ("a second genesis", lambda w_: w_.genesis(b"g" * 32))):
+                  ("a second genesis", lambda w_: w_.genesis(b"g" * 32, LAY))):
     w_ = steps(1)
     c0 = answered(w_, 1, None)
     n0 = len(w_.entries)
@@ -189,7 +195,7 @@ assert set(b_.entries[-1]) == {"type", "cid", "nonce", "scheduled_ns", "t_ns"}, 
 # R6: the timed exchange is nonce then reply. Ordinary steps get no bytes from the witness; one challenge gets the
 # nonce, then (after the reply is logged) the draw
 sent = []
-wt = witness.Witness(b"s", b"g" * 32, m=16, clock=itertools.count(0, 1000).__next__,
+wt = witness.Witness(b"s", b"g" * 32, layout=LAY, m=16, clock=itertools.count(0, 1000).__next__,
                      send=lambda f: sent.append((f, wt.entries[-1]["type"])))
 for t in range(1, 51):
     S(t)(wt)
@@ -236,7 +242,7 @@ for gate in (None, -1):
 # missed: no reply within reply_timeout_ns; the late reply is stray; a reply for another challenge is stray too;
 # the next challenge's previous response root skips the missed one
 now = [0]
-wm = witness.Witness(b"s", b"g" * 32, m=16, clock=lambda: now[0], reply_timeout_ns=10 ** 6)
+wm = witness.Witness(b"s", b"g" * 32, layout=LAY, m=16, clock=lambda: now[0], reply_timeout_ns=10 ** 6)
 S(1)(wm)
 C(1)(wm)
 c0, _ = wm.issue()
@@ -249,7 +255,7 @@ c2, _ = wm.issue()
 assert wm.reply(c2 + 5, 1, None, b"x" * 32) is None and wm.entries[-1]["type"] == "stray" and wm.open is not None
 wm.reply(c2, 1, None, b"c" * 32)
 r_ = wm.record(c2)
-assert (r_["t_prev"], r_["prev_response"]) == (1, b"a" * 32)
+assert r_["t_prev"] == 1
 c3, _ = wm.issue()
 now[0] += 2 * 10 ** 6
 c4, _ = wm.issue()                                         # the open one timed out: missed, then the next nonce
@@ -261,7 +267,7 @@ assert [("t" in c) for c in lv["challenges"]] == [True, False, True, False, Fals
 with tempfile.TemporaryDirectory() as tmp:
     # R6: ordinary steps get no witness bytes (no challenge due)
     p = os.path.join(tmp, "quiet.log")
-    link = witness_proc.Link(p, b"g" * 32, m=16, gaps=[])
+    link = witness_proc.Link(p, b"g" * 32, layout=LAY, m=16, gaps=[])
     for t in range(1, 258):
         link.schedule(t, 0, bytes([t % 256]) * 32)
         link.commit(t, bytes([(t + 7) % 256]) * 32)
@@ -273,7 +279,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # them
     G = [200_000_000, 150_000_000]
     p = os.path.join(tmp, "witness.log")
-    link = witness_proc.Link(p, b"g" * 32, m=16, gaps=G, secret=b"s")
+    link = witness_proc.Link(p, b"g" * 32, layout=LAY, m=16, gaps=G, secret=b"s")
     for t in range(1, 4):
         link.schedule(t, 0, bytes([t]) * 32)
         link.commit(t, bytes([100 + t]) * 32)
@@ -302,7 +308,7 @@ with tempfile.TemporaryDirectory() as tmp:
     wi = witness.Witness(b"s", None, m=16, clock=itertools.count().__next__)
     for e in E[1:]:
         if e["type"] == "genesis":
-            wi.genesis(bytes.fromhex(e["R"]))
+            wi.genesis(bytes.fromhex(e["R"]), bytes.fromhex(e["L"]))
         elif e["type"] == "sched":
             wi.schedule(e["t"], e["j"], bytes.fromhex(e["S"]))
         elif e["type"] == "commit":
@@ -317,7 +323,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert untimed(wi.entries) == untimed(E), "sealed file = in-process log"
     # R7: same key and schedule, no steps at all: the same arrival times and nonces
     p2 = os.path.join(tmp, "witness2.log")
-    link2 = witness_proc.Link(p2, b"g" * 32, m=16, gaps=G, secret=b"s")
+    link2 = witness_proc.Link(p2, b"g" * 32, layout=LAY, m=16, gaps=G, secret=b"s")
     for _ in range(2):
         c_, _, _ = link2.nonces.get(timeout=30)
         link2.reply(c_, 0, None, b"q" * 32)
@@ -362,7 +368,7 @@ with tempfile.TemporaryDirectory() as tmp:
     # every line must be a commitment, nonce or reply (a stray's: the framed reply) of its fixed size, an index, a time,
     # a declared plan field or the seal (witness_log.CLASS); nothing else.
     p5 = os.path.join(tmp, "c5.log")
-    link = witness_proc.Link(p5, b"g" * 32, m=16, gaps=[100_000_000, 50_000_000], reply_timeout_ns=40_000_000,
+    link = witness_proc.Link(p5, b"g" * 32, layout=LAY, m=16, gaps=[100_000_000, 50_000_000], reply_timeout_ns=40_000_000,
                              secret=b"s")
     link.schedule(1, 0, b"\1" * 32)
     link.commit(1, b"\x65" * 32)
@@ -410,7 +416,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert c5_both([bad]) == (True, True), (ty, extra)
     # an allowed field with other content: a slot list in a commitment's place, a short or long commitment, free text
     # in a plan field, an index that is not an integer, a stray whose raw bytes are not a framed reply
-    for ty, k, v in (("sched", "S", sl5), ("commit", "R", "ab" * 33), ("genesis", "R", "ab" * 31),
+    for ty, k, v in (("sched", "S", sl5), ("commit", "R", "ab" * 33), ("genesis", "R", "ab" * 31), ("genesis", "L", "ab" * 33),
                      ("plan", "kind", "lane128 slots 5,9,11"), ("plan", "version", "x"), ("plan", "m", 0),
                      ("nonce", "t_ns", "12"), ("reply", "cid", 1.0), ("sched", "t", True), ("draw", "nonce2", "AB" * 32),
                      ("stray", "raw", "53" + "00" * 72), ("reply", "reply", {"t": 1})):

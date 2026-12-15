@@ -3,7 +3,8 @@ offline sample. In deployment it is the verifier's agent next to the prover (hon
 process (witness_proc.py); the offline verifier trusts its log, not the prover's.
 
 What it receives, all 32-byte commitments, logged with arrival times:
-  - R_0 at setup; R_t after every commit t (t = 1, 2, ... in order);
+  - at setup, R_0 and the layout commitment C_L (SPEC 4; logged in the genesis line as opaque bytes: the witness checks
+    its length only, interprets nothing and keeps no layout); R_t after every commit t (t = 1, 2, ... in order);
   - S_{t,j} before the forward of every engine step: the slot list of the j-th step that commit t will cover
     (unbatched: j = 0 only; batched decode: j = 0 .. k-1).
 What it sends: a challenge (nonce from its own secret, challenge kind). What it takes back: the reply (commit index T it refers to, parked gate, response root). The ledger root and
@@ -25,9 +26,9 @@ import json
 import struct
 import time
 
-VERSION = "accounting-witness/1"
+VERSION = "accounting-witness/2"      # 2: the genesis line carries the layout commitment L
 # messages on the wire (SPEC 6.2): a type byte, then a body of fixed size
-FRAMES = {b"G": struct.Struct("<32s"),          # prover -> witness: R_0
+FRAMES = {b"G": struct.Struct("<32s32s"),       # prover -> witness: R_0, C_L
           b"S": struct.Struct("<QI32s"),        #   announcement: t, j, S_{t,j}
           b"C": struct.Struct("<Q32s"),         #   commit: t, R_t
           b"R": struct.Struct("<Q64s")}         #   reply: challenge id, reply_bytes
@@ -73,9 +74,9 @@ def reply_bytes(t: int, gate, kind: str, response: bytes) -> bytes:
 
 class Witness:
     def __init__(self, secret: bytes, genesis, m: int, kind: str = "lane128", clock=time.monotonic_ns, mt: int = 0,
-                 rate_hz: float = 1.0, reply_timeout_ns=None, test: bool = True, sink=None, send=None):
-        """clock: nanoseconds (times are logged since the witness started). genesis: R_0 (None: it arrives as a
-        message). mt: 0, every commit's update is checked (v1). test: the schedule is not the Poisson process (in
+                 rate_hz: float = 1.0, reply_timeout_ns=None, test: bool = True, sink=None, send=None, layout=None):
+        """clock: nanoseconds (times are logged since the witness started). genesis: R_0, with layout: C_L (None: they
+        arrive as a message). mt: 0, every commit's update is checked (v1). test: the schedule is not the Poisson process (in
         process, the caller issues). sink(entry): every entry as it is logged (else kept in entries). send(frame):
         the messages to the prover (nonce, draw) on the wire; in process, issue and reply return them."""
         if mt:
@@ -89,7 +90,7 @@ class Witness:
         self._log(dict(type="plan", version=VERSION, rate_hz=rate_hz, kind=kind, m=m, reply_timeout_ns=reply_timeout_ns,
                        test=test))
         if genesis is not None:
-            self.genesis(genesis)
+            self.genesis(genesis, layout)
 
     def now(self):
         return self.clock() - self.origin
@@ -105,10 +106,11 @@ class Witness:
         self._log(entry)
 
     # ---- online messages from the prover: framing only; order and indices are checked offline (witness_log) ----
-    def genesis(self, R: bytes, now=None):
-        if len(R) != 32:
+    def genesis(self, R: bytes, L: bytes, now=None):
+        """R_0 and the layout commitment C_L (SPEC 4): both 32 bytes, logged as they are (L is never interpreted)."""
+        if not isinstance(R, bytes) or not isinstance(L, bytes) or len(R) != 32 or len(L) != 32:
             raise ProtocolError("genesis size")
-        self._arrival(dict(type="genesis", R=R.hex()), now)
+        self._arrival(dict(type="genesis", R=R.hex(), L=L.hex()), now)
 
     def commit(self, t: int, R: bytes, now=None):
         if not 0 <= t < 1 << 64 or len(R) != 32:
@@ -201,8 +203,8 @@ class Witness:
     def record(self, cid: int) -> dict:
         """The challenge as the witness logged it, after the order and reply rules (witness_log.challenge_record):
         nonce, kind, m, commit index, reply, nonce2, whether steps were in flight (and how many), the schedule
-        commitments the verifier needs to check their slot lists, and the previous challenge's response root (the
-        checkpoints that challenge left in the buffer this one reads)."""
+        commitments the verifier needs to check their slot lists, and t_prev (the commit the previous challenge's
+        reply stated: the window of commit updates starts after it)."""
         import witness_log
         return witness_log.challenge_record(self.entries, cid)
 
