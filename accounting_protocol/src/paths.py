@@ -3,7 +3,9 @@ common/paths.py). If a variable is unset, the code stops with a message that nam
 
   POE_MODEL_CACHE  the Hugging Face hub cache that holds the Qwen3-32B snapshot (revision REV below)
   POE_SCRATCH      a local disk for kernel builds and large outputs (builds go to <POE_SCRATCH>/build/)
-The recorded vLLM trace the harness replays is part of the study: results/vllm_trace.
+The recorded vLLM trace the harness replays is part of the study: results/vllm_trace_v1 (the tracing run on real
+vLLM, trace_dir). The harness rows made before it replayed the earlier recording, which their commands name
+(--trace runs/trace_graphs_r2: results/vllm_trace).
 """
 import os
 import sys
@@ -36,4 +38,4 @@ def build_dir(name):
 
 
 def trace_dir():
-    return os.path.join(STUDY, "results", "vllm_trace")
+    return os.path.join(STUDY, "results", "vllm_trace_v1")

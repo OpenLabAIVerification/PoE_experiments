@@ -1,7 +1,7 @@
 """End to end on one GPU: image, vLLM trace replay with per-step commitments, challenges, evidence, verification,
 cheating provers.
 
-  python run_harness.py OUT [--trace runs/trace_graphs] [--workspace-gib 1.45] [--elements 16] [--quick]
+  python run_harness.py OUT [--trace results/vllm_trace_v1] [--workspace-gib 1.45] [--elements 16] [--quick]
 """
 import argparse
 import json
@@ -28,6 +28,12 @@ import witness_log  # noqa: E402
 
 GiB = 2 ** 30
 WORKLOADS = ["single_decode", "long_prefill", "batch_decode", "continuous", "pressure"]
+
+
+def study_rel(p):
+    """A path as rows record it: relative to the study folder, or only its name if it lies outside."""
+    r = os.path.relpath(os.path.abspath(p), os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.basename(os.path.normpath(p)) if r.startswith("..") else r
 
 
 def load_trace(d, w):
@@ -535,7 +541,7 @@ def stall_run(img, a, fkeys, log, res, cfg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--trace", default=None, help="vLLM trace folder (default results/vllm_trace)")
+    ap.add_argument("--trace", default=None, help="vLLM trace folder (default paths.trace_dir(): results/vllm_trace_v1)")
     ap.add_argument("--workspace-gib", type=float, default=1.45)
     ap.add_argument("--elements", type=int, default=16)
     ap.add_argument("--quick", action="store_true")
@@ -642,7 +648,8 @@ def main():
         + (f"; meta regions: ledger {acc['covered_led']}, digests {acc['covered_hid']}, previous checkpoints "
            f"{acc['covered_ckp']}; checkpoint buffer being written (not challenged) {acc['ck_cur_uncovered']}; "
            f"meta allocation {acc['meta_alloc_bytes']} (alignment waste {acc['meta_align_waste']})" if img.meta_chain else ""))
-    res = dict(batch=a.batch, account=acc, nblocks=nblocks, workspace=int(a.workspace_gib * GiB), workloads={}, challenges={})
+    res = dict(batch=a.batch, account=acc, nblocks=nblocks, workspace=int(a.workspace_gib * GiB), workloads={}, challenges={},
+               trace=study_rel(a.trace))
     # memory at the end of setup, and the account check (public inputs only: NVML total, layout pages, expected)
     ss, ps = img.setup_state, img.pre_pad_state
     covered = img.npages * chal.PAGE
