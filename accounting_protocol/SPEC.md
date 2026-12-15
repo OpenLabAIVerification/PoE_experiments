@@ -88,12 +88,16 @@ The workspace is accounted on every engine, in one of two ways.
   chained last-writer map and recomputed by replay. This is the source's design and stays the target. It also covers
   the time between steps and the part of the workspace a small step does not use.
 
-The emulation engine does both today. On real vLLM, the tracing run (section 7) measures each step's activation
-footprint, which gives the first; the part of the workspace a given step does not use is reported as such. The
-second needs the protocol inside vLLM, which is out of scope (section 1). For reference: in vLLM's default mode only
-decode steps keep their activations in fixed CUDA-graph buffers; prefill and mixed steps allocate from PyTorch's
-general pool. The two ways to a fixed region are to run every step as a full CUDA graph, or to give the forward pass
-its own memory pool.
+The emulation engine does both today. On real vLLM, the tracing run (section 7) records each step's token and request
+counts, which give the first; the part of the workspace a given step does not use is reported as such. The
+second needs the protocol inside vLLM, which is out of scope (section 1). For reference, in vLLM's default mode
+(FULL_AND_PIECEWISE): decode steps replay full CUDA graphs whose activations stay in the graph pool; mixed and prefill
+steps of up to 512 tokens run captured graph pieces from the same pool, with attention and some buffers outside it;
+larger steps run without graphs and allocate from PyTorch's general pool (measured, `results/vllm_trace_v1`). The two
+ways to a fixed region are to run every step as a full CUDA graph, or to give the forward pass its own memory pool.
+
+The credit "declared by inference" is the activation that the step's token count and the architecture require,
+computed, not measured: the allocations vLLM makes outside its graph pool understate it for graph-replayed steps.
 
 ## 4. Setup
 
