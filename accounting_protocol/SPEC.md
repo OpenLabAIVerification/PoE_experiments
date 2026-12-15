@@ -42,8 +42,7 @@ Existing code is reused, not rewritten.
   (called **the second source**): the per-step scheduler recorder (releases, binds, writes), the slot-state replay and
   the coverage accounting, the enumeration and layout checks of vLLM's tensors, the memory meter around startup, and
   the weight digests in vLLM's fused layout. Also reused: the separate witness process and its sealed log, the
-  statistics, and the placement attack. Files are copied from that commit with their names and adapted; each copied
-  file names its origin.
+  statistics, and the placement attack. Files are copied from that commit with their names and adapted.
 - Not used from the second source: its witness exchange (an acknowledgement per step, or a pause handshake before the
   nonce), which does not meet R6 and R7; its per-layer pause gates, which need CUDA graphs off; its challenge kernels
   and KV hash, which the source's replace; and its second-GPU replay, which is verification (out of scope).
