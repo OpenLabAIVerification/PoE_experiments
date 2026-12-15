@@ -2,6 +2,14 @@
 rows of results/vllm_trace_v1_30min and results/vllm_trace_v1; no GPU).
 
   python scripts/age_limit.py [--results results] [--out results/age_limit/age_limit.json] [--check-every 499]
+  python scripts/age_limit.py --traces results/vllm_trace_v1_w30_prefill results/vllm_trace_v1_w30_decode \
+      --limits 0 1 2 4 8 16 64 256 1024 --out results/age_limit/age_limit_units.json
+
+Emulated units of disaggregated serving (--traces; scripts/vllm_trace_v1.py --unit): a decode unit's prompt KV,
+injected by vLLM's DecodeBenchConnector without a forward (the trace's fill), counts as written in its step, before
+the forward's writes. Per workload also: vacancies (how many steps a block that no request holds stays unbound,
+until a fresh allocation or a prefix hit binds it), the free blocks when each step is scheduled, the forward's and
+the injected KV slots, and the steps' time less the tracer's own (no bare run of these units exists).
 
 The rule: inactive content in HBM gets an age limit of N engine steps. KV: a block that no live request has held for
 more than N steps is overwritten with filler; before that it may be copied (offloaded) to host memory or disk, so that
@@ -22,7 +30,9 @@ KV, from the replay of the scheduler's events (src/vllm_obs/replay.py, as covera
 events as scripts/coverage_check.py builds them), at the granularity of vLLM's blocks (16 token slots each; a slot's
 bytes from the startup row: KV pool bytes over slots, checked against the layer geometry):
 - Hits: the trace's binds with the hit flag (each a full block of 16 tokens). A hit is on active KV (shared) if a
-  request other than those released in the same step still holds the block before the step's binds; otherwise it is on
+  request other than those released in the same step still holds the block before the step's binds, or if another
+  request binds it fresh in the same step and writes it in that step's forward (same-step sharing, as the replay
+  allows: with every request queued at time 0, requests with a shared prefix start together); otherwise it is on
   residue, with age t - s (0 if its holder was released in the same step). Two requests that hit the same residue
   block in one step both count (the step is atomic); the reload from host is counted once per block and step. A hit
   by a request that was released before (preempted, then resumed) is counted apart: vLLM's step rows'
@@ -140,6 +150,12 @@ def stats(a):
 def kv_part(T, w, header, check_every):
     z = np.load(os.path.join(T, f"trace_{w}.npz"))
     ev = events_of(z)
+    # an emulated decode unit: prompt KV injected by vLLM's DecodeBenchConnector, written without a forward; the
+    # replay takes it as writes in its step, before the forward's (same request, contiguous positions)
+    fills = split(z, "fill", "fill_lens") if "fill" in z.files else None
+    if fills is not None:
+        for e, f in zip(ev, fills, strict=True):
+            e["write"] = [[int(q) + 1, int(p), int(c)] for q, p, c in f.tolist()] + e["write"]
     binds = split(z, "bind", "bind_lens")
     wsl = split(dict(writes=z["writes"][:, 2], lens=z["lens"]), "writes", "lens")
     rows = steps_of(T, w)
@@ -170,6 +186,9 @@ def kv_part(T, w, header, check_every):
     oldest_active = {}
     first, last, released = {}, {}, set()
     checked = 0
+    vacant_ends = []                            # per vacancy (a block no request holds, from the step after its
+    #                                             release): (steps until a request binds it again, by a prefix hit)
+    fill_slots = 0
 
     def oldest(t, v, mask=None):
         m = v if mask is None else np.where(mask, v, BIG)
@@ -182,14 +201,19 @@ def kv_part(T, w, header, check_every):
         relmaps = {r: list(rp._maps[r]) for r in rel}
         touched = set()
         step_hits = []
+        ended = set()
+        fresh = {b for _, _, b, h in binds[i].tolist() if not h}   # bound by a request that writes it in this step
         for q, _, b, h in binds[i].tolist():
             r = q + 1
             first.setdefault(r, t)
+            if vac[b] >= 1 and b not in ended:          # two requests binding it in one step end one vacancy
+                ended.add(b)
+                vacant_ends.append((t - int(vac[b]), int(h)))
             if not h:
                 continue
             ids = rp._refs.get(b, (None, set()))[1]
-            if ids - rel:
-                age = -1
+            if ids - rel or (not ids and b in fresh):
+                age = -1        # active KV: another live holder, or a block another request fills in this step
             elif ids:
                 age = 0
             else:
@@ -208,6 +232,13 @@ def kv_part(T, w, header, check_every):
         flagged = sorted((q + 1, b) for q, _, b, h in binds[i].tolist() if h)
         rp.apply(e, check=lambda _, found, f=flagged: found_hits.append(sorted((r, b) for r, _, b, _ in found) == f))
         ws = wsl[i]
+        if fills is not None and len(fills[i]):
+            fs = []
+            for q, p0, c in fills[i].tolist():
+                pos = np.arange(p0, p0 + c)
+                fs.append(np.asarray(rp._maps[q + 1], np.int64)[pos // bs] * bs + pos % bs)
+            ws = np.concatenate([ws] + fs)
+            fill_slots += sum(len(x) for x in fs)
         written[:, ws] = True
         wb = np.unique(ws // bs)
         on_host[:, wb] = False
@@ -289,7 +320,10 @@ def kv_part(T, w, header, check_every):
     if not np.array_equal(cnt[-1], np.array([c[1] for c in counts])):
         raise AssertionError("no-limit residue differs from coverage.trace_intervals")
     nhit = int(z["bind"][:, 3].sum())
-    pht = sum(int(r["prefix_hit_tokens"]) for r in rows)
+    # vLLM's prefix_hit_tokens count a new request's computed tokens, the injected ones included
+    pht = sum(int(r["prefix_hit_tokens"]) - int(r.get("fill_tokens", 0)) for r in rows)
+    if fills is not None and fill_slots != sum(int(r.get("fill_tokens", 0)) for r in rows):
+        raise AssertionError("injected slots differ from the step rows' fill_tokens")
     H = np.array([(t, b, a, int(rs)) for t, b, a, rs in hits], np.int64).reshape(-1, 4)
     if not all(found_hits) or len(found_hits) != n or len(H) != nhit or bs * int((H[:, 3] == 0).sum()) != pht:
         raise AssertionError("hits differ between the replay, the trace's hit flags and the step rows")
@@ -311,6 +345,20 @@ def kv_part(T, w, header, check_every):
                active_write_age=dict(max=int(act_write.max()), median=float(np.median(act_write)),
                                      at_max=oldest_active),
                check_points=checked, limits={})
+    V = np.array(vacant_ends, np.int64).reshape(-1, 2)
+    open_end = [n - int(vac[b]) for b in range(nb) if vac[b] >= 1]     # still vacant at the end (censored)
+    out["vacancies"] = dict(
+        ended_by_bind=len(V), ended_by_hit=int(V[:, 1].sum()) if len(V) else 0, open_at_end=len(open_end),
+        steps_to_bind=stats(V[:, 0]) if len(V) else None,
+        steps_to_bind_quantiles={q: float(np.quantile(V[:, 0], q / 100)) for q in (10, 50, 90, 99)} if len(V) else None,
+        open_at_end_steps=stats(open_end) if open_end else None,
+        bound_within={str(N): float((V[:, 0] <= N).sum() / max(1, len(V) + len(open_end))) for N in NS},
+        note="a vacancy starts at the release of a block's last holder in step s (the block is free from that step's "
+             "forward on) and ends when a request binds the block in step t > s (a fresh allocation, or a prefix "
+             "hit), after t - s steps; bound_within[N]: share of all vacancies (open ones included) with t - s <= N, "
+             "the ones an age limit of N does not scrub (a release and a bind in the same step is no vacancy)")
+    if fills is not None:
+        out["injected"] = dict(requests=int(sum(len(f) for f in fills)), tokens=fill_slots)
     for k, N in enumerate(list(NS) + [None]):
         exp = res[res[:, 2] > N] if N is not None else res[:0]
         d = dict(expired_hit_tokens=bs * len(exp), expired_hit_tokens_resumed=bs * int(exp[:, 3].sum()),
@@ -355,11 +403,19 @@ def workspace_part(foot, W):
 
 
 def main():
+    global NS
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=os.path.join(STUDY, "results"))
     ap.add_argument("--out", default=None)
     ap.add_argument("--check-every", type=int, default=499, help="slot-level recount every this many steps (0: off)")
+    ap.add_argument("--traces", nargs="+", default=None, metavar="DIR",
+                    help="these trace folders (under --results, as results/...) instead of the default ones, without "
+                         "bare runs (e.g. the emulated prefill and decode units)")
+    ap.add_argument("--limits", nargs="+", type=int, default=None, help=f"the age limits in steps (default {NS})")
     a = ap.parse_args()
+    if a.limits:
+        NS = tuple(sorted(set(a.limits)))
+    traces = TRACES if a.traces is None else [(t, None, False) for t in a.traces]
     # the study's modules this run loaded (rowmeta.src_files() less the src/*.py it does not import: the protocol's)
     loaded = {os.path.abspath(m.__file__) for m in list(sys.modules.values())
               if isinstance(getattr(m, "__file__", None), str)}
@@ -367,13 +423,13 @@ def main():
     m0 = rowmeta.meta(__file__, extra_files=files)
     t0 = time.time()
     out = dict(limits_steps=list(NS), traces={})
-    for T_rel, bare, measured_only in TRACES:
+    for T_rel, bare, measured_only in traces:
         T = os.path.join(a.results, os.path.relpath(T_rel, "results"))
         if not os.path.exists(os.path.join(T, "summary.json")):
             continue
         sm, st = load(T, "summary.json"), load(T, "startup.json")
         header, slot = geometry(T)
-        rates = bare_rates(a.results, bare, measured_only)
+        rates = bare_rates(a.results, bare, measured_only) if bare else {}
         inputs = {os.path.relpath(p, STUDY): sha256(p) for p in sorted(
             glob.glob(os.path.join(T, "trace_*.npz")) + glob.glob(os.path.join(T, "steps_*.jsonl*"))
             + [os.path.join(T, "startup.json"), os.path.join(T, "summary.json")]
@@ -391,6 +447,16 @@ def main():
                      preemptions=sm["workloads"][w].get("preemptions"), trace_seconds=int(z["step_us"][-1]) / 1e6,
                      bare_steps_per_s=rates.get(w, {}).get("steps_per_s"))
             d["kv"] = kv_part(T, w, header, a.check_every)
+            held = np.array([r["held_at_schedule"] for r in rows], np.int64)
+            sms, tms = np.array([r["step_ms"] for r in rows]), np.array([r.get("tracer_ms", 0.0) for r in rows])
+            d["steps"] = dict(
+                unit=sm.get("unit", "colocated"), forward_written_slots=int(z["lens"].sum()),
+                injected_slots=d["kv"].get("injected", {}).get("tokens", 0),
+                free_blocks_at_schedule=stats(header["blocks"] - 1 - held), step_ms=stats(sms), tracer_ms=stats(tms),
+                seconds_less_tracer=float((sms - tms).sum() / 1e3),
+                note="free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is "
+                     "scheduled; seconds_less_tracer: the steps' engine time less the tracer's own time in each step "
+                     "(an estimate of the untraced run's time; no bare run of this unit)")
             d["workspace"] = dict(
                 act_peak=workspace_part([r["act_peak"] for r in rows], st["peak_activation_memory"]),
                 declared=workspace_part([declared_activation(int(r["tokens"]), int(k)) for r, k in

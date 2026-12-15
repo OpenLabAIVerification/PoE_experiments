@@ -1,6 +1,13 @@
 """Tracing run on real vLLM (Qwen3-32B, one GPU). vLLM is observed, not changed; the run's timing is not a result.
 
   python vllm_trace_v1.py --out DIR [--cap-tokens 88416] [--fingerprint 50] [--spot 25] [--keep-records] [--quick]
+                         [--workloads w30 [--unit colocated|prefill|decode]]
+
+--unit prefill or decode emulates one unit of disaggregated serving on one GPU (vllm_obs/w30.py unit_workloads): the
+30-minute workloads' requests all queued at time 0; prefill: one output token each; decode: the prompt's KV injected
+by vLLM's DecodeBenchConnector (random values, the blocks of every new request's prompt but its last token, in its
+first step), then the listed output tokens. Injected KV is written without a forward: the trace lists it per step
+(fill), it gets no records, and the fingerprint counts its blocks as scheduled.
 
 The tracing configuration: vLLM's V1 model runner (VLLM_USE_V2_MODEL_RUNNER=0), the in-process engine, synchronous
 scheduling, CUDA graphs and compilation as vLLM's defaults, prefix caching on; otherwise the parameters of the study's
@@ -77,6 +84,8 @@ TRACE_FIELDS = {
     "step_us": "per step: microseconds since the workload's start when the step settled (tracing-run time)",
     "sampled": "per step: rows the forward computed logits for (execute_model_state.logits rows)",
     "final_release": "request codes still mapped at the end of the workload",
+    "fill": "per step (fill_lens; --unit decode only): new requests whose prompt KV vLLM's DecodeBenchConnector injected: "
+            "request code, first injected position, tokens (written without a forward, no records)",
     "records": "per written token: its 32-byte record (only with --keep-records)",
 }
 
@@ -141,6 +150,9 @@ class Tracer:
             if c not in self.rid_of:
                 self.rid_of[c] = rid
         n = int(sum(w[2] for w in wr))
+        if "fill" in obs:
+            self.chk["fill_tokens"] += int(sum(f[2] for f in obs["fill"]))
+            self.chk["fill_requests"] += len(obs["fill"])
         lg = self.runner.execute_model_state.logits
         st = dict(event=event, n=n, sampled=0 if lg is None else int(lg.shape[0]))
         self.chk["steps"] += 1
@@ -220,7 +232,8 @@ class Tracer:
         st = self.steps[-1]
         ev = st["event"]
         return dict(records=st["n"], sampled=st["sampled"], n_bind=len(ev["bind"]), n_hit=int(sum(ev["obs"]["hit"])),
-                    n_release=len(ev["release"]), tracer_ms=round(st.get("tracer_ms", 0.0), 3))
+                    n_release=len(ev["release"]), tracer_ms=round(st.get("tracer_ms", 0.0), 3),
+                    **({"fill_tokens": int(sum(f[2] for f in ev["obs"]["fill"]))} if "fill" in ev["obs"] else {}))
 
     def finish_checks(self):
         led = self.ledger.cpu().numpy().view(np.uint8).reshape(self.nled, 32)[:self.nslots]
@@ -255,7 +268,8 @@ class Tracer:
                                  ("finished", lambda s: s["event"]["obs"]["finished"], 1),
                                  ("preempted", lambda s: s["event"]["obs"]["preempted"], 1),
                                  ("new_reqs", lambda s: s["event"]["obs"]["new"], 3),
-                                 ("cached_reqs", lambda s: s["event"]["obs"]["cached"], 4)):
+                                 ("cached_reqs", lambda s: s["event"]["obs"]["cached"], 4),
+                                 ("fill", lambda s: s["event"]["obs"].get("fill", []), 3)):
             a, ln = flat(key, width)
             out[name] = a
             out[{"new_reqs": "new_lens", "cached_reqs": "cached_lens"}.get(name, name + "_lens")] = ln
@@ -283,6 +297,10 @@ class TraceProbe(vm.Probe):
         def schedule(*a, **k):
             so = inner(*a, **k)
             self.held_at_schedule = sum(1 for b in self.pool.blocks if b.ref_cnt > 0 and not b.is_null)
+            m = so.kv_connector_metadata                 # a decode unit: blocks the connector fills in this step
+            if m is not None and type(m).__name__ == "DecodeBenchConnectorMetadata":
+                for groups, _ in m.reqs_to_fill.values():
+                    self.touched_since.update(int(b) for b in groups[0])
             return so
         self.sched.schedule = schedule
         self.held_at_schedule = None
@@ -412,14 +430,20 @@ def main():
     ap.add_argument("--weights", default=None, metavar="CPU_JSON",
                     help="digest vLLM's weight tensors on the GPU after load_model and at the end of serving, and compare "
                          "with this file of CPU digests from the safetensors (scripts/vllm_weights_cpu.py)")
+    ap.add_argument("--unit", choices=w30.UNITS, default="colocated",
+                    help="with --workloads w30: prefill or decode emulates one unit of disaggregated serving "
+                         "(vllm_obs/w30.py unit_workloads; decode injects prompt KV with vLLM's DecodeBenchConnector)")
     ap.add_argument("--quick", action="store_true")
     args = ap.parse_args()
-    args.config = "trace_v1" if args.workloads == "study" else "trace_v1_w30"
+    if args.unit != "colocated" and args.workloads != "w30":
+        raise SystemExit("--unit needs --workloads w30")
+    args.config = "trace_v1" if args.workloads == "study" else "trace_v1_w30" + \
+        ("" if args.unit == "colocated" else "_" + args.unit)
     os.makedirs(args.out, exist_ok=True)
     h = vm.nvml_handle()
     meter = Meter()
     meter.sample("context")
-    profile = vrun.Profile(blocks=args.blocks or None)
+    profile = vrun.Profile(blocks=args.blocks or None, connector="decode_bench" if args.unit == "decode" else None)
     cache0 = compile_cache()
     t0 = time.time()
     holder = {}
@@ -479,9 +503,13 @@ def main():
     summary = dict(config=args.config, startup_seconds=round(init_s, 1), capacity_tokens=cap_tokens,
                    kv_blocks=len(probe.pool.blocks), blocks_pinned=args.blocks or None,
                    workload_cap_tokens=args.cap_tokens or cap_tokens, workloads={})
-    wls = w30.workloads(args.quick) if args.workloads == "w30" else vm.workloads(args.cap_tokens or cap_tokens, args.quick)
+    wls = w30.unit_workloads(args.unit, args.quick) if args.workloads == "w30" else \
+        vm.workloads(args.cap_tokens or cap_tokens, args.quick)
     if args.workloads == "w30":
+        summary["unit"] = args.unit
+        summary["kv_transfer_config"] = vrun.DECODE_BENCH if args.unit == "decode" else None
         summary["workload_definitions"] = dict(module="src/vllm_obs/w30.py", rate=w30.RATE, n_saturating=w30.N_SAT,
+                                               unit=args.unit, all_queued_at_0=args.unit != "colocated",
                                                quick=args.quick, **{n: dict(requests=len(r), prompt_tokens=sum(x[1] for x in r),
                                                                     output_tokens=sum(x[2] for x in r)) for n, r in wls})
     for name, reqs in wls:

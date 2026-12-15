@@ -10,6 +10,10 @@ For the tracing run on Qwen3-32B:
   a request this placement never mapped), new requests (code, num_computed_tokens, blocks), cached requests (code,
   num_computed_tokens, new blocks, resumed), and per bind a hit flag (the first num_computed_tokens // block_size
   blocks of a new or resumed request are prefix-cache hits; a running request's new blocks are always fresh).
+- With vLLM's DecodeBenchConnector (an emulated decode unit), obs["fill"] lists per step the new requests whose
+  prompt KV the connector injects (code, first injected position, tokens): num_computed_tokens then counts the
+  injected tokens too, so the hit flags cover only the blocks before the first injected position (local prefix hits),
+  and the injected blocks are checked to be the request's blocks from there to its last computed token.
 """
 
 from __future__ import annotations
@@ -82,8 +86,9 @@ def snapshot(layers):
 
 
 class Placement:
-    def __init__(self, offload=False, block_size=16):
+    def __init__(self, offload=False, block_size=16, fill=False):
         self.offload = offload
+        self.fill = fill          # DecodeBenchConnector: new requests' prompt KV injected (a decode unit's transfer)
         self.block_size = block_size
         self.ids = {}
         self.lengths = {}
@@ -94,7 +99,7 @@ class Placement:
             so.new_block_ids_to_zero
             or so.scheduled_spec_decode_tokens
             or so.kv_cache_block_copies
-            or (so.kv_connector_metadata and not self.offload)
+            or (so.kv_connector_metadata and not (self.offload or self.fill))
             or so.scheduled_encoder_inputs
         ):
             raise ValueError("unsupported implicit KV write, connector, encoder or speculation")
@@ -106,6 +111,15 @@ class Placement:
         self.preemptions += len(preempt)
         obs = dict(finished=sorted(code(r) for r in so.finished_req_ids), preempted=sorted(code(r) for r in preempt),
                    new=[], cached=[], hit=[])
+        fills = {}
+        if self.fill:
+            m = so.kv_connector_metadata
+            if type(m).__name__ != "DecodeBenchConnectorMetadata":
+                raise ValueError(f"unsupported metadata {type(m)}")
+            fills = dict(m.reqs_to_fill)
+            if set(fills) - {r.req_id for r in so.scheduled_new_reqs}:
+                raise ValueError("a fill for a request that is not new in this step")
+            obs["fill"] = []
         for rid in so.finished_req_ids | preempt:
             if rid in self.lengths:
                 release.append(self.ids[rid])
@@ -117,7 +131,17 @@ class Placement:
             n0 = len(bind)
             self._append(req.req_id, req.block_ids, bind)
             obs["new"].append([code(req.req_id), int(req.num_computed_tokens), len(bind) - n0])
-            obs["hit"] += [int(j < req.num_computed_tokens // self.block_size) for j in range(len(bind) - n0)]
+            local = int(req.num_computed_tokens)
+            if req.req_id in fills:
+                # num_computed_tokens counts the injected tokens; the local prefix hits are the blocks before them
+                (ids,), ext = fills.pop(req.req_id)
+                local -= ext
+                bs = self.block_size
+                if ext <= 0 or local < 0 or local % bs or \
+                        list(ids) != list(req.block_ids[0][local // bs:-(-(local + ext) // bs)]):
+                    raise ValueError("injected blocks differ from the request's blocks after its prefix hits")
+                obs["fill"].append([code(req.req_id), local, int(ext)])
+            obs["hit"] += [int(j < local // self.block_size) for j in range(len(bind) - n0)]
         cached = so.scheduled_cached_reqs
         self.resumes += len(cached.resumed_req_ids)
         for rid, blocks, c in zip(cached.req_ids, cached.new_block_ids, cached.num_computed_tokens, strict=True):
@@ -132,6 +156,8 @@ class Placement:
                 self._append(rid, blocks, bind)
             obs["cached"].append([code(rid), int(c), len(bind) - n0, int(resumed)])
             obs["hit"] += [int(resumed and j < c // self.block_size) for j in range(len(bind) - n0)]
+        if fills:
+            raise ValueError("unconsumed fills")
         extra = {"obs": obs}
         if self.offload:
             m = so.kv_connector_metadata
@@ -201,8 +227,11 @@ class Recorder:
 
     def __init__(self, llm, sink):
         self.runner = runner_of(llm)
+        cfg = llm.llm_engine.vllm_config
+        kvt = cfg.kv_transfer_config
         self.placement = Placement(
-            llm.llm_engine.vllm_config.cache_config.kv_offloading_size is not None
+            cfg.cache_config.kv_offloading_size is not None,
+            fill=kvt is not None and kvt.kv_connector == "DecodeBenchConnector",
         )
         self.sink = sink
         self.padding = getattr(sink, "padding", None)

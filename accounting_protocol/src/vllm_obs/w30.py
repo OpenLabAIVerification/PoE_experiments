@@ -61,6 +61,25 @@ def workloads(quick=False):
     return [("mixed", mixed(d)), ("saturating", saturating(max(8, round(N_SAT * d / DURATION))))]
 
 
+UNITS = ("colocated", "prefill", "decode")
+
+
+def unit_workloads(unit, quick=False):
+    """The two workloads as one unit of disaggregated serving sees them (an emulation on one GPU), all requests queued
+    at time 0 so that the unit stays busy until the queue drains; the same names and therefore the same prompt tokens.
+    - colocated: as workloads() (arrival times kept).
+    - prefill: each request's prompt with one output token (the prefill unit computes the prompt's KV and the first
+      token; its blocks are released once the request finishes, without a hold for a transfer).
+    - decode: each request as listed; the tracing run injects the prompt's KV (but its last token) with vLLM's
+      DecodeBenchConnector, as if transferred from a prefill unit, and the unit decodes gen_len tokens."""
+    if unit not in UNITS:
+        raise ValueError(f"unknown unit {unit}")
+    if unit == "colocated":
+        return workloads(quick)
+    return [(name, [(0.0, pl, 1 if unit == "prefill" else gl, pref) for _, pl, gl, pref in reqs])
+            for name, reqs in workloads(quick)]
+
+
 def describe():
     """Counts and token totals of the two workloads (for the rows)."""
     out = {}

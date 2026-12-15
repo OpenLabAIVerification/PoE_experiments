@@ -22,6 +22,11 @@ ROW = 256 << 10
 LAYERS = 64
 REVISION = "9216db5781bf21249d130ec9da846c4624c16137"
 MODEL = "Qwen/Qwen3-32B"
+# A decode unit's prompt KV, as if transferred: vLLM's DecodeBenchConnector fills the blocks of every new request's
+# prompt but its last token, synchronously in the request's first step, with normal random values (std > 0, so that
+# a refilled block changes and the tracer's fingerprint sees every fill).
+DECODE_BENCH = dict(kv_connector="DecodeBenchConnector", kv_role="kv_both",
+                    kv_connector_extra_config=dict(fill_mean=0.0, fill_std=0.5))
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,7 @@ class Profile:
     graph: bool = True                 # vLLM's default CUDA graphs (FULL_AND_PIECEWISE) and compilation
     prefix: bool = True
     util: float = 0.92
+    connector: str | None = None       # "decode_bench": vLLM's DecodeBenchConnector (a decode unit's injected prompt KV)
 
     def open(self):
         # The V1 model runner and the in-process engine must be chosen before vLLM reads its environment.
@@ -43,6 +49,10 @@ class Profile:
         if not (1 <= self.batch <= self.tokens and 0 < self.context):
             raise ValueError(f"unsupported geometry {self}")
         extra = {} if self.blocks is None else dict(num_gpu_blocks_override=self.blocks)
+        if self.connector == "decode_bench":
+            extra["kv_transfer_config"] = DECODE_BENCH
+        elif self.connector is not None:
+            raise ValueError(f"unknown connector {self.connector}")
         return LLM(
             model=MODEL,
             revision=REVISION,
