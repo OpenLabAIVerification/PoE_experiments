@@ -8,11 +8,14 @@ witness's view are checked here, from the log alone. A log is a list of entries 
     view(log, cid)              the witness's view of one challenge, from the log up to its draw
     challenge_record(log, cid)  view + the reply rules, in the shape verify.challenge_record takes
     log_view(log)               chain values, announcements and every challenge's record (Witness.log())
-    read(path, receipt)         the strict reader of a sealed file
+    read(path, receipt)         the strict reader of a sealed file (its path or bytes)
+    commitments_only(path)      C5: every field of every line of a sealed file is of its class (CLASS)
+    seal(entries)               the sealed file of an in-process witness's entries, and its receipt
 
 NEW code (neither source has these rules), except read: adapted from the second source's strict readers (branch
 codex/dynamic-hbm-qwen3-32b at ac2b665, dynamic_hbm/q32/src/hbm32/witness.py: Record, layer_clock.py: LayerLog)."""
 import hashlib
+import io
 import json
 import os
 import struct
@@ -85,33 +88,48 @@ def _entry(e):
             raise Reject("witness log: plan" if e["type"] == "plan" else f"witness log: field {k} of a {e['type']} entry")
 
 
+def _lines(src):
+    """The lines of a sealed file given as its path or as its bytes (an evidence file carries the bytes)."""
+    if isinstance(src, (bytes, bytearray)):
+        return io.BytesIO(src).readlines()                         # split as a file is: at b"\n" only
+    with open(src, "rb") as f:
+        return f.readlines()
+
+
+def seal(entries_):
+    """The sealed file of these entries (witness.encoded lines, then the close line, as witness_proc.worker writes
+    it): (bytes, receipt). For the in-process witness."""
+    body = b"".join(W.encoded(e) for e in entries_)
+    rc = hashlib.sha256(body).hexdigest()
+    return body + W.encoded(dict(type="close", entries=len(entries_), sha256=rc)), rc
+
+
 def commitments_only(path):
-    """C5 over a sealed file as it is shipped: every line a canonical JSON object of a known type (SPEC 6.5, or the
-    close line) with exactly that type's fields, each of its class (CLASS). The seal itself is read's. Returns
-    {line type: count}; raises Reject otherwise."""
+    """C5 over a sealed file as it is shipped (its path or bytes): every line a canonical JSON object of a known type
+    (SPEC 6.5, or the close line) with exactly that type's fields, each of its class (CLASS). The seal itself is
+    read's. Returns {line type: count}; raises Reject otherwise."""
     seen = {}
-    with open(path, "rb") as f:
-        for line in f:
-            try:
-                e = json.loads(line)
-            except ValueError:
-                raise Reject("witness log: a line is not JSON") from None
-            if not isinstance(e, dict) or W.encoded(e) != line:
-                raise Reject("witness log: noncanonical line")
-            ty = e.get("type")
-            want = {"type", *CLOSE} if ty == "close" else {"type", *FIELDS.get(ty, ("?",))}
-            if set(e) != want:
-                raise Reject(f"witness log: fields {sorted(set(e) ^ want)} of a {ty} line")
-            for k, v in e.items():
-                if not _field_ok(k, v):
-                    raise Reject(f"witness log: field {k} of a {ty} line is not a {CLASS.get(k, 'known field')}")
-            seen[ty] = seen.get(ty, 0) + 1
+    for line in _lines(path):
+        try:
+            e = json.loads(line)
+        except ValueError:
+            raise Reject("witness log: a line is not JSON") from None
+        if not isinstance(e, dict) or W.encoded(e) != line:
+            raise Reject("witness log: noncanonical line")
+        ty = e.get("type")
+        want = {"type", *CLOSE} if ty == "close" else {"type", *FIELDS.get(ty, ("?",))}
+        if set(e) != want:
+            raise Reject(f"witness log: fields {sorted(set(e) ^ want)} of a {ty} line")
+        for k, v in e.items():
+            if not _field_ok(k, v):
+                raise Reject(f"witness log: field {k} of a {ty} line is not a {CLASS.get(k, 'known field')}")
+        seen[ty] = seen.get(ty, 0) + 1
     return seen
 
 
 def entries(log):
-    """A log given as entries or as the path of a sealed file."""
-    return read(log) if isinstance(log, (str, os.PathLike)) else list(log)
+    """A log given as entries, or as the path or the bytes of a sealed file."""
+    return read(log) if isinstance(log, (str, bytes, os.PathLike)) else list(log)
 
 
 def state(log, upto=None):
@@ -253,28 +271,28 @@ def log_view(log):
 
 
 def read(path, receipt=None):
-    """The sealed file: canonical lines (witness.encoded), the close line last with the count of earlier lines and
-    SHA-256 over them (the receipt; if given, it must equal it), nothing after it. Returns the entries before the
-    close line; their fields and order are checked by state. Adapted from the second source's Record and LayerLog."""
+    """The sealed file (its path, or its bytes): canonical lines (witness.encoded), the close line last with the count
+    of earlier lines and SHA-256 over them (the receipt; if given, it must equal it), nothing after it. Returns the
+    entries before the close line; their fields and order are checked by state. Adapted from the second source's
+    Record and LayerLog."""
     seal, out, closed = hashlib.sha256(), [], None
-    with open(path, "rb") as f:
-        for line in f:
-            if closed is not None:
-                raise Reject("witness log: data after the close line")
-            try:
-                item = json.loads(line)
-            except ValueError:
-                raise Reject("witness log: a line is not JSON") from None
-            if not isinstance(item, dict) or W.encoded(item) != line:
-                raise Reject("witness log: noncanonical line")
-            if item.get("type") == "close":
-                if set(item) != {"type", "entries", "sha256"} or item["entries"] != len(out) or \
-                        item["sha256"] != seal.hexdigest():
-                    raise Reject("witness log: seal")
-                closed = item
-                continue
-            seal.update(line)
-            out.append(item)
+    for line in _lines(path):
+        if closed is not None:
+            raise Reject("witness log: data after the close line")
+        try:
+            item = json.loads(line)
+        except ValueError:
+            raise Reject("witness log: a line is not JSON") from None
+        if not isinstance(item, dict) or W.encoded(item) != line:
+            raise Reject("witness log: noncanonical line")
+        if item.get("type") == "close":
+            if set(item) != {"type", "entries", "sha256"} or item["entries"] != len(out) or \
+                    item["sha256"] != seal.hexdigest():
+                raise Reject("witness log: seal")
+            closed = item
+            continue
+        seal.update(line)
+        out.append(item)
     if closed is None:
         raise Reject("witness log: not sealed")
     if receipt is not None and closed["sha256"] != receipt:

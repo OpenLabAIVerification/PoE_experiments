@@ -6,7 +6,7 @@ cheating provers.
 import argparse
 import json
 import os
-import pickle
+import pickle          # sizes only (evidence_bytes, transition_bytes: as in the earlier rows); files are JSON
 import sys
 import time
 
@@ -14,14 +14,17 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
+sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))
 import account  # noqa: E402
 import b3k  # noqa: E402
 import chal  # noqa: E402
 import devmem  # noqa: E402
 import prover  # noqa: E402
 import verify  # noqa: E402
+import verify_offline  # noqa: E402
 import rowmeta  # noqa: E402
 import witness  # noqa: E402
+import witness_log  # noqa: E402
 
 GiB = 2 ** 30
 WORKLOADS = ["single_decode", "long_prefill", "batch_decode", "continuous", "pressure"]
@@ -368,6 +371,8 @@ def main():
     ap.add_argument("--expect-remainder-mib", type=float, default=None, help="account check: expected remainder (overrides the profile)")
     ap.add_argument("--account-tol-mib", type=float, default=None, help="account check: tolerance (overrides the profile)")
     ap.add_argument("--setup-only", action="store_true", help="stop after setup and the account check")
+    ap.add_argument("--evidence-window", type=int, default=0, metavar="K", help="the evidence file is of a challenge "
+                    "after K more pressure steps (default: of the pressure challenge itself)")
     a = ap.parse_args()
     if a.trace is None:
         import paths
@@ -534,18 +539,33 @@ def main():
         log(f"  ledger: {nz} of {img.nslots} slots hold records, {img.nslots - nz} filler")
         out, ch, ev, v = run_challenge(img, wname, a.elements, fkeys, log)
         res["challenges"][wname] = out
+        if wname == "pressure" and a.evidence_window:
+            # the evidence file's challenge: K more steps of the trace on the now full KV pool, then a challenge (a
+            # window of K steps, as in serving with about one challenge a second, not the replay's 200 or more)
+            full = load_trace(a.trace, wname)
+            for writes, _, _, dec in full[len(tr):len(tr) + a.evidence_window]:
+                img.step(writes, dec)
+            out, ch, ev, v = run_challenge(img, f"{wname}_window", a.elements, fkeys, log)
+            res["challenges"][f"{wname}_window"] = out
         if wname == "pressure":
-            # everything the offline verifier needs: the public record, the witness's log (chain, schedule
-            # commitments, challenges with replies and draws), which challenge, the prover's openings behind the
-            # witness's commitments, the elements (the verifier's own filler keys are stored alongside for this test)
+            # everything the offline verifier needs (verify_offline.py): the public record, the witness's log sealed
+            # as witness_proc.worker seals its file (its receipt in a file apart: the verifier gets it from the
+            # witness), which challenge, the prover's openings behind the witness's commitments, the elements (the
+            # verifier's own filler keys are stored alongside for this test). JSON with hex bytes, gzip; no pickle
             extras = {k: ch[k] for k in ("last_step", "inflight_slots", "announced", "head") if k in ch}
-            wr = v["wrec"]
             ops = LAST_OPS[v["cid"]]
             # public: what an untrusted verifier sees; private: the proof's inputs (keys, openings, every byte read)
             verify.check_public(img.public(), WIT.log())
-            pickle.dump(dict(public=img.public(), witness=WIT.log(), witness_log=WIT.entries, cid=v["cid"],
-                             private=dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev),
-                             verifier_keys=fkeys), open(f"{a.out}/evidence_{wname}.pkl", "wb"))
+            sealed, receipt = witness_log.seal(WIT.entries)
+            efile = f"{a.out}/evidence_{wname}.json.gz"
+            raw = verify_offline.save(efile, v["cid"], img.public(), sealed,
+                                      dict(img.private_inputs(), openings=extras, transitions=ops, evidence=ev), fkeys)
+            with open(f"{a.out}/evidence_{wname}.receipt", "w") as f:
+                f.write(receipt + "\n")
+            res["evidence_file"] = dict(file=os.path.basename(efile), bytes=os.path.getsize(efile), json_bytes=raw,
+                                        cid=v["cid"], receipt=receipt, log_lines=len(WIT.entries) + 1)
+            log(f"  evidence file {os.path.basename(efile)}: {os.path.getsize(efile) / 1e6:.2f} MB (JSON "
+                f"{raw / 1e6:.2f} MB), challenge {v['cid']}, witness log {len(WIT.entries) + 1} lines, receipt {receipt}")
     # cheating provers: each touches its own memory, gives the best evidence it can, and is undone afterwards
     res["cheats"] = {}
     kv3 = img.kv.view(prover.L, img.nslots, prover.SLOT)

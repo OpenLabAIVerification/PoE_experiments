@@ -7,7 +7,8 @@ Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged i
 4 online commitment cost (measured in the harness), 5 challenge times, 6 honest challenges, commit updates, evidence,
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
-(bare serving time and memory, results/vllm_config).
+(bare serving time and memory, results/vllm_config), 15 an evidence file verified offline on a CPU
+(results/offline_evidence).
 """
 import argparse
 import glob
@@ -502,12 +503,27 @@ def engine_config(R):
     print()
 
 
+def offline_file(R):
+    p = os.path.join(R, "offline_evidence", "provenance.json")
+    if not os.path.exists(p):
+        return
+    d = load(p)
+    v, m = d["verified_offline"], d["harness_meta"]
+    print("## 15. An evidence file verified offline on a CPU (measured)\n")
+    print(f"{d['file']}: {d['bytes'] / 1e6:.2f} MB ({d['format']}: JSON with hex bytes, gzip), challenge {d['cid']} of a "
+          f"harness run on a small image ({d['small_image']}); {m['gpu']}, power cap {m['power_cap_w']:.0f} W, torch "
+          f"{m['torch']}; job id {d['job_id']}; `{m['command']}`. verify_offline.py on a CPU, with the witness's "
+          f"receipt: {v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, {v['need_replay']} need a "
+          f"replay, commits {v['window'][0]}..{v['window'][1]} ({v['commit_updates']} updates) checked, reads "
+          f"{v['reads']}; {v['seconds']} s.\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config):
+              engine_config, offline_file):
         f(R)
 
 
