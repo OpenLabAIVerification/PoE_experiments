@@ -91,7 +91,7 @@ def code_vs_shipped(R):
             if m is None:
                 continue
             rel = os.path.relpath(f, root).split(os.sep)
-            two = rel[0] in ("harness", "challenge_stall", "vllm_config") and len(rel) > 2
+            two = rel[0] in ("harness", "challenge_stall", "vllm_config", "tests") and len(rel) > 2
             groups.setdefault(lab if lab != "results" else "/".join([lab] + rel[:2 if two else 1]), []).append(m)
     print("Recorded code against the shipped code: every row file that records the SHA-256 of its script and modules, "
           "by row folder; a file differs when its recorded hash is not the hash of the file in this checkout (any "
@@ -461,6 +461,13 @@ def cheats(R):
             f"{k} {v['sample_check'].split(' (')[0]}" for k, v in r["sample_cheats"].items() if isinstance(v, dict)) + ".\n")
 
 
+def SETUP_NOTE(o):
+    """Whether a verification row checked the file's layout and filler keys against the verifier's setup record."""
+    return "" if o.get("setup_checked") else ("; layout and filler keys taken from the file (the row predates the setup "
+                                              "record)" if "setup_checked" not in o else "; layout and filler keys taken "
+                                              "from the file, unbound")
+
+
 def offline(R):
     print("## 8. Offline verification and tests (measured)\n")
     for name in v1_runs(R):
@@ -471,7 +478,8 @@ def offline(R):
         ef = load(R, "harness", name, "provenance.json")["evidence_file"]
         print(f"{name}: the pressure challenge's evidence file ({o['evidence']}, challenge {o['cid']}, gzip JSON, "
               f"{ef['bytes'] / 1e6:.2f} MB; not shipped, its SHA-256 is in the row's provenance.json), verified by "
-              f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}): {o['verdict']}; "
+              f"verify_offline.py on a CPU with the witness's receipt (checked: {o['receipt_checked']}){SETUP_NOTE(o)}: "
+              f"{o['verdict']}; "
               f"every commit checked {o['every_commit']}, commits {o['window'][0]}..{o['window'][1]} "
               f"({o['commit_updates']} updates) ok; {o['accepted']}/{o['elements']} elements accepted, {o['rejected']} "
               f"rejected, {o['need_replay']} need a workspace replay (a GPU here); {o['seconds']} s.\n")
@@ -481,15 +489,29 @@ def offline(R):
           f"({o['commit_updates']} updates) ok; {o['accepted']}/{o['elements']} elements accepted, {o['rejected']} "
           f"rejected, {o['need_replay']} need a workspace replay (a GPU); {o['seconds']} s. The shipped small evidence "
           f"file: section 15.\n")
-    print("Test rows (results/tests; each row's recorded code against the shipped code, as in section 0):\n")
-    for t in ("witness_test", "attribution_test", "meta_test"):
-        d = load(R, "tests", f"{t}.json")
-        n = f", {sum(c['ok'] for c in d['checks'])}/{len(d['checks'])} checks" if "checks" in d else ""
-        cc = code_check(d["meta"])
-        print(f"- {t}: passed {d['passed']}{n}; made {d['meta']['date_utc'][:10]}, recorded files equal to the shipped "
-              f"ones {sum(cc.values())} of {len(cc)}")
-    print("\nNo row: scripts/offline_test.py and scripts/replay_test.py (CPU tests that print their checks); "
-          "scripts/coverage_check.py writes results/coverage_check (section 18).\n")
+    print("Test rows (results/tests and its dated folders; each row's recorded code against the shipped code, as in "
+          "section 0; GPU rows: model and power cap):\n")
+    order = ("witness_test", "offline_test", "replay_test", "attribution_test", "meta_test")
+    subs = [""] + sorted(os.path.basename(p) for p in glob.glob(os.path.join(R, "tests", "*")) if os.path.isdir(p))
+    for sub in subs:
+        for t in order:
+            f = os.path.join(R, "tests", sub, f"{t}.json")
+            if not os.path.exists(f):
+                continue
+            d = load(f)
+            m = d["meta"]
+            n = f", {sum(c['ok'] for c in d['checks'])}/{len(d['checks'])} checks" if "checks" in d else ""
+            if "unbound_without_setup" in d:
+                n += (f" ({len(d['unbound_without_setup'])} of the copies accepted without the setup record: "
+                      f"{'; '.join(d['unbound_without_setup'])})")
+            cc = code_check(m)
+            ch = m.get("files_changed_during_run")
+            gpu = f" on {m['gpu']} (power cap {m['power_cap_w']:.0f} W)" if m.get("gpu") else ""
+            print(f"- {'tests/' + sub + '/' if sub else ''}{t}: passed {d['passed']}{n}; made {m['date_utc'][:10]}"
+                  f"{gpu}; recorded files equal to the shipped ones {sum(cc.values())} of {len(cc)}"
+                  + ("" if ch is None else f"; hashes from the start of the run, files changed during it: "
+                     f"{', '.join(ch) or 'none'}"))
+    print("\nscripts/coverage_check.py writes results/coverage_check (section 18).\n")
 
 
 def pause(R):
@@ -892,7 +914,7 @@ def offline_file(R):
     print(f"{d['file']}: {d['bytes'] / 1e6:.2f} MB ({d['format']}: JSON with hex bytes, gzip), challenge {d['cid']} of a "
           f"harness run on a small image ({d['small_image']}); {m['gpu']}, power cap {m['power_cap_w']:.0f} W, torch "
           f"{m['torch']}; job id {d['job_id']}; `{m['command']}`. verify_offline.py on a CPU, with the witness's "
-          f"receipt: {v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, {v['need_replay']} need a "
+          f"receipt{SETUP_NOTE(v)}: {v['verdict']}, {v['accepted']}/{v['elements']} elements accepted, {v['need_replay']} need a "
           f"replay, commits {v['window'][0]}..{v['window'][1]} ({v['commit_updates']} updates) checked, reads "
           f"{v['reads']}; {v['seconds']} s.\n")
 

@@ -38,6 +38,10 @@ import prover  # noqa: E402
 import verify  # noqa: E402
 import witness  # noqa: E402
 from run_harness import ActOracle  # noqa: E402
+import rowmeta  # noqa: E402
+
+FILES = rowmeta.src_files()                 # src/*.py and the scripts imported (run_harness.py, verify_offline.py)
+M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 
 KB = 1024
 LAYER = 7                                   # KV layer the aimed elements read
@@ -815,7 +819,6 @@ check(CHECKED >= set(range(1, LAST_T[0] + 1)),
 print(f"attribution test: {'all checks passed' if not fails else f'{len(fails)} FAILED'} ({time.time() - t0:.0f} s)")
 if len(sys.argv) > 1:                  # result file: every check, its outcome, how it was made
     import json
-    import rowmeta
     json.dump(dict(passed=not fails, checks=CHECKS, seconds=round(time.time() - t0, 1),
-                   meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())), open(sys.argv[1], "w"), indent=1)
+                   meta=rowmeta.recheck(M0, __file__, FILES)), open(sys.argv[1], "w"), indent=1)
 sys.exit(1 if fails else 0)

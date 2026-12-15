@@ -199,6 +199,9 @@ def verdict(path, receipt=None, setup=None, act_oracle=no_replay, cid=None):
 
 
 def main():
+    import rowmeta
+    files = rowmeta.src_files()
+    m0 = rowmeta.meta(__file__, extra_files=files)        # hashes at the start; checked again when the row is written
     args = sys.argv[1:]
     receipt = setup = cid = None
     if "--receipt" in args:
@@ -228,11 +231,10 @@ def main():
               f"{r['seconds']} s; rejected {r['rejected_first']}")
     print(("ACCEPTED" if ok else f"REJECTED: {r['reason']}"))
     if len(args) > 1:                         # result row
-        import rowmeta
         json.dump(dict(evidence=os.path.basename(args[0]), verdict="accept" if ok else "reject", receipt_checked=receipt
                        is not None, **{k: v for k, v in r.items() if k not in ("log_lines", "setup_checked")},
                        setup_checked=setup is not None, cid_required=cid,
-                       meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())), open(args[1], "w"), indent=1)
+                       meta=rowmeta.recheck(m0, __file__, files)), open(args[1], "w"), indent=1)
     sys.exit(0 if ok else 1)
 
 

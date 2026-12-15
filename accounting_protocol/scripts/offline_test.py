@@ -5,7 +5,8 @@ other exception fails the test): one byte of one opened chunk, one line of the w
 receipt, and resealed without it), malformed files (truncated, not gzip, not JSON, wrong format, a bad tag), and a
 public record or filler keys other than the setup's (a whole layout of the prover's choosing, answered against a real
 witness; resp_bytes, nslots, nled, a region's kind, the KV filler key), which only the setup record catches.
-  CUDA_VISIBLE_DEVICES= python scripts/offline_test.py [EVIDENCE.json.gz RECEIPT]"""
+  CUDA_VISIBLE_DEVICES= python scripts/offline_test.py [EVIDENCE.json.gz RECEIPT] [ROW.json]
+ROW.json: a result row (every check, how it was made); without EVIDENCE and RECEIPT, the shipped file."""
 import gzip
 import hashlib
 import json
@@ -25,7 +26,10 @@ import verify  # noqa: E402
 import verify_offline as vo  # noqa: E402
 import witness as W  # noqa: E402
 import witness_log  # noqa: E402
+import rowmeta  # noqa: E402
 
+FILES = rowmeta.src_files()                 # src/*.py and the scripts imported (verify_offline.py)
+M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 D = os.path.join(HERE, "..", "results", "offline_evidence")
 
 
@@ -84,8 +88,10 @@ def forged_layout():
 
 
 def main():
-    if len(sys.argv) > 2:
-        path, receipt, cid = sys.argv[1], sys.argv[2], None
+    args = sys.argv[1:]
+    row = args.pop() if len(args) in (1, 3) else None
+    if args:
+        path, receipt, cid = args[0], args[1], None
     else:
         prov = json.load(open(os.path.join(D, "provenance.json")))
         path, receipt, cid = os.path.join(D, prov["file"]), prov["receipt"], prov["cid"]
@@ -96,9 +102,10 @@ def main():
     ok, r = vo.verdict(path, receipt, setup, cid=cid)
     assert ok and r["rejected"] == 0 and r["need_replay"] == 0 and r["accepted"] == r["elements"] > 0, r
     assert r["setup_checked"]
-    print(f"shipped file: ACCEPTED with its receipt and the setup record {setup[:16]}...: {r['accepted']}/{r['elements']} "
-          f"elements, reads {r['reads']}, {r['commit_updates']} commit updates, log lines {r['log_lines']}, "
-          f"{r['seconds']} s")
+    notes = [f"shipped file: ACCEPTED with its receipt and the setup record {setup[:16]}...: {r['accepted']}/"
+             f"{r['elements']} elements, reads {r['reads']}, {r['commit_updates']} commit updates, log lines "
+             f"{r['log_lines']}, {r['seconds']} s"]
+    print(notes[0])
     tmpd = tempfile.TemporaryDirectory()          # the tampered copies (about 13 MB), removed at exit
     tmp = tmpd.name
     cases = []
@@ -164,8 +171,9 @@ def main():
     p = os.path.join(tmp, "outside.json.gz")
     vo.save(p, e["cid"], e["public"], e["witness_log"], e["private"], e["verifier_keys"])
     assert vo.verdict(p, None, setup)[0], "a line outside the window, without the receipt"
-    print("  note: commit 1's line changed and the log resealed is ACCEPTED without the receipt (outside the verified "
-          "challenge's window, bound only by the receipt)")
+    notes.append("note: commit 1's line changed and the log resealed is ACCEPTED without the receipt (outside the "
+                 "verified challenge's window, bound only by the receipt)")
+    print("  " + notes[-1])
     # a forbidden field in a log line, resealed (C5)
     k = commit_line(r["window"][1])
     ent = json.loads(lines[k])
@@ -199,8 +207,9 @@ def main():
         ok_, r_ = vo.verdict(p, receipt)
         assert ok_ and not r_["setup_checked"], (what, r_.get("reason"))
         unbound.append(what)
-    print(f"  note: without --setup these are ACCEPTED (the layout and filler keys then come from the file, unbound): "
-          f"{'; '.join(unbound)}")
+    notes.append(f"note: without --setup these are ACCEPTED (the layout and filler keys then come from the file, "
+                 f"unbound): {'; '.join(unbound)}")
+    print("  " + notes[-1])
     # malformed files
     raw = open(path, "rb").read()
     rejected("truncated file", raw=raw[:len(raw) // 2], want="evidence file")
@@ -224,6 +233,12 @@ def main():
         print(f"  REJECTED {name}: {why[:150]}")
     print(f"offline test: shipped file accepted; {len(cases)} tampered or malformed copies rejected (Reject only); "
           f"{len(unbound)} of them accepted without the setup record")
+    if row:                            # result file (every assert above passed)
+        json.dump(dict(passed=True, evidence=os.path.basename(path), cid=d["cid"], setup_sha256=setup,
+                       setup_from="the evidence file itself (the shipped row predates the setup hash)", notes=notes,
+                       checks=[dict(ok=True, what=f"REJECTED {n}: {w}") for n, w in cases],
+                       unbound_without_setup=unbound, meta=rowmeta.recheck(M0, __file__, FILES)),
+                  open(row, "w"), indent=1)
 
 
 if __name__ == "__main__":

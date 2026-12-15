@@ -1,6 +1,6 @@
 """CPU test of the metadata replay (src/vllm_obs/replay.py) on the event shapes vLLM produces.
 
-  python replay_test.py
+  python replay_test.py [ROW.json]          (ROW.json: a result row, every case and how it was made)
 
 The case that matters: vLLM hashes a block when it allocates it, so a request scheduled later in the same step can take
 a prefix hit on a block that an earlier request binds fresh and fills in that step (vllm/v1/core/kv_cache_manager.py,
@@ -17,6 +17,11 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 from vllm_obs.coverage import ROW, integrate, trace_intervals  # noqa: E402
 from vllm_obs.replay import Replay, TraceError  # noqa: E402
+import rowmeta  # noqa: E402
+
+FILES = rowmeta.src_files()                 # src/*.py and the src/vllm_obs modules imported
+M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
+CHECKS = []
 
 HEADER = dict(format="kvtrace1", blocks=8, block_size=16, layers=64, kv_heads=8, head_dim=128, element_bytes=2)
 
@@ -37,6 +42,7 @@ def expect_ok(name, events, check=None):
     r = run(events)
     if check:
         check(r)
+    CHECKS.append(dict(ok=True, what=name))
     print(f"ok      {name}")
 
 
@@ -45,6 +51,7 @@ def expect_error(name, events, text):
         run(events)
     except TraceError as e:
         assert text in str(e), (name, str(e))
+        CHECKS.append(dict(ok=True, what=f"{name} (rejected: {e})"))
         print(f"ok      {name} (rejected: {e})")
         return
     raise AssertionError(f"{name}: accepted, expected TraceError '{text}'")
@@ -134,10 +141,16 @@ def main():
     assert g0["mean_bytes"]["credited"] == 0 and g0["mean_bytes"]["initial"] == 128 * ROW
     assert abs(g0["fraction_of_nonweight"]["initial"] + g0["fraction_of_nonweight"]["other"]
                + g0["fraction_of_nonweight"]["workspace_unused"] - 1) < 1e-12
-    print(f"ok      G1: KV headroom ({100 * f['initial']:.1f}% of non-weight) and the remainder with the pad "
-          f"({100 * f['other']:.1f}%) in the non-weight total, not credited (credited {100 * f['credited']:.1f}% = "
-          f"KV active + inactive + declared activation)")
+    CHECKS.append(dict(ok=True, what=f"G1: KV headroom ({100 * f['initial']:.1f}% of non-weight) and the remainder "
+                                     f"with the pad ({100 * f['other']:.1f}%) in the non-weight total, not credited "
+                                     f"(credited {100 * f['credited']:.1f}% = KV active + inactive + declared "
+                                     f"activation)"))
+    print("ok      " + CHECKS[-1]["what"])
     print("replay_test: all cases pass")
+    if len(sys.argv) > 1:              # result file (every assert above passed)
+        import json
+        json.dump(dict(passed=True, checks=CHECKS, meta=rowmeta.recheck(M0, __file__, FILES)), open(sys.argv[1], "w"),
+                  indent=1)
 
 
 if __name__ == "__main__":

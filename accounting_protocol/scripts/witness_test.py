@@ -13,6 +13,10 @@ import verify  # noqa: E402
 import witness  # noqa: E402
 import witness_log  # noqa: E402
 import witness_proc  # noqa: E402
+import rowmeta  # noqa: E402
+
+FILES = rowmeta.src_files()
+M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 
 K = b"k" * 32
 clock = itertools.count(0, 1000).__next__                 # nanoseconds
@@ -420,6 +424,4 @@ with tempfile.TemporaryDirectory() as tmp:
           "rejected (by the C5 check and by the strict reader)")
 print("witness test: all checks passed")
 if len(sys.argv) > 1:                  # result file (every assert above passed)
-    import json
-    import rowmeta
-    json.dump(dict(passed=True, meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())), open(sys.argv[1], "w"), indent=1)
+    json.dump(dict(passed=True, meta=rowmeta.recheck(M0, __file__, FILES)), open(sys.argv[1], "w"), indent=1)

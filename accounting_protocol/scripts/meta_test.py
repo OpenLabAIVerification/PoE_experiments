@@ -11,8 +11,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import b3k  # noqa: E402
 import chal  # noqa: E402
 import prover  # noqa: E402
+import rowmeta  # noqa: E402
 import verify  # noqa: E402
 
+FILES = rowmeta.src_files()
+M0 = rowmeta.meta(__file__, extra_files=FILES)      # hashes at the start; checked again when the row is written
 P = chal.PAGE
 keys = prover.Keys(b"prover secret (meta test)", b"verifier secret (meta test)")
 fkeys = dict(kvfill=keys.kvfill, pad=keys.pad)
@@ -178,9 +181,7 @@ def main():
     print("meta_test: all checks passed")
     if len(sys.argv) > 1:              # result file (every assert above passed)
         import json
-        import rowmeta
-        json.dump(dict(passed=True, meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())), open(sys.argv[1], "w"),
-                  indent=1)
+        json.dump(dict(passed=True, meta=rowmeta.recheck(M0, __file__, FILES)), open(sys.argv[1], "w"), indent=1)
 
 
 if __name__ == "__main__":
