@@ -78,26 +78,29 @@ C1. Per probe (128 B). Honest cost per probe = T_h / probes = 45.9 ps of the who
   strong  S2-64      drop per hit     240 SM-clk (1.02 ns whole GPU), Omega     22; with first-hit cache     22
   strong  S2-64-D4K  drop per hit    7680 SM-clk (32.59 ns whole GPU), Omega    709; with first-hit cache    344
   strong  S1-64-D4K  hint per hit     256 SM-clk (1.09 ns whole GPU), Omega     24; with first-hit cache     11
+  strong  S1-64-D4K  pairsum per hit     119 SM-clk (0.50 ns whole GPU), Omega     11; with first-hit cache      5
   strong  S1-64-D4K  drop per hit    3840 SM-clk (16.30 ns whole GPU), Omega    355; with first-hit cache    172
   strong  S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 16.1 us of whole GPU (round = 3.1 us)
   central S2-64      drop per hit     640 SM-clk (3.46 ns whole GPU), Omega     75; with first-hit cache     75
   central S2-64-D4K  drop per hit   20480 SM-clk (110.82 ns whole GPU), Omega   2412; with first-hit cache   1168
   central S1-64-D4K  hint per hit     768 SM-clk (4.16 ns whole GPU), Omega     90; with first-hit cache     44
+  central S1-64-D4K  pairsum per hit     316 SM-clk (1.71 ns whole GPU), Omega     37; with first-hit cache     18
   central S1-64-D4K  drop per hit   10240 SM-clk (55.41 ns whole GPU), Omega   1206; with first-hit cache    584
   central S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 54.9 us of whole GPU (round = 3.1 us)
   weak    S2-64      drop per hit    1024 SM-clk (6.46 ns whole GPU), Omega    141; with first-hit cache    141
   weak    S2-64-D4K  drop per hit   32768 SM-clk (206.87 ns whole GPU), Omega   4503; with first-hit cache   4503
   weak    S1-64-D4K  hint per hit    2560 SM-clk (16.16 ns whole GPU), Omega    352; with first-hit cache    352
+  weak    S1-64-D4K  pairsum per hit     506 SM-clk (3.19 ns whole GPU), Omega     70; with first-hit cache     70
   weak    S1-64-D4K  drop per hit   16384 SM-clk (103.43 ns whole GPU), Omega   2251; with first-hit cache   2251
   weak    S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 102.4 us of whole GPU (round = 3.1 us)
 
 C2. Full drop of all KV (s = 1): answer time / honest 1.863 ms
-  BF16 weights  strong  S2-64/drop x6.2; S2-64-D4K/drop x167.1; S1-64-D4K/hint x6.6; S1-64-D4K/drop x84.0
-  BF16 weights  central S2-64/drop x19.5; S2-64-D4K/drop x566.2; S1-64-D4K/hint x22.8; S1-64-D4K/drop x283.6
-  BF16 weights  weak    S2-64/drop x37.8; S2-64-D4K/drop x1065.4; S1-64-D4K/hint x86.0; S1-64-D4K/drop x531.0
-  FP8 weights   strong  S2-64/drop x13.3; S2-64-D4K/drop x391.8; S1-64-D4K/hint x14.1; S1-64-D4K/drop x196.4
-  FP8 weights   central S2-64/drop x43.4; S2-64-D4K/drop x1330.3; S1-64-D4K/hint x51.4; S1-64-D4K/drop x665.7
-  FP8 weights   weak    S2-64/drop x82.4; S2-64-D4K/drop x2491.7; S1-64-D4K/hint x197.5; S1-64-D4K/drop x1244.1
+  BF16 weights  strong  S2-64/drop x6.2; S2-64-D4K/drop x167.1; S1-64-D4K/hint x6.6; S1-64-D4K/pairsum x3.6; S1-64-D4K/drop x84.0
+  BF16 weights  central S2-64/drop x19.5; S2-64-D4K/drop x566.2; S1-64-D4K/hint x22.8; S1-64-D4K/pairsum x10.3; S1-64-D4K/drop x283.6
+  BF16 weights  weak    S2-64/drop x37.8; S2-64-D4K/drop x1065.4; S1-64-D4K/hint x86.0; S1-64-D4K/pairsum x19.9; S1-64-D4K/drop x531.0
+  FP8 weights   strong  S2-64/drop x13.3; S2-64-D4K/drop x391.8; S1-64-D4K/hint x14.1; S1-64-D4K/pairsum x7.1; S1-64-D4K/drop x196.4
+  FP8 weights   central S2-64/drop x43.4; S2-64-D4K/drop x1330.3; S1-64-D4K/hint x51.4; S1-64-D4K/pairsum x22.1; S1-64-D4K/drop x665.7
+  FP8 weights   weak    S2-64/drop x82.4; S2-64-D4K/drop x2491.7; S1-64-D4K/hint x197.5; S1-64-D4K/pairsum x41.9; S1-64-D4K/drop x1244.1
 
 C3. Largest undetected saving, as % of KV and (in brackets) % of the challenged image
   BF16 weights
@@ -110,6 +113,9 @@ C3. Largest undetected saving, as % of KV and (in brackets) % of the challenged 
     S1-64-D4K  hint strong  1.10 T_h: 1.939% (0.455%) | 1.31 T_h: 3.532% (0.828%) | 1.40 T_h: 4.244% (0.995%) | 3 x 1.31 T_h: 24.702% (5.791%)
     S1-64-D4K  hint central 1.10 T_h: 0.400% (0.094%) | 1.31 T_h: 0.805% (0.189%) | 1.40 T_h: 0.984% (0.231%) | 3 x 1.31 T_h: 6.085% (1.426%)
     S1-64-D4K  hint weak    1.10 T_h: 0.040% (0.009%) | 1.31 T_h: 0.137% (0.032%) | 1.40 T_h: 0.182% (0.043%) | 3 x 1.31 T_h: 1.453% (0.341%)
+    S1-64-D4K  pairsum strong  1.10 T_h: 3.803% (0.892%) | 1.31 T_h: 7.132% (1.672%) | 1.40 T_h: 8.651% (2.028%) | 3 x 1.31 T_h: 48.438% (11.355%)
+    S1-64-D4K  pairsum central 1.10 T_h: 0.742% (0.174%) | 1.31 T_h: 1.632% (0.383%) | 1.40 T_h: 2.036% (0.477%) | 3 x 1.31 T_h: 14.081% (3.301%)
+    S1-64-D4K  pairsum weak    1.10 T_h: 0.117% (0.028%) | 1.31 T_h: 0.466% (0.109%) | 1.40 T_h: 0.627% (0.147%) | 3 x 1.31 T_h: 5.656% (1.326%)
     S1-64-D4K  drop strong  1.10 T_h: 0.512% (0.120%) | 1.31 T_h: 0.760% (0.178%) | 1.40 T_h: 0.869% (0.204%) | 3 x 1.31 T_h: 3.881% (0.910%)
     S1-64-D4K  drop central 1.10 T_h: 0.118% (0.028%) | 1.31 T_h: 0.266% (0.062%) | 1.40 T_h: 0.331% (0.078%) | 3 x 1.31 T_h: 1.263% (0.296%)
     S1-64-D4K  drop weak    1.10 T_h: 0.017% (0.004%) | 1.31 T_h: 0.054% (0.013%) | 1.40 T_h: 0.071% (0.017%) | 3 x 1.31 T_h: 0.538% (0.126%)
@@ -123,6 +129,9 @@ C3. Largest undetected saving, as % of KV and (in brackets) % of the challenged 
     S1-64-D4K  hint strong  1.10 T_h: 0.825% (0.455%) | 1.31 T_h: 1.502% (0.828%) | 1.40 T_h: 1.805% (0.995%) | 3 x 1.31 T_h: 10.506% (5.791%)
     S1-64-D4K  hint central 1.10 T_h: 0.170% (0.094%) | 1.31 T_h: 0.342% (0.189%) | 1.40 T_h: 0.419% (0.231%) | 3 x 1.31 T_h: 2.588% (1.426%)
     S1-64-D4K  hint weak    1.10 T_h: 0.017% (0.009%) | 1.31 T_h: 0.058% (0.032%) | 1.40 T_h: 0.078% (0.043%) | 3 x 1.31 T_h: 0.618% (0.341%)
+    S1-64-D4K  pairsum strong  1.10 T_h: 1.618% (0.892%) | 1.31 T_h: 3.033% (1.672%) | 1.40 T_h: 3.680% (2.028%) | 3 x 1.31 T_h: 23.225% (12.801%)
+    S1-64-D4K  pairsum central 1.10 T_h: 0.316% (0.174%) | 1.31 T_h: 0.694% (0.383%) | 1.40 T_h: 0.866% (0.477%) | 3 x 1.31 T_h: 5.989% (3.301%)
+    S1-64-D4K  pairsum weak    1.10 T_h: 0.050% (0.028%) | 1.31 T_h: 0.198% (0.109%) | 1.40 T_h: 0.267% (0.147%) | 3 x 1.31 T_h: 2.406% (1.326%)
     S1-64-D4K  drop strong  1.10 T_h: 0.218% (0.120%) | 1.31 T_h: 0.323% (0.178%) | 1.40 T_h: 0.370% (0.204%) | 3 x 1.31 T_h: 1.651% (0.910%)
     S1-64-D4K  drop central 1.10 T_h: 0.050% (0.028%) | 1.31 T_h: 0.113% (0.062%) | 1.40 T_h: 0.141% (0.078%) | 3 x 1.31 T_h: 0.537% (0.296%)
     S1-64-D4K  drop weak    1.10 T_h: 0.007% (0.004%) | 1.31 T_h: 0.023% (0.013%) | 1.40 T_h: 0.030% (0.017%) | 3 x 1.31 T_h: 0.229% (0.126%)
@@ -153,6 +162,11 @@ C6. Sensitivity: S1-64-D4K hint rebuild cost per word (SM-clk), BF16 layout, dea
   c_hint 1.50: saved 1.325% of KV (0.311% of the image)
   c_hint 5.00: saved 0.480% of KV (0.113% of the image)
   S2-64 strong at the same deadline, for comparison: see C3.
+
+C7. Pair-sum rebuild (Amodo Design, 8 Dec 2026), S1-64-D4K: SM-clk per word = c_root x 2.162 / 70, against the 34-bit hint and S2-64-D4K's revival threshold (0.8)
+  strong  pair-sum 0.23 SM-clk/word (34-bit hint 0.50); below 0.8: True
+  central pair-sum 0.62 SM-clk/word (34-bit hint 1.50); below 0.8: True
+  weak    pair-sum 0.99 SM-clk/word (34-bit hint 5.00); below 0.8: False
 
 == D. What plain committed KV and the current challenge already give (estimates)
 D1. Recompute one dropped KV slot of the honest model at layer l from the tokens: one pass of layers 0..l-1

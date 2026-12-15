@@ -16,6 +16,7 @@ Inputs, all printed in table T0:
 """
 import gzip
 import json
+import math
 import pathlib
 import sys
 
@@ -211,8 +212,61 @@ sys.path.insert(0, str(STUDY / "kv2" / "sloth"))
 import sloth_model as _sm  # noqa: E402
 _PW, _PS = _sm.PROFILES["weak"], _sm.PROFILES["strong"]
 S2_REB = tuple(SMS * p["f"] * 8 / (2 * p["c_root"]) for p in (_PW, _PS))   # B/s, two roots per 8-byte word
-S1_REB = tuple(SMS * p["f"] * 8 / p["c_hint"] for p in (_PW, _PS))         # B/s, hint rebuild per 8-byte word
-S1_SAVED = _sm.HINT_SAVE
+# One Sloth layer: the cheapest known rebuild is the pair-sum ("Sloth-encoded data compresses 2x when the plaintext is
+# known", Amodo Design Team, 8 Dec 2026, https://amododesign.com/notes/memory-accounting-encoding-attack/; found by a
+# reader of their "Memory Accounting" note): keep c1 + c2 per pair of roots, rebuild both with ~2 modular products.
+# Applied to the cards in kv2/sloth/REPORT.md (addendum), sloth_checks.py section 9.
+def _c_pair(p):
+    return p["c_root"] * _sm.PAIR_PRODUCTS / 70          # SM-clk per word (cost of one product = a root's / 70)
+
+
+S1_REB = tuple(SMS * p["f"] * 8 / _c_pair(p) for p in (_PW, _PS))           # B/s, pair-sum rebuild per 8-byte word
+S1_SAVED = _sm.PAIR_SAVE
+
+
+def _pct(x):
+    return ("%.2f" if x >= 0.01 else "%.3f") % x
+
+
+def od(card, strat, deadline=None, prof=None):
+    """Undetected saving, % of the image, of the referees' on-demand cheater (kv2/sloth/sloth_model.py)."""
+    s_ = _sm.find_s(card, strat, "BF16 weights", prof, deadline * _sm.T_H)
+    return 100 * _sm.cheater_time(card, strat, s_, "BF16 weights", prof)[2]
+
+
+def od_131(card, strat):
+    d = _sm.HONEST_MAX_OVER_MED
+    return "%s-%s (central %s)" % (_pct(od(card, strat, d, "weak")), _pct(od(card, strat, d, "strong")),
+                                   _pct(od(card, strat, d, "central")))
+
+
+def od_central(card, strat):
+    return "central %s%% at 1.10 / 1.31 / 1.40 / 1.91 T_h" % " / ".join(
+        "%.2f" % od(card, strat, d, "central") for d in (1.10, _sm.HONEST_MAX_OVER_MED, 1.40, 1.91))
+
+
+def omega(words, c_of):
+    """The cheater's work per 128-byte read over the honest work per read, weak and strong profile."""
+    return tuple(words * c_of(p) / (_sm.T_H / _sm.N_PROBES * SMS * p["f"]) for p in (_PW, _PS))
+
+
+# Wide Sloth (one root over n bits): the pair-sum rebuild, estimated by scaling the 7 Dec full regeneration on the SXM
+# (a root per value) by product count. A root's addition chain (record/weights_phase2_notes/enc_ws_notes.md):
+# (p+1)/4 = 2^s (2^k - 1) + r, k - 1 + s + log2 r squarings and ~2 log2 k multiplies; the Fermat inverse likewise.
+def _ws_root(k, s_, r):
+    return k - 1 + s_ + math.log2(r) + 2 * math.log2(k)
+
+
+WS_ROOT = {256: _ws_root(248, 6, 17), 512: _ws_root(502, 8, 114)}
+
+
+def ws_pair_reb(n, full):
+    """Pair-sum rebuild rate, B/s, for a batched inversion over B = 64 values and B -> inf."""
+    regen = REC["read"] / full                                   # full regeneration, one root per value (measured)
+    return tuple(regen * WS_ROOT[n] / (2 + WS_ROOT[n] / B) for B in (64, math.inf))
+
+
+WS_PAIR = {256: ws_pair_reb(256, REC["full256"]), 512: ws_pair_reb(512, REC["full512"])}
 KS_REFILL = (1.9e12, 3.9e12)   # keystream referee (kv2/keystream/REPORT.md): refill 1.9 TB/s (estimate), 3.9 (bound)
 
 
@@ -224,8 +278,17 @@ def _f(x, nd=1):
 # Schemes: decode cost k (32-bit instructions per decoded byte), encode cost, rebuild model
 #   reb: (rate_lo, rate_hi) in B/s of the bulk rebuild after the nonce; saved: the fraction of a word it frees
 # ---------------------------------------------------------------------------------------------------------------
-_WS_REC = ("hint rebuild %sx the read (B = 64) to %sx (fit, B -> inf), read %s TB/s; measured on the SXM at 1,980 MHz, "
-           "not power-limited (7 Dec record); keeps n/2 + 2 bits")
+_WS_REC = ("pair-sum rebuild (Amodo Design, 8 Dec 2026), estimate: %sx the read (B = 64) to %sx (B -> inf), keeps n + 2 "
+           "bits per pair; scaled from the full regeneration (%sx the read, measured on the SXM, 7 Dec record) by "
+           "product count, a root about %s modular products and a rebuild 2 + %s/B per value. The 7 Dec hint, measured: "
+           "%sx (B = 64) to %sx (fit, B -> inf), read %s TB/s, SXM at 1,980 MHz, not power-limited; keeps n/2 + 2 bits")
+
+
+def _ws_src(n):
+    full, hint = REC["full%d" % n], REC["hint%d" % n]
+    pr_lo, pr_hi = (REC["read"] / x for x in WS_PAIR[n])
+    return _WS_REC % (_f(pr_lo), _f(pr_hi), full, _f(WS_ROOT[n], 0), _f(WS_ROOT[n], 0), hint[0], hint[1],
+                      REC["read"] / 1e12)
 SCHEMES = [
     dict(name="TBK-64", data="weights", k=(4.4, 4.9),
          k_src="7 Dec card: 4.90 lane-ops/B (static SASS of SASH's L = 11 kernel scaled to L = 12); same L = 12 "
@@ -254,35 +317,39 @@ SCHEMES = [
                % (_f(REC["ws256_sq"] / 1e9, 0), _f(REC["sxm_clk"] / REC["ws256_sq"], 3), _f(INSTR_PER_CLK),
                   _f(K_WS256_SQ, 2)),
          enc="1,450-3,760 instr/B (7 Dec estimate); %s GB/s measured on the SXM" % _f(REC["enc256"] / 1e9),
-         reb=(REC["read"] / REC["hint256"][0], REC["read"] / REC["hint256"][1]), saved=0.49,
-         reb_src=_WS_REC % (REC["hint256"][0], REC["hint256"][1], REC["read"] / 1e12),
+         reb=WS_PAIR[256], saved=1 - 258 / 512,
+         reb_src=_ws_src(256),
          od_131="not judged on this chain",
-         pers="full drop: bulk %dx the read (measured on the SXM), 12-32 us per hit (7 Dec estimate); hint: bulk "
-              "%s-%sx the read" % (REC["full256"], REC["hint256"][1], REC["hint256"][0])),
+         pers="full drop: bulk %dx the read (measured on the SXM), 12-32 us per hit (7 Dec estimate); 7 Dec hint: bulk "
+              "%s-%sx the read; pair-sum: see the rate column" % (REC["full256"], REC["hint256"][1], REC["hint256"][0])),
     dict(name="Wide Sloth 256, Philox-10 (as built 7 Dec)", data="weights", k=(K_WS256_FULL, K_WS256_FULL),
          k_src="full decode %s GB/s on the SXM (7 Dec record), compute-bound = %s; Philox-10 alone %s GB/s"
                % (_f(REC["ws256_full"] / 1e9, 0), _f(K_WS256_FULL, 2), _f(REC["ws256_philox"] / 1e9, 0)),
-         enc="as above", reb=(REC["read"] / REC["hint256"][0], REC["read"] / REC["hint256"][1]), saved=0.49,
+         enc="as above", reb=WS_PAIR[256], saved=1 - 258 / 512,
          reb_src="as above", od_131="not judged on this chain", pers="as above"),
     dict(name="Wide Sloth 512, cheap key (not built)", data="weights",
          k=(K_WS512_SQ + KEY_K[0], K_WS512_SQ + KEY_K[1]),
          k_src="squaring alone %s GB/s on the SXM (7 Dec record) = %s, plus the key (0-0.6)"
                % (_f(REC["ws512_sq"] / 1e9, 0), _f(K_WS512_SQ, 2)),
          enc="as above; %s GB/s measured on the SXM" % _f(REC["enc512"] / 1e9),
-         reb=(REC["read"] / REC["hint512"][0], REC["read"] / REC["hint512"][1]), saved=0.5,
-         reb_src=_WS_REC % (REC["hint512"][0], REC["hint512"][1], REC["read"] / 1e12),
+         reb=WS_PAIR[512], saved=1 - 514 / 1024,
+         reb_src=_ws_src(512),
          od_131="not judged on this chain",
-         pers="full drop: bulk %dx the read (measured on the SXM); hint: bulk %s-%sx the read"
-              % (REC["full512"], REC["hint512"][1], REC["hint512"][0])),
+         pers="full drop: bulk %dx the read (measured on the SXM); 7 Dec hint: bulk %s-%sx the read; pair-sum: see the "
+              "rate column" % (REC["full512"], REC["hint512"][1], REC["hint512"][0])),
     dict(name="S1-64-D4K", data="KV (weights possible)", k=(6.3, 7.3),
          k_src="referee recount (card 5.9): one squaring + the 4 KiB butterfly's inverse",
          enc="160 instr/B (one root)", reb=S1_REB, saved=S1_SAVED,
-         reb_src="hint rebuild %s-%s SM-clk/word at %s-%s GHz (kv2/sloth/sloth_model.py, weak to strong profile; "
-                 "estimate), capped by rewriting memory; keeps 34 of 64 bits"
-                 % (_PW["c_hint"], _PS["c_hint"], _PW["f"] / 1e9, _PS["f"] / 1e9),
-         od_131="0.03-0.83 (central 0.19)",
-         pers="Omega 11-352 (hint cheater, 47% of the block saved); central 0.09 / 0.19 / 0.23 / 0.47% at 1.10 / "
-              "1.31 / 1.40 / 1.91 T_h"),
+         reb_src="pair-sum rebuild (Amodo Design, 8 Dec 2026) %s-%s SM-clk/word at %s-%s GHz (kv2/sloth/REPORT.md, "
+                 "addendum; weak to strong profile; estimate), capped by rewriting memory; keeps 66 of 128 bits per "
+                 "pair. The referee's 34-bit hint: %s-%s SM-clk/word"
+                 % (_f(_c_pair(_PW), 2), _f(_c_pair(_PS), 2), _PW["f"] / 1e9, _PS["f"] / 1e9, _PW["c_hint"],
+                    _PS["c_hint"]),
+         od_131=od_131("S1-64-D4K", "pairsum"),
+         pers="pair-sum cheater (kv2/sloth/REPORT.md, addendum): Omega %s-%s, 48%% of the block saved; %s. The "
+              "referee's 34-bit hint: %s, %s"
+              % (_f(omega(512, _c_pair)[1], 0), _f(omega(512, _c_pair)[0], 0), od_central("S1-64-D4K", "pairsum"),
+                 od_131("S1-64-D4K", "hint"), od_central("S1-64-D4K", "hint"))),
     dict(name="S2-64", data="both", k=(K_S2, K_S2),
          k_src="MEASURED: the decoder's static SASS, %s instr/word (demo/decoder/results/sass.json); referee count "
                "7.1-7.4, card 7.4" % _f(K_S2 * 8, 2),
@@ -292,13 +359,15 @@ SCHEMES = [
          reb_src="two roots per word at %s-%s SM-clk per root, %s-%s GHz (kv2/sloth/sloth_model.py, weak to strong "
                  "profile; estimate); SASH measured 7.6 G roots/s on the H200 (30 GB/s)"
                  % (_PW["c_root"], _PS["c_root"], _PW["f"] / 1e9, _PS["f"] / 1e9),
-         od_131="0.12-1.82 (central 0.40)",
-         pers="Omega 22-141; central 0.17 / 0.40 / 0.50 / 1.07% at 1.10 / 1.31 / 1.40 / 1.91 T_h; caught with a "
-              "3x margin above 3.4% (central)"),
+         od_131=od_131("S2-64", "drop"),
+         pers="Omega 22-141; %s; caught with a 3x margin above 3.4%% (central); the pair-sum gains nothing (the "
+              "outer layer's square needs the inner root; kv2/sloth/REPORT.md, addendum)" % od_central("S2-64", "drop")),
     dict(name="S2-64-D4K (reserve)", data="KV", k=(10.1, 11.1),
          k_src="referee recount (card 9.7)", enc="~320 instr/B (twice S1-64-D4K's)", reb=S2_REB,
-         saved=1.0, reb_src="as S2-64 (at least)", od_131="0.005-0.11 (central 0.03)",
-         pers="Omega 344-4,503; central 0.01 / 0.03 / 0.04 / 0.08% at 1.10 / 1.31 / 1.40 / 1.91 T_h"),
+         saved=1.0, reb_src="as S2-64 (at least)", od_131=od_131("S2-64-D4K", "drop"),
+         pers="Omega 344-4,503; %s; the referee's condition for reviving it (a hint rebuild below 0.8 SM-clk/word) is "
+              "met by the pair-sum's estimate in the strong and central profiles (kv2/sloth/REPORT.md, addendum)"
+              % od_central("S2-64-D4K", "drop")),
 ]
 WEIGHT_SCHEMES = [s for s in SCHEMES if s["data"] in ("weights", "both")]
 KV_SCHEMES = [s for s in SCHEMES if s["data"].startswith("KV") or s["data"] == "both"]
