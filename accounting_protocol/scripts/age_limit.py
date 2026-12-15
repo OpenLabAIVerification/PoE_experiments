@@ -189,6 +189,7 @@ def kv_part(T, w, header, check_every):
     vacant_ends = []                            # per vacancy (a block no request holds, from the step after its
     #                                             release): (steps until a request binds it again, by a prefix hit)
     fill_slots = 0
+    same_step = 0                               # hit blocks another request fills in the same step
 
     def oldest(t, v, mask=None):
         m = v if mask is None else np.where(mask, v, BIG)
@@ -214,6 +215,7 @@ def kv_part(T, w, header, check_every):
             ids = rp._refs.get(b, (None, set()))[1]
             if ids - rel or (not ids and b in fresh):
                 age = -1        # active KV: another live holder, or a block another request fills in this step
+                same_step += not (ids - rel)
             elif ids:
                 age = 0
             else:
@@ -344,7 +346,7 @@ def kv_part(T, w, header, check_every):
                               still_mapped_at_end=len(final & set(first)) if final else 0),
                active_write_age=dict(max=int(act_write.max()), median=float(np.median(act_write)),
                                      at_max=oldest_active),
-               check_points=checked, limits={})
+               check_points=checked, limits={}, same_step_shared_tokens=bs * same_step)
     V = np.array(vacant_ends, np.int64).reshape(-1, 2)
     open_end = [n - int(vac[b]) for b in range(nb) if vac[b] >= 1]     # still vacant at the end (censored)
     out["vacancies"] = dict(
@@ -453,9 +455,11 @@ def main():
                 unit=sm.get("unit", "colocated"), forward_written_slots=int(z["lens"].sum()),
                 injected_slots=d["kv"].get("injected", {}).get("tokens", 0),
                 free_blocks_at_schedule=stats(header["blocks"] - 1 - held), step_ms=stats(sms), tracer_ms=stats(tms),
+                fresh_binds_per_step=stats(np.bincount(np.repeat(np.arange(len(z["bind_lens"])), z["bind_lens"]),
+                                                       weights=z["bind"][:, 3] == 0, minlength=len(z["bind_lens"]))),
                 seconds_less_tracer=float((sms - tms).sum() / 1e3),
                 note="free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is "
-                     "scheduled; seconds_less_tracer: the steps' engine time less the tracer's own time in each step "
+                     "scheduled; fresh binds: blocks bound without a prefix hit (allocations); seconds_less_tracer: the steps' engine time less the tracer's own time in each step "
                      "(an estimate of the untraced run's time; no bare run of this unit)")
             d["workspace"] = dict(
                 act_peak=workspace_part([r["act_peak"] for r in rows], st["peak_activation_memory"]),

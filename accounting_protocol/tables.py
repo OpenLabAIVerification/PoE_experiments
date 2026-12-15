@@ -1594,12 +1594,88 @@ def age_limit(R):
         print()
 
 
+def units(R):
+    """An age limit on emulated busy prefill and decode units, from results/age_limit/age_limit_units.json: computed
+    by scripts/age_limit.py from the tracing runs of scripts/vllm_trace_v1.py --unit."""
+    p = os.path.join(R, "age_limit", "age_limit_units.json")
+    if not os.path.exists(p):
+        return
+    d = load(p)
+    PCIE_GBS = 64                     # PCIe 5.0 x16, nominal, per direction (the H100 NVL's host link)
+    trs = [(tr["workloads"][w]["steps"]["unit"], w, tr, tr["workloads"][w]) for tr in d["traces"].values()
+           for w in tr["workloads"]]
+    t0 = trs[0][2]
+    slot, bs = t0["kv_bytes_per_slot"], t0["header"]["block_size"]
+    print("## 20. An age limit on busy prefill and decode units (emulation on one GPU each; computed from tracing runs)\n")
+    print(f"scripts/age_limit.py ({d['seconds_cpu']:.0f} s on a CPU) over the tracing runs of scripts/vllm_trace_v1.py "
+          f"--unit prefill and --unit decode ({', '.join(d['traces'])}), row results/age_limit/age_limit_units.json. "
+          f"Emulation: each unit is one vLLM engine in the tracing configuration (section 18's) on one H100 NVL, with "
+          f"the 30-minute workloads' requests all queued at time 0, so that the unit stays busy until the queue drains. "
+          f"Prefill unit: each prompt with one output token; its blocks are released when the request finishes (no "
+          f"hold for a transfer). Decode unit: each request's prompt KV, but its last token, injected by vLLM's "
+          f"DecodeBenchConnector (random values) in the request's first step, as if transferred; then the listed "
+          f"output tokens; a preempted request recomputes its prompt on the decode unit. The KV pool is the same "
+          f"{t0['header']['blocks']:,} blocks of {bs} slots of {slot:,} B as in sections 18-19. Rule and ages as in "
+          f"section 19. Rates: over the steps' engine time less the tracer's own time in each step (an estimate of an "
+          f"untraced run in the tracing configuration; no bare run of these units). GB = 10^9 B.\n")
+    print("| Unit | Workload | Requests | Steps | Step time, ms, median | Forward KV written, GB/s | Injected KV, GB/s | "
+          "Free blocks at schedule, median (min) | Allocations per step, median (max) | Freed blocks bound again after, "
+          "steps: median / 90th / 99th percentile | Freed blocks never bound again |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for u, w, tr, x in trs:
+        st, k = x["steps"], x["kv"]
+        sec = st["seconds_less_tracer"]
+        v, q = k["vacancies"], k["vacancies"]["steps_to_bind_quantiles"]
+        print(f"| {u} | {w} | {x['requests']:,} | {k['steps']:,} | {st['step_ms']['median']:.1f} | "
+              f"{st['forward_written_slots'] * slot / sec / 1e9:.3f} | {st['injected_slots'] * slot / sec / 1e9:.3f} | "
+              f"{st['free_blocks_at_schedule']['median']:,.0f} ({st['free_blocks_at_schedule']['min']:,.0f}) | "
+              f"{st['fresh_binds_per_step']['median']:,.0f} ({st['fresh_binds_per_step']['max']:,.0f}) | "
+              f"{q['50']:.0f} / {q['90']:.0f} / {q['99']:.0f} | {v['open_at_end']:,} of "
+              f"{v['ended_by_bind'] + v['open_at_end']:,} |")
+    print()
+    print("Per age limit N. Scrub: bytes overwritten with filler; copied from a host copy of the filler, the same rate "
+          "is needed host to device. Hit tokens from host: prefix hits on residue older than N (served from host if "
+          "the block was copied there first, else recomputed). Reload: those blocks, host to device. Offload: the "
+          "scrubbed bytes copied to host first (less content already there), device to host. Residue: written slots "
+          "outside active KV after the boundary's scrub, share of the pool's slots, median over steps. Bound within "
+          "N: share of freed blocks that a request binds again within N steps (no scrub needed).\n")
+    print("| Unit | Workload | N (steps) | Scrub GB/s | of PCIe 5.0 x16 nominal | Hit tokens from host, of hit tokens | "
+          "Reload GB/s | Offload GB/s | Residue % of pool, median | Bound within N |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for u, w, tr, x in trs:
+        k = x["kv"]
+        sec, ht = x["steps"]["seconds_less_tracer"], k["hits"]["tokens"]
+        for N in [str(n) for n in d["limits_steps"]] + ["none"]:
+            l = k["limits"][N]
+            res = f"{100 * l['residue_share']['median']:.2f}"
+            if N == "none":
+                print(f"| {u} | {w} | none | – | – | 0 | – | – | {res} | – |")
+                continue
+            sc, of, rl = (l["scrub_slots"] * slot / sec / 1e9, l["offload_slots"] * slot / sec / 1e9,
+                          l["reload_blocks"] * bs * slot / sec / 1e9)
+            e = l["expired_hit_tokens"]
+            print(f"| {u} | {w} | {N} | {sc:.3f} | {100 * sc / PCIE_GBS:.2f}% | {e:,} ({100 * e / ht if ht else 0:.1f}%) "
+                  f"| {rl:.3f} | {of:.3f} | {res} | {100 * k['vacancies']['bound_within'][N]:.1f}% |")
+    print()
+    for u, w, tr, x in trs:
+        k, h = x["kv"], x["kv"]["hits"]
+        print(f"- {u}, {w}: {x['preemptions']} preemptions; {h['tokens']:,} prefix-hit tokens, {h['shared_tokens']:,} on "
+              f"active KV (a live holder, or a block another request fills in the same step) and "
+              f"{h['residue_tokens']:,} on residue ({h['residue_resumed_tokens']:,} of these by resumed requests)"
+              + (f"; injected: {k['injected']['tokens']:,} tokens of {k['injected']['requests']:,} requests"
+                 if k.get("injected", {}).get("requests") else "") + ".")
+    print("\nA prefill unit's transfer hold of h steps (blocks released h steps after the request finishes, once the "
+          "decode unit has read them) shifts every vacancy by h steps: its row for N + h applies, as long as the free "
+          "list holds more than h steps of allocations (free blocks at schedule over allocations per step, table "
+          "above), so that the held blocks would not have been allocated anyway.\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit):
+              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit, units):
         f(R)
 
 
