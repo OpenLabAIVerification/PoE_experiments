@@ -68,7 +68,7 @@ def meta(script, argv=None, extra_files=()):
     return dict(date_utc=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 command=" ".join([rel(os.path.abspath(script))] + list(sys.argv[1:] if argv is None else argv)),
                 script_sha256=hashes(script, extra_files),
-                job_id=os.environ.get("SLURM_JOB_ID"),        # none on this node: no scheduler
+                job_id=os.environ.get("SLURM_JOB_ID") or "none (no scheduler)",
                 **gpu(), **versions())
 
 
@@ -87,6 +87,16 @@ def recheck(m0, script, extra_files=()):
 
 
 def src_files():
-    """The study's own modules (src/*.py), for script_sha256."""
+    """The study's own modules, for script_sha256: src/*.py, and every other module of the study (scripts/*.py,
+    src/vllm_obs/*.py) this process has imported so far: run_harness.py imports verify_offline.py, the attribution
+    test imports run_harness.py. The producing script itself is meta's script. Call it when the run starts, after its
+    imports, and give recheck the same list (a module imported later would otherwise show as changed)."""
     here = os.path.dirname(os.path.abspath(__file__))
-    return sorted(os.path.join(here, f) for f in os.listdir(here) if f.endswith(".py"))
+    study = os.path.dirname(here)
+    files = {os.path.join(here, f) for f in os.listdir(here) if f.endswith(".py")}
+    for m in list(sys.modules.values()):
+        f = getattr(m, "__file__", None)
+        if getattr(m, "__name__", None) != "__main__" and isinstance(f, str) and os.path.isabs(f) and \
+                f.endswith(".py") and os.path.abspath(f).startswith(study + os.sep) and os.path.isfile(f):
+            files.add(os.path.abspath(f))
+    return sorted(files)

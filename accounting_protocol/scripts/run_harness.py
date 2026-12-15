@@ -566,7 +566,7 @@ def stall_run(img, a, fkeys, log, res, cfg):
                            control_word="set by the link's reader thread on a nonce's arrival (listen)"),
                device_memory=ms_, trace=study_rel(a.trace))
     json.dump(dict(out, config=cfg, setup_s=round(img.t_setup, 1),
-                   meta=rowmeta.recheck(M0, __file__, rowmeta.src_files())),
+                   meta=rowmeta.recheck(M0, __file__, FILES)),
               open(f"{a.out}/stall.json", "w"), indent=1)
     res["stall"] = {k: v for k, v in out.items() if k not in ("challenges", "verification")}
     log(f"stall run: {len(recs)} challenges ({dict(collections.Counter(r['kind'] for r in recs))}), "
@@ -615,8 +615,9 @@ def main():
     ap.add_argument("--evidence-window", type=int, default=0, metavar="K", help="the evidence file is of a challenge "
                     "after K more pressure steps (default: of the pressure challenge itself)")
     a = ap.parse_args()
-    global M0
-    M0 = rowmeta.meta(__file__, extra_files=rowmeta.src_files())      # the code this run loaded; checked at the end
+    global M0, FILES
+    FILES = rowmeta.src_files()           # src/*.py and the scripts this one imports (verify_offline.py)
+    M0 = rowmeta.meta(__file__, extra_files=FILES)                    # the code this run loaded; checked at the end
     if a.trace is None:
         import paths
         a.trace = paths.trace_dir()
@@ -727,7 +728,7 @@ def main():
         log(account.describe(chk) + (f" [profile {prof_name}" + (f", MEASURED FOR ANOTHER CONFIGURATION {prof_mm}"
                                                                 if prof_mm else "") + "]" if prof_name else ""))
     if a.setup_only:
-        res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
+        res["meta"] = rowmeta.recheck(M0, __file__, FILES)
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
         log("done (setup only)")
         return
@@ -752,7 +753,7 @@ def main():
     b3k.ext().fill(img.kv.data_ptr(), img.kv.numel(), 0, img.kt["kvfill"], b3k.TAG_KV)
     if a.witness_proc:                                       # the witness as a separate process: the stall run only
         stall_run(img, a, fkeys, log, res, cfg)
-        res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
+        res["meta"] = rowmeta.recheck(M0, __file__, FILES)
         json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
         log("done (stall run)")
         return
@@ -1130,7 +1131,7 @@ def main():
         x["lines"] += 1
         x["bytes"] += len(witness.encoded(e))
     res["witness_log"] = wl
-    res["meta"] = rowmeta.recheck(M0, __file__, rowmeta.src_files())
+    res["meta"] = rowmeta.recheck(M0, __file__, FILES)
     json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
     log("done")
 
