@@ -7,10 +7,11 @@ Sections: 0 how the rows were made, 1 vLLM's memory (survey), 2 the challenged i
 4 online commitment cost (measured in the harness), 5 challenge times, 6 honest challenges, commit updates, evidence,
 the prover's kept history, 7 cheating provers, 8 offline verification and tests, 9 pause gates in the stand-in forward,
 10 relocation timing, 11 compute-sanitizer, 12 detection probability (computed), 13 vLLM engine configurations
-(bare serving time and memory, results/vllm_config), 15 an evidence file verified offline on a CPU
-(results/offline_evidence).
+(bare serving time and memory, results/vllm_config), 14 challenge stall with the witness as a separate process
+(results/challenge_stall), 15 an evidence file verified offline on a CPU (results/offline_evidence).
 """
 import argparse
+import collections
 import glob
 import json
 import os
@@ -503,6 +504,112 @@ def engine_config(R):
     print()
 
 
+def _spread(x, unit=1.0, fmt="{:.0f}"):
+    x = np.asarray([v for v in x if v is not None], dtype=float) / unit
+    if not len(x):
+        return "–"
+    p10, p50, p90 = np.percentile(x, [10, 50, 90])
+    return f"{fmt.format(p50)} ({fmt.format(p10)}–{fmt.format(p90)}), {len(x)}"
+
+
+KINDS = ("during a forward, parked at its next gate", "during the forward's launch call, parked when it returned",
+         "during a step, its forward already done (gate -1)", "between steps")
+
+
+def stall(R):
+    runs = sorted(glob.glob(os.path.join(R, "challenge_stall", "*", "stall.json")))
+    if not runs:
+        return
+    print("## 14. Challenge stall with the witness as a separate process (emulation on one GPU, measured)\n")
+    for f in runs:
+        d = load(f)
+        m, ck = d["meta"], d["clock"]
+        mid = (ck["origin_lo_ns"] + ck["origin_hi_ns"]) / 2           # the witness's start on the prover's clock
+        cs = [c for c in d["challenges"] if c["arrived_during"] != "round end"]
+        parked = KINDS[:2]
+        ver = d["verification"]
+        ok = sum(1 for v in ver if not v.get("challenge_rejected") and not v.get("rejected"))
+        print(f"{os.path.basename(os.path.dirname(f))}: {m['gpu']}, power cap {m['power_cap_w']:.0f} W, driver "
+              f"{m['driver']}, torch {m['torch']}; job id {m['job_id'] or 'none (no scheduler)'}; `{m['command']}`. "
+              f"Load: the vLLM trace replayed {d['rounds']} times ({d['steps_per_workload'] or 'all'} steps of each of "
+              f"{len(d['workloads'])} workloads per round), every step's stand-in forward gated, decode steps committed "
+              f"{d['batch']} at a time. The witness challenges on its own Poisson schedule (mean {d['rate_hz']} Hz), "
+              f"{d['kind']}, m = {d['elements']}; {len(d['challenges'])} challenges, {len(d['challenges']) - len(cs)} "
+              f"of them arrived while the harness did its per-round bookkeeping (left out below); missed "
+              f"{d['missed']}, stray {d['stray']}; verified from the sealed log: {ok}/{len(ver)} accepted. Clocks: "
+              f"CLOCK_MONOTONIC on one host; the witness's start placed on the prover's clock to within "
+              f"{ck['width_us']:.0f} µs (one-way times below: midpoint, ± {ck['width_us'] / 2:.0f} µs). Policies, "
+              f"rounds interleaved: hold (SPEC 6.4: a parked forward stays parked until the draw and the copy-out of "
+              f"the drawn elements' reads), reply (it resumes right after the reply; the openings are rebuilt from "
+              f"snapshots and replays after the step). Between steps no new step starts before the openings are "
+              f"built, under both.\n")
+
+        def iv(c, a, b):
+            p = c["prover_ns"]
+            return p[b] - p[a] if a in p and b in p else None
+
+        def cross(c, which):
+            p, w = c["prover_ns"], c["witness_ns"]
+            return p["received"] - (mid + w["nonce"]) if which == "nonce" else (mid + w["reply"]) - p["reply"]
+
+        def held(c):
+            p = c["prover_ns"]
+            if "park" in p and "resume" in p:
+                return (p["resume"] - p["park"]) + (p["openings"] - p["end"])
+            return p["openings"] - p["start"]
+
+        def copied(c):
+            if "copied" in c["prover_ns"]:
+                return iv(c, "draw", "copied")
+            r = c.get("evidence_reads_s")
+            return 1e9 * r if r is not None and c["kind"] not in parked else None
+
+        rows = [("nonce sent → received", "both", lambda c: cross(c, "nonce")),
+                ("received → challenge starts (a gate, or the end of the step under way)", "prover",
+                 lambda c: iv(c, "received", "start")),
+                ("challenge starts → forward parked", "prover",
+                 lambda c: iv(c, "start", "park") if c["kind"] in parked else None),
+                ("challenge starts → reply sent (response)", "prover", lambda c: iv(c, "start", "reply")),
+                ("nonce sent → reply received (response time the witness logs)", "witness",
+                 lambda c: c["witness_ns"]["reply"] - c["witness_ns"]["nonce"]),
+                ("reply sent → received", "both", lambda c: cross(c, "reply")),
+                ("reply received → draw sent", "witness", lambda c: c["witness_ns"]["draw"] - c["witness_ns"]["reply"]),
+                ("reply sent → draw received", "prover", lambda c: iv(c, "reply", "draw")),
+                ("drawn elements' reads copied out (parked: copy_reads; otherwise the openings' first pass)", "prover",
+                 copied),
+                ("forward parked → resumed", "prover",
+                 lambda c: iv(c, "park", "resume") if c["kind"] in parked else None),
+                ("the draw, or the step's end if later → openings built", "prover",
+                 lambda c: c["prover_ns"]["openings"] - max(c["prover_ns"]["draw"], c["prover_ns"]["end"])),
+                ("serving held by the challenge (forward parked + held for the openings)", "prover", held)]
+        for pol in [p for p in ("hold", "reply", "end") if any(c.get("policy", "reply") == p for c in cs)]:
+            cp = [c for c in cs if c.get("policy", "reply") == pol]
+            kinds = [k for k in KINDS if any(c["kind"] == k for c in cp)]
+            print(f"Policy {pol}: {len(cp)} challenges in rounds {sorted({c['round'] for c in cp})}. Median (10th–90th "
+                  f"percentile), number of challenges; µs.\n")
+            print("| Interval | Clock | " + " | ".join(kinds) + " |")
+            print("|---|---|" + "---|" * len(kinds))
+            for name, clk, fn in rows:
+                print(f"| {name} | {clk} | " + " | ".join(_spread([fn(c) for c in cp if c["kind"] == k], 1e3)
+                                                         for k in kinds) + " |")
+            hc = [c for c in cp if "copied_match" in c]
+            if hc:
+                n_ok = sum(int(c["copied_match"].split("/")[0]) for c in hc)
+                n_all = sum(int(c["copied_match"].split("/")[1]) for c in hc)
+                print(f"\nCopied while parked: {sum(c['copied_chunks'] for c in hc):,} chunks of 1 KiB over {len(hc)} "
+                      f"challenges; equal to the openings' chunks where those keep one: {n_ok:,}/{n_all:,}; elements "
+                      f"whose rounds, folded again from the copied bytes, missed their checkpoint: "
+                      f"{sum(c['copied_fold_bad'] for c in hc)}.")
+            print("\nWhat the prover was doing when the nonce arrived: " + "; ".join(
+                f"{k}: " + ", ".join(f"{p} {n}" for p, n in sorted(collections.Counter(
+                    c["arrived_during"] for c in cp if c["kind"] == k).items())) for k in kinds) + ".")
+            print("\nServing held by the challenge, median per round (ms): " + "; ".join(
+                f"round {r}: " + ", ".join(
+                    f"{k.split(',')[0]} {np.median([held(c) for c in cp if c['round'] == r and c['kind'] == k]) / 1e6:.1f}"
+                    for k in kinds if any(c["round"] == r and c["kind"] == k for c in cp))
+                for r in sorted({c["round"] for c in cp})) + ".\n")
+
+
 def offline_file(R):
     p = os.path.join(R, "offline_evidence", "provenance.json")
     if not os.path.exists(p):
@@ -523,7 +630,7 @@ def main():
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, offline_file):
+              engine_config, stall, offline_file):
         f(R)
 
 

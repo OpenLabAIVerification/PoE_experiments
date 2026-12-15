@@ -922,7 +922,8 @@ class Image:
         return 1e3 * (t1 - t0), ev[0].elapsed_time(ev[1])
 
     def step_with_pause(self, writes, nonce, delay_s, pieces=1, cheat_zero=False, cheat_gate=0, cheat_reply=0, fine=True,
-                        graph=True, kind="lane128", issue=None, reply=None, decode_only=False, at_gate=None):
+                        graph=True, kind="lane128", issue=None, reply=None, decode_only=False, at_gate=None,
+                        arrival=None, hold=None):
         """One engine step whose forward writes KV layer by layer; a challenge arrives after delay_s: the forward parks
         at its next gate, the challenge runs alone, the reply names how many KV layers the step had written, then the
         forward resumes. The step's slot list is chained before the forward; its records after it.
@@ -936,7 +937,15 @@ class Image:
         reply(id, T, gate, response root) right after the reply gives nonce2.
         at_gate (a test): no timed park; the forward runs eagerly up to that gate and stops there (forward_proxy's
         stop_at: every kernel before the gate has run, none after it), the challenge runs, then the forward runs again
-        from its start (the stand-in forward is deterministic: the same bytes)."""
+        from its start (the stand-in forward is deterministic: the same bytes).
+        arrival (the witness as a separate process, witness_proc.Link): polled from the launch until the forward ends,
+        returns (id, nonce) once the witness's challenge has arrived, else None. If none arrives, the step ends as step
+        ends it and (None, None) comes back. If one does: the forward parks at its next gate, and resumes right after
+        the reply is sent, or (hold, SPEC 6.4) after hold(id, challenge) has returned: it waits for the draw and copies
+        out what the drawn elements read (copy_reads) while the forward stays parked; the state at T is kept after
+        that (the forward changes none of it).
+        out["stamps"]: time.monotonic_ns() at launch, when the launch call returned, arrival seen (challenge start),
+        park, reply sent, resume, end."""
         import blake3
         n = writes.shape[0]
         batch, _ = self._join(writes, decode_only)            # a step that does not join commits the batch first
@@ -945,7 +954,7 @@ class Image:
         j = self.pend_steps if batch else 0
         sl_bytes = self.announce(writes[:, 2], j)
         ann = [self.schedslots[(T + 1, i)] for i in range(j + 1)]
-        snap = self._snapshot(T, ann)
+        snap = self._snapshot(T, ann) if arrival is None else None
         cki = self._ck_info()
         slots_t = self._slots_dev(writes) if self.prealloc else torch.from_numpy(writes[:, 2]).cuda()
         ctl = self.pause_ctl()
@@ -983,6 +992,7 @@ class Image:
             torch.cuda.synchronize()
             if WATCH is not None:
                 WATCH.note_free(f"step_with_pause: graph of {n} tokens captured")
+        stamps = dict(launch=time.monotonic_ns())
         t_launch = time.perf_counter()
         with torch.cuda.stream(sA):
             ef[0].record()
@@ -994,25 +1004,50 @@ class Image:
             else:
                 self.forward_proxy(slots_t, n, ctl=ctl, pieces=pieces, fine=fine, seed_t=seed)
             ef[1].record()
+        stamps["launched"] = time.monotonic_ns()               # (a large graph's launch call returns late)
         if at_gate is not None:
             ef[1].synchronize()                                # the forward stands at the gate
         while time.perf_counter() < t_launch + delay_s:
             pass
         cid = None
+        if arrival is not None:                                # the witness's challenge, whenever it comes
+            got = None
+            while got is None and not ef[1].query():
+                got = arrival()
+            if got is None:                                    # none during this step: it ends as step ends it
+                torch.cuda.synchronize()
+                del g
+                if self.ws_chain:
+                    f = vf.fid(T + 1, j)
+                    self.fwdlog[f] = n
+                    self.act_mark(f, n)
+                    self.cur_fwds.append((f, n))
+                self._stage(writes) if batch else self._commit_and_chain(writes, self.hidden[:n])
+                return None, None
+            cid, nonce = got
         if issue is not None:
             cid, nonce = issue()                               # the witness sends the challenge
         t0 = time.perf_counter()
+        stamps["start"] = time.monotonic_ns()
         c[0] = 1                                               # the challenge arrives
         while c[1] == 0 and not ef[1].query():
             pass
         t_park = time.perf_counter()
+        stamps["park"] = time.monotonic_ns()
         gid = int(c[1]) - 1 if at_gate is None else at_gate
         used = gid + cheat_gate if gid >= 0 else gid
         n0, n1, resp, ev = self.respond(chal_kb.gate_nonce(nonce, used), kind)
         stated = used + cheat_reply
         t1 = time.perf_counter()
         nonce2 = reply(cid, T, stated, resp) if reply is not None else None
+        stamps["reply"] = time.monotonic_ns()
         still = at_gate is not None or int(c[1]) - 1 == gid   # nothing on the forward's stream moved meanwhile
+        if hold is not None:                                   # SPEC 6.4: parked until the draw and the copy-out
+            hold(cid, dict(n0=n0, n1=n1, kind=kind))
+        if arrival is not None:                                # resume now: nothing below touches what the forward writes
+            c[0] = 0
+            stamps["resume"] = time.monotonic_ns()
+            snap = self._snapshot(T, ann)
         f = vf.fid(T + 1, j)
         if self.ws_chain:                                      # bookkeeping after the reply (not timed): owner map as parked
             self.fwdlog[f] = n
@@ -1033,7 +1068,9 @@ class Image:
             ms_rec = self.flush()
         else:
             ms_rec = self._commit_and_chain(writes, self.hidden[:n])
+        stamps["end"] = time.monotonic_ns()
         return dict(n0=n0, n1=n1, response=resp, ms_chain=ev[0].elapsed_time(ev[1]), ms_response=ev[1].elapsed_time(ev[2]),
+                    stamps=stamps,
                     response_ms=1e3 * (t1 - t0), pause_ms=1e3 * (t_park - t0), parked_gate=gid, frozen=still, nonce=nonce,
                     gate=stated, kind=kind,
                     ms_step=ef[0].elapsed_time(ef[1]), ms_records=ms_rec, t=T, inflight=T + 1, announced=ann,
@@ -1134,7 +1171,8 @@ class Image:
         at T they change is kept first (out["snap"], for evidence). reply(cid, T, gate, response root): the witness's
         call, made right after the response (gives out["nonce2"]). protocol=False: a timing run outside the protocol
         (no witness, no evidence): it writes the checkpoint buffer the next challenge overwrites anyway and swaps
-        nothing."""
+        nothing. out["stamps"]: time.monotonic_ns() at the start, after the reply is sent, at the end."""
+        stamps = dict(start=time.monotonic_ns())
         e = [torch.cuda.Event(enable_timing=True) for _ in range(3)]
         nb = self.chal.ck.numel() * 8
         rs = self._root_scratch(nb)
@@ -1149,6 +1187,7 @@ class Image:
         e[2].record()
         resp = self.root_out.cpu().numpy().tobytes()
         nonce2 = reply(cid, T, gate, resp) if reply is not None else None
+        stamps["reply"] = time.monotonic_ns()
         labels = self.labels()                 # the prover's own count (not sent; the verifier labels sampled reads)
         out = dict(n0=n0, n1=n1, nonce=nonce, kind=kind, response=resp, ms_flush=0.0, ms_chain=e[0].elapsed_time(e[1]),
                    ms_response=e[1].elapsed_time(e[2]), t=T,
@@ -1161,6 +1200,8 @@ class Image:
         if cki:
             out.update(cki)
             self._rotate_ck(resp)
+        stamps["end"] = time.monotonic_ns()
+        out["stamps"] = stamps
         return out
 
     def labels(self):
@@ -1204,6 +1245,34 @@ class Image:
         if r["kind"] in ("led", "hid", "ckp"):
             return dict(led=self.led_region, hid=self.hid_region, ckp=self.ck_regions[self.ckp_buf])[r["kind"]]
         return dict(kv=self.kv, pad=self.pad, ws=self.workspace, act=self.workspace)[r["kind"]]
+
+    def copy_reads(self, ch, nonce2: bytes, m: int):
+        """SPEC 6.4: while memory is as the challenge read it (its forward parked, no new step, its checkpoints still
+        in the current buffer), what the drawn elements read, copied to the host: every read's 1 KiB chunk, in the
+        challenge's stream. Each element's rounds are folded again from the copied bytes and must give its checkpoint.
+        ch: n0, n1, kind. Returns ({(region kind, index, chunk): bytes}, elements whose fold disagreed)."""
+        S, C, G, nl = self.chal.S, self.chal.C, self.G, self.chal.nlanes
+        NCK = S // C
+        cm = chal_kb.kind(ch.get("kind"))
+        K = cm.fold_keys(ch["n1"])
+        _, sB = self.streams()
+        out, bad = {}, 0
+        with torch.cuda.stream(sB):
+            ck = self.chal_of(ch.get("kind")).ck.view(nl, NCK).cpu().numpy().view(np.uint64)
+            for L_, k in witness_mod.draw(nonce2, m, nl, G, NCK):
+                x = chal.lane_x0(ch["n0"], L_) if k == 0 else int(ck[L_][k - 1])
+                for _ in range(C):
+                    blocks = []
+                    for page, blk in cm.round_addrs(x, L_ % G, G, self.npages, 1):
+                        reg, off = self.region_of(page)
+                        o = off + blk * cm.RB
+                        key = (reg["kind"], reg["idx"], o // 1024)
+                        if key not in out:
+                            out[key] = self._region_tensor(reg)[1024 * key[2]:1024 * key[2] + 1024].cpu().numpy().tobytes()
+                        blocks.append(out[key][o % 1024:o % 1024 + cm.RB])
+                    x = cm.round_fold(x, blocks, K)
+                bad += x != int(ck[L_][k])
+        return out, bad
 
     def evidence(self, ch, nonce2: bytes, m: int, snap=None, picks=None):
         """Openings for m elements (lane, segment) drawn by nonce2 after the response. Pass 1 replays the elements and
@@ -1290,6 +1359,7 @@ class Image:
                 else:
                     x = int(ck[L_][k])       # a slot being written (its version fixed by the gate) or bytes not kept
             els.append(el)
+        t_reads = time.time() - t0
         buf = self.lvbuf                                        # pass 2: trees
         for idx, rds in wreads.items():
             lev = self.wlev_host[idx]                           # the weights' trees, kept on the host since setup
@@ -1358,7 +1428,7 @@ class Image:
             el["open_in"] = None if el["seg"] == 0 else open_ck(el["lane"], el["seg"] - 1)
             el["open_out"] = open_ck(el["lane"], el["seg"])
         torch.cuda.synchronize()
-        return dict(elements=els, picks=picks, seconds=time.time() - t0)
+        return dict(elements=els, picks=picks, seconds=time.time() - t0, seconds_reads=t_reads)
 
     def _meta_openings(self, mreads, ch, snap, led_host, llev, buf, cm):
         """Openings of reads in the meta_chain regions.

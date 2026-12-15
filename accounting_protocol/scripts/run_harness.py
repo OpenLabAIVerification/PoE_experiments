@@ -339,6 +339,199 @@ def run_challenge(img, tag, m, fkeys, log, targets=None, pre_final=None):
     return out, ch, ev, dict(cid=cid, wrec=wrec, chrec=chrec, labinfo=labinfo)
 
 
+def stall_run(img, a, fkeys, log, res, cfg):
+    """--witness-proc RATE_HZ: the witness as a separate process (witness_proc.Link), challenging on its own Poisson
+    schedule (mean rate RATE_HZ, from the OS's random source) while the trace is replayed a.rounds times, every step's
+    stand-in forward gated (prover.step_with_pause with arrival). A challenge lands where the schedule puts it: during
+    a forward (it parks at its next gate, the reply goes out; with --policy hold (SPEC 6.4) the forward stays parked
+    until the draw has come and the drawn elements' reads are copied out (prover.copy_reads), with reply it resumes
+    right away; then the step ends; a nonce that comes
+    before the step's CUDA graph launch call has returned is seen only then: for large steps that call returns late)
+    or between steps (it waits for the step under way). After the draw the prover builds the openings (prover.evidence) before its next
+    step: the memory they read changes with it. Times: the prover's clock (time.monotonic_ns: the link's reader thread,
+    prover stamps) and the witness's (its sealed log, from its own start); the witness's start is placed on the
+    prover's clock between the bounds the one-way messages give (a prover message arrives after it is sent, a witness
+    message is received after it is sent). Commit-update openings and pruning at the end of each round (outside the
+    replay: challenges arriving then are marked); every challenge is verified at the end from the sealed log
+    (verify_offline.check). Writes OUT/stall.json."""
+    import collections
+    import threading
+    import witness_proc
+    rx, queue_, draws, cv, phase = {}, collections.deque(), {}, threading.Condition(), ["setup"]
+
+    def on_nonce(cid, nonce, kind):
+        rx[cid] = (time.monotonic_ns(), phase[0], kind)
+        queue_.append((cid, nonce))
+
+    def on_draw(cid, nonce2):
+        with cv:
+            draws[cid] = (nonce2, time.monotonic_ns())
+            cv.notify_all()
+
+    def arrival():
+        time.sleep(0)                  # lets the link's reader thread take the GIL while the main thread polls
+        return queue_.popleft() if queue_ else None
+
+    class Stamped:
+        """The prover's end, with the send time of every one-way message (for the clock bounds)."""
+
+        def __init__(self, link):
+            self.link, self.sent = link, {}
+
+        def schedule(self, t, j, S):
+            self.sent[("sched", t, j)] = time.monotonic_ns()
+            self.link.schedule(t, j, S)
+
+        def commit(self, t, R):
+            self.sent[("commit", t)] = time.monotonic_ns()
+            self.link.commit(t, R)
+
+    switch = sys.getswitchinterval()
+    sys.setswitchinterval(1e-4)        # a waiting thread (the link's reader) gets the GIL within 0.1 ms, not 5 ms
+    wpath = f"{a.out}/witness.log"
+    p0 = time.monotonic_ns()
+    link = witness_proc.Link(wpath, img.chainlog[0], m=a.elements, kind=KIND, rate_hz=a.witness_proc,
+                             on_nonce=on_nonce, on_draw=on_draw)
+    img.link = st = Stamped(link)
+
+    def reply(cid, T, gate, resp):
+        link.reply(cid, T, gate, resp)                       # one-way; the draw arrives on the reader thread
+
+    recs, kept, t_prev, held = [], [], 0, {}
+
+    def draw_of(cid):
+        with cv:
+            assert cv.wait_for(lambda: cid in draws, timeout=60), f"no draw for challenge {cid}"
+            return draws.pop(cid)
+
+    def hold(cid, part):
+        """SPEC 6.4, during a parked forward: the draw, then the drawn elements' reads copied out."""
+        nonce2, t_draw = draw_of(cid)
+        copied, bad = img.copy_reads(part, nonce2, a.elements)
+        held[cid] = dict(nonce2=nonce2, draw=t_draw, copied=time.monotonic_ns(), chunks=copied, fold_bad=bad)
+
+    def finish(ch, snap, cls, rnd, wname, k_, n, policy):
+        """After the reply: the draw, then the openings, before the next step."""
+        cid = ch["cid"]
+        phase[0] = "openings"
+        h = held.pop(cid, None)
+        nonce2, t_draw = (h["nonce2"], h["draw"]) if h else draw_of(cid)
+        ev = img.evidence(ch, nonce2, a.elements, snap)
+        t_open = time.monotonic_ns()
+        same = None
+        if h:                    # the bytes copied while parked against the openings' chunks (where they keep one)
+            same = [h["chunks"].get((rd["kind"], rd["idx"], rd["c"])) == rd["chunk"] for el in ev["elements"]
+                    for rd in el["reads"] if rd.get("chunk") is not None]
+        kept.append(dict(cid=cid, t=ch["t"], ev=ev,
+                         extras={k: ch[k] for k in ("last_step", "inflight_slots", "announced", "head") if k in ch}))
+        s = ch["stamps"]
+        recs.append(dict(cid=cid, kind=cls, round=rnd, policy=policy, workload=wname, step=k_, tokens=int(n),
+                         t=ch["t"], gate=ch.get("gate"), announced=len(ch["announced"]), arrived_during=rx[cid][1],
+                         ms_chain=round(ch["ms_chain"], 4), ms_response_root=round(ch["ms_response"], 4),
+                         evidence_s=round(ev["seconds"], 4), evidence_reads_s=round(ev["seconds_reads"], 4),
+                         **(dict(copied_chunks=len(h["chunks"]), copied_match=f"{sum(same)}/{len(same)}",
+                                 copied_fold_bad=h["fold_bad"]) if h else {}),
+                         prover_ns={k: v - p0 for k, v in dict(received=rx[cid][0], launch=s.get("launch"),
+                                                               launched=s.get("launched"), start=s["start"],
+                                                               park=s.get("park"), reply=s["reply"], draw=t_draw,
+                                                               copied=h["copied"] if h else None,
+                                                               resume=s.get("resume"), end=s["end"],
+                                                               openings=t_open).items()
+                                    if v is not None}))
+
+    log(f"witness process: Poisson schedule, mean rate {a.witness_proc} Hz; {a.rounds} round(s) of the trace "
+        f"({'first 200 steps' if a.quick else 'all steps'} of each workload), every forward gated; m = {a.elements}")
+    t_run = time.time()
+    for rnd in range(a.rounds):
+        policy = a.policy if a.policy != "alternate" else ("hold", "reply")[rnd % 2]
+        for wname in WORKLOADS:
+            tr = load_trace(a.trace, wname)
+            if a.quick:
+                tr = tr[:200]
+            for k_, (writes, exec_ms, step_ms, dec) in enumerate(tr):
+                while (got := arrival()) is not None:                  # arrived since the last step's forward ended
+                    phase[0] = "challenge"
+                    ch = img.challenge(got[1], 1, KIND, cid=got[0], reply=reply)
+                    finish(ch, None, "between steps", rnd, wname, k_, 0, policy)
+                phase[0] = "step"
+                n = writes.shape[0]
+                if n == 0:
+                    img.step(writes, dec)
+                    continue
+                ch, snap = img.step_with_pause(writes, None, 0.0, pieces=pieces_for(n), kind=KIND, reply=reply,
+                                               decode_only=dec, arrival=arrival, hold=hold if policy == "hold" else None)
+                if ch is not None:                                     # the forward parked (or had just ended)
+                    late = rx[ch["cid"]][0] < ch["stamps"]["launched"]
+                    finish(ch, snap, "during a step, its forward already done (gate -1)" if ch["parked_gate"] < 0 else
+                           "during the forward's launch call, parked when it returned" if late else
+                           "during a forward, parked at its next gate", rnd, wname, k_, n, policy)
+            log(f"  round {rnd} {wname}: {len(tr)} steps; challenges so far {len(recs)}; {time.time() - t_run:.0f} s")
+        # the round's commit-update openings (every commit since the previous challenge), then pruning
+        phase[0] = "round end"
+        for kc in kept:
+            if "ops" not in kc:
+                kc["ops"] = [img.transition_opening(u) for u in witness.draw_commits(t_prev, kc["t"])]
+                t_prev = kc["t"]
+        img.prune(t_prev)
+    phase[0] = "closed"
+    # a challenge still open at the end: answered between steps, so the witness's log has no open challenge
+    time.sleep(0.05)
+    got = arrival()
+    if got is not None:
+        ch = img.challenge(got[1], 1, KIND, cid=got[0], reply=reply)
+        finish(ch, None, "between steps", a.rounds, "end", 0, 0, "end")
+        kc = kept[-1]
+        kc["ops"] = [img.transition_opening(u) for u in witness.draw_commits(t_prev, kc["t"])]
+    link.close()
+    sys.setswitchinterval(switch)
+    sealed = open(wpath, "rb").read()
+    E = witness_log.read(sealed)
+    receipt = json.loads(sealed.splitlines()[-1])["sha256"]
+    lines = witness_log.commitments_only(sealed)
+    # the witness's start on the prover's clock: after every prover send minus its arrival, before every receive
+    # minus its send
+    lo, hi, wt = -2 ** 63, 2 ** 63, {}
+    for e in E:
+        key = ("sched", e["t"], e["j"]) if e["type"] == "sched" else ("commit", e["t"]) if e["type"] == "commit" else None
+        if key in st.sent:
+            lo = max(lo, st.sent[key] - e["t_ns"])
+        if e["type"] in ("nonce", "reply", "draw", "missed"):
+            wt.setdefault(e["cid"], {})[e["type"]] = e["t_ns"]
+    for r in recs:
+        w_ = wt[r["cid"]]
+        hi = min(hi, r["prover_ns"]["received"] + p0 - w_["nonce"], r["prover_ns"]["draw"] + p0 - w_["draw"])
+        r["witness_ns"] = dict(nonce=w_["nonce"], reply=w_["reply"], draw=w_["draw"])
+    clock = dict(origin_lo_ns=lo - p0, origin_hi_ns=hi - p0, width_us=round((hi - lo) / 1e3, 1))
+    log(f"clocks: the witness started between {clock['origin_lo_ns']} and {clock['origin_hi_ns']} ns after the link on "
+        f"the prover's clock ({clock['width_us']} µs apart); witness log {lines}, receipt {receipt}")
+    # verification of every challenge, from the sealed log alone (plus the prover's openings)
+    t_v, verdicts = time.time(), []
+    for kc in kept:
+        d = dict(cid=kc["cid"], witness_log=sealed, public=img.public(), verifier_keys=fkeys,
+                 private=dict(img.private_inputs(), openings=kc["extras"], transitions=kc["ops"], evidence=kc["ev"]))
+        try:
+            v = verify_offline.check(d, receipt, act_oracle=ORACLE if ORACLE is not None else verify_offline.no_replay)
+            verdicts.append(dict(cid=kc["cid"], accepted=v["accepted"], rejected=v["rejected"],
+                                 need_replay=v["need_replay"], rejected_first=v["rejected_first"][:2]))
+        except verify.Reject as e:
+            verdicts.append(dict(cid=kc["cid"], challenge_rejected=str(e)))
+        if ORACLE is not None:
+            ORACLE.restore()
+    bad = [v for v in verdicts if v.get("challenge_rejected") or v.get("rejected")]
+    log(f"verification from the sealed log: {len(verdicts) - len(bad)}/{len(verdicts)} challenges accepted"
+        + (f"; REJECTED {bad[:3]}" if bad else "") + f" ({time.time() - t_v:.0f} s)")
+    out = dict(rate_hz=a.witness_proc, rounds=a.rounds, policy=a.policy, quick=a.quick, elements=a.elements, kind=KIND, batch=a.batch,
+               workloads=WORKLOADS, steps_per_workload=200 if a.quick else None, clock=clock, receipt=receipt,
+               log_lines=lines, missed=lines.get("missed", 0), stray=lines.get("stray", 0), challenges=recs,
+               verification=verdicts, replay_s=round(time.time() - t_run, 1), gil_switch_interval_s=1e-4)
+    json.dump(dict(out, config=cfg, setup_s=round(img.t_setup, 1),
+                   meta=rowmeta.meta(__file__, extra_files=rowmeta.src_files())),
+              open(f"{a.out}/stall.json", "w"), indent=1)
+    res["stall"] = {k: v for k, v in out.items() if k not in ("challenges", "verification")}
+    log(f"stall run: {len(recs)} challenges ({dict(collections.Counter(r['kind'] for r in recs))}), "
+        f"{len(bad)} rejected; stall.json written")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -371,6 +564,13 @@ def main():
     ap.add_argument("--expect-remainder-mib", type=float, default=None, help="account check: expected remainder (overrides the profile)")
     ap.add_argument("--account-tol-mib", type=float, default=None, help="account check: tolerance (overrides the profile)")
     ap.add_argument("--setup-only", action="store_true", help="stop after setup and the account check")
+    ap.add_argument("--witness-proc", type=float, default=None, metavar="RATE_HZ", help="challenge stall run: the "
+                    "witness as a separate process (witness_proc.Link) on its Poisson schedule of this mean rate, the "
+                    "trace replayed --rounds times with every forward gated; writes stall.json (stall_run), no cheats")
+    ap.add_argument("--rounds", type=int, default=1, help="--witness-proc: replays of the trace")
+    ap.add_argument("--policy", default="hold", choices=["hold", "reply", "alternate"], help="--witness-proc: a parked "
+                    "forward resumes after the draw and the copy-out (hold, SPEC 6.4), right after the reply (reply: "
+                    "the emulation's openings are rebuilt from snapshots and replays), or rounds alternate (hold first)")
     ap.add_argument("--evidence-window", type=int, default=0, metavar="K", help="the evidence file is of a challenge "
                     "after K more pressure steps (default: of the pressure challenge itself)")
     a = ap.parse_args()
@@ -502,6 +702,12 @@ def main():
     img.reset_online()
     img.set_batching(a.batch)
     b3k.ext().fill(img.kv.data_ptr(), img.kv.numel(), 0, img.kt["kvfill"], b3k.TAG_KV)
+    if a.witness_proc:                                       # the witness as a separate process: the stall run only
+        stall_run(img, a, fkeys, log, res, cfg)
+        res["meta"] = rowmeta.meta(__file__, extra_files=rowmeta.src_files())
+        json.dump(res, open(f"{a.out}/results.json", "w"), indent=1, default=lambda o: o.hex() if isinstance(o, bytes) else str(o))
+        log("done (stall run)")
+        return
     WIT = witness.Witness(b"witness secret (harness)", img.chainlog[0], m=a.elements, kind=KIND)   # every commit checked
     img.link = WIT                                            # from here on: R_t and S_{t,j} go to the witness
     mark("reset after micro steps")
