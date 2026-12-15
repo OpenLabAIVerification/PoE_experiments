@@ -54,16 +54,12 @@ def draw(nonce2: bytes, m: int, nlanes: int, G: int, nck: int):
     return picks
 
 
-def draw_commits(nonce2: bytes, mt: int, lo: int, hi: int):
-    """The commits whose update (ledger, last-writer map) the prover must open: mt of the commits lo+1 .. hi (since the
-    previous challenge), all of them if there are fewer, in increasing order. mt = 0: every one of them (the ledger
-    root is then shown to be built only from chained, announced steps, and the prover keeps no older step lists)."""
-    import random
-    pool = list(range(lo + 1, hi + 1))
-    if mt == 0 or len(pool) <= mt:
-        return pool
-    rng = random.Random(int.from_bytes(hashlib.blake2b(nonce2 + b"commits", digest_size=16).digest(), "little"))
-    return sorted(rng.sample(pool, mt))
+def draw_commits(lo: int, hi: int):
+    """The commits whose update (ledger, last-writer map) the prover must open: every one of the commits lo+1 .. hi
+    (since the previous challenge), in increasing order (v1, mt = 0: the ledger root is then shown to be built only
+    from chained, announced steps, and the prover keeps no older step lists). Nothing is drawn any more; the name is
+    the source's."""
+    return list(range(lo + 1, hi + 1))
 
 
 NO_GATE = -(1 << 63)          # a reply between steps: no forward running, no gate
@@ -133,13 +129,6 @@ class Witness:
         f = st.unpack(frame[1:])
         on = dict(G=self.genesis, S=self.schedule, C=self.commit, R=self.receive_reply)[frame[:1].decode()]
         return on(*f, now=now)
-
-    def pending(self, t: int) -> int:
-        """Announcements logged for commit t."""
-        j = 0
-        while (t, j) in self.sched:
-            j += 1
-        return j
 
     # ---- challenges ----
     def issue(self, scheduled_ns=None):

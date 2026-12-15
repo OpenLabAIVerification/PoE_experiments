@@ -116,7 +116,7 @@ def checked(ch):
     (v1: a record the ledger names under Λ_T then needs nothing more than its entry), then the challenge record from
     the witness's log."""
     wrec, pub = WIT.record(ch["cid"]), img.proof_view()
-    ops = [img.transition_opening(u) for u in witness.draw_commits(wrec["nonce2"], wrec["mt"], wrec["t_prev"], wrec["t"])]
+    ops = [img.transition_opening(u) for u in witness.draw_commits(wrec["t_prev"], wrec["t"])]
     try:
         verify.check_transitions(pub, wrec, ops)
         for op in ops:

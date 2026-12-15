@@ -233,7 +233,7 @@ def check_transitions(pub, wrec, ops):
     element checks rely on it: a record the ledger names under Λ_T needs nothing more than its ledger entry."""
     if wrec["mt"] != 0:
         raise Reject("v1 checks every commit's update (mt = 0)")
-    if [op["t"] for op in ops] != witness_mod.draw_commits(wrec["nonce2"], 0, wrec["t_prev"], wrec["t"]):
+    if [op["t"] for op in ops] != witness_mod.draw_commits(wrec["t_prev"], wrec["t"]):
         raise Reject("transitions: not every commit since the previous challenge")
 
 
@@ -313,18 +313,15 @@ def check_ck(pub, resp_root, op, L_, k):
 
 
 def challenge_words(chrec):
-    """The verifier derives the nonce words itself: from the witness's nonce and, for a challenge during a step, the
-    parked gate stated in the reply. (Records without a nonce come from older runs.)"""
-    if "nonce" not in chrec:
-        return chrec["n0"], chrec["n1"]
+    """The verifier derives the nonce words itself: from the witness's nonce and, when steps were announced before the
+    reply, the gate stated in the reply (-1: they have all finished)."""
     eff = chal_kb.gate_nonce(chrec["nonce"], chrec["gate"]) if "gate" in chrec else chrec["nonce"]
     return chal.nonce_words(eff)
 
 
 def paused_layers(chrec):
-    if "gate" in chrec:
-        return chal_kb.layers_of_gate(chrec["gate"])
-    return chrec.get("paused_layers")
+    """KV layers the last announced step had written at its gate (all of them at gate -1); None: no step announced."""
+    return chal_kb.layers_of_gate(chrec["gate"]) if "gate" in chrec else None
 
 
 def act_pieces(n):
@@ -435,9 +432,11 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     raise Reject("ledger opening")
                 leaf = rd["ledger_chunk"][(s * 32) % 1024:(s * 32) % 1024 + 32]
                 ci = l * (SLOT // 1024) + within // 1024
-                if rd.get("inflight") and pl is not None:
+                if rd.get("inflight"):
                     # announced steps: exactly one version per read. A finished forward's slots hold its new record at
                     # every layer (as at gate -1); the last step's, below its gate's layer count; the content at T above
+                    if pl is None:
+                        raise Reject("slot being written, but the reply states no gate")
                     if l < (chal_kb.layers_of_gate(-1) if s in chrec.get("finished_set", ()) else pl):
                         if rd.get("new") is None:
                             raise Reject("announced step's slot: the new record is required here (a finished step, or "
@@ -457,21 +456,6 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                     _label(stats, active, "active")                 # being written by the running step
                     stats["kv_inflight"] = stats.get("kv_inflight", 0) + 1
                     blocks.append(ch_[off % 1024:off % 1024 + cm.RB])
-                    continue
-                if rd.get("inflight"):
-                    # old: what the slot held at T (filler, or the record the ledger names); new: the running step's
-                    # record for this slot (chained right after the step)
-                    if leaf == bytes(32):
-                        if not rd["old"].get("filler"):
-                            raise Reject("old version: ledger says filler")
-                        old_ch = b3k.fill_ref(fkeys["kvfill"], b3k.TAG_KV, c * 1024, 1024)
-                    else:
-                        check_record(pub, el, witness, s, ci, rd["old"], leaf)
-                        old_ch = rd["old"]["chunk"]
-                    check_record(pub, el, witness, s, ci, rd["new"], None, chrec["inflight"])
-                    _label(stats, active, "active")                 # being written by the running step
-                    stats["kv_inflight"] = stats.get("kv_inflight", 0) + 1
-                    blocks.append((old_ch[off % 1024:off % 1024 + 128], rd["new"]["chunk"][off % 1024:off % 1024 + 128]))
                     continue
                 if leaf == bytes(32):
                     if ch != b3k.fill_ref(fkeys["kvfill"], b3k.TAG_KV, c * 1024, 1024):
@@ -495,14 +479,7 @@ def verify_element(pub, chrec, fkeys, el, stats, witness, active=None, inflight=
                         _label(stats, active, "active" if h["req"] in active else "inactive")
                     stats["kv_record"] = stats.get("kv_record", 0) + 1
             blocks.append(ch[off % 1024:off % 1024 + cm.RB])
-        cand = [i for i, b in enumerate(blocks) if isinstance(b, tuple)]
-        if not cand:
-            x = cm.round_fold(x, blocks, K)
-            continue
-        if C != 1:
-            raise Reject("slots being written need one round per element")
-        x_out = check_ck(pub, chrec["response"], el["open_out"], L_, k)
-        x = _assign(x, blocks, cand, K, x_out, stats)
+        x = cm.round_fold(x, blocks, K)
     if x != check_ck(pub, chrec["response"], el["open_out"], L_, k):
         raise Reject("x_out")
     return True
@@ -580,30 +557,6 @@ def check_prev_response(chrec, replies):
     want = replies[chrec["seq"] - 1] if chrec["seq"] > 0 else None
     if chrec.get("prev_response") != want:
         raise Reject("previous response root")
-
-
-def _assign(x, blocks, cand, K, x_out, stats):
-    """Find old/new for each read of a slot being written (whole blocks first, then 16-byte pieces: a read can catch
-    a row half-written) such that the round's fold gives the opened checkpoint."""
-    import itertools
-    for combo in itertools.product((0, 1), repeat=len(cand)):
-        bl = list(blocks)
-        for i, v in zip(cand, combo):
-            bl[i] = blocks[i][v]
-        if chal.round_fold(x, bl, K) == x_out:
-            for v in combo:
-                stats["inflight_" + ("new" if v else "old")] = stats.get("inflight_" + ("new" if v else "old"), 0) + 1
-            return x_out
-    if len(cand) <= 2:
-        for combo in itertools.product(range(256), repeat=len(cand)):
-            bl = list(blocks)
-            for i, m in zip(cand, combo):
-                o, n = blocks[i]
-                bl[i] = b"".join((n if (m >> p) & 1 else o)[16 * p:16 * p + 16] for p in range(8))
-            if chal.round_fold(x, bl, K) == x_out:
-                stats["inflight_torn"] = stats.get("inflight_torn", 0) + len(cand)
-                return x_out
-    raise Reject("slot being written: neither old nor new content")
 
 
 @_malformed

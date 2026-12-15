@@ -153,7 +153,7 @@ def witness_view(img, cid, ch, ev, log, tag):
         log(f"  challenge {tag}: SAMPLE REJECTED: {e}")
     # the commits the witness drew: each one's ledger and last-writer-map update, checked on its own
     t1 = time.time()
-    ops = [img.transition_opening(u) for u in witness.draw_commits(wrec["nonce2"], wrec["mt"], wrec["t_prev"], wrec["t"])]
+    ops = [img.transition_opening(u) for u in witness.draw_commits(wrec["t_prev"], wrec["t"])]
     tr_bad = []
     try:
         verify.check_transitions(pub, wrec, ops)

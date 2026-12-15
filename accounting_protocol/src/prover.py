@@ -1234,6 +1234,8 @@ class Image:
         led_host = self.ledger.cpu().numpy().tobytes() if snap is None else snap["led"]
         inflight = set() if snap is None else set(snap["slots"].tolist())
         run = inflight if snap is None or "run" not in snap else set(snap["run"].tolist())     # the last announced step
+        # announced steps always come with a gate (-1: all finished; SPEC 6.3): exactly one version per read
+        assert not inflight or ch.get("paused_layers") is not None, "announced steps without a gate"
         cm = chal_kb.kind(ch.get("kind"))
         K = cm.fold_keys(ch["n1"])
         els, wreads, kvreads = [], {}, []
@@ -1286,7 +1288,7 @@ class Image:
                     x = cm.round_fold(x, blocks, K)
                     assert x == int(ck[L_][k]), "prover's own replay disagrees with its checkpoint"
                 else:
-                    x = int(ck[L_][k])       # a slot being written: old or new, the verifier works out which
+                    x = int(ck[L_][k])       # a slot being written (its version fixed by the gate) or bytes not kept
             els.append(el)
         buf = self.lvbuf                                        # pass 2: trees
         for idx, rds in wreads.items():
@@ -1313,7 +1315,7 @@ class Image:
             lc = s * 32 // 1024
             rd["ledger_chunk"] = led_host[1024 * lc:1024 * lc + 1024]
             rd["ledger_path"] = b3k.path_from_levels(llev, lc)
-            if rd.get("inflight") and ch.get("paused_layers") is not None:
+            if rd.get("inflight"):
                 # announced steps: a finished one's slots hold its new record at every layer; the last one's below
                 # paused_layers (its gate), the old content above
                 rd["chunk"] = None
@@ -1326,19 +1328,6 @@ class Image:
                     rd["old"] = dict(filler=True)
                 else:
                     rd["old"] = self.old_record_evidence(s, rd["layer"], rd["sub"], snap)
-                continue
-            if rd.get("inflight"):
-                # both candidates: the slot's content before the step (filler, or its old record rebuilt by replay)
-                # and its new record from the step
-                rd["chunk"] = None
-                if led_host[32 * s:32 * s + 32] == bytes(32):
-                    rd["old"] = dict(filler=True)
-                else:
-                    rd["old"] = self.old_record_evidence(s, rd["layer"], rd["sub"], snap)
-                rd["new"] = self.new_record_evidence(s, rd["layer"], rd["sub"])
-                t_n = rd["new"]["write_t"]
-                if t_n not in el["steps"]:
-                    el["steps"][t_n] = self.step_open(t_n)
                 continue
             if led_host[32 * s:32 * s + 32] == bytes(32):
                 continue

@@ -118,11 +118,10 @@ st = verify.stair_update(verify.stair_update(verify.stair_update([], 4096, 1), 1
 assert st == [(8192, 3)], st
 st = verify.stair_update(verify.stair_update([], 8192, 1), 2048, 2)
 assert [verify.stair_owner(st, c) for c in (0, 1, 2, 7, 8)] == [2, 2, 1, 1, -1]
-# commit draw: since the previous challenge, sorted, all of them if few
-assert witness.draw_commits(b"x", 8, 10, 14) == [11, 12, 13, 14]
-d = witness.draw_commits(b"x", 8, 10, 500)
-assert len(d) == 8 and d == sorted(set(d)) and all(10 < u <= 500 for u in d)
-assert witness.draw_commits(b"x", 0, 10, 500) == list(range(11, 501))      # mt = 0: every commit since the last one
+# the commits to check: every one since the previous challenge, in order (v1, mt = 0); the witness refuses mt != 0
+assert witness.draw_commits(10, 14) == [11, 12, 13, 14] and witness.draw_commits(10, 500) == list(range(11, 501))
+assert witness.draw_commits(3, 3) == []
+assert raises(lambda: witness.Witness(b"s", b"g" * 32, m=16, mt=8), ValueError), "mt != 0 refused"
 
 
 # ---------------- the witness logs, the verifier rejects (SPEC 6.1, 6.2, 8.1; R2, R6, R7, G2) ----------------
