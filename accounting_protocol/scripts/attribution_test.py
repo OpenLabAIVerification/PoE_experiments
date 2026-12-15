@@ -13,7 +13,9 @@ Every challenge checks every commit's update since the previous one (v1). Batche
 commit are announced steps whose forward has finished (SPEC 6.3): a challenge between steps states T and gate -1, one
 during a step the parked gate, with several steps in flight; a challenge at every gate of a small step, with and without
 a batched step pending; a cheat only the rule for finished steps catches; the boundary of the memory checks (slots
-declared after the nonce, records over other data: accepted); malformed evidence at every entry point of the verifier.
+declared after the nonce, records over other data: accepted); malformed evidence at every entry point of the verifier;
+a challenge that arrives as a forward ends (gate -1), held until the draw with the drawn reads copied out (SPEC 6.4),
+whose commit must take the forward's output rows.
 Requirement G1: sampled reads of KV filler, the pad and workspace filler get no credit (each read's class from the
 reference: the slot from its address and the committed write lists, the workspace's painted owner), and a prover's
 claim cannot turn them into credit.
@@ -23,6 +25,7 @@ import os
 import sys
 import time
 
+import blake3
 import numpy as np
 import torch
 
@@ -642,6 +645,54 @@ check(len(picks) > 0 and not bad and stats.get("inflight_new", 0) > 0,
       f"this study {sorted({r for _, r in bad})}")
 img.set_batching(0)
 img.step(writes(16, range(len(s8)), s8))                 # the slots written again by an honest step
+
+# ---------------- 10. hold at gate -1 (SPEC 6.4) ----------------
+# The nonce is seen once the step's forward has finished (gate -1). The prover holds until the draw and copies out
+# what the drawn elements read (prover.copy_reads), then commits the step. The commit must take the output rows the
+# forward wrote: the copy-out may not use memory the step still needs.
+print("10. hold at gate -1: the forward finished before the nonce is seen; the drawn reads copied out, then the commit")
+img.set_batching(0)
+s10 = np.arange(1100, 1116)
+held = {}
+
+
+def arrival10():
+    """The witness's nonce, seen only after the forward has ended (gate -1)."""
+    if "cid" in held:
+        return None
+    torch.cuda.synchronize()
+    held["cid"], nonce_ = WIT.issue()
+    return held["cid"], nonce_
+
+
+def reply10(cid_, t_, gate_, resp_):
+    held["nonce2"] = WIT.reply(cid_, t_, gate_, resp_)
+    return held["nonce2"]
+
+
+def hold10(cid_, part):
+    held["rows"] = img.hidden[:len(s10)].view(torch.uint8).cpu().numpy().tobytes()   # the forward's output rows
+    held["chunks"], held["fold_bad"] = img.copy_reads(part, held["nonce2"], WIT.m)
+
+
+T10 = img.t
+ch, snap = img.step_with_pause(writes(19, range(len(s10)), s10), None, 0, pieces=prover.act_pieces(len(s10)),
+                               kind="lane128", reply=reply10, arrival=arrival10, hold=hold10)
+check(ch is not None and ch["parked_gate"] == -1 and ch["gate"] == -1 and img.t == T10 + 1,
+      f"the challenge came after the forward's end: reply states commit {T10}, gate {None if ch is None else ch['gate']}; "
+      f"commit {T10 + 1} after the hold")
+HB = prover.HID * 2
+want = b"".join(blake3.blake3(held["rows"][HB * i:HB * (i + 1)], key=keys.rec).digest() for i in range(len(s10)))
+check(img.hidlog[T10 + 1] == want, f"commit {T10 + 1}'s output-row digests are those of the forward's output rows "
+      f"({len(s10)} rows), after a copy-out of {len(held['chunks'])} chunks")
+ev = img.evidence(ch, ch["nonce2"], WIT.m, snap)
+same = [held["chunks"].get((rd["kind"], rd["idx"], rd["c"])) == rd["chunk"] for el in ev["elements"]
+        for rd in el["reads"] if rd.get("chunk") is not None]
+chrec = checked(ch)
+ok, bad, stats = verify_all(chrec, ev)
+check(held["fold_bad"] == 0 and same and all(same) and not bad,
+      f"copied chunks = the openings' chunks ({sum(same)}/{len(same)}), {held['fold_bad']} elements whose copied rounds "
+      f"missed their checkpoint; {len(ok)}/{len(ev['elements'])} drawn elements accepted {sorted({r for _, r in bad})}")
 
 # ---------------- 5. every commit checked: the prover drops older step lists ----------------
 print("5. every commit's update checked at each challenge; the prover drops what no later proof needs")

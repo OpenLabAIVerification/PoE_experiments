@@ -1309,29 +1309,39 @@ class Image:
         return dict(kv=self.kv, pad=self.pad, ws=self.workspace, act=self.workspace)[r["kind"]]
 
     def _gather_chunks(self, need):
-        """need: {region number: set of 1 KiB chunk indices}. Per region one index_select over the region's chunks
-        into the step output rows (idle while a forward is parked and between steps; the forward writes them only at
-        its end), then one copy to the host, in the current stream. Returns {(region number, chunk): bytes}."""
+        """need: {region number: set of 1 KiB chunk indices}. In batches of up to 256 chunks: per region one
+        index_select over the region's chunks into the step's record buffer (rec, max_tokens x 32 bytes; the indices
+        in kvd), then one copy to the host, in the current stream. Those two buffers are idle until the step's commit
+        writes them (the previous commit's records and KV digests went to the host when it was made). Not the step
+        output rows: a forward that ended before the challenge (gate -1) has its output rows there, and its commit
+        still reads them. Returns {(region number, chunk): bytes}."""
         order = [(ri, c) for ri in sorted(need) for c in sorted(need[ri])]
-        nk = len(order)
-        out = self._scratch(0, nk * 1024).view(nk, 1024)
-        idx = self._scratch(nk * 1024, nk * 8).view(torch.int64)
-        idx.copy_(torch.from_numpy(np.array([c for _, c in order], dtype=np.int64)))
-        o = 0
-        for ri in sorted(need):
-            k = len(need[ri])
-            src = self._region_tensor(self.regions[ri])
-            torch.index_select(src[:src.numel() // 1024 * 1024].view(-1, 1024), 0, idx[o:o + k], out=out[o:o + k])
-            o += k
-        host = out.cpu().numpy()                                # the one copy to the host
-        return {key: host[i].tobytes() for i, key in enumerate(order)}
+        cap = self.rec.numel() * 4 // 1024                     # chunks per batch
+        rec_b, kvd_i = self.rec.view(-1).view(torch.uint8), self.kvd.view(-1).view(torch.int64)
+        got = {}
+        for b in range(0, len(order), cap):
+            part = order[b:b + cap]
+            nk = len(part)
+            out, idx = rec_b[:nk * 1024].view(nk, 1024), kvd_i[:nk]
+            idx.copy_(torch.from_numpy(np.array([c for _, c in part], dtype=np.int64)))
+            o = 0
+            for ri in sorted({ri for ri, _ in part}):
+                k = sum(1 for r_, _ in part if r_ == ri)
+                src = self._region_tensor(self.regions[ri])
+                torch.index_select(src[:src.numel() // 1024 * 1024].view(-1, 1024), 0, idx[o:o + k], out=out[o:o + k])
+                o += k
+            host = out.cpu().numpy()                            # one copy to the host per batch
+            got.update({key: host[i].tobytes() for i, key in enumerate(part)})
+        return got
 
     def copy_reads(self, ch, nonce2: bytes, m: int):
         """SPEC 6.4: while memory is as the challenge read it (its forward parked, no new step, its checkpoints still
         in the current buffer), what the drawn elements read, copied to the host: every read's 1 KiB chunk, gathered
-        on the GPU in the challenge's stream (_gather_chunks: per round of the elements, an index_select per region and
-        one copy to the host). Each element's rounds are folded again from the copied bytes and must give its
-        checkpoint. ch: n0, n1, kind. Returns ({(region kind, index, chunk): bytes}, elements whose fold disagreed)."""
+        on the GPU in the challenge's stream (_gather_chunks: per round of the elements, in batches of up to 256 chunks,
+        an index_select per region and one copy to the host). Each element's rounds are folded again from the copied
+        bytes and must give its checkpoint. ch: n0, n1, kind. Returns ({(region kind, index, chunk): bytes}, elements
+        whose fold disagreed). Nothing the step still needs is touched: _gather_chunks writes only the record buffers
+        the step's commit refills."""
         S, C, G, nl = self.chal.S, self.chal.C, self.G, self.chal.nlanes
         NCK = S // C
         cm = chal_kb.kind(ch.get("kind"))
