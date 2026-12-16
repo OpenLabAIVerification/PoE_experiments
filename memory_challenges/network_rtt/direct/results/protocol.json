@@ -1,0 +1,53 @@
+{
+  "gpu_model": "H100 NVL",
+  "power_limit_w": null,
+  "cuda_toolkit_major": 13,
+  "request_bytes": 40,
+  "reply_bytes": 72,
+  "mailbox_kib": {
+    "split": 4,
+    "local": 64
+  },
+  "frame_test": {
+    "valid": 4096,
+    "invalid": 4096
+  },
+  "trials": [
+    {
+      "job_id": "udp-dense",
+      "command": "python udp.py udp_dense busy",
+      "script_sha256": "af264db485ea9ac87182f07144929e087d79f7e489747fa4b5f1f57549f751ae",
+      "torch": "2.13.0+cu130"
+    },
+    {
+      "job_id": "udp-sparse",
+      "command": "python udp.py udp_sparse sparse",
+      "script_sha256": "af264db485ea9ac87182f07144929e087d79f7e489747fa4b5f1f57549f751ae",
+      "torch": "2.13.0+cu130"
+    },
+    {
+      "job_id": "rc-dense",
+      "command": "python local_inference.py rc_dense busy",
+      "script_sha256": "8016079c59c56b4f6757793028f9e3fb1259f3db8cc9df963846c2822d82b033",
+      "torch": "2.13.0+cu130"
+    },
+    {
+      "job_id": "rc-sparse",
+      "command": "python local_inference.py rc_sparse sparse",
+      "script_sha256": "8016079c59c56b4f6757793028f9e3fb1259f3db8cc9df963846c2822d82b033",
+      "torch": "2.13.0+cu130"
+    },
+    {
+      "job_id": "control",
+      "command": "python split.py control local 100000 20000",
+      "script_sha256": "9c98534cb3d12cacb09839c1ea4e88757d0f035865bc8eeb0da0e6df614c1285",
+      "torch": null
+    },
+    {
+      "job_id": "pause",
+      "command": "PAUSE_LOCAL_RESPONDER=1 python split.py pause local 150000 20000",
+      "script_sha256": "9c98534cb3d12cacb09839c1ea4e88757d0f035865bc8eeb0da0e6df614c1285",
+      "torch": null
+    }
+  ]
+}

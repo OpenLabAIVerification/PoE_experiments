@@ -8,6 +8,8 @@
 
 The **witness** ran on CPU only. The **responder** fetched nonce-selected bytes from a GPU while the same GPU ran continuous inference. The synthetic read measures transport, dispatch and scheduling with a small GPU operation. A full memory challenge would add different computational costs. These timings alone cannot establish that a prover holds the model in memory.
 
+The [GPU-controlled responder study](direct/) uses the same challenge format. It tests whether replies continue while the responder process is stopped and measures the cost of letting the GPU drive UDP.
+
 ## Reproduce the results
 
 From this directory, the Python standard library is sufficient for the published tables.

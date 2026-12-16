@@ -1,0 +1,11 @@
+{
+  "mode": "split",
+  "schedule": "control",
+  "n": 100000,
+  "per": 10000,
+  "blocks": 10,
+  "hz": 20000,
+  "warm": 128,
+  "skip": 0,
+  "inference": false
+}

@@ -77,8 +77,10 @@ def command(smoke, args):
     ]
 
 
-def measure(path, cfg, witness, responder):
-    lib = c.CDLL("./build/responder.so")
+def measure(
+    path, cfg, witness, responder, *, library=ROOT / "build/responder.so", record="server.bin"
+):
+    lib = c.CDLL(str(library))
     lib.serve.argtypes = [
         c.c_int,
         c.c_char_p,
@@ -120,7 +122,7 @@ def measure(path, cfg, witness, responder):
                 b"tagged" if cfg["inference"] else b"cpu",
                 seed,
                 keys,
-                os.fsencode(path / "server.bin"),
+                os.fsencode(path / record),
             )
             bound = control.recv(2, socket.MSG_WAITALL)
             if len(bound) != 2:
@@ -139,7 +141,7 @@ def measure(path, cfg, witness, responder):
                 peer.terminate()
 
 
-def with_inference(path, cfg, witness, responder):
+def with_inference(path, cfg, witness, responder, measurement=measure):
     load_cpus = set(cpus("POE_LOAD_CPUS"))
     if load_cpus.intersection(cfg["responder"]) or not load_cpus.issubset(os.sched_getaffinity(0)):
         raise ValueError("Use separate, allocated CPUs for inference")
@@ -183,7 +185,7 @@ def with_inference(path, cfg, witness, responder):
             print("window,start,end,prefill_ms,decode_ms", file=cycles)
             for phase in ("before", "overlap", "after"):
                 if phase == "overlap":
-                    job = pool.submit(measure, path, cfg, witness, responder)
+                    job = pool.submit(measurement, path, cfg, witness, responder)
                     while not job.done():
                         print(phase, *work.cycle(), sep=",", file=cycles)
                     job.result()
