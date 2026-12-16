@@ -1,0 +1,12 @@
+{
+  "mode": "local",
+  "schedule": "sparse",
+  "n": 96,
+  "per": 24,
+  "blocks": 4,
+  "hz": 3,
+  "warm": 128,
+  "skip": 0,
+  "inference": true,
+  "overlap_cycles": 164
+}

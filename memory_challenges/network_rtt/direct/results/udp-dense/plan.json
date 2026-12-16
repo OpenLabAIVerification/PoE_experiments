@@ -1,0 +1,12 @@
+{
+  "mode": "udp",
+  "schedule": "million",
+  "n": 1000000,
+  "per": 25000,
+  "blocks": 40,
+  "hz": 20000,
+  "warm": 128,
+  "skip": 16,
+  "inference": true,
+  "overlap_cycles": 519
+}
