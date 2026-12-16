@@ -1,0 +1,9 @@
+{
+  "model": "Qwen3-4B",
+  "precision": "BF16",
+  "batch": 4,
+  "prefix_tokens": 256,
+  "decode_steps": 16,
+  "response_bytes": 32,
+  "allocation_gib": 1
+}

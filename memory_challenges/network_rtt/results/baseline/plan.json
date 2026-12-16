@@ -1,0 +1,9 @@
+{
+  "rounds": 40,
+  "packets_per_block": 25000,
+  "warmup": 128,
+  "skipped_per_block": 16,
+  "wait_rate_hz": 20000,
+  "busy_poll_us": 25,
+  "inference": true
+}
