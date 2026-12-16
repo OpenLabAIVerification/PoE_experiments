@@ -1,0 +1,146 @@
+{
+ "passed": true,
+ "evidence": "evidence_pressure.json.gz",
+ "cid": 5,
+ "setup_sha256": "462c1bdf0014e73c6d875f0084c06a3d81ff509ad4642f0e14df4d508e994db5",
+ "setup_from": "the evidence file itself (the shipped row predates the setup hash)",
+ "notes": [
+  "shipped file: ACCEPTED with its receipt and the setup record 462c1bdf0014e73c...: 16/16 elements, reads {'label_active': 192, 'kv_record': 196, 'label_inactive': 5, 'inflight_new': 1, 'kv_inflight': 1, 'pad': 58, 'led': 1}, 4 commit updates, log lines {'plan': 1, 'genesis': 1, 'sched': 865, 'commit': 161, 'nonce': 6, 'reply': 6, 'draw': 6, 'close': 1}, 1.2 s",
+  "note: commit 1's line changed and the log resealed is ACCEPTED without the receipt (outside the verified challenge's window, bound only by the receipt)",
+  "note: without --setup these are ACCEPTED (the layout and filler keys then come from the file, unbound): the forged layout (8/8 elements, reads {'pad': 128}, 32 MiB claimed); resp_bytes doubled; nslots + 32; nled + 32; region 2's kind hid -> pad; the KV filler key"
+ ],
+ "checks": [
+  {
+   "ok": true,
+   "what": "REJECTED the file's challenge 5, the verifier checks challenge 6: the file holds challenge 5, not challenge 6"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED one byte of an opened chunk (element (272, 177), a kv read): 1 of 16 elements rejected: record opening"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED request id + 2**32 in 196 KV reads' headers (the same records): 13 of 16 elements rejected: malformed evidence (header field req outside its 32-bit range)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED request id + 2**32 in the last commit's records (the active set): malformed evidence (header field req outside its 32-bit range)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED commit 160's line of the witness's log, as shipped (seal unchanged): witness log: seal"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same line, log resealed, checked against the witness's receipt: witness log: not the file of this receipt"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the same line, log resealed, no receipt (the chain no longer matches): transition: commit not the chain's"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED commit 1's line (outside the window), log resealed, checked against the receipt: witness log: not the file of this receipt"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a field added to a log line, resealed, no receipt (C5): witness log: fields ['slots'] of a commit line"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a layout, geometry and filler keys of the prover's choosing (16 pages of pad), with a real witness's log and receipt: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED resp_bytes doubled, with the setup record: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED nslots + 32, with the setup record: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED nled + 32, with the setup record: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED region 2's kind hid -> pad, with the setup record: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED the KV filler key, with the setup record: setup: the file's public record or filler keys are not the verifier's setup record"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED truncated file: evidence file: unreadable (EOFError: Compressed file ended before the end-of-stream marker was reached)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED not gzip: evidence file: unreadable (BadGzipFile: Not a gzipped file (b'\\x00\\x00'))"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED one byte of the compressed stream: evidence file: unreadable (BadGzipFile: CRC check failed 0x214e85a != 0x6dd80279)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED not JSON: evidence file: unreadable (JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1))"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED another format: evidence file: not of format accounting-evidence/1"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED bad hex: evidence file: malformed (ValueError: non-hexadecimal number found in fromhex() arg at position 0)"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED unknown tag: evidence file: unknown tag ['$pickle']"
+  },
+  {
+   "ok": true,
+   "what": "REJECTED a part missing: malformed evidence (KeyError: 'evidence')"
+  }
+ ],
+ "unbound_without_setup": [
+  "the forged layout (8/8 elements, reads {'pad': 128}, 32 MiB claimed)",
+  "resp_bytes doubled",
+  "nslots + 32",
+  "nled + 32",
+  "region 2's kind hid -> pad",
+  "the KV filler key"
+ ],
+ "meta": {
+  "date_utc": "2026-12-15T05:33:37Z",
+  "command": "scripts/offline_test.py results/tests/2026-12-15/offline_test.json",
+  "script_sha256": {
+   "scripts/offline_test.py": "0746fc8345e8e27587d64c6ac37fb60a7bb2abaddcde5b13a84c27f38a6d62c6",
+   "scripts/verify_offline.py": "4f4ddde11c522f7ed4188d1acc6757987e4fadc5436682a135d1c2849ef2cf23",
+   "src/account.py": "6f9588b67acaaf270f8da44c83c8c311352c64d932da1cddb91975e583c8b3ab",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "c5f118dc8f5c26dbffd886b365b3832e2931e70f961ab12c7425c2b60d1b7d06",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "95d3167ac79a295052b1aa0f547fbd9c5ec0a57f1bbc2d0d0cd31a3120142d5d",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "21d52ca125e00ba1874345364b602218fbdb67c63cc07bcb7bdc2b58ce1f6aaf",
+   "src/witness_log.py": "96b238eb9e27df9ef6b90c40dd8801378e3aea68b58f8fe4fbde52c77376efff",
+   "src/witness_proc.py": "e6f13fd3c97fd977e243b1d124e1b4ea5fc3920277d6cec63c134a71fe845881"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": null,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T05:33:51Z",
+  "files_changed_during_run": []
+ }
+}

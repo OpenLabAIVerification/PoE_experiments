@@ -1,0 +1,31 @@
+{
+  "reference": "0e9d37c693fc728599d7835edc7f2821951a6ad406fbc3a67de8641cc2c4e0f4",
+  "policy": "scope/v1:nonce[0]&1=0:joint,1:kv+pad",
+  "board": 2,
+  "limits": {
+    "joint/bulk": {
+      "n": 32,
+      "deadline_ns": 60850422
+    },
+    "joint/scatter": {
+      "n": 285,
+      "deadline_ns": 4695688
+    },
+    "joint/chunk_c2": {
+      "n": 586,
+      "deadline_ns": 3638768
+    },
+    "dynamic/bulk": {
+      "n": 26,
+      "deadline_ns": 22027162
+    },
+    "dynamic/scatter": {
+      "n": 310,
+      "deadline_ns": 5014923
+    },
+    "dynamic/chunk_c2": {
+      "n": 517,
+      "deadline_ns": 3548057
+    }
+  }
+}

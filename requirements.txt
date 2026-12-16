@@ -17,6 +17,7 @@ matplotlib==3.11.2
 PyYAML==6.0.1               # master_rotation.declared_scheme reads RedHat's recipe.yaml
 nvidia-ml-py==13.615.71     # pynvml: power and clock telemetry
 ninja==1.13.2               # torch.utils.cpp_extension.load_inline builds the CUDA kernels
+blake3==1.0.12              # memory_challenges/serving_accounting_protocol: CPU references and the verifier
 lm-eval==0.4.13             # honest_cost/quality_neuron_side/neuron_bench.py: ARC, HellaSwag, MMLU
 jupyter                     # the analysis notebooks
 # optional: fast_hadamard_transform==1.1.0 (one variant of transform_overhead/hidden_speed.py)

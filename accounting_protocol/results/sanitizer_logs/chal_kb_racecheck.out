@@ -1,0 +1,4 @@
+========= COMPUTE-SANITIZER
+replay: 5 lanes x 4 rounds equal to the host
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+rc 0

@@ -1,0 +1,231 @@
+{
+ "config": "trace_v1_w30",
+ "startup_seconds": 26.2,
+ "capacity_tokens": 88416,
+ "kv_blocks": 5527,
+ "blocks_pinned": 5527,
+ "workload_cap_tokens": 88416,
+ "workloads": {
+  "mixed": {
+   "requests": 3680,
+   "steps": 40213,
+   "seconds": 1832.52,
+   "finished": 3680,
+   "prompt_tokens": 6734203,
+   "generated_tokens": 991402,
+   "checks": {
+    "steps": 40213,
+    "writes": 4991445,
+    "records": 4991445,
+    "spot_records": 403,
+    "ledger_slots_written": 88416
+   },
+   "failures": [],
+   "fingerprint": {
+    "checks": 203,
+    "changed": 314159,
+    "changed_not_scheduled": 0,
+    "scheduled_unchanged": 0
+   },
+   "preemptions": 0,
+   "resumes": 0,
+   "npz_array_bytes": {
+    "lens": 321704,
+    "writes": 119794680,
+    "tok": 19965780,
+    "bind": 15499712,
+    "bind_lens": 321704,
+    "wrange": 23793672,
+    "wrange_lens": 321704,
+    "release": 29432,
+    "release_lens": 321704,
+    "finished": 29432,
+    "finished_lens": 321704,
+    "preempted": 0,
+    "preempted_lens": 321704,
+    "new_reqs": 88320,
+    "new_lens": 321704,
+    "cached_reqs": 31607136,
+    "cached_lens": 321704,
+    "rec_digest": 1286816,
+    "ledger_root": 1286816,
+    "step_us": 321704,
+    "sampled": 321704,
+    "final_release": 8
+   },
+   "npz_file_bytes": 48229825,
+   "torch_reserved_end": 95248449536
+  },
+  "saturating": {
+   "requests": 640,
+   "steps": 43306,
+   "seconds": 1818.65,
+   "finished": 640,
+   "prompt_tokens": 1488011,
+   "generated_tokens": 1068064,
+   "checks": {
+    "steps": 43306,
+    "writes": 3067704,
+    "records": 3067704,
+    "spot_records": 434,
+    "ledger_slots_written": 88416
+   },
+   "failures": [],
+   "fingerprint": {
+    "checks": 218,
+    "changed": 175044,
+    "changed_not_scheduled": 0,
+    "scheduled_unchanged": 1
+   },
+   "preemptions": 449,
+   "resumes": 449,
+   "npz_array_bytes": {
+    "lens": 346448,
+    "writes": 73624896,
+    "tok": 12270816,
+    "bind": 7250432,
+    "bind_lens": 346448,
+    "wrange": 25634064,
+    "wrange_lens": 346448,
+    "release": 8704,
+    "release_lens": 346448,
+    "finished": 5120,
+    "finished_lens": 346448,
+    "preempted": 3592,
+    "preempted_lens": 346448,
+    "new_reqs": 15360,
+    "new_lens": 346448,
+    "cached_reqs": 34158272,
+    "cached_lens": 346448,
+    "rec_digest": 1385792,
+    "ledger_root": 1385792,
+    "step_us": 346448,
+    "sampled": 346448,
+    "final_release": 8
+   },
+   "npz_file_bytes": 32386264,
+   "torch_reserved_end": 95248449536
+  }
+ },
+ "workload_definitions": {
+  "module": "src/vllm_obs/w30.py",
+  "rate": 2.0,
+  "n_saturating": 640,
+  "quick": false,
+  "mixed": {
+   "requests": 3680,
+   "prompt_tokens": 6734203,
+   "output_tokens": 991402
+  },
+  "saturating": {
+   "requests": 640,
+   "prompt_tokens": 1488011,
+   "output_tokens": 1068064
+  }
+ },
+ "end_classes": {
+  "classes": {
+   "weights": 65535420416,
+   "kv": 23181918208,
+   "tracer": 6307840,
+   "other_torch": 257798656,
+   "reserved_free": 5843379712,
+   "graph_pool": 423624704,
+   "graph_pool_allocated": 0,
+   "outside_torch": 1305280512,
+   "free": 3397976064
+  },
+  "cuda_total": 99951706112,
+  "torch_reserved": 95248449536,
+  "torch_allocated": 88981445120,
+  "segments": 290,
+  "closes": true,
+  "param_bytes": 65524246528,
+  "kv_storage_bytes": 23181918208,
+  "tracer_storage_bytes": 6306112,
+  "nvml_total": 100485038080,
+  "nvml_reserved": 533331968,
+  "nvml_used": 96553730048,
+  "nvml_free": 3397976064,
+  "board_reserve": 533331968
+ },
+ "end_torch_reserved": 95248449536,
+ "end_nvml_used": 97087062016,
+ "runner": "vllm.v1.worker.gpu_model_runner.GPUModelRunner",
+ "async_scheduling": false,
+ "weights": {
+  "tensors": 515,
+  "cpu_tensors": 515,
+  "vllm_tensors": 515,
+  "matching": 515,
+  "mismatches": [],
+  "roots": {
+   "cpu": "00deaacc980712f5fa05107fd69cff960514a873aa72748ffd5d58eb0185490b",
+   "gpu_load": "00deaacc980712f5fa05107fd69cff960514a873aa72748ffd5d58eb0185490b",
+   "gpu_end": "00deaacc980712f5fa05107fd69cff960514a873aa72748ffd5d58eb0185490b"
+  },
+  "roots_equal": true,
+  "bytes": 65524246528,
+  "challenged_bytes": 65519222784,
+  "under_one_page": {
+   "tensors": 257,
+   "bytes": 1353728,
+   "kinds": [
+    "input_layernorm",
+    "k_norm",
+    "norm",
+    "post_attention_layernorm",
+    "q_norm"
+   ]
+  },
+  "tails": {
+   "tensors": 2,
+   "bytes": 3670016,
+   "names": [
+    "lm_head.weight",
+    "model.embed_tokens.weight"
+   ]
+  },
+  "gpu_seconds": {
+   "load": 0.12,
+   "end": 0.08
+  },
+  "cpu_file_sha256": "cd5d5ea3190ebb2a2eb57226ebf5535235046e11e494faa1a3c77cdcf2feeeac",
+  "cpu_root": "00deaacc980712f5fa05107fd69cff960514a873aa72748ffd5d58eb0185490b"
+ },
+ "meta": {
+  "date_utc": "2026-12-15T02:15:16Z",
+  "command": "scripts/vllm_trace_v1.py --out results/vllm_trace_v1_30min --workloads w30 --weights results/vllm_trace_v1_30min/weights_cpu.json --fingerprint 200 --spot 100",
+  "script_sha256": {
+   "scripts/vllm_trace_v1.py": "397b9cfacd4f71c248ef505f46c1c0003d213c09e9b05e5d7ddf7bae012923ae",
+   "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/prover.py": "bff4b7ee3889b55a50b6848c470dc47ee2c45e26bd38943c9700ff1ea185c4d7",
+   "src/paths.py": "ec32c27e3e5abcf0dcee779d6e872cd225c2bff3a55d759cf00b54648bd80724",
+   "src/rowmeta.py": "5f1461bf4fd5eec299401ba6290a0ef62559fe727a8c39c0d7eab4a3fd13d6ef",
+   "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+   "src/vllm_obs/coverage.py": "3aa13dc8f27c9d53f5bc09855e9a2d87135fba306de90b8c07f2b950271bd46d",
+   "src/vllm_obs/memmap.py": "6f702226532592e5c33af7400de426db5517a663dc0edd8c41883d2df8488f4f",
+   "src/vllm_obs/memory.py": "dbd8a77e30131c8b900091d49932da0c191e883df477974057b8310f00e868d5",
+   "src/vllm_obs/model_image.py": "8397315baa93f8a3bbcb2082225dbd0a9dfcfdaece5693c71a64326fed84a1d6",
+   "src/vllm_obs/record.py": "4ee34abf6790d949951ce2566d9bc055dd5597b1c85c460e54f7d0f840ffe9ca",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc",
+   "src/vllm_obs/runner.py": "1b960cdf6b63e3b84eee96feff422ee1775fa937e54f2638f380de9a757aa4b3",
+   "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+   "src/vllm_obs/w30.py": "4d5a50ecfd1fd24d93d42500ff1f813657d27f622e0e1d7c801176f4ee232145"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

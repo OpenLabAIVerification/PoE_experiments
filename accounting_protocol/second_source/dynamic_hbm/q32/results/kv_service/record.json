@@ -1,0 +1,142 @@
+{
+  "info": {
+    "device": "NVIDIA H100 NVL",
+    "device_index": 2,
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda": "12.9",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+  },
+  "evidence": {
+    "answers": 2325,
+    "steps": 53081,
+    "writes": 3876416,
+    "terminal": "3ce6bf827c6c888e09ddbebd0f4a614f651a83ca431474ede8fc3e193f1f602e",
+    "receipt": "d6bceaec9cb1d2b03a19ce1a9c3c6da68bc65aa3146aff40423f91574ee15f19"
+  },
+  "run": {
+    "seconds": 2319.746088671,
+    "outputs": 797574,
+    "requests": 512,
+    "ticks": [],
+    "events": 53081,
+    "preemptions": 0,
+    "resumes": 0
+  },
+  "setup_s": {
+    "complete_weight_comparison_s": 14.1040326289949,
+    "check_issuer_s": 0.8915034779929556,
+    "initial_fill_s": 1.3872349730227143,
+    "initial_readback_s": 6.243749902001582
+  },
+  "series": [
+    {
+      "label": "context",
+      "t_ns": 1129058213,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 552402944,
+      "nvml_free": 99399303168,
+      "driver_or_other": 552402944,
+      "free": 99399303168,
+      "reserved": 0,
+      "active": 0,
+      "allocated": 0,
+      "requested": 0,
+      "peak_allocated": 0,
+      "peak_reserved": 0,
+      "peak_requested": 0,
+      "inactive_split": 0,
+      "allocations": 0
+    },
+    {
+      "label": "new_llm",
+      "t_ns": 19082035415,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 99777052672,
+      "nvml_free": 174653440,
+      "driver_or_other": 34140389376,
+      "free": 174653440,
+      "reserved": 65636663296,
+      "active": 65582123008,
+      "allocated": 65582123008,
+      "requested": 65581426968,
+      "peak_allocated": 65617899520,
+      "peak_reserved": 65636663296,
+      "peak_requested": 65617104728,
+      "inactive_split": 10500096,
+      "allocations": 805,
+      "pools": {
+        "global_segments": 266,
+        "global_reserved": 65636663296,
+        "global_requested": 65581426968,
+        "global_active_allocated": 65582123008,
+        "global_inactive": 54540288,
+        "global_largest_inactive": 20971520
+      }
+    },
+    {
+      "label": "prepared",
+      "t_ns": 41971091441,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 99804315648,
+      "nvml_free": 147390464,
+      "driver_or_other": 34140389376,
+      "free": 147390464,
+      "reserved": 65663926272,
+      "active": 65656572928,
+      "allocated": 65656572928,
+      "requested": 65655179368,
+      "peak_allocated": 65656572928,
+      "peak_reserved": 65663926272,
+      "peak_requested": 65655179368,
+      "inactive_split": 7353344,
+      "allocations": 812,
+      "pools": {
+        "global_segments": 265,
+        "global_reserved": 65663926272,
+        "global_requested": 65655179368,
+        "global_active_allocated": 65656572928,
+        "global_inactive": 7353344,
+        "global_largest_inactive": 6873088
+      }
+    },
+    {
+      "label": "served",
+      "t_ns": 2361757941652,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 99886104576,
+      "nvml_free": 65601536,
+      "driver_or_other": 34144583680,
+      "free": 65601536,
+      "reserved": 65741520896,
+      "active": 65656572928,
+      "allocated": 65656572928,
+      "requested": 65655179368,
+      "peak_allocated": 65697526272,
+      "peak_reserved": 65741520896,
+      "peak_requested": 65694501296,
+      "inactive_split": 7353344,
+      "allocations": 812,
+      "pools": {
+        "global_segments": 271,
+        "global_reserved": 65741520896,
+        "global_requested": 65655179368,
+        "global_active_allocated": 65656572928,
+        "global_inactive": 84947968,
+        "global_largest_inactive": 29360128
+      }
+    }
+  ],
+  "cuda_gap": 956913664,
+  "nvml_gap": 1490245632
+}

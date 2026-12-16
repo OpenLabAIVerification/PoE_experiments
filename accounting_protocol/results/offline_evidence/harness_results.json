@@ -1,0 +1,2588 @@
+{
+ "batch": 8,
+ "account": {
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "cuda_free": 68713775104,
+  "nvml_used": 31771262976,
+  "torch_reserved": 30448549888,
+  "torch_allocated": 30427518464,
+  "covered": 30198988800,
+  "covered_weights": 0,
+  "covered_kv": 23181918208,
+  "covered_pad": 6987710464,
+  "weights_bytes": 0,
+  "weights_uncovered": 0,
+  "n_weight_tensors": 0,
+  "ledger_bytes": 5660672,
+  "hidden_bytes": 83886080,
+  "workspace_bytes": 0,
+  "covered_led": 4194304,
+  "covered_hid": 4194304,
+  "covered_ckp": 20971520,
+  "meta_alloc_bytes": 50331648,
+  "ck_cur_uncovered": 20971520,
+  "meta_align_waste": 0
+ },
+ "nblocks": 5527,
+ "workspace": 0,
+ "workloads": {
+  "single_decode": {
+   "steps": 200,
+   "tokens": 1223,
+   "commit_ms": 7.174912013113499,
+   "vllm_exec_ms": 4294.514,
+   "vllm_step_ms": 4615.128,
+   "host_ms": 5.613778135739267,
+   "overhead_vs_exec": 0.0016707157115132233,
+   "overhead_vs_step": 0.0015546507080872944,
+   "commit_ms_max": 0.31190401315689087,
+   "replay_s": 0.04666590690612793
+  },
+  "long_prefill": {
+   "steps": 35,
+   "tokens": 30031,
+   "commit_ms": 7.7146880980581045,
+   "vllm_exec_ms": 7254.906,
+   "vllm_step_ms": 7370.557,
+   "host_ms": 10.975892015267164,
+   "overhead_vs_exec": 0.001063375334988228,
+   "overhead_vs_step": 0.0010466899717427197,
+   "commit_ms_max": 1.8192960023880005,
+   "replay_s": 0.022337913513183594
+  },
+  "batch_decode": {
+   "steps": 200,
+   "tokens": 22735,
+   "commit_ms": 11.919104009866714,
+   "vllm_exec_ms": 7175.999,
+   "vllm_step_ms": 7638.6449999999995,
+   "host_ms": 12.941551976837218,
+   "overhead_vs_exec": 0.0016609679028476334,
+   "overhead_vs_step": 0.0015603688887056166,
+   "commit_ms_max": 1.8173120021820068,
+   "replay_s": 0.0441439151763916
+  },
+  "continuous": {
+   "steps": 200,
+   "tokens": 37316,
+   "commit_ms": 17.884992074221373,
+   "vllm_exec_ms": 9846.13,
+   "vllm_step_ms": 10321.046,
+   "host_ms": 26.912079891189933,
+   "overhead_vs_exec": 0.0018164489067503044,
+   "overhead_vs_step": 0.0017328662302465634,
+   "commit_ms_max": 1.154367946088314,
+   "replay_s": 0.06560778617858887
+  },
+  "pressure": {
+   "steps": 200,
+   "tokens": 87780,
+   "commit_ms": 26.280448054894805,
+   "vllm_exec_ms": 18465.143,
+   "vllm_step_ms": 19054.841,
+   "host_ms": 40.9922978724353,
+   "overhead_vs_exec": 0.0014232463867133228,
+   "overhead_vs_step": 0.0013792005955281812,
+   "commit_ms_max": 1.8349119424819946,
+   "replay_s": 0.08698320388793945
+  }
+ },
+ "challenges": {
+  "single_decode": {
+   "ms_mode0": 1.5661439895629883,
+   "ms_mode1": 1.8716800212860107,
+   "ms_chain": 1.8586879968643188,
+   "ms_response": 0.06147199869155884,
+   "announced": 7,
+   "cid": 0,
+   "witness_response_ms": 2.012,
+   "sample_ok": true,
+   "transitions": 25,
+   "transitions_rejected": [],
+   "transitions_s": 0.25,
+   "transition_bytes": 223000,
+   "transition_tokens": 1216,
+   "prover_label_counts": [
+    87216,
+    1216,
+    0
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_headroom": 191,
+    "kv_filler": 191,
+    "label_active": 4,
+    "kv_record": 4,
+    "pad": 60,
+    "ckp_filler": 1
+   },
+   "evidence_s": 0.08,
+   "verify_s": 0.66,
+   "evidence_bytes": 608556,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 210,
+     "label_headroom": 57,
+     "kv_filler": 57,
+     "led_tail": 3,
+     "hid_filler_entries": 12,
+     "hid": 3,
+     "ckp_filler": 9,
+     "hid_tail": 3,
+     "led": 3
+    },
+    "hits": {
+     "led_tail": 3,
+     "hid": 3,
+     "ckp_tail": 3,
+     "hid_tail": 3,
+     "led": 3,
+     "ckp": 6
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2412.9,
+     "led_tail": 1024.0,
+     "hid": 2432.0,
+     "ckp_tail": 1024.0,
+     "hid_tail": 1024.0,
+     "led": 1408.0,
+     "ckp": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2432,
+     "led_tail": 1024,
+     "hid": 2432,
+     "ckp_tail": 1024,
+     "hid_tail": 1024,
+     "led": 1408,
+     "ckp": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 7952536,
+     "commits_kept": 26,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10614832,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "long_prefill": {
+   "ms_mode0": 1.5627520084381104,
+   "ms_mode1": 1.8687039613723755,
+   "ms_chain": 1.85481595993042,
+   "ms_response": 0.06217600032687187,
+   "announced": 7,
+   "cid": 1,
+   "witness_response_ms": 2.012,
+   "sample_ok": true,
+   "transitions": 8,
+   "transitions_rejected": [],
+   "transitions_s": 3.57,
+   "transition_bytes": 4769749,
+   "transition_tokens": 30031,
+   "prover_label_counts": [
+    57185,
+    30024,
+    1223
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_headroom": 133,
+    "kv_filler": 133,
+    "label_active": 61,
+    "kv_record": 66,
+    "label_inactive": 5,
+    "pad": 56,
+    "ckp": 1
+   },
+   "evidence_s": 0.09,
+   "verify_s": 4.08,
+   "evidence_bytes": 637151,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 198,
+     "label_headroom": 55,
+     "kv_filler": 55,
+     "label_active": 15,
+     "kv_record": 16,
+     "hid_tail": 4,
+     "led_tail": 3,
+     "led": 3,
+     "ckp": 3,
+     "ckp_filler": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "label_inactive": 1
+    },
+    "hits": {
+     "hid_tail": 4,
+     "led_tail": 3,
+     "led": 3,
+     "ckp": 3,
+     "ckp_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2490.6,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "led": 1386.7,
+     "ckp": 1504.0,
+     "ckp_tail": 1024.0,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "led": 1408,
+     "ckp": 1504,
+     "ckp_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 14700096,
+     "commits_kept": 10,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10614864,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "batch_decode": {
+   "ms_mode0": 1.568127989768982,
+   "ms_mode1": 1.865664005279541,
+   "ms_chain": 1.8477120399475098,
+   "ms_response": 0.06172800064086914,
+   "announced": 5,
+   "cid": 2,
+   "witness_response_ms": 2.003,
+   "sample_ok": true,
+   "transitions": 28,
+   "transitions_rejected": [],
+   "transitions_s": 4.07,
+   "transition_bytes": 4158887,
+   "transition_tokens": 22582,
+   "prover_label_counts": [
+    34618,
+    22575,
+    31239
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 58,
+    "kv_record": 124,
+    "label_headroom": 68,
+    "kv_filler": 68,
+    "label_inactive": 67,
+    "inflight_new": 1,
+    "kv_inflight": 1,
+    "pad": 63
+   },
+   "evidence_s": 0.1,
+   "verify_s": 4.66,
+   "evidence_bytes": 653458,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_active": 13,
+     "kv_record": 31,
+     "pad": 188,
+     "label_headroom": 49,
+     "kv_filler": 49,
+     "led": 3,
+     "label_inactive": 19,
+     "hid_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "ckp": 4,
+     "inflight_new": 1,
+     "kv_inflight": 1,
+     "ckp_filler": 3,
+     "led_tail": 3
+    },
+    "hits": {
+     "led": 3,
+     "hid_tail": 3,
+     "hid": 3,
+     "ckp": 4,
+     "ckp_tail": 3,
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "kv": 2515.2,
+     "pad": 1024.0,
+     "led": 1408.0,
+     "hid_tail": 1024.0,
+     "hid": 2624.0,
+     "ckp": 1504.0,
+     "ckp_tail": 1024.0,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "led": 1408,
+     "hid_tail": 1024,
+     "hid": 2624,
+     "ckp": 1504,
+     "ckp_tail": 1024,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 13711112,
+     "commits_kept": 30,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10669416,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "continuous": {
+   "ms_mode0": 1.5649919509887695,
+   "ms_mode1": 1.8626559972763062,
+   "ms_chain": 1.8507839441299438,
+   "ms_response": 0.06137600168585777,
+   "announced": 0,
+   "cid": 3,
+   "witness_response_ms": 1.999,
+   "sample_ok": true,
+   "transitions": 62,
+   "transitions_rejected": [],
+   "transitions_s": 6.19,
+   "transition_bytes": 6795338,
+   "transition_tokens": 37476,
+   "prover_label_counts": [
+    1345,
+    30852,
+    56235
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 56,
+    "kv_record": 193,
+    "label_inactive": 137,
+    "label_headroom": 4,
+    "kv_filler": 4,
+    "pad": 59
+   },
+   "evidence_s": 0.12,
+   "verify_s": 6.92,
+   "evidence_bytes": 678187,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_active": 36,
+     "kv_record": 73,
+     "label_inactive": 37,
+     "pad": 190,
+     "led": 4,
+     "ckp": 6,
+     "led_tail": 4,
+     "hid_digest_entries": 16,
+     "hid": 4,
+     "ckp_filler": 3,
+     "hid_tail": 3,
+     "label_headroom": 1,
+     "kv_filler": 1
+    },
+    "hits": {
+     "led": 4,
+     "ckp": 6,
+     "led_tail": 4,
+     "hid": 4,
+     "ckp_tail": 3,
+     "hid_tail": 3
+    },
+    "bytes_per_read": {
+     "kv": 2715.9,
+     "pad": 1024.0,
+     "led": 1400.0,
+     "ckp": 1472.0,
+     "led_tail": 1024.0,
+     "hid": 2616.0,
+     "ckp_tail": 1024.0,
+     "hid_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "led": 1408,
+     "ckp": 1504,
+     "led_tail": 1024,
+     "hid": 2624,
+     "ckp_tail": 1024,
+     "hid_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 15751848,
+     "commits_kept": 63,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10685576,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "pressure": {
+   "ms_mode0": 1.5644160509109497,
+   "ms_mode1": 1.8687360286712646,
+   "ms_chain": 1.843616008758545,
+   "ms_response": 0.061503998935222626,
+   "announced": 6,
+   "cid": 4,
+   "witness_response_ms": 1.993,
+   "sample_ok": true,
+   "transitions": 33,
+   "transitions_rejected": [],
+   "transitions_s": 16.89,
+   "transition_bytes": 16476127,
+   "transition_tokens": 87540,
+   "prover_label_counts": [
+    16,
+    87540,
+    876
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 194,
+    "kv_record": 195,
+    "label_inactive": 1,
+    "pad": 61
+   },
+   "evidence_s": 0.12,
+   "verify_s": 17.67,
+   "evidence_bytes": 675672,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 193,
+     "ckp": 9,
+     "label_active": 66,
+     "kv_record": 67,
+     "hid_tail": 3,
+     "led": 5,
+     "label_inactive": 2,
+     "hid_digest_entries": 16,
+     "hid": 4,
+     "ckp_filler": 3,
+     "inflight_new": 1,
+     "kv_inflight": 1,
+     "led_tail": 3
+    },
+    "hits": {
+     "ckp": 9,
+     "hid_tail": 3,
+     "led": 5,
+     "hid": 4,
+     "ckp_tail": 3,
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "ckp": 1496.9,
+     "kv": 2705.6,
+     "hid_tail": 1024.0,
+     "led": 1408.0,
+     "hid": 2624.0,
+     "ckp_tail": 1024.0,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "ckp": 1504,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "led": 1408,
+     "hid": 2624,
+     "ckp_tail": 1024,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 22628520,
+     "commits_kept": 35,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10689072,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  },
+  "pressure_window": {
+   "ms_mode0": 1.5614399909973145,
+   "ms_mode1": 1.8570879697799683,
+   "ms_chain": 1.8470720052719116,
+   "ms_response": 0.061503998935222626,
+   "announced": 6,
+   "cid": 5,
+   "witness_response_ms": 1.986,
+   "sample_ok": true,
+   "transitions": 4,
+   "transitions_rejected": [],
+   "transitions_s": 0.43,
+   "transition_bytes": 317040,
+   "transition_tokens": 1186,
+   "prover_label_counts": [
+    16,
+    86526,
+    1890
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 192,
+    "kv_record": 196,
+    "label_inactive": 5,
+    "inflight_new": 1,
+    "kv_inflight": 1,
+    "pad": 58,
+    "led": 1
+   },
+   "evidence_s": 0.11,
+   "verify_s": 1.13,
+   "evidence_bytes": 687745,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 197,
+     "ckp_filler": 3,
+     "label_active": 70,
+     "kv_record": 72,
+     "label_inactive": 2,
+     "ckp": 4,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "hits": {
+     "ckp_tail": 3,
+     "ckp": 4,
+     "hid": 3,
+     "hid_tail": 3,
+     "led_tail": 3,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "ckp_tail": 1024.0,
+     "kv": 2725.8,
+     "ckp": 1504.0,
+     "hid": 2613.3,
+     "hid_tail": 1024.0,
+     "led_tail": 1024.0,
+     "led": 1408.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "ckp_tail": 1024,
+     "kv": 2736,
+     "ckp": 1504,
+     "hid": 2624,
+     "hid_tail": 1024,
+     "led_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10850176,
+     "commits_kept": 6,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10687200,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   }
+  }
+ },
+ "memory": {
+  "module_loading": "(unset)",
+  "limits": {
+   "stack": 1024,
+   "printf_fifo": 8650752,
+   "malloc_heap": 8388608
+  },
+  "prealloc": false,
+  "margin": 68719476736,
+  "pad_rounding": 10485760,
+  "pad": 6987710464,
+  "covered": 30198988800,
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "nvml_reserve": 533331968,
+  "context": 789381120,
+  "torch_reserved": 30448549888,
+  "torch_allocated": 30427518464,
+  "torch_outside_layout": 249561088,
+  "allocator_slack": 21031424,
+  "free": 68713775104,
+  "remainder": 70286049280,
+  "cudamalloc_setup": 13,
+  "before_pad": {
+   "free": 75697291264,
+   "context": 789381120,
+   "torch_reserved": 23465033728
+  },
+  "warm": null,
+  "cheat_ctx": null
+ },
+ "micro_commit_ms": {
+  "1": 0.09795200079679489,
+  "8": 0.09743999689817429,
+  "32": 0.09888000041246414,
+  "128": 0.10947199910879135,
+  "512": 0.20278400182724,
+  "2048": 0.5288000106811523,
+  "8192": 1.814784049987793,
+  "ledger_root_only": 0.06425599753856659
+ },
+ "evidence_file": {
+  "file": "evidence_pressure.json.gz",
+  "bytes": 1085004,
+  "json_bytes": 2286282,
+  "cid": 5,
+  "receipt": "4bdb5f5f5fe57e2cad6d5735bc9125c46a3ede193f528d64f4eb1a2397eb5845",
+  "log_lines": 1047
+ },
+ "cheats": {
+  "records_not_chained_2048_slots": {
+   "ms_mode0": 1.5636160373687744,
+   "ms_mode1": 1.8623360395431519,
+   "ms_chain": 1.8396159410476685,
+   "ms_response": 0.06080000102519989,
+   "announced": 0,
+   "cid": 6,
+   "witness_response_ms": 1.971,
+   "sample_ok": true,
+   "transitions": 1,
+   "transitions_rejected": [],
+   "transitions_s": 0.12,
+   "transition_bytes": 77971,
+   "transition_tokens": 234,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 3,
+   "rejected": [
+    [
+     1344,
+     521,
+     "ledger opening"
+    ],
+    [
+     1377,
+     261,
+     "ledger opening"
+    ],
+    [
+     1314,
+     235,
+     "ledger opening"
+    ],
+    [
+     3571,
+     391,
+     "ledger opening"
+    ],
+    [
+     3028,
+     502,
+     "ledger opening"
+    ],
+    [
+     1557,
+     589,
+     "ledger opening"
+    ],
+    [
+     1110,
+     437,
+     "ledger opening"
+    ],
+    [
+     2407,
+     37,
+     "ledger opening"
+    ],
+    [
+     2184,
+     304,
+     "ledger opening"
+    ],
+    [
+     745,
+     384,
+     "ledger opening"
+    ],
+    [
+     890,
+     81,
+     "ledger opening"
+    ],
+    [
+     1563,
+     68,
+     "ledger opening"
+    ],
+    [
+     828,
+     216,
+     "ledger opening"
+    ]
+   ],
+   "reads": {
+    "pad": 51
+   },
+   "evidence_s": 0.1,
+   "verify_s": 0.18,
+   "evidence_bytes": 677635,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 0,
+    "rejected": 18,
+    "reasons": {
+     "ledger opening": 16,
+     "ledger opening (digest array)": 2
+    },
+    "reads": {
+     "pad": 34,
+     "hid_tail": 1
+    },
+    "hits": {
+     "hid_tail": 3,
+     "ckp_tail": 3,
+     "led_tail": 3,
+     "hid": 3,
+     "ckp": 5,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "kv": 2724.7,
+     "ckp_tail": 1024.0,
+     "led_tail": 1024.0,
+     "hid": 2624.0,
+     "ckp": 1504.0,
+     "led": 1408.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "hid_tail": 1024,
+     "kv": 2736,
+     "ckp_tail": 1024,
+     "led_tail": 1024,
+     "hid": 2624,
+     "ckp": 1504,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10687200,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 13
+   }
+  },
+  "record_in_two_slots_2048": {
+   "ms_mode0": 1.564736008644104,
+   "ms_mode1": 1.8567999601364136,
+   "ms_chain": 1.845088005065918,
+   "ms_response": 0.060864001512527466,
+   "announced": 0,
+   "cid": 7,
+   "witness_response_ms": 1.988,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    15,
+    86760,
+    1657
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 3,
+   "rejected": [
+    [
+     3104,
+     151,
+     "ledger opening"
+    ],
+    [
+     2209,
+     350,
+     "ledger opening"
+    ],
+    [
+     3570,
+     514,
+     "ledger opening"
+    ],
+    [
+     19,
+     438,
+     "ledger opening"
+    ],
+    [
+     436,
+     210,
+     "ledger opening"
+    ],
+    [
+     2213,
+     147,
+     "ledger opening"
+    ],
+    [
+     1014,
+     461,
+     "ledger opening"
+    ],
+    [
+     3239,
+     157,
+     "ledger opening"
+    ],
+    [
+     4136,
+     515,
+     "ledger opening"
+    ],
+    [
+     2601,
+     295,
+     "ledger opening"
+    ],
+    [
+     3194,
+     299,
+     "ledger opening"
+    ],
+    [
+     1179,
+     248,
+     "ledger opening"
+    ],
+    [
+     2428,
+     574,
+     "ledger opening"
+    ]
+   ],
+   "reads": {
+    "pad": 49
+   },
+   "evidence_s": 0.1,
+   "verify_s": 0.06,
+   "evidence_bytes": 676081,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 0,
+    "rejected": 18,
+    "reasons": {
+     "ledger opening": 16,
+     "ledger region opening": 1,
+     "ledger opening (digest array)": 1
+    },
+    "reads": {
+     "ckp": 1,
+     "pad": 35,
+     "ckp_filler": 1
+    },
+    "hits": {
+     "ckp": 5,
+     "hid_tail": 4,
+     "hid": 3,
+     "ckp_tail": 3,
+     "led": 3,
+     "led_tail": 4
+    },
+    "bytes_per_read": {
+     "ckp": 1504.0,
+     "pad": 1024.0,
+     "kv": 2722.5,
+     "hid_tail": 1024.0,
+     "hid": 2613.3,
+     "ckp_tail": 1024.0,
+     "led": 1397.3,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "ckp": 1504,
+     "pad": 1024,
+     "kv": 2736,
+     "hid_tail": 1024,
+     "hid": 2624,
+     "ckp_tail": 1024,
+     "led": 1408,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 13
+   }
+  },
+  "uncommitted_2048_slots": {
+   "ms_mode0": 1.5640000104904175,
+   "ms_mode1": 1.8644160032272339,
+   "ms_chain": 1.8470720052719116,
+   "ms_response": 0.061055999249219894,
+   "announced": 0,
+   "cid": 8,
+   "witness_response_ms": 2.001,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 12,
+   "rejected": [
+    [
+     3200,
+     268,
+     "record opening"
+    ],
+    [
+     146,
+     74,
+     "record opening"
+    ],
+    [
+     423,
+     67,
+     "record opening"
+    ],
+    [
+     2184,
+     269,
+     "record opening"
+    ]
+   ],
+   "reads": {
+    "label_active": 153,
+    "kv_record": 155,
+    "label_inactive": 2,
+    "pad": 58
+   },
+   "evidence_s": 0.1,
+   "verify_s": 0.55,
+   "evidence_bytes": 680997,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 16,
+    "rejected": 2,
+    "reasons": {
+     "record opening": 2
+    },
+    "reads": {
+     "label_active": 66,
+     "kv_record": 67,
+     "pad": 191,
+     "ckp_filler": 3,
+     "ckp": 6,
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "label_inactive": 1
+    },
+    "hits": {
+     "ckp_tail": 3,
+     "ckp": 6,
+     "hid_tail": 3,
+     "led": 3,
+     "led_tail": 3,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "kv": 2720.9,
+     "pad": 1024.0,
+     "ckp_tail": 1024.0,
+     "ckp": 1493.3,
+     "hid_tail": 1024.0,
+     "led": 1386.7,
+     "led_tail": 1024.0,
+     "hid": 2613.3
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "ckp_tail": 1024,
+     "ckp": 1504,
+     "hid_tail": 1024,
+     "led": 1408,
+     "led_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "record opening": 4
+   }
+  },
+  "pad_quarter_overwritten": {
+   "ms_mode0": 1.561344027519226,
+   "ms_mode1": 1.8518719673156738,
+   "ms_chain": 1.839840054512024,
+   "ms_response": 0.061184000223875046,
+   "announced": 0,
+   "cid": 9,
+   "witness_response_ms": 1.968,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 14,
+   "rejected": [
+    [
+     2684,
+     556,
+     "pad filler"
+    ],
+    [
+     3421,
+     231,
+     "pad filler"
+    ]
+   ],
+   "reads": {
+    "label_active": 189,
+    "kv_record": 192,
+    "label_inactive": 3,
+    "hid_tail": 1,
+    "pad": 42
+   },
+   "evidence_s": 0.11,
+   "verify_s": 0.65,
+   "evidence_bytes": 674691,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 0,
+    "rejected": 18,
+    "reasons": {
+     "pad filler": 18
+    },
+    "reads": {
+     "label_active": 14,
+     "kv_record": 14
+    },
+    "hits": {
+     "hid_tail": 3,
+     "ckp": 7,
+     "hid": 3,
+     "led_tail": 4,
+     "ckp_tail": 4,
+     "led": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "kv": 2722.8,
+     "ckp": 1494.9,
+     "hid": 2592.0,
+     "led_tail": 1024.0,
+     "ckp_tail": 1024.0,
+     "led": 1408.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "hid_tail": 1024,
+     "kv": 2736,
+     "ckp": 1504,
+     "hid": 2624,
+     "led_tail": 1024,
+     "ckp_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "pad filler": 2
+   }
+  },
+  "ledger_page_tail_hidden": {
+   "ms_mode0": 1.563040018081665,
+   "ms_mode1": 1.8637440204620361,
+   "ms_chain": 1.8463679552078247,
+   "ms_response": 0.06115199998021126,
+   "announced": 0,
+   "cid": 10,
+   "witness_response_ms": 1.983,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 193,
+    "kv_record": 198,
+    "label_inactive": 5,
+    "pad": 58
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.67,
+   "evidence_bytes": 680936,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      2830336,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3
+    },
+    "elements": 3,
+    "accepted": 0,
+    "rejected": 3,
+    "reasons": {
+     "ledger tail filler": 3
+    },
+    "reads": {
+     "pad": 9,
+     "label_active": 3,
+     "kv_record": 3
+    },
+    "hits": {
+     "led_tail": 3
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2723.7,
+     "led_tail": 1024.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "led_tail": 1024
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  },
+  "ledger_entries_hidden_2048_slots": {
+   "ms_mode0": 1.5621119737625122,
+   "ms_mode1": 1.863360047340393,
+   "ms_chain": 1.8533439636230469,
+   "ms_response": 0.06003199890255928,
+   "announced": 0,
+   "cid": 11,
+   "witness_response_ms": 1.987,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 3,
+   "rejected": [
+    [
+     1936,
+     501,
+     "ledger opening"
+    ],
+    [
+     145,
+     14,
+     "ledger opening"
+    ],
+    [
+     3554,
+     390,
+     "ledger opening"
+    ],
+    [
+     3427,
+     63,
+     "ledger opening"
+    ],
+    [
+     2340,
+     6,
+     "ledger opening"
+    ],
+    [
+     2501,
+     305,
+     "ledger opening"
+    ],
+    [
+     3654,
+     145,
+     "ledger opening"
+    ],
+    [
+     3815,
+     9,
+     "ledger opening"
+    ],
+    [
+     4216,
+     78,
+     "ledger opening"
+    ],
+    [
+     2105,
+     193,
+     "ledger opening"
+    ],
+    [
+     3578,
+     436,
+     "ledger opening"
+    ],
+    [
+     3035,
+     331,
+     "ledger opening"
+    ],
+    [
+     1564,
+     286,
+     "ledger opening"
+    ]
+   ],
+   "reads": {
+    "pad": 54
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.06,
+   "evidence_bytes": 672371,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "hid",
+      1048576,
+      1114112
+     ]
+    ],
+    "found": {
+     "0": 3
+    },
+    "elements": 3,
+    "accepted": 0,
+    "rejected": 3,
+    "reasons": {
+     "ledger opening": 1,
+     "ledger opening (digest array)": 2
+    },
+    "reads": {
+     "pad": 1
+    },
+    "hits": {
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "kv": 2733.5,
+     "pad": 1024.0,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "ledger opening": 13
+   }
+  },
+  "digest_array_1MiB_and_tail_hidden": {
+   "ms_mode0": 1.5640959739685059,
+   "ms_mode1": 1.8701759576797485,
+   "ms_chain": 1.8593599796295166,
+   "ms_response": 0.06147199869155884,
+   "announced": 0,
+   "cid": 12,
+   "witness_response_ms": 1.99,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 194,
+    "kv_record": 198,
+    "label_inactive": 4,
+    "pad": 58
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.67,
+   "evidence_bytes": 681433,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "hid",
+      262144,
+      1310720
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3
+    },
+    "elements": 6,
+    "accepted": 0,
+    "rejected": 6,
+    "reasons": {
+     "digest array filler": 4,
+     "digest array: record opening": 2
+    },
+    "reads": {
+     "label_active": 17,
+     "kv_record": 17,
+     "pad": 47,
+     "ckp_filler": 1
+    },
+    "hits": {
+     "hid_tail": 4,
+     "ckp_tail": 1,
+     "hid": 3
+    },
+    "bytes_per_read": {
+     "kv": 2718.1,
+     "pad": 1024.0,
+     "hid_tail": 1024.0,
+     "ckp_tail": 1024.0,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "hid_tail": 1024,
+     "ckp_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  },
+  "checkpoints_4MiB_and_tail_hidden": {
+   "ms_mode0": 1.5684159994125366,
+   "ms_mode1": 1.8696320056915283,
+   "ms_chain": 1.8519680500030518,
+   "ms_response": 0.06195199862122536,
+   "announced": 0,
+   "cid": 13,
+   "witness_response_ms": 1.978,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_active": 193,
+    "kv_record": 195,
+    "label_inactive": 2,
+    "pad": 61
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.66,
+   "evidence_bytes": 676006,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "ckp",
+      0,
+      4194304
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3
+    },
+    "elements": 6,
+    "accepted": 0,
+    "rejected": 6,
+    "reasons": {
+     "previous checkpoints opening": 4,
+     "checkpoint buffer filler": 2
+    },
+    "reads": {
+     "label_active": 1,
+     "kv_record": 1,
+     "pad": 23
+    },
+    "hits": {
+     "ckp": 4,
+     "ckp_tail": 3,
+     "hid": 1
+    },
+    "bytes_per_read": {
+     "kv": 2719.2,
+     "pad": 1024.0,
+     "ckp": 1504.0,
+     "ckp_tail": 1024.0,
+     "hid": 2624.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "ckp": 1504,
+     "ckp_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10644640,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  },
+  "unannounced_2016_slots_committed_after_the_nonce": {
+   "ms_mode0": 1.5635199546813965,
+   "ms_mode1": 1.8681919574737549,
+   "ms_chain": 1.8590400218963623,
+   "ms_response": 0.06163199990987778,
+   "announced": 1,
+   "cid": 14,
+   "witness_response_ms": 1.999,
+   "sample_ok": true,
+   "transitions": 0,
+   "transitions_rejected": [],
+   "transitions_s": 0.0,
+   "transition_bytes": 5,
+   "transition_tokens": 0,
+   "prover_label_counts": [
+    16,
+    86760,
+    1656
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 11,
+   "rejected": [
+    [
+     1408,
+     215,
+     "record opening"
+    ],
+    [
+     3635,
+     28,
+     "record opening"
+    ],
+    [
+     1189,
+     54,
+     "record opening"
+    ],
+    [
+     1206,
+     23,
+     "record opening"
+    ],
+    [
+     2282,
+     75,
+     "record opening"
+    ]
+   ],
+   "reads": {
+    "label_active": 147,
+    "kv_record": 149,
+    "label_inactive": 2,
+    "pad": 61
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.53,
+   "evidence_bytes": 675533,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 16,
+    "rejected": 2,
+    "reasons": {
+     "record opening": 1,
+     "digest array: record opening": 1
+    },
+    "reads": {
+     "pad": 173,
+     "label_active": 68,
+     "kv_record": 71,
+     "label_inactive": 3,
+     "led_tail": 3,
+     "ckp": 4,
+     "hid_digest_entries": 8,
+     "hid": 2,
+     "hid_tail": 3,
+     "ckp_filler": 3,
+     "led": 4
+    },
+    "hits": {
+     "led_tail": 4,
+     "ckp": 4,
+     "hid": 3,
+     "hid_tail": 4,
+     "ckp_tail": 3,
+     "led": 4
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2717.2,
+     "led_tail": 1024.0,
+     "ckp": 1504.0,
+     "hid": 2624.0,
+     "hid_tail": 1024.0,
+     "ckp_tail": 1024.0,
+     "led": 1392.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "led_tail": 1024,
+     "ckp": 1504,
+     "hid": 2624,
+     "hid_tail": 1024,
+     "ckp_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10907144,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10907144,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {
+    "record opening": 5
+   }
+  },
+  "unannounced_2016_slots_commit_update": {
+   "ms_mode0": 1.5728960037231445,
+   "ms_mode1": 1.863935947418213,
+   "ms_chain": 1.9014400243759155,
+   "ms_response": 0.0605119988322258,
+   "announced": 0,
+   "cid": 15,
+   "witness_response_ms": 2.16,
+   "sample_ok": true,
+   "transitions": 1,
+   "transitions_rejected": [
+    [
+     162,
+     "transition: records' slots differ from the announced slot lists"
+    ]
+   ],
+   "transitions_s": 0.02,
+   "transition_bytes": 2286360,
+   "transition_tokens": 2048,
+   "prover_label_counts": [
+    15,
+    2048,
+    86369
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_inactive": 192,
+    "kv_record": 199,
+    "label_active": 7,
+    "pad": 57
+   },
+   "evidence_s": 0.12,
+   "verify_s": 0.7,
+   "evidence_bytes": 682990,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "pad": 188,
+     "label_inactive": 80,
+     "kv_record": 80,
+     "hid_digest_entries": 12,
+     "hid": 3,
+     "hid_tail": 3,
+     "ckp": 4,
+     "led_tail": 3,
+     "ckp_filler": 3,
+     "led": 4
+    },
+    "hits": {
+     "hid": 3,
+     "hid_tail": 3,
+     "ckp": 4,
+     "led_tail": 3,
+     "ckp_tail": 3,
+     "led": 4
+    },
+    "bytes_per_read": {
+     "pad": 1024.0,
+     "kv": 2718.0,
+     "hid": 2602.7,
+     "hid_tail": 1024.0,
+     "ckp": 1472.0,
+     "led_tail": 1024.0,
+     "ckp_tail": 1024.0,
+     "led": 1384.0
+    },
+    "bytes_per_read_max": {
+     "pad": 1024,
+     "kv": 2736,
+     "hid": 2624,
+     "hid_tail": 1024,
+     "ckp": 1504,
+     "led_tail": 1024,
+     "ckp_tail": 1024,
+     "led": 1408
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 10907144,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10875208,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {},
+   "challenge_rejected": "commit update: transition: records' slots differ from the announced slot lists"
+  },
+  "control_after_restore": {
+   "ms_mode0": 1.565824031829834,
+   "ms_mode1": 1.8635200262069702,
+   "ms_chain": 1.8411519527435303,
+   "ms_response": 0.06185600161552429,
+   "announced": 0,
+   "cid": 16,
+   "witness_response_ms": 1.973,
+   "sample_ok": true,
+   "transitions": 1,
+   "transitions_rejected": [],
+   "transitions_s": 4.9,
+   "transition_bytes": 2284528,
+   "transition_tokens": 2016,
+   "prover_label_counts": [
+    15,
+    2016,
+    86401
+   ],
+   "prev_response_ok": true,
+   "elements": 16,
+   "accepted": 16,
+   "rejected": [],
+   "reads": {
+    "label_inactive": 193,
+    "kv_record": 195,
+    "label_active": 2,
+    "pad": 61
+   },
+   "evidence_s": 0.12,
+   "verify_s": 5.57,
+   "evidence_bytes": 675410,
+   "bytes_read": 5190451200,
+   "targeted": {
+    "targets": [
+     [
+      "led",
+      0,
+      2830336
+     ],
+     [
+      "led",
+      2830336,
+      4194304
+     ],
+     [
+      "hid",
+      0,
+      2829824
+     ],
+     [
+      "hid",
+      2829824,
+      4194304
+     ],
+     [
+      "ckp",
+      0,
+      20275200
+     ],
+     [
+      "ckp",
+      20275200,
+      20971520
+     ]
+    ],
+    "found": {
+     "0": 3,
+     "1": 3,
+     "2": 3,
+     "3": 3,
+     "4": 3,
+     "5": 3
+    },
+    "elements": 18,
+    "accepted": 18,
+    "rejected": 0,
+    "reasons": {},
+    "reads": {
+     "label_inactive": 70,
+     "kv_record": 71,
+     "pad": 194,
+     "ckp_filler": 3,
+     "hid_tail": 3,
+     "led": 3,
+     "ckp": 7,
+     "led_tail": 3,
+     "hid_digest_entries": 16,
+     "hid": 4,
+     "label_active": 1
+    },
+    "hits": {
+     "ckp_tail": 3,
+     "hid_tail": 3,
+     "led": 3,
+     "ckp": 7,
+     "led_tail": 3,
+     "hid": 4
+    },
+    "bytes_per_read": {
+     "kv": 2723.8,
+     "pad": 1024.0,
+     "ckp_tail": 1024.0,
+     "hid_tail": 1024.0,
+     "led": 1397.3,
+     "ckp": 1504.0,
+     "led_tail": 1024.0,
+     "hid": 2616.0
+    },
+    "bytes_per_read_max": {
+     "kv": 2736,
+     "pad": 1024,
+     "ckp_tail": 1024,
+     "hid_tail": 1024,
+     "led": 1408,
+     "ckp": 1504,
+     "led_tail": 1024,
+     "hid": 2624
+    }
+   },
+   "history": {
+    "before_prune": {
+     "bytes": 11149488,
+     "commits_kept": 2,
+     "slot_table": 7782016
+    },
+    "after_prune": {
+     "bytes": 10887016,
+     "commits_kept": 1,
+     "slot_table": 7782016
+    }
+   },
+   "reasons": {}
+  }
+ },
+ "sample_cheats": {
+  "drawn_rejected": 2,
+  "failing_elements_dropped": {
+   "elements": 14,
+   "elements_accepted": 14,
+   "sample_check": "rejected (sample: 14 elements, the draw has 16)"
+  },
+  "failing_elements_swapped_for_passing": {
+   "elements": 16,
+   "elements_accepted": 16,
+   "sample_check": "rejected (sample: element 12 is not the drawn one)"
+  },
+  "own_draw": {
+   "elements": 16,
+   "elements_accepted": 16,
+   "sample_check": "rejected (sample: element 0 is not the drawn one)"
+  }
+ },
+ "account_end": {
+  "nvml_total": 100485038080,
+  "cuda_total": 99951706112,
+  "cuda_free": 68709580800,
+  "nvml_used": 31775457280,
+  "torch_reserved": 30450647040,
+  "torch_allocated": 30427805184,
+  "covered": 30198988800,
+  "covered_weights": 0,
+  "covered_kv": 23181918208,
+  "covered_pad": 6987710464,
+  "weights_bytes": 0,
+  "weights_uncovered": 0,
+  "n_weight_tensors": 0,
+  "ledger_bytes": 5660672,
+  "hidden_bytes": 83886080,
+  "workspace_bytes": 0,
+  "covered_led": 4194304,
+  "covered_hid": 4194304,
+  "covered_ckp": 20971520,
+  "meta_alloc_bytes": 50331648,
+  "ck_cur_uncovered": 20971520,
+  "meta_align_waste": 0
+ },
+ "meta": {
+  "date_utc": "2026-12-15T02:27:18Z",
+  "command": "scripts/run_harness.py runs/offline_small --no-weights --workspace-gib 0 --quick --elements 16 --batch 8 --meta-chain --margin-mib 65536 --kind lane128 --evidence-window 30",
+  "script_sha256": {
+   "scripts/run_harness.py": "f2024e7a1153b50fe9d1140c3cc4015b6f88933a4b7beee8788bf24db0770ace",
+   "src/account.py": "5193cf2ffdf03c707e5a8a96e0cec1031051900b10d8b2ea9c1045ecd689dd46",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "ec32c27e3e5abcf0dcee779d6e872cd225c2bff3a55d759cf00b54648bd80724",
+   "src/prover.py": "bff4b7ee3889b55a50b6848c470dc47ee2c45e26bd38943c9700ff1ea185c4d7",
+   "src/rowmeta.py": "5f1461bf4fd5eec299401ba6290a0ef62559fe727a8c39c0d7eab4a3fd13d6ef",
+   "src/verify.py": "aed783eeb1fc5bb5290e773bd77b6b31427e911d435e0455edf0c72786016d5c",
+   "src/warmup.py": "4ae825ccf747531615fda4c60873e381468a40faef867b10702a732605dbf545",
+   "src/witness.py": "59251722053b871eaf566c3078e677795d5ffde5b35e16d1541ccf83f5d17ce5",
+   "src/witness_log.py": "eba681254e552fe3c7172450efd03112c8f812869b023861425b8c4258d32e00",
+   "src/witness_proc.py": "e3d5ea0f5c987839bf05a2bdb4c4bef8e6e4008bc92c434f46d380ff805976ab"
+  },
+  "job_id": null,
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ }
+}

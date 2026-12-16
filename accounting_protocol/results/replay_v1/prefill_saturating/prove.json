@@ -1,0 +1,3009 @@
+{
+ "trace": "results/vllm_trace_v1_w30_prefill",
+ "workload": "saturating",
+ "unit": "prefill",
+ "steps": 182,
+ "commits": 182,
+ "replay": {
+  "unit": "prefill",
+  "kv_age": 0,
+  "ws_age": 0
+ },
+ "rate_hz": 1.0,
+ "challenges": [
+  {
+   "cid": 0,
+   "step": 1,
+   "t": 1,
+   "gate": 8023,
+   "parked_gate": 8023,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.756,
+   "ms_records": 2.987,
+   "prover_ns": {
+    "received": 961519877,
+    "launch": 875162470,
+    "start": 961571218,
+    "park": 961586318,
+    "reply": 963752028,
+    "end": 1579253971
+   },
+   "witness_response_ms": 2.4412
+  },
+  {
+   "cid": 1,
+   "step": 2,
+   "t": 2,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 692.346,
+   "ms_records": 2.891,
+   "prover_ns": {
+    "received": 1598954985,
+    "launch": 1659097837,
+    "start": 1661079346,
+    "park": 1722729532,
+    "reply": 1724850832,
+    "end": 2429885082
+   },
+   "witness_response_ms": 126.1514
+  },
+  {
+   "cid": 2,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 1726851110,
+    "start": 2432047462,
+    "reply": 2434122391
+   },
+   "witness_response_ms": 709.1362
+  },
+  {
+   "cid": 3,
+   "step": 3,
+   "where": "between steps",
+   "t": 3,
+   "gate": null,
+   "prover_ns": {
+    "received": 2434537805,
+    "start": 2444726040,
+    "reply": 2446783239
+   },
+   "witness_response_ms": 12.6091
+  },
+  {
+   "cid": 4,
+   "step": 5,
+   "t": 5,
+   "gate": 8001,
+   "parked_gate": 8001,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.514,
+   "ms_records": 2.895,
+   "prover_ns": {
+    "received": 4380816306,
+    "launch": 4256912368,
+    "start": 4380859557,
+    "park": 4380965418,
+    "reply": 4383019697,
+    "end": 5004666847
+   },
+   "witness_response_ms": 2.4496
+  },
+  {
+   "cid": 5,
+   "step": 6,
+   "where": "between steps",
+   "t": 6,
+   "gate": null,
+   "prover_ns": {
+    "received": 4535908406,
+    "start": 5004849449,
+    "reply": 5006875298
+   },
+   "witness_response_ms": 471.5402
+  },
+  {
+   "cid": 6,
+   "step": 6,
+   "t": 6,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 693.328,
+   "ms_records": 2.84,
+   "prover_ns": {
+    "received": 5196130507,
+    "launch": 5095528617,
+    "start": 5196163117,
+    "park": 5199335017,
+    "reply": 5201435187,
+    "end": 5908489855
+   },
+   "witness_response_ms": 5.5405
+  },
+  {
+   "cid": 7,
+   "step": 7,
+   "where": "between steps",
+   "t": 7,
+   "gate": null,
+   "prover_ns": {
+    "received": 5450645546,
+    "start": 5911816806,
+    "reply": 5913902456
+   },
+   "witness_response_ms": 463.8584
+  },
+  {
+   "cid": 8,
+   "step": 7,
+   "t": 7,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.073,
+   "ms_records": 2.868,
+   "prover_ns": {
+    "received": 5995507638,
+    "launch": 5998774859,
+    "start": 6000721807,
+    "park": 6083091707,
+    "reply": 6085229987,
+    "end": 6790937443
+   },
+   "witness_response_ms": 89.9921
+  },
+  {
+   "cid": 9,
+   "step": 8,
+   "where": "between steps",
+   "t": 8,
+   "gate": null,
+   "prover_ns": {
+    "received": 6519314654,
+    "start": 6793294035,
+    "reply": 6795372375
+   },
+   "witness_response_ms": 276.6418
+  },
+  {
+   "cid": 10,
+   "step": 9,
+   "t": 9,
+   "gate": 34062,
+   "parked_gate": 34062,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 695.542,
+   "ms_records": 2.81,
+   "prover_ns": {
+    "received": 8183272067,
+    "launch": 7731418634,
+    "start": 8183307167,
+    "park": 8183382718,
+    "reply": 8185474487,
+    "end": 8515028428
+   },
+   "witness_response_ms": 2.4484
+  },
+  {
+   "cid": 11,
+   "step": 10,
+   "where": "between steps",
+   "t": 10,
+   "gate": null,
+   "prover_ns": {
+    "received": 8424604563,
+    "start": 8515200839,
+    "reply": 8517206508
+   },
+   "witness_response_ms": 92.8331
+  },
+  {
+   "cid": 12,
+   "step": 10,
+   "t": 10,
+   "gate": 27044,
+   "parked_gate": 27044,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.871,
+   "ms_records": 2.875,
+   "prover_ns": {
+    "received": 8957998028,
+    "launch": 8603697537,
+    "start": 8958040068,
+    "park": 8958124299,
+    "reply": 8960226379,
+    "end": 9367119922
+   },
+   "witness_response_ms": 2.464
+  },
+  {
+   "cid": 13,
+   "step": 11,
+   "where": "between steps",
+   "t": 11,
+   "gate": null,
+   "prover_ns": {
+    "received": 9250641333,
+    "start": 9369820787,
+    "reply": 9371837586
+   },
+   "witness_response_ms": 121.8018
+  },
+  {
+   "cid": 14,
+   "step": 13,
+   "t": 13,
+   "gate": 2029,
+   "parked_gate": 2029,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 698.194,
+   "ms_records": 2.921,
+   "prover_ns": {
+    "received": 11286506542,
+    "launch": 11174710797,
+    "start": 11286546622,
+    "park": 11286559372,
+    "reply": 11288692482,
+    "end": 11974515663
+   },
+   "witness_response_ms": 2.4243
+  },
+  {
+   "cid": 15,
+   "step": 16,
+   "t": 16,
+   "gate": 47038,
+   "parked_gate": 47038,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.053,
+   "ms_records": 2.889,
+   "prover_ns": {
+    "received": 14395325059,
+    "launch": 13811731845,
+    "start": 14395371200,
+    "park": 14395381760,
+    "reply": 14397493519,
+    "end": 14588825428
+   },
+   "witness_response_ms": 2.402
+  },
+  {
+   "cid": 16,
+   "step": 17,
+   "where": "between steps",
+   "t": 17,
+   "gate": null,
+   "prover_ns": {
+    "received": 14447877370,
+    "start": 14589012240,
+    "reply": 14591052029
+   },
+   "witness_response_ms": 143.7552
+  },
+  {
+   "cid": 17,
+   "step": 18,
+   "t": 18,
+   "gate": 15042,
+   "parked_gate": 15042,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 691.92,
+   "ms_records": 2.89,
+   "prover_ns": {
+    "received": 15800470833,
+    "launch": 15586916747,
+    "start": 15800516353,
+    "park": 15800615204,
+    "reply": 15802723264,
+    "end": 16338872515
+   },
+   "witness_response_ms": 2.4812
+  },
+  {
+   "cid": 18,
+   "step": 19,
+   "where": "between steps",
+   "t": 19,
+   "gate": null,
+   "prover_ns": {
+    "received": 15832959006,
+    "start": 16339054087,
+    "reply": 16341094106
+   },
+   "witness_response_ms": 508.6819
+  },
+  {
+   "cid": 19,
+   "step": 19,
+   "t": 19,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 692.132,
+   "ms_records": 2.869,
+   "prover_ns": {
+    "received": 16354588322,
+    "launch": 16426936128,
+    "start": 16428899207,
+    "park": 16531243213,
+    "reply": 16533379473,
+    "end": 17239094219
+   },
+   "witness_response_ms": 179.0232
+  },
+  {
+   "cid": 20,
+   "step": 21,
+   "t": 21,
+   "gate": 33037,
+   "parked_gate": 33037,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 688.942,
+   "ms_records": 2.889,
+   "prover_ns": {
+    "received": 18608063515,
+    "launch": 18171381933,
+    "start": 18608090335,
+    "park": 18608202266,
+    "reply": 18610320026,
+    "end": 18951827568
+   },
+   "witness_response_ms": 2.5429
+  },
+  {
+   "cid": 21,
+   "step": 22,
+   "where": "between steps",
+   "t": 22,
+   "gate": null,
+   "prover_ns": {
+    "received": 18693720535,
+    "start": 18952023139,
+    "reply": 18954097509
+   },
+   "witness_response_ms": 260.9884
+  },
+  {
+   "cid": 22,
+   "step": 22,
+   "where": "between steps",
+   "t": 22,
+   "gate": null,
+   "prover_ns": {
+    "received": 18954489343,
+    "start": 18963380336,
+    "reply": 18965437155
+   },
+   "witness_response_ms": 11.2838
+  },
+  {
+   "cid": 23,
+   "step": 22,
+   "t": 22,
+   "gate": 4013,
+   "parked_gate": 4013,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 695.046,
+   "ms_records": 2.888,
+   "prover_ns": {
+    "received": 19211098141,
+    "launch": 19115798360,
+    "start": 19211134181,
+    "park": 19211177292,
+    "reply": 19213323772,
+    "end": 19877033085
+   },
+   "witness_response_ms": 2.4709
+  },
+  {
+   "cid": 24,
+   "step": 23,
+   "t": 23,
+   "gate": 59999,
+   "parked_gate": 59999,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 693.449,
+   "ms_records": 2.898,
+   "prover_ns": {
+    "received": 20642646691,
+    "launch": 19956986323,
+    "start": 20642703492,
+    "park": 20642902564,
+    "reply": 20645004183,
+    "end": 20700490232
+   },
+   "witness_response_ms": 2.6537
+  },
+  {
+   "cid": 25,
+   "step": 26,
+   "t": 26,
+   "gate": 38003,
+   "parked_gate": 38003,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.892,
+   "ms_records": 2.899,
+   "prover_ns": {
+    "received": 23015194447,
+    "launch": 22523518701,
+    "start": 23015238247,
+    "park": 23015364368,
+    "reply": 23017454528,
+    "end": 23312054231
+   },
+   "witness_response_ms": 2.4936
+  },
+  {
+   "cid": 26,
+   "step": 28,
+   "t": 28,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 690.691,
+   "ms_records": 2.848,
+   "prover_ns": {
+    "received": 24287883492,
+    "launch": 24253248469,
+    "start": 24287915903,
+    "park": 24315264678,
+    "reply": 24317371708,
+    "end": 25018911155
+   },
+   "witness_response_ms": 29.7441
+  },
+  {
+   "cid": 27,
+   "step": 29,
+   "where": "between steps",
+   "t": 29,
+   "gate": null,
+   "prover_ns": {
+    "received": 24680407871,
+    "start": 25019096187,
+    "reply": 25021096975
+   },
+   "witness_response_ms": 341.2719
+  },
+  {
+   "cid": 28,
+   "step": 30,
+   "t": 30,
+   "gate": 13041,
+   "parked_gate": 13041,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 693.588,
+   "ms_records": 2.89,
+   "prover_ns": {
+    "received": 26269289642,
+    "launch": 26045914464,
+    "start": 26269325592,
+    "park": 26269455283,
+    "reply": 26271579943,
+    "end": 26831787699
+   },
+   "witness_response_ms": 2.5312
+  },
+  {
+   "cid": 29,
+   "step": 31,
+   "where": "between steps",
+   "t": 31,
+   "gate": null,
+   "prover_ns": {
+    "received": 26390529015,
+    "start": 26831972791,
+    "reply": 26834059541
+   },
+   "witness_response_ms": 444.1082
+  },
+  {
+   "cid": 30,
+   "step": 31,
+   "t": 31,
+   "gate": 7017,
+   "parked_gate": 7017,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 695.72,
+   "ms_records": 2.897,
+   "prover_ns": {
+    "received": 27071451150,
+    "launch": 26919484199,
+    "start": 27071503890,
+    "park": 27071556441,
+    "reply": 27073613540,
+    "end": 27707239482
+   },
+   "witness_response_ms": 2.4115
+  },
+  {
+   "cid": 31,
+   "step": 32,
+   "where": "between steps",
+   "t": 32,
+   "gate": null,
+   "prover_ns": {
+    "received": 27138601077,
+    "start": 27709588954,
+    "reply": 27711632273
+   },
+   "witness_response_ms": 573.5988
+  },
+  {
+   "cid": 32,
+   "step": 32,
+   "where": "between steps",
+   "t": 32,
+   "gate": null,
+   "prover_ns": {
+    "received": 27712019647,
+    "start": 27720997241,
+    "reply": 27723033750
+   },
+   "witness_response_ms": 11.3408
+  },
+  {
+   "cid": 33,
+   "step": 32,
+   "t": 32,
+   "gate": 36046,
+   "parked_gate": 36046,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 694.104,
+   "ms_records": 2.885,
+   "prover_ns": {
+    "received": 28343598510,
+    "launch": 27878494173,
+    "start": 28343645370,
+    "park": 28343786422,
+    "reply": 28345844601,
+    "end": 28652922221
+   },
+   "witness_response_ms": 2.4713
+  },
+  {
+   "cid": 34,
+   "step": 33,
+   "t": 33,
+   "gate": 47017,
+   "parked_gate": 47017,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 699.93,
+   "ms_records": 2.889,
+   "prover_ns": {
+    "received": 29312951810,
+    "launch": 28730855530,
+    "start": 29312992521,
+    "park": 29313045901,
+    "reply": 29315133621,
+    "end": 29514345393
+   },
+   "witness_response_ms": 2.4096
+  },
+  {
+   "cid": 35,
+   "step": 35,
+   "t": 35,
+   "gate": 29044,
+   "parked_gate": 29044,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 697.075,
+   "ms_records": 2.884,
+   "prover_ns": {
+    "received": 30838843092,
+    "launch": 30452990686,
+    "start": 30838887743,
+    "park": 30838956753,
+    "reply": 30841046463,
+    "end": 31226058881
+   },
+   "witness_response_ms": 2.4303
+  },
+  {
+   "cid": 36,
+   "step": 36,
+   "t": 36,
+   "gate": 21002,
+   "parked_gate": 21002,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 696.425,
+   "ms_records": 2.733,
+   "prover_ns": {
+    "received": 31634744271,
+    "launch": 31302050502,
+    "start": 31635614339,
+    "park": 31635621700,
+    "reply": 31637697909,
+    "end": 32117428693
+   },
+   "witness_response_ms": 3.2097
+  },
+  {
+   "cid": 37,
+   "step": 37,
+   "where": "between steps",
+   "t": 37,
+   "gate": null,
+   "prover_ns": {
+    "received": 31700266694,
+    "start": 32119288970,
+    "reply": 32121302889
+   },
+   "witness_response_ms": 421.6099
+  },
+  {
+   "cid": 38,
+   "step": 37,
+   "t": 37,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 698.097,
+   "ms_records": 2.897,
+   "prover_ns": {
+    "received": 32215033945,
+    "launch": 32256802886,
+    "start": 32258783784,
+    "park": 32327878180,
+    "reply": 32330017580,
+    "end": 33040817984
+   },
+   "witness_response_ms": 115.2254
+  },
+  {
+   "cid": 39,
+   "step": 38,
+   "where": "between steps",
+   "t": 38,
+   "gate": null,
+   "prover_ns": {
+    "received": 32330481804,
+    "start": 33043227636,
+    "reply": 33045287845
+   },
+   "witness_response_ms": 715.1315
+  },
+  {
+   "cid": 40,
+   "step": 38,
+   "where": "between steps",
+   "t": 38,
+   "gate": null,
+   "prover_ns": {
+    "received": 33045748240,
+    "start": 33055340849,
+    "reply": 33057406519
+   },
+   "witness_response_ms": 12.0622
+  },
+  {
+   "cid": 41,
+   "step": 38,
+   "where": "between steps",
+   "t": 38,
+   "gate": null,
+   "prover_ns": {
+    "received": 33057796432,
+    "start": 33067129899,
+    "reply": 33069192159
+   },
+   "witness_response_ms": 11.7254
+  },
+  {
+   "cid": 42,
+   "step": 38,
+   "t": 38,
+   "gate": 29047,
+   "parked_gate": 29047,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.064,
+   "ms_records": 2.884,
+   "prover_ns": {
+    "received": 33543543702,
+    "launch": 33154971661,
+    "start": 33543595053,
+    "park": 33543604233,
+    "reply": 33545721503,
+    "end": 33935224203
+   },
+   "witness_response_ms": 2.4039
+  },
+  {
+   "cid": 43,
+   "step": 39,
+   "t": 39,
+   "gate": 47041,
+   "parked_gate": 47041,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 696.596,
+   "ms_records": 2.865,
+   "prover_ns": {
+    "received": 34631920305,
+    "launch": 34014128331,
+    "start": 34631971886,
+    "park": 34632101027,
+    "reply": 34634290497,
+    "end": 34827819266
+   },
+   "witness_response_ms": 2.6034
+  },
+  {
+   "cid": 44,
+   "step": 40,
+   "where": "between steps",
+   "t": 40,
+   "gate": null,
+   "prover_ns": {
+    "received": 34755158557,
+    "start": 34829213079,
+    "reply": 34831233148
+   },
+   "witness_response_ms": 76.301
+  },
+  {
+   "cid": 45,
+   "step": 40,
+   "where": "between steps",
+   "t": 40,
+   "gate": null,
+   "prover_ns": {
+    "received": 34831594921,
+    "start": 34887163431,
+    "reply": 34889360981
+   },
+   "witness_response_ms": 58.0431
+  },
+  {
+   "cid": 46,
+   "step": 40,
+   "t": 40,
+   "gate": 41029,
+   "parked_gate": 41029,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 696.132,
+   "ms_records": 2.881,
+   "prover_ns": {
+    "received": 35470954027,
+    "launch": 34975522957,
+    "start": 35470996868,
+    "park": 35471074959,
+    "reply": 35473169298,
+    "end": 35730630844
+   },
+   "witness_response_ms": 2.447
+  },
+  {
+   "cid": 47,
+   "step": 41,
+   "t": 41,
+   "gate": 5007,
+   "parked_gate": 5007,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 698.229,
+   "ms_records": 2.884,
+   "prover_ns": {
+    "received": 35949257848,
+    "launch": 35808953927,
+    "start": 35949295398,
+    "park": 35949326328,
+    "reply": 35951464968,
+    "end": 36610935902
+   },
+   "witness_response_ms": 2.4434
+  },
+  {
+   "cid": 48,
+   "step": 43,
+   "t": 43,
+   "gate": 48027,
+   "parked_gate": 48027,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 700.577,
+   "ms_records": 2.902,
+   "prover_ns": {
+    "received": 38195994408,
+    "launch": 37604470379,
+    "start": 38196034388,
+    "park": 38196135839,
+    "reply": 38198221498,
+    "end": 38384062065
+   },
+   "witness_response_ms": 2.4528
+  },
+  {
+   "cid": 49,
+   "step": 44,
+   "t": 44,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 701.552,
+   "ms_records": 2.938,
+   "prover_ns": {
+    "received": 38414283288,
+    "launch": 38461912493,
+    "start": 38463875141,
+    "park": 38520183058,
+    "reply": 38522312358,
+    "end": 39234646816
+   },
+   "witness_response_ms": 108.3165
+  },
+  {
+   "cid": 50,
+   "step": 45,
+   "where": "between steps",
+   "t": 45,
+   "gate": null,
+   "prover_ns": {
+    "received": 38581613822,
+    "start": 39236580684,
+    "reply": 39238627223
+   },
+   "witness_response_ms": 682.5031
+  },
+  {
+   "cid": 51,
+   "step": 45,
+   "where": "between steps",
+   "t": 45,
+   "gate": null,
+   "prover_ns": {
+    "received": 39239064537,
+    "start": 39248766518,
+    "reply": 39250811497
+   },
+   "witness_response_ms": 12.1256
+  },
+  {
+   "cid": 52,
+   "step": 46,
+   "t": 46,
+   "gate": 46001,
+   "parked_gate": 46001,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 696.543,
+   "ms_records": 2.867,
+   "prover_ns": {
+    "received": 40783114299,
+    "launch": 40203074747,
+    "start": 40783148899,
+    "park": 40783176579,
+    "reply": 40785296219,
+    "end": 40995820047
+   },
+   "witness_response_ms": 2.4091
+  },
+  {
+   "cid": 53,
+   "step": 48,
+   "t": 48,
+   "gate": 55,
+   "parked_gate": 55,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 698.209,
+   "ms_records": 2.881,
+   "prover_ns": {
+    "received": 42030363596,
+    "launch": 41925405835,
+    "start": 42030398857,
+    "park": 42030502528,
+    "reply": 42032704698,
+    "end": 42735169464
+   },
+   "witness_response_ms": 2.5208
+  },
+  {
+   "cid": 54,
+   "step": 49,
+   "where": "between steps",
+   "t": 49,
+   "gate": null,
+   "prover_ns": {
+    "received": 42495471634,
+    "start": 42735351226,
+    "reply": 42737415495
+   },
+   "witness_response_ms": 242.515
+  },
+  {
+   "cid": 55,
+   "step": 50,
+   "t": 50,
+   "gate": 23029,
+   "parked_gate": 23029,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 697.354,
+   "ms_records": 2.892,
+   "prover_ns": {
+    "received": 44013603423,
+    "launch": 43668506348,
+    "start": 44013644314,
+    "park": 44013688484,
+    "reply": 44015789344,
+    "end": 44473255269
+   },
+   "witness_response_ms": 2.4145
+  },
+  {
+   "cid": 56,
+   "step": 51,
+   "t": 51,
+   "gate": 50016,
+   "parked_gate": 50016,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 700.488,
+   "ms_records": 2.785,
+   "prover_ns": {
+    "received": 45184883221,
+    "launch": 44549816825,
+    "start": 45184921771,
+    "park": 45185002832,
+    "reply": 45187079781,
+    "end": 45354805539
+   },
+   "witness_response_ms": 2.422
+  },
+  {
+   "cid": 57,
+   "step": 52,
+   "where": "between steps",
+   "t": 52,
+   "gate": null,
+   "prover_ns": {
+    "received": 45209000626,
+    "start": 45356725067,
+    "reply": 45358810006
+   },
+   "witness_response_ms": 150.0036
+  },
+  {
+   "cid": 58,
+   "step": 52,
+   "t": 52,
+   "gate": 2010,
+   "parked_gate": 2010,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 700.432,
+   "ms_records": 2.934,
+   "prover_ns": {
+    "received": 45513929856,
+    "launch": 45444566268,
+    "start": 45513969717,
+    "park": 45514002027,
+    "reply": 45516123617,
+    "end": 46205901464
+   },
+   "witness_response_ms": 2.429
+  },
+  {
+   "cid": 59,
+   "step": 53,
+   "where": "between steps",
+   "t": 53,
+   "gate": null,
+   "prover_ns": {
+    "received": 45517879883,
+    "start": 46208463788,
+    "reply": 46210545087
+   },
+   "witness_response_ms": 693.1377
+  },
+  {
+   "cid": 60,
+   "step": 53,
+   "where": "between steps",
+   "t": 53,
+   "gate": null,
+   "prover_ns": {
+    "received": 46210911461,
+    "start": 46219871314,
+    "reply": 46221935514
+   },
+   "witness_response_ms": 11.2384
+  },
+  {
+   "cid": 61,
+   "step": 53,
+   "where": "between steps",
+   "t": 53,
+   "gate": null,
+   "prover_ns": {
+    "received": 46222319307,
+    "start": 46231777876,
+    "reply": 46233827865
+   },
+   "witness_response_ms": 11.8375
+  },
+  {
+   "cid": 62,
+   "step": 53,
+   "t": 53,
+   "gate": 43033,
+   "parked_gate": 43033,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 700.335,
+   "ms_records": 2.864,
+   "prover_ns": {
+    "received": 46925708222,
+    "launch": 46372260259,
+    "start": 46925741252,
+    "park": 46925771472,
+    "reply": 46927861732,
+    "end": 47183872205
+   },
+   "witness_response_ms": 2.4063
+  },
+  {
+   "cid": 63,
+   "step": 54,
+   "t": 54,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 700.753,
+   "ms_records": 2.9,
+   "prover_ns": {
+    "received": 47213533812,
+    "launch": 47263839002,
+    "start": 47265854541,
+    "park": 47345738418,
+    "reply": 47347907838,
+    "end": 48060636690
+   },
+   "witness_response_ms": 134.6413
+  },
+  {
+   "cid": 64,
+   "step": 55,
+   "t": 55,
+   "gate": 41060,
+   "parked_gate": 41060,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 701.711,
+   "ms_records": 2.946,
+   "prover_ns": {
+    "received": 48664766156,
+    "launch": 48138044783,
+    "start": 48664800967,
+    "park": 48664945198,
+    "reply": 48667081788,
+    "end": 48924531544
+   },
+   "witness_response_ms": 2.5516
+  },
+  {
+   "cid": 65,
+   "step": 56,
+   "t": 56,
+   "gate": 49002,
+   "parked_gate": 49002,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 702.352,
+   "ms_records": 2.885,
+   "prover_ns": {
+    "received": 49593562337,
+    "launch": 49006266258,
+    "start": 49594421705,
+    "park": 49594429156,
+    "reply": 49596491545,
+    "end": 49773448079
+   },
+   "witness_response_ms": 3.1593
+  },
+  {
+   "cid": 66,
+   "step": 59,
+   "t": 59,
+   "gate": 62042,
+   "parked_gate": 62042,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.129,
+   "ms_records": 2.845,
+   "prover_ns": {
+    "received": 52368440774,
+    "launch": 51602331533,
+    "start": 52368482804,
+    "park": 52368493684,
+    "reply": 52370624594,
+    "end": 52407308437
+   },
+   "witness_response_ms": 2.4129
+  },
+  {
+   "cid": 67,
+   "step": 62,
+   "t": 62,
+   "gate": 27036,
+   "parked_gate": 27036,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 702.335,
+   "ms_records": 2.892,
+   "prover_ns": {
+    "received": 54651876256,
+    "launch": 54274923133,
+    "start": 54651919366,
+    "park": 54652022447,
+    "reply": 54654125317,
+    "end": 55067797214
+   },
+   "witness_response_ms": 2.5095
+  },
+  {
+   "cid": 68,
+   "step": 64,
+   "t": 64,
+   "gate": 19057,
+   "parked_gate": 19057,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 704.414,
+   "ms_records": 2.837,
+   "prover_ns": {
+    "received": 56313618378,
+    "launch": 56037619718,
+    "start": 56313668108,
+    "park": 56313706759,
+    "reply": 56315863279,
+    "end": 56816170505
+   },
+   "witness_response_ms": 2.4732
+  },
+  {
+   "cid": 69,
+   "step": 67,
+   "t": 67,
+   "gate": 19054,
+   "parked_gate": 19054,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.669,
+   "ms_records": 2.939,
+   "prover_ns": {
+    "received": 58921876376,
+    "launch": 58643489799,
+    "start": 58921914657,
+    "park": 58921994897,
+    "reply": 58924116507,
+    "end": 59424133940
+   },
+   "witness_response_ms": 2.4785
+  },
+  {
+   "cid": 70,
+   "step": 68,
+   "where": "between steps",
+   "t": 68,
+   "gate": null,
+   "prover_ns": {
+    "received": 59291636440,
+    "start": 59424317802,
+    "reply": 59426395542
+   },
+   "witness_response_ms": 135.3378
+  },
+  {
+   "cid": 71,
+   "step": 69,
+   "t": 69,
+   "gate": 53018,
+   "parked_gate": 53018,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.941,
+   "ms_records": 2.911,
+   "prover_ns": {
+    "received": 61036070348,
+    "launch": 60384432604,
+    "start": 61036105748,
+    "park": 61036153958,
+    "reply": 61038289178,
+    "end": 61171042862
+   },
+   "witness_response_ms": 2.4512
+  },
+  {
+   "cid": 72,
+   "step": 70,
+   "t": 70,
+   "gate": 29028,
+   "parked_gate": 29028,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.546,
+   "ms_records": 2.901,
+   "prover_ns": {
+    "received": 61665987917,
+    "launch": 61251288763,
+    "start": 61666036858,
+    "park": 61666166469,
+    "reply": 61668254249,
+    "end": 62063793913
+   },
+   "witness_response_ms": 2.5025
+  },
+  {
+   "cid": 73,
+   "step": 71,
+   "t": 71,
+   "gate": 16999,
+   "parked_gate": 16999,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.556,
+   "ms_records": 2.961,
+   "prover_ns": {
+    "received": 62397941183,
+    "launch": 62142799453,
+    "start": 62397983443,
+    "park": 62398109994,
+    "reply": 62400223884,
+    "end": 62932679221
+   },
+   "witness_response_ms": 2.5049
+  },
+  {
+   "cid": 74,
+   "step": 72,
+   "where": "between steps",
+   "t": 72,
+   "gate": null,
+   "prover_ns": {
+    "received": 62649437168,
+    "start": 62935135094,
+    "reply": 62937241054
+   },
+   "witness_response_ms": 288.3792
+  },
+  {
+   "cid": 75,
+   "step": 72,
+   "where": "between steps",
+   "t": 72,
+   "gate": null,
+   "prover_ns": {
+    "received": 62937633327,
+    "start": 62946646022,
+    "reply": 62948720881
+   },
+   "witness_response_ms": 11.4238
+  },
+  {
+   "cid": 76,
+   "step": 72,
+   "t": 72,
+   "gate": 42003,
+   "parked_gate": 42003,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.289,
+   "ms_records": 2.982,
+   "prover_ns": {
+    "received": 63561149167,
+    "launch": 63034234042,
+    "start": 63561793153,
+    "park": 63561800903,
+    "reply": 63563866763,
+    "end": 63822781378
+   },
+   "witness_response_ms": 2.9466
+  },
+  {
+   "cid": 77,
+   "step": 73,
+   "t": 73,
+   "gate": 62009,
+   "parked_gate": 62009,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 704.179,
+   "ms_records": 2.859,
+   "prover_ns": {
+    "received": 64664301659,
+    "launch": 63903117250,
+    "start": 64664331979,
+    "park": 64664404870,
+    "reply": 64666541410,
+    "end": 64700787441
+   },
+   "witness_response_ms": 2.5193
+  },
+  {
+   "cid": 78,
+   "step": 75,
+   "t": 75,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.133,
+   "ms_records": 2.876,
+   "prover_ns": {
+    "received": 65763260512,
+    "launch": 65710638069,
+    "start": 65763299282,
+    "park": 65799079347,
+    "reply": 65801229407,
+    "end": 66518770538
+   },
+   "witness_response_ms": 38.2203
+  },
+  {
+   "cid": 79,
+   "step": 76,
+   "where": "between steps",
+   "t": 76,
+   "gate": null,
+   "prover_ns": {
+    "received": 66155924079,
+    "start": 66518949849,
+    "reply": 66520984609
+   },
+   "witness_response_ms": 365.6537
+  },
+  {
+   "cid": 80,
+   "step": 76,
+   "t": 76,
+   "gate": 5008,
+   "parked_gate": 5008,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.01,
+   "ms_records": 2.848,
+   "prover_ns": {
+    "received": 66727534363,
+    "launch": 66606873073,
+    "start": 66727571693,
+    "park": 66727583734,
+    "reply": 66729714694,
+    "end": 67394544120
+   },
+   "witness_response_ms": 2.4205
+  },
+  {
+   "cid": 81,
+   "step": 77,
+   "where": "between steps",
+   "t": 77,
+   "gate": null,
+   "prover_ns": {
+    "received": 66965469352,
+    "start": 67397667709,
+    "reply": 67399768019
+   },
+   "witness_response_ms": 434.8864
+  },
+  {
+   "cid": 82,
+   "step": 77,
+   "where": "between steps",
+   "t": 77,
+   "gate": null,
+   "prover_ns": {
+    "received": 67400155833,
+    "start": 67409098307,
+    "reply": 67411144896
+   },
+   "witness_response_ms": 11.3192
+  },
+  {
+   "cid": 83,
+   "step": 77,
+   "t": 77,
+   "gate": 22999,
+   "parked_gate": 22999,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 704.384,
+   "ms_records": 2.885,
+   "prover_ns": {
+    "received": 67827043121,
+    "launch": 67496325344,
+    "start": 67827089501,
+    "park": 67827101732,
+    "reply": 67829211511,
+    "end": 68295244436
+   },
+   "witness_response_ms": 2.4021
+  },
+  {
+   "cid": 84,
+   "step": 82,
+   "t": 82,
+   "gate": 3050,
+   "parked_gate": 3050,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 703.555,
+   "ms_records": 2.929,
+   "prover_ns": {
+    "received": 72007379793,
+    "launch": 71884172179,
+    "start": 72007416624,
+    "park": 72007426804,
+    "reply": 72009583014,
+    "end": 72688094379
+   },
+   "witness_response_ms": 2.4613
+  },
+  {
+   "cid": 85,
+   "step": 83,
+   "where": "between steps",
+   "t": 83,
+   "gate": null,
+   "prover_ns": {
+    "received": 72241593257,
+    "start": 72688269600,
+    "reply": 72690314640
+   },
+   "witness_response_ms": 449.2952
+  },
+  {
+   "cid": 86,
+   "step": 83,
+   "t": 83,
+   "gate": 9004,
+   "parked_gate": 9004,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.163,
+   "ms_records": 3.025,
+   "prover_ns": {
+    "received": 72944195587,
+    "launch": 72775734950,
+    "start": 72944234108,
+    "park": 72944291528,
+    "reply": 72946404098,
+    "end": 73568880898
+   },
+   "witness_response_ms": 2.4468
+  },
+  {
+   "cid": 87,
+   "step": 84,
+   "where": "between steps",
+   "t": 84,
+   "gate": null,
+   "prover_ns": {
+    "received": 73390449437,
+    "start": 73572093758,
+    "reply": 73574207868
+   },
+   "witness_response_ms": 184.3345
+  },
+  {
+   "cid": 88,
+   "step": 91,
+   "t": 91,
+   "gate": 22035,
+   "parked_gate": 22035,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.209,
+   "ms_records": 2.913,
+   "prover_ns": {
+    "received": 80099274641,
+    "launch": 79790625730,
+    "start": 80099316991,
+    "park": 80099332711,
+    "reply": 80101476672,
+    "end": 80574282880
+   },
+   "witness_response_ms": 2.4295
+  },
+  {
+   "cid": 89,
+   "step": 92,
+   "where": "between steps",
+   "t": 92,
+   "gate": null,
+   "prover_ns": {
+    "received": 80554538125,
+    "start": 80574455531,
+    "reply": 80576477240
+   },
+   "witness_response_ms": 22.1775
+  },
+  {
+   "cid": 90,
+   "step": 92,
+   "t": 92,
+   "gate": 34011,
+   "parked_gate": 34011,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.957,
+   "ms_records": 2.906,
+   "prover_ns": {
+    "received": 81172437212,
+    "launch": 80722965922,
+    "start": 81172481342,
+    "park": 81172521833,
+    "reply": 81174741204,
+    "end": 81530381545
+   },
+   "witness_response_ms": 2.5389
+  },
+  {
+   "cid": 91,
+   "step": 95,
+   "t": 95,
+   "gate": 9014,
+   "parked_gate": 9014,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.029,
+   "ms_records": 2.699,
+   "prover_ns": {
+    "received": 83572526731,
+    "launch": 83365312320,
+    "start": 83572562281,
+    "park": 83572660922,
+    "reply": 83574778332,
+    "end": 84198738776
+   },
+   "witness_response_ms": 2.507
+  },
+  {
+   "cid": 92,
+   "step": 97,
+   "t": 97,
+   "gate": 56054,
+   "parked_gate": 56054,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.32,
+   "ms_records": 2.883,
+   "prover_ns": {
+    "received": 85835368444,
+    "launch": 85128342182,
+    "start": 85835435795,
+    "park": 85835492926,
+    "reply": 85837762607,
+    "end": 85932198131
+   },
+   "witness_response_ms": 2.551
+  },
+  {
+   "cid": 93,
+   "step": 99,
+   "t": 99,
+   "gate": 59048,
+   "parked_gate": 59048,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.279,
+   "ms_records": 2.882,
+   "prover_ns": {
+    "received": 87604220971,
+    "launch": 86880063079,
+    "start": 87604264552,
+    "park": 87604352862,
+    "reply": 87606461812,
+    "end": 87668501493
+   },
+   "witness_response_ms": 2.4711
+  },
+  {
+   "cid": 94,
+   "step": 100,
+   "t": 100,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.441,
+   "ms_records": 2.939,
+   "prover_ns": {
+    "received": 87822156392,
+    "launch": 87746988098,
+    "start": 87822190813,
+    "park": 87824275172,
+    "reply": 87826393022,
+    "end": 88547674607
+   },
+   "witness_response_ms": 4.4801
+  },
+  {
+   "cid": 95,
+   "step": 101,
+   "where": "between steps",
+   "t": 101,
+   "gate": null,
+   "prover_ns": {
+    "received": 88418594449,
+    "start": 88550055630,
+    "reply": 88552129529
+   },
+   "witness_response_ms": 134.2393
+  },
+  {
+   "cid": 96,
+   "step": 101,
+   "t": 101,
+   "gate": 27009,
+   "parked_gate": 27009,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.735,
+   "ms_records": 2.963,
+   "prover_ns": {
+    "received": 89020380205,
+    "launch": 88638596079,
+    "start": 89020420635,
+    "park": 89020523366,
+    "reply": 89022645596,
+    "end": 89448791587
+   },
+   "witness_response_ms": 2.4928
+  },
+  {
+   "cid": 97,
+   "step": 102,
+   "t": 102,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.679,
+   "ms_records": 2.719,
+   "prover_ns": {
+    "received": 89575069600,
+    "launch": 89530835836,
+    "start": 89575107460,
+    "park": 89614820672,
+    "reply": 89616974322,
+    "end": 90338051246
+   },
+   "witness_response_ms": 42.1482
+  },
+  {
+   "cid": 98,
+   "step": 104,
+   "t": 104,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.473,
+   "ms_records": 2.916,
+   "prover_ns": {
+    "received": 91243455286,
+    "launch": 91276590976,
+    "start": 91278569685,
+    "park": 91354602337,
+    "reply": 91356817257,
+    "end": 92078575087
+   },
+   "witness_response_ms": 113.6054
+  },
+  {
+   "cid": 99,
+   "step": 107,
+   "t": 107,
+   "gate": 2019,
+   "parked_gate": 2019,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.161,
+   "ms_records": 2.88,
+   "prover_ns": {
+    "received": 94027342899,
+    "launch": 93921524428,
+    "start": 94027371139,
+    "park": 94027496611,
+    "reply": 94029672431,
+    "end": 94730043511
+   },
+   "witness_response_ms": 2.6041
+  },
+  {
+   "cid": 100,
+   "step": 112,
+   "t": 112,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.953,
+   "ms_records": 2.911,
+   "prover_ns": {
+    "received": 98373201042,
+    "launch": 98392437772,
+    "start": 98394397220,
+    "park": 98463553008,
+    "reply": 98465992231,
+    "end": 99186791522
+   },
+   "witness_response_ms": 93.0583
+  },
+  {
+   "cid": 101,
+   "step": 113,
+   "where": "between steps",
+   "t": 113,
+   "gate": null,
+   "prover_ns": {
+    "received": 98596563554,
+    "start": 99187022804,
+    "reply": 99189088553
+   },
+   "witness_response_ms": 593.1432
+  },
+  {
+   "cid": 102,
+   "step": 114,
+   "t": 114,
+   "gate": 4001,
+   "parked_gate": 4001,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.377,
+   "ms_records": 2.899,
+   "prover_ns": {
+    "received": 100279266194,
+    "launch": 100168794639,
+    "start": 100279301814,
+    "park": 100279388735,
+    "reply": 100281520075,
+    "end": 100961212611
+   },
+   "witness_response_ms": 2.4942
+  },
+  {
+   "cid": 103,
+   "step": 115,
+   "where": "between steps",
+   "t": 115,
+   "gate": null,
+   "prover_ns": {
+    "received": 100379242820,
+    "start": 100961392063,
+    "reply": 100963440652
+   },
+   "witness_response_ms": 584.7754
+  },
+  {
+   "cid": 104,
+   "step": 115,
+   "t": 115,
+   "gate": 19051,
+   "parked_gate": 19051,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.721,
+   "ms_records": 2.894,
+   "prover_ns": {
+    "received": 101344470510,
+    "launch": 101049912562,
+    "start": 101344516031,
+    "park": 101344593032,
+    "reply": 101346839493,
+    "end": 101854298595
+   },
+   "witness_response_ms": 2.6087
+  },
+  {
+   "cid": 105,
+   "step": 117,
+   "t": 117,
+   "gate": 59057,
+   "parked_gate": 59057,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.088,
+   "ms_records": 2.172,
+   "prover_ns": {
+    "received": 103555767601,
+    "launch": 102793774134,
+    "start": 103555799911,
+    "park": 103555944233,
+    "reply": 103558048613,
+    "end": 103657333892
+   },
+   "witness_response_ms": 2.5085
+  },
+  {
+   "cid": 106,
+   "step": 118,
+   "t": 118,
+   "gate": 7042,
+   "parked_gate": 7042,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.186,
+   "ms_records": 2.716,
+   "prover_ns": {
+    "received": 103876999170,
+    "launch": 103734266153,
+    "start": 103877045760,
+    "park": 103877174801,
+    "reply": 103879251501,
+    "end": 104517425438
+   },
+   "witness_response_ms": 2.4755
+  },
+  {
+   "cid": 107,
+   "step": 121,
+   "t": 121,
+   "gate": 26036,
+   "parked_gate": 26036,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.428,
+   "ms_records": 2.892,
+   "prover_ns": {
+    "received": 106732924608,
+    "launch": 106369047200,
+    "start": 106732961948,
+    "park": 106733023779,
+    "reply": 106735136129,
+    "end": 107166384188
+   },
+   "witness_response_ms": 2.4487
+  },
+  {
+   "cid": 108,
+   "step": 125,
+   "t": 125,
+   "gate": 5054,
+   "parked_gate": 5054,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.946,
+   "ms_records": 2.892,
+   "prover_ns": {
+    "received": 110006839881,
+    "launch": 109904463302,
+    "start": 110006884161,
+    "park": 110006924902,
+    "reply": 110009070902,
+    "end": 110669630909
+   },
+   "witness_response_ms": 2.5106
+  },
+  {
+   "cid": 109,
+   "step": 126,
+   "t": 126,
+   "gate": 6040,
+   "parked_gate": 6040,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.539,
+   "ms_records": 2.694,
+   "prover_ns": {
+    "received": 110901303718,
+    "launch": 110747589309,
+    "start": 110901336239,
+    "park": 110901419659,
+    "reply": 110903519399,
+    "end": 111556946459
+   },
+   "witness_response_ms": 2.4588
+  },
+  {
+   "cid": 110,
+   "step": 127,
+   "where": "between steps",
+   "t": 127,
+   "gate": null,
+   "prover_ns": {
+    "received": 111323069139,
+    "start": 111559305501,
+    "reply": 111561400001
+   },
+   "witness_response_ms": 238.9173
+  },
+  {
+   "cid": 111,
+   "step": 127,
+   "t": 127,
+   "gate": 6028,
+   "parked_gate": 6028,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.939,
+   "ms_records": 2.484,
+   "prover_ns": {
+    "received": 111875257090,
+    "launch": 111710091213,
+    "start": 111875302461,
+    "park": 111875315221,
+    "reply": 111877453681,
+    "end": 112553217390
+   },
+   "witness_response_ms": 2.4222
+  },
+  {
+   "cid": 112,
+   "step": 128,
+   "t": 128,
+   "gate": 25024,
+   "parked_gate": 25024,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.518,
+   "ms_records": 2.791,
+   "prover_ns": {
+    "received": 112995934536,
+    "launch": 112640908321,
+    "start": 112995977387,
+    "park": 112996001367,
+    "reply": 112998143017,
+    "end": 113440386699
+   },
+   "witness_response_ms": 2.4433
+  },
+  {
+   "cid": 113,
+   "step": 130,
+   "t": 130,
+   "gate": 56061,
+   "parked_gate": 56061,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.126,
+   "ms_records": 2.882,
+   "prover_ns": {
+    "received": 115093731964,
+    "launch": 114371443389,
+    "start": 115093767284,
+    "park": 115093843605,
+    "reply": 115095915825,
+    "end": 115189938825
+   },
+   "witness_response_ms": 2.4064
+  },
+  {
+   "cid": 114,
+   "step": 131,
+   "t": 131,
+   "gate": 3040,
+   "parked_gate": 3040,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 705.979,
+   "ms_records": 2.774,
+   "prover_ns": {
+    "received": 115354497126,
+    "launch": 115269734102,
+    "start": 115354534777,
+    "park": 115354549247,
+    "reply": 115356704127,
+    "end": 116037704995
+   },
+   "witness_response_ms": 2.4424
+  },
+  {
+   "cid": 115,
+   "step": 132,
+   "t": 132,
+   "gate": 1023,
+   "parked_gate": 1023,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.553,
+   "ms_records": 2.977,
+   "prover_ns": {
+    "received": 116222782799,
+    "launch": 116118507992,
+    "start": 116222815429,
+    "park": 116222824659,
+    "reply": 116225030070,
+    "end": 116934135721
+   },
+   "witness_response_ms": 2.5274
+  },
+  {
+   "cid": 116,
+   "step": 133,
+   "t": 133,
+   "gate": 44025,
+   "parked_gate": 44025,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.032,
+   "ms_records": 2.897,
+   "prover_ns": {
+    "received": 117589970264,
+    "launch": 117014169061,
+    "start": 117590015474,
+    "park": 117590043944,
+    "reply": 117592314435,
+    "end": 117826227496
+   },
+   "witness_response_ms": 2.586
+  },
+  {
+   "cid": 117,
+   "step": 134,
+   "t": 134,
+   "gate": 21043,
+   "parked_gate": 21043,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.466,
+   "ms_records": 2.887,
+   "prover_ns": {
+    "received": 118226158582,
+    "launch": 117905614750,
+    "start": 118226199242,
+    "park": 118226346384,
+    "reply": 118228430053,
+    "end": 118715085701
+   },
+   "witness_response_ms": 2.4893
+  },
+  {
+   "cid": 118,
+   "step": 136,
+   "t": 136,
+   "gate": 15056,
+   "parked_gate": 15056,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.608,
+   "ms_records": 2.931,
+   "prover_ns": {
+    "received": 119912577627,
+    "launch": 119665117009,
+    "start": 119912620397,
+    "park": 119912744458,
+    "reply": 119914826518,
+    "end": 120476046444
+   },
+   "witness_response_ms": 2.4903
+  },
+  {
+   "cid": 119,
+   "step": 137,
+   "t": 137,
+   "gate": 9028,
+   "parked_gate": 9028,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.293,
+   "ms_records": 2.899,
+   "prover_ns": {
+    "received": 120740215138,
+    "launch": 120554293577,
+    "start": 120740252469,
+    "park": 120740383540,
+    "reply": 120742473389,
+    "end": 121373767782
+   },
+   "witness_response_ms": 2.5145
+  },
+  {
+   "cid": 120,
+   "step": 138,
+   "where": "between steps",
+   "t": 138,
+   "gate": null,
+   "prover_ns": {
+    "received": 120952927250,
+    "start": 121377831180,
+    "reply": 121379884919
+   },
+   "witness_response_ms": 427.5737
+  },
+  {
+   "cid": 121,
+   "step": 138,
+   "where": "between steps",
+   "t": 138,
+   "gate": null,
+   "prover_ns": {
+    "received": 121380328723,
+    "start": 121439383437,
+    "reply": 121441579347
+   },
+   "witness_response_ms": 61.71
+  },
+  {
+   "cid": 122,
+   "step": 138,
+   "where": "between steps",
+   "t": 138,
+   "gate": null,
+   "prover_ns": {
+    "received": 121442157073,
+    "start": 121453811612,
+    "reply": 121455862761
+   },
+   "witness_response_ms": 14.1196
+  },
+  {
+   "cid": 123,
+   "step": 142,
+   "t": 142,
+   "gate": 49017,
+   "parked_gate": 49017,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.715,
+   "ms_records": 2.919,
+   "prover_ns": {
+    "received": 125660370199,
+    "launch": 125046063058,
+    "start": 125660399139,
+    "park": 125660411489,
+    "reply": 125662644600,
+    "end": 125844225667
+   },
+   "witness_response_ms": 2.5568
+  },
+  {
+   "cid": 124,
+   "step": 145,
+   "t": 145,
+   "gate": 35058,
+   "parked_gate": 35058,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.129,
+   "ms_records": 2.886,
+   "prover_ns": {
+    "received": 128158598996,
+    "launch": 127690318249,
+    "start": 128158633926,
+    "park": 128158643846,
+    "reply": 128160743586,
+    "end": 128487905793
+   },
+   "witness_response_ms": 2.4089
+  },
+  {
+   "cid": 125,
+   "step": 148,
+   "t": 148,
+   "gate": 3024,
+   "parked_gate": 3024,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.225,
+   "ms_records": 2.896,
+   "prover_ns": {
+    "received": 130415581058,
+    "launch": 130351267217,
+    "start": 130415617588,
+    "park": 130415643959,
+    "reply": 130417764418,
+    "end": 131104150223
+   },
+   "witness_response_ms": 2.4144
+  },
+  {
+   "cid": 126,
+   "step": 149,
+   "where": "between steps",
+   "t": 149,
+   "gate": null,
+   "prover_ns": {
+    "received": 130923974119,
+    "start": 131104327845,
+    "reply": 131106347624
+   },
+   "witness_response_ms": 182.6443
+  },
+  {
+   "cid": 127,
+   "step": 150,
+   "t": 150,
+   "gate": 18052,
+   "parked_gate": 18052,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.924,
+   "ms_records": 2.88,
+   "prover_ns": {
+    "received": 132387039002,
+    "launch": 132113240863,
+    "start": 132387090433,
+    "park": 132387170083,
+    "reply": 132389355574,
+    "end": 132907403825
+   },
+   "witness_response_ms": 2.5617
+  },
+  {
+   "cid": 128,
+   "step": 151,
+   "where": "between steps",
+   "t": 151,
+   "gate": null,
+   "prover_ns": {
+    "received": 132423457702,
+    "start": 132907583117,
+    "reply": 132909616076
+   },
+   "witness_response_ms": 486.3792
+  },
+  {
+   "cid": 129,
+   "step": 151,
+   "t": 151,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.728,
+   "ms_records": 2.894,
+   "prover_ns": {
+    "received": 132922671728,
+    "launch": 132995585659,
+    "start": 132997629858,
+    "park": 133069643001,
+    "reply": 133071792081,
+    "end": 133792041982
+   },
+   "witness_response_ms": 149.7316
+  },
+  {
+   "cid": 130,
+   "step": 152,
+   "where": "between steps",
+   "t": 152,
+   "gate": null,
+   "prover_ns": {
+    "received": 133072247366,
+    "start": 133795745977,
+    "reply": 133797877717
+   },
+   "witness_response_ms": 725.9451
+  },
+  {
+   "cid": 131,
+   "step": 152,
+   "t": 152,
+   "gate": 13063,
+   "parked_gate": 13063,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.673,
+   "ms_records": 2.879,
+   "prover_ns": {
+    "received": 134114160393,
+    "launch": 133885234513,
+    "start": 134114196753,
+    "park": 134114270174,
+    "reply": 134116408544,
+    "end": 134688585901
+   },
+   "witness_response_ms": 2.4934
+  },
+  {
+   "cid": 132,
+   "step": 153,
+   "where": "between steps",
+   "t": 153,
+   "gate": null,
+   "prover_ns": {
+    "received": 134654448922,
+    "start": 134693298905,
+    "reply": 134695412365
+   },
+   "witness_response_ms": 41.2014
+  },
+  {
+   "cid": 133,
+   "step": 155,
+   "t": 155,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.497,
+   "ms_records": 2.75,
+   "prover_ns": {
+    "received": 136494877252,
+    "launch": 136551026086,
+    "start": 136553073945,
+    "park": 136632165735,
+    "reply": 136635532476,
+    "end": 137356775186
+   },
+   "witness_response_ms": 140.9172
+  },
+  {
+   "cid": 134,
+   "step": 156,
+   "t": 156,
+   "gate": 53038,
+   "parked_gate": 53038,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 706.88,
+   "ms_records": 2.889,
+   "prover_ns": {
+    "received": 138109009826,
+    "launch": 137435506362,
+    "start": 138109053447,
+    "park": 138109125897,
+    "reply": 138111237977,
+    "end": 138243405372
+   },
+   "witness_response_ms": 2.4593
+  },
+  {
+   "cid": 135,
+   "step": 159,
+   "t": 159,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.328,
+   "ms_records": 2.816,
+   "prover_ns": {
+    "received": 140047209560,
+    "launch": 140088663577,
+    "start": 140090608315,
+    "park": 140176409587,
+    "reply": 140178574737,
+    "end": 140909483408
+   },
+   "witness_response_ms": 131.6214
+  },
+  {
+   "cid": 136,
+   "step": 161,
+   "t": 161,
+   "gate": 9059,
+   "parked_gate": 9059,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.96,
+   "ms_records": 2.909,
+   "prover_ns": {
+    "received": 142062218751,
+    "launch": 141886181175,
+    "start": 142062257951,
+    "park": 142062309532,
+    "reply": 142064422571,
+    "end": 142680497659
+   },
+   "witness_response_ms": 2.4555
+  },
+  {
+   "cid": 137,
+   "step": 162,
+   "where": "between steps",
+   "t": 162,
+   "gate": null,
+   "prover_ns": {
+    "received": 142469785030,
+    "start": 142680671510,
+    "reply": 142682726180
+   },
+   "witness_response_ms": 213.5295
+  },
+  {
+   "cid": 138,
+   "step": 163,
+   "t": 163,
+   "gate": 56050,
+   "parked_gate": 56050,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.9,
+   "ms_records": 2.929,
+   "prover_ns": {
+    "received": 144351754617,
+    "launch": 143649170641,
+    "start": 144351789298,
+    "park": 144351808718,
+    "reply": 144353897037,
+    "end": 144449499601
+   },
+   "witness_response_ms": 2.3752
+  },
+  {
+   "cid": 139,
+   "step": 164,
+   "t": 164,
+   "gate": 14059,
+   "parked_gate": 14059,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.111,
+   "ms_records": 2.929,
+   "prover_ns": {
+    "received": 144767947707,
+    "launch": 144528034145,
+    "start": 144767969037,
+    "park": 144768121338,
+    "reply": 144770226378,
+    "end": 145332306721
+   },
+   "witness_response_ms": 2.5509
+  },
+  {
+   "cid": 140,
+   "step": 165,
+   "where": "between steps",
+   "t": 165,
+   "gate": null,
+   "prover_ns": {
+    "received": 145030572071,
+    "start": 145335217388,
+    "reply": 145337338838
+   },
+   "witness_response_ms": 307.4002
+  },
+  {
+   "cid": 141,
+   "step": 165,
+   "where": "between steps",
+   "t": 165,
+   "gate": null,
+   "prover_ns": {
+    "received": 145337833713,
+    "start": 145346901437,
+    "reply": 145348975497
+   },
+   "witness_response_ms": 11.5763
+  },
+  {
+   "cid": 142,
+   "step": 165,
+   "t": 165,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.969,
+   "ms_records": 2.801,
+   "prover_ns": {
+    "received": 145526365515,
+    "launch": 145507942992,
+    "start": 145526410555,
+    "park": 145574796687,
+    "reply": 145576926567,
+    "end": 146299727792
+   },
+   "witness_response_ms": 50.8192
+  },
+  {
+   "cid": 143,
+   "step": 166,
+   "where": "between steps",
+   "t": 166,
+   "gate": null,
+   "prover_ns": {
+    "received": 145840845223,
+    "start": 146303056903,
+    "reply": 146305128132
+   },
+   "witness_response_ms": 464.8957
+  },
+  {
+   "cid": 144,
+   "step": 166,
+   "where": "between steps",
+   "t": 166,
+   "gate": null,
+   "prover_ns": {
+    "received": 146305537196,
+    "start": 146314832673,
+    "reply": 146316879912
+   },
+   "witness_response_ms": 11.6847
+  },
+  {
+   "cid": 145,
+   "step": 166,
+   "t": 166,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.405,
+   "ms_records": 2.882,
+   "prover_ns": {
+    "received": 146355446973,
+    "launch": 146405471460,
+    "start": 146407467689,
+    "park": 146485473428,
+    "reply": 146487697069,
+    "end": 147210192461
+   },
+   "witness_response_ms": 132.4972
+  },
+  {
+   "cid": 146,
+   "step": 167,
+   "where": "between steps",
+   "t": 167,
+   "gate": null,
+   "prover_ns": {
+    "received": 146504486646,
+    "start": 147213565102,
+    "reply": 147215691332
+   },
+   "witness_response_ms": 711.7408
+  },
+  {
+   "cid": 147,
+   "step": 167,
+   "where": "between steps",
+   "t": 167,
+   "gate": null,
+   "prover_ns": {
+    "received": 147216092856,
+    "start": 147225433003,
+    "reply": 147227488212
+   },
+   "witness_response_ms": 11.7394
+  },
+  {
+   "cid": 148,
+   "step": 167,
+   "where": "between steps",
+   "t": 167,
+   "gate": null,
+   "prover_ns": {
+    "received": 147227864156,
+    "start": 147237518886,
+    "reply": 147239531715
+   },
+   "witness_response_ms": 11.8738
+  },
+  {
+   "cid": 149,
+   "step": 167,
+   "t": 167,
+   "gate": 28008,
+   "parked_gate": 28008,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.448,
+   "ms_records": 2.475,
+   "prover_ns": {
+    "received": 147776140690,
+    "launch": 147390053222,
+    "start": 147776188480,
+    "park": 147776301171,
+    "reply": 147778402311,
+    "end": 148202501164
+   },
+   "witness_response_ms": 2.4894
+  },
+  {
+   "cid": 150,
+   "step": 168,
+   "where": "between steps",
+   "t": 168,
+   "gate": null,
+   "prover_ns": {
+    "received": 147832632718,
+    "start": 148206325640,
+    "reply": 148208453880
+   },
+   "witness_response_ms": 376.3997
+  },
+  {
+   "cid": 151,
+   "step": 168,
+   "where": "between steps",
+   "t": 168,
+   "gate": null,
+   "prover_ns": {
+    "received": 148208810833,
+    "start": 148217850378,
+    "reply": 148219885097
+   },
+   "witness_response_ms": 11.3683
+  },
+  {
+   "cid": 152,
+   "step": 169,
+   "t": 169,
+   "gate": 60020,
+   "parked_gate": 60020,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.087,
+   "ms_records": 2.51,
+   "prover_ns": {
+    "received": 149935936334,
+    "launch": 149202493199,
+    "start": 149935966254,
+    "park": 149935978814,
+    "reply": 149938255426,
+    "end": 150003406604
+   },
+   "witness_response_ms": 2.5738
+  },
+  {
+   "cid": 153,
+   "step": 170,
+   "t": 170,
+   "gate": 58044,
+   "parked_gate": 58044,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 707.617,
+   "ms_records": 2.876,
+   "prover_ns": {
+    "received": 150805812003,
+    "launch": 150083136879,
+    "start": 150805852114,
+    "park": 150805909584,
+    "reply": 150807996644,
+    "end": 150882696932
+   },
+   "witness_response_ms": 2.4381
+  },
+  {
+   "cid": 154,
+   "step": 171,
+   "t": 171,
+   "gate": 63059,
+   "parked_gate": 63059,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.881,
+   "ms_records": 2.172,
+   "prover_ns": {
+    "received": 151756930052,
+    "launch": 150963168374,
+    "start": 151756981222,
+    "park": 151756995892,
+    "reply": 151759162433,
+    "end": 151815381878
+   },
+   "witness_response_ms": 2.4988
+  },
+  {
+   "cid": 155,
+   "step": 172,
+   "t": 172,
+   "gate": 46015,
+   "parked_gate": 46015,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.724,
+   "ms_records": 2.87,
+   "prover_ns": {
+    "received": 152470093707,
+    "launch": 151894549618,
+    "start": 152470138537,
+    "park": 152470166787,
+    "reply": 152472268367,
+    "end": 152684519980
+   },
+   "witness_response_ms": 2.4044
+  },
+  {
+   "cid": 156,
+   "step": 173,
+   "where": "between steps",
+   "t": 173,
+   "gate": null,
+   "prover_ns": {
+    "received": 152542822156,
+    "start": 152687401057,
+    "reply": 152689436446
+   },
+   "witness_response_ms": 149.0308
+  },
+  {
+   "cid": 157,
+   "step": 173,
+   "t": 173,
+   "gate": 0,
+   "parked_gate": 0,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.517,
+   "ms_records": 2.885,
+   "prover_ns": {
+    "received": 152758469562,
+    "launch": 152775851964,
+    "start": 152777918903,
+    "park": 152840079034,
+    "reply": 152842151704,
+    "end": 153563789658
+   },
+   "witness_response_ms": 83.959
+  },
+  {
+   "cid": 158,
+   "step": 174,
+   "where": "between steps",
+   "t": 174,
+   "gate": null,
+   "prover_ns": {
+    "received": 152973487231,
+    "start": 153569231338,
+    "reply": 153571336518
+   },
+   "witness_response_ms": 598.4859
+  },
+  {
+   "cid": 159,
+   "step": 174,
+   "where": "between steps",
+   "t": 174,
+   "gate": null,
+   "prover_ns": {
+    "received": 153571755842,
+    "start": 153581193190,
+    "reply": 153583208779
+   },
+   "witness_response_ms": 11.8056
+  },
+  {
+   "cid": 160,
+   "step": 174,
+   "where": "between steps",
+   "t": 174,
+   "gate": null,
+   "prover_ns": {
+    "received": 153583594533,
+    "start": 153593937859,
+    "reply": 153595977368
+   },
+   "witness_response_ms": 12.709
+  },
+  {
+   "cid": 161,
+   "step": 174,
+   "t": 174,
+   "gate": 10009,
+   "parked_gate": 10009,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 709.861,
+   "ms_records": 2.924,
+   "prover_ns": {
+    "received": 153969607950,
+    "launch": 153766315820,
+    "start": 153969647740,
+    "park": 153969729391,
+    "reply": 153971827471,
+    "end": 154587267092
+   },
+   "witness_response_ms": 2.4255
+  },
+  {
+   "cid": 162,
+   "step": 177,
+   "t": 177,
+   "gate": 6015,
+   "parked_gate": 6015,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 8192,
+   "ms_step": 708.485,
+   "ms_records": 2.849,
+   "prover_ns": {
+    "received": 156587009801,
+    "launch": 156428972184,
+    "start": 156587048311,
+    "park": 156587120672,
+    "reply": 156589214191,
+    "end": 157247572814
+   },
+   "witness_response_ms": 2.4126
+  },
+  {
+   "cid": 163,
+   "step": 181,
+   "t": 181,
+   "gate": 18007,
+   "parked_gate": 18007,
+   "where": "during a forward, parked at its next gate",
+   "tokens": 5259,
+   "ms_step": 430.809,
+   "ms_records": 1.889,
+   "prover_ns": {
+    "received": 160233436268,
+    "launch": 160046348700,
+    "start": 160233476579,
+    "park": 160233549359,
+    "reply": 160235628359,
+    "end": 160563177810
+   },
+   "witness_response_ms": 2.4087
+  },
+  {
+   "cid": 164,
+   "step": 182,
+   "where": "between steps (end)",
+   "t": 182,
+   "gate": null,
+   "witness_response_ms": 221.0825
+  }
+ ],
+ "replay_s": 160.6,
+ "scrub": {
+  "kv_slots": 1467552,
+  "kv_runs": 52709,
+  "kv_bytes": 384709951488,
+  "kv_ms": 13882.333757925779,
+  "led_ms": 733.7893443703651,
+  "ws_bytes": 179896320,
+  "ws_scrubs": 1,
+  "ws_ms": 3.146912097930908,
+  "host_ms": 1048.1697987415828,
+  "steps_with_kv": 180,
+  "restore_slots": 0,
+  "restore_bytes": 0,
+  "inject_slots": 0
+ },
+ "policy": {
+  "reset_slots": 1467552,
+  "restore_slots": 0,
+  "steps_with_resets": 180,
+  "steps_with_restores": 0,
+  "same_step_shared_slots": 0,
+  "host_ms_total": 1361.1,
+  "host_ms_median": 5.408
+ },
+ "per_step": {
+  "commit_ms": {
+   "total": 520.897,
+   "median": 2.892,
+   "max": 3.064
+  },
+  "policy_ms": {
+   "total": 1361.056,
+   "median": 5.408,
+   "max": 85.472
+  },
+  "step_wall_ms": {
+   "total": 157762.41,
+   "median": 869.481,
+   "max": 935.148
+  },
+  "n": {
+   "total": 1488011.0,
+   "median": 8192.0,
+   "max": 8192.0
+  },
+  "resets": {
+   "total": 1467552.0,
+   "median": 8160.0,
+   "max": 13904.0
+  },
+  "restores": {
+   "total": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  },
+  "inject": {
+   "total": 0.0,
+   "median": 0.0,
+   "max": 0.0
+  }
+ },
+ "kept_bytes": {
+  "nstep": 1456,
+  "n": 1456,
+  "n_inj": 1456,
+  "rows": 35712264,
+  "recs": 47616352,
+  "resets": 11740416,
+  "resets_lens": 1456,
+  "restores": 0,
+  "restores_lens": 1456,
+  "release": 5104,
+  "release_lens": 1456,
+  "bind": 2985440,
+  "bind_lens": 1456,
+  "inject": 0,
+  "inject_lens": 1456
+ },
+ "kept_bytes_total": 98071224,
+ "receipt": "19e2c808e2a05a93c5bbcac3b4985621411e1a4e69279afa3b4361521c0f9371",
+ "log_lines": {
+  "plan": 1,
+  "genesis": 1,
+  "sched": 182,
+  "commit": 182,
+  "nonce": 165,
+  "reply": 165,
+  "close": 1
+ },
+ "layout_commitment": "b5cce69e813455788359ae3d96f7ca4a1c513700cc35818f2cb6982a5b1de11f",
+ "witness_response_ms": {
+  "n": 165,
+  "median": 3.2097,
+  "p99": 712.961452,
+  "max": 725.9451
+ },
+ "cheat": null,
+ "setup_s": 18.5,
+ "meta": {
+  "date_utc": "2026-12-15T22:31:58Z",
+  "command": "scripts/run_replay.py prove runs/replay_v1/prefill_saturating --trace results/vllm_trace_v1_w30_prefill --workload saturating --rate 1",
+  "script_sha256": {
+   "scripts/run_replay.py": "9619084986d20b46dda5c7f34822c81379db3489c5ecc4d2357f1d12b83231d7",
+   "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+   "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+   "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+   "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+   "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+   "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+   "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc",
+   "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+   "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+   "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+   "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "date_end_utc": "2026-12-15T22:35:14Z",
+  "files_changed_during_run": []
+ }
+}

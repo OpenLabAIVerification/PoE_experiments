@@ -1,0 +1,6 @@
+layout commitment C_L bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6: public record of 47168 pages, profile h100nvl_prealloc_lazy_stack1k_meta; filler digests over 33.40 GB (1993 segments of 16 MiB, 5 regions) in 0.14 s
+image: setup 19 s (weights 13 s); 707 weight tensors; KV 5527 blocks = 21.59 GiB; pad 8.06 GiB; covered 92.12 GiB of 93.09 (CUDA) / 93.58 (NVML)
+  account (bytes): covered 98918465536, pad 8650752000, CUDA free 4784128, NVML used 100480253952, torch reserved 99117694976, allocated 99065828352, pages 47168; meta regions: ledger 4194304, digests 4194304; checkpoint buffer (not challenged) 20971520; meta allocation 29360128 (alignment waste 0)
+memory at setup end (MiB): NVML total 95830.0 = challenged 94336.0 (pad 8250.0) + remainder 1494.0: NVML reserve 508.6, CUDA context and libraries 790.8, PyTorch outside the layout 190.0 (of it allocator slack 49.5), free 4.6 (margin 4.0 + pad rounding 0.0); module loading (unset), limits {'stack': 1024, 'printf_fifo': 8650752, 'malloc_heap': 8388608}, prealloc True
+account check PASS: total 95,830.0 MiB - challenged 94,336.0 MiB = remainder 1,494.0 MiB; expected 1,521.4 MiB + tolerance 2.0 MiB = limit 1,523.4 MiB (room left 29.4 MiB) [profile h100nvl_prealloc_lazy_stack1k_meta]
+done (setup only)

@@ -1,0 +1,4 @@
+verifier image: setup 19 s, 47168 pages (record: 47168); filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 16.6}; free after setup 3 MiB
+verifying 314 of 314 challenges
+verdict: REJECTED: commit 6: the record of row 4096 (request 38, position 574, slot 45454) is not what the replay gives (1 such rows) (113.4 s)
+done

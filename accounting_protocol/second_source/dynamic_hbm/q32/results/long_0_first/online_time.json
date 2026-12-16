@@ -1,0 +1,21 @@
+{
+  "initialize_s": 8.687176175997593,
+  "outputs": 797574,
+  "seconds": 2370.824167647,
+  "rate": 336.4121265861642,
+  "free": 67698688,
+  "peak_reserved": 99161735168,
+  "setup_details": {
+    "check_issuer_s": 0.8922738230321556,
+    "initial_fill_s": 1.3863175149890594,
+    "initial_readback_s": 6.1457685369532555
+  },
+  "evidence": {
+    "answers": 2423,
+    "steps": 53081,
+    "writes": 3876416,
+    "terminal": "feb7d119e8405217e744b06a96d99b95daacad8234069d70c70edd00a5dc87c7",
+    "receipt": "3c3b6fe59031c5c585ca916dae42e069f17c19b2435e6c98439c274ac2afbb91"
+  },
+  "final_check_s": 0.4536606319597922
+}

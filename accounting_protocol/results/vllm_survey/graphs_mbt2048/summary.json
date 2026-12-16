@@ -1,0 +1,71 @@
+{
+ "config": "graphs_mbt2048_r2",
+ "startup_seconds": 36.1,
+ "capacity_tokens": 92864,
+ "workloads": {
+  "single_decode": {
+   "requests": 1,
+   "steps": 512,
+   "seconds": 12.47
+  },
+  "long_prefill": {
+   "requests": 1,
+   "steps": 46,
+   "seconds": 7.61
+  },
+  "batch_decode": {
+   "requests": 32,
+   "steps": 264,
+   "seconds": 9.7
+  },
+  "continuous": {
+   "requests": 160,
+   "steps": 1853,
+   "seconds": 74.22
+  },
+  "pressure": {
+   "requests": 42,
+   "steps": 2836,
+   "seconds": 109.05
+  }
+ },
+ "end_torch_blocks_by_class": {
+  "kv": 24347934720,
+  "weights": 65535420416,
+  "other_allocated": 335918080,
+  "reserved_free": 2284004352
+ },
+ "end_torch_pools": {
+  "(0, 0)": {
+   "segments": 283,
+   "total": 92079652864,
+   "allocated": 90219273216
+  },
+  "(0, 1)": {
+   "segments": 9,
+   "total": 423624704,
+   "allocated": 0
+  }
+ },
+ "end_nvml_used": 94343987200,
+ "end_torch_reserved": 92503277568,
+ "meta": {
+  "date_utc": "2026-12-14T15:51:24Z",
+  "command": "scripts/vllm_memory.py --config graphs_mbt2048_r2 --out <STUDY>/runs/graphs_mbt2048_r2 --mbt 2048 --fingerprint 50",
+  "script_sha256": {
+   "scripts/vllm_memory.py": "a12d7a626932001cbdd010a6d249f1e951fb4208124d259c37257e71c9777062"
+  },
+  "job_id": null,
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

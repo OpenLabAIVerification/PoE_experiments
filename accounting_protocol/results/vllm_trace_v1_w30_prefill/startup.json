@@ -1,0 +1,320 @@
+{
+ "config": "trace_v1_w30_prefill",
+ "args": {
+  "out": "results/vllm_trace_v1_w30_prefill",
+  "cap_tokens": null,
+  "fingerprint": 200,
+  "spot": 100,
+  "keep_records": false,
+  "blocks": 5527,
+  "workloads": "w30",
+  "weights": null,
+  "unit": "prefill",
+  "quick": false,
+  "config": "trace_v1_w30_prefill"
+ },
+ "model": "Qwen/Qwen3-32B",
+ "revision": "9216db5781bf21249d130ec9da846c4624c16137",
+ "gpu": "NVIDIA H100 NVL",
+ "total": 99951706112,
+ "torch": "2.13.0+cu129",
+ "vllm": "0.28.1rc1.dev472+gd9105ea80",
+ "total_consumed": 65978499072,
+ "peak_activation_memory": 2240274432,
+ "cudagraph_memory_estimate": 761266176,
+ "available_kv_cache_memory_bytes": 23736796120,
+ "requested_memory": 91955569624,
+ "model_memory_usage": 65535420416,
+ "init_snapshot": {
+  "torch_peak": 0,
+  "torch_allocated": 0,
+  "free_memory": 99399303168,
+  "total_memory": 99951706112,
+  "cuda_memory": 552402944,
+  "torch_memory": 0,
+  "non_torch_memory": 552402944,
+  "timestamp": 1797361875,
+  "device": "cuda:0",
+  "auto_measure": 1,
+  "device_": "cuda:0"
+ },
+ "kv": {
+  "n_layers": 64,
+  "first": {
+   "shape": [
+    5527,
+    8,
+    16,
+    256
+   ],
+   "dtype": "torch.bfloat16",
+   "stride": [
+    32768,
+    256,
+    2048,
+    1
+   ],
+   "ptr": 123399678459904,
+   "nbytes": 362217472,
+   "storage_ptr": 123399678459904,
+   "storage_nbytes": 23181918208
+  },
+  "last": {
+   "shape": [
+    5527,
+    8,
+    16,
+    256
+   ],
+   "dtype": "torch.bfloat16",
+   "stride": [
+    32768,
+    256,
+    2048,
+    1
+   ],
+   "ptr": 123422498160640,
+   "nbytes": 362217472,
+   "storage_ptr": 123399678459904,
+   "storage_nbytes": 23181918208
+  },
+  "n_storages": 1,
+  "storage_bytes": 23181918208,
+  "contiguous_storages": true,
+  "num_blocks": 5527,
+  "block_size": 16
+ },
+ "weights_bytes_params_buffers": 65534733312,
+ "torch_pools": {
+  "(0, 0)": {
+   "segments": 273,
+   "total": 89581944832,
+   "allocated": 88955464704
+  },
+  "(0, 1)": {
+   "segments": 9,
+   "total": 423624704,
+   "allocated": 0
+  }
+ },
+ "torch_blocks_by_class": {
+  "kv": 23181918208,
+  "weights": 65535420416,
+  "other_allocated": 238126080,
+  "reserved_free": 1050104832
+ },
+ "torch_reserved": 90005569536,
+ "torch_allocated": 88955464704,
+ "cuda_free": 8642953216,
+ "nvml_used": 91842084864,
+ "non_torch": 1836515328,
+ "cudagraph_mode": "FULL_AND_PIECEWISE",
+ "cudagraph_capture_sizes": [
+  1,
+  2,
+  4,
+  8,
+  16,
+  24,
+  32,
+  40,
+  48,
+  56,
+  64,
+  72,
+  80,
+  88,
+  96,
+  104,
+  112,
+  120,
+  128,
+  136,
+  144,
+  152,
+  160,
+  168,
+  176,
+  184,
+  192,
+  200,
+  208,
+  216,
+  224,
+  232,
+  240,
+  248,
+  256,
+  272,
+  288,
+  304,
+  320,
+  336,
+  352,
+  368,
+  384,
+  400,
+  416,
+  432,
+  448,
+  464,
+  480,
+  496,
+  512
+ ],
+ "max_num_batched_tokens": 8192,
+ "max_num_seqs": 256,
+ "async_scheduling": false,
+ "model_runner": "vllm.v1.worker.gpu_model_runner.GPUModelRunner",
+ "max_model_len": 32768,
+ "compile_cache": {
+  "before": {
+   "exists": true,
+   "files": 522,
+   "bytes": 468652424
+  },
+  "after": {
+   "exists": true,
+   "files": 522,
+   "bytes": 468652424
+  },
+  "counter": {
+   "num_models_seen": 2,
+   "num_graphs_seen": 0,
+   "num_piecewise_graphs_seen": 0,
+   "num_piecewise_capturable_graphs_seen": 0,
+   "num_backend_compilations": 0,
+   "num_gpu_runner_capture_triggers": 1,
+   "num_cudagraph_captured": 3350,
+   "num_inductor_compiles": 0,
+   "num_eager_compiles": 0,
+   "num_cache_entries_updated": 0,
+   "num_compiled_artifacts_saved": 0,
+   "num_compiled_artifacts_loaded": 3,
+   "num_aot_compiles": 0,
+   "num_aot_artifacts_saved": 0,
+   "num_aot_artifacts_loaded": 1,
+   "stock_torch_compile_count": 0
+  },
+  "note": "vLLM's torch.compile cache (files and bytes, no path) before and after startup; warm: AOT artifacts loaded and no inductor compiles"
+ },
+ "nvml_used_before_engine": 552402944,
+ "init_seconds": 26.2,
+ "profile": {
+  "blocks": 5527,
+  "batch": 256,
+  "tokens": 8192,
+  "context": 32768,
+  "graph": true,
+  "prefix": true,
+  "util": 0.92,
+  "connector": null
+ },
+ "geometry": {
+  "sizes": {
+   "kv": 23181918208,
+   "weight": 65524246528
+  },
+  "weight_tensors": 515,
+  "weight_sizes": {
+   "1555824640": 2,
+   "10240": 129,
+   "262144000": 64,
+   "524288000": 64,
+   "256": 128,
+   "83886080": 64,
+   "104857600": 64
+  },
+  "layers": 64,
+  "layer_shape": [
+   5527,
+   16,
+   2,
+   8,
+   128
+  ],
+  "strides": [
+   32768,
+   2048,
+   128,
+   256,
+   1
+  ],
+  "kv_storages": 1,
+  "weight_storages": 515
+ },
+ "layout_sizes": {
+  "weights": 65524246528,
+  "kv": 23181918208
+ },
+ "compilation_mode": "3",
+ "attention_backend": "FlashAttentionBackend",
+ "env": {
+  "VLLM_USE_V2_MODEL_RUNNER": "0",
+  "VLLM_ENABLE_V1_MULTIPROCESSING": "0"
+ },
+ "b3k_build": {
+  "nvcc_home": "cuda-13.4",
+  "note": "b3k compiled for this process's torch with the CUDA_HOME toolkit"
+ },
+ "tracer": {
+  "nslots": 88432,
+  "layer_bytes": 362217472,
+  "nled": 88448,
+  "bytes": 6306112
+ },
+ "trace_fields": {
+  "lens": "per step: number of written tokens (unchanged)",
+  "writes": "per written token: request code, position, slot, in the forward's row order (unchanged columns)",
+  "tok": "per written token: the token id the forward read at that row",
+  "wrange": "per step (wrange_lens): the forward's write ranges, request code, first position, count (row order)",
+  "bind": "per step (bind_lens): request code, logical block, physical block, hit (1: prefix-cache hit)",
+  "release": "per step (release_lens): request codes whose blocks were released (finished or preempted)",
+  "finished": "per step (finished_lens): the scheduler's finished_req_ids as codes (-1: not of this workload)",
+  "preempted": "per step (preempted_lens): the scheduler's preempted_req_ids as codes",
+  "new_reqs": "per step (new_lens): new requests: code, num_computed_tokens, blocks",
+  "cached_reqs": "per step (cached_lens): cached requests: code, num_computed_tokens, new blocks, resumed",
+  "rec_digest": "per step: D_t = keyed BLAKE3 (key K_dstep) of the step's records in row order (32 bytes)",
+  "ledger_root": "per step: Lambda_t = keyed BLAKE3 root (key K_led) of the per-slot ledger after the step",
+  "step_us": "per step: microseconds since the workload's start when the step settled (tracing-run time)",
+  "sampled": "per step: rows the forward computed logits for (execute_model_state.logits rows)",
+  "final_release": "request codes still mapped at the end of the workload",
+  "fill": "per step (fill_lens; --unit decode only): new requests whose prompt KV vLLM's DecodeBenchConnector injected: request code, first injected position, tokens (written without a forward, no records)",
+  "records": "per written token: its 32-byte record (only with --keep-records)"
+ },
+ "meta": {
+  "date_utc": "2026-12-15T19:11:39Z",
+  "command": "scripts/vllm_trace_v1.py --out results/vllm_trace_v1_w30_prefill --workloads w30 --unit prefill --fingerprint 200 --spot 100",
+  "script_sha256": {
+   "scripts/vllm_trace_v1.py": "9a6cd7fdbf26d91b7f1d3c248353af37375740fbeb696df01f771c6a85913323",
+   "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+   "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+   "src/vllm_obs/coverage.py": "3aa13dc8f27c9d53f5bc09855e9a2d87135fba306de90b8c07f2b950271bd46d",
+   "src/vllm_obs/memmap.py": "6f702226532592e5c33af7400de426db5517a663dc0edd8c41883d2df8488f4f",
+   "src/vllm_obs/memory.py": "dbd8a77e30131c8b900091d49932da0c191e883df477974057b8310f00e868d5",
+   "src/vllm_obs/model_image.py": "8397315baa93f8a3bbcb2082225dbd0a9dfcfdaece5693c71a64326fed84a1d6",
+   "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc",
+   "src/vllm_obs/runner.py": "052bcb9c6476ef936be6ceb80d823780e29f23335e60a57f0274cb41de80ce4a",
+   "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+   "src/vllm_obs/w30.py": "02d9983993068d7aa76dbb01f87ecae08c2f138f75bdb6bbfef1cf5e2a55a4d9"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

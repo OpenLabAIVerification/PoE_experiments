@@ -1,0 +1,220 @@
+{
+  "name": "layers_pilot",
+  "receipt": "013dde8b5e00e290d4c98ec93d38f9776138eb48fd451e85712b366b85375cb5",
+  "board": 2,
+  "terminal": 0,
+  "recipes": {
+    "bulk": {
+      "replies": 1,
+      "scheduled_rows": 1,
+      "rows_touched": 1,
+      "pieces": 64,
+      "pieces_touched": 64,
+      "sectors": 2048,
+      "sectors_touched": 2048,
+      "substitutions": 1,
+      "modified": 1,
+      "touched": 1,
+      "changed": 1,
+      "hit_without_change": 0,
+      "modified_fraction": 1.0,
+      "rows_with_group": 1,
+      "rows_with_group_hit": 1,
+      "suffix_bytes": 65536,
+      "suffix_read_bytes": 65536,
+      "suffix_chunk_bytes": 65536,
+      "suffix_piece_bytes": 65536,
+      "per_answer": {
+        "suffix_capacity_B": {
+          "n": 1,
+          "low": 65536.0,
+          "p05": 65536.0,
+          "median": 65536.0,
+          "p95": 65536.0,
+          "p99": 65536.0,
+          "high": 65536.0,
+          "mean": 65536.0
+        },
+        "suffix_read_B": {
+          "n": 1,
+          "low": 65536.0,
+          "p05": 65536.0,
+          "median": 65536.0,
+          "p95": 65536.0,
+          "p99": 65536.0,
+          "high": 65536.0,
+          "mean": 65536.0
+        },
+        "suffix_chunks_B": {
+          "n": 1,
+          "low": 65536.0,
+          "p05": 65536.0,
+          "median": 65536.0,
+          "p95": 65536.0,
+          "p99": 65536.0,
+          "high": 65536.0,
+          "mean": 65536.0
+        }
+      }
+    },
+    "scatter": {
+      "replies": 14,
+      "scheduled_rows": 1430,
+      "rows_touched": 1430,
+      "pieces": 91520,
+      "pieces_touched": 74451,
+      "sectors": 2928640,
+      "sectors_touched": 149911,
+      "substitutions": 13,
+      "modified": 13,
+      "touched": 13,
+      "changed": 13,
+      "hit_without_change": 0,
+      "modified_fraction": 1.0,
+      "rows_with_group": 1302,
+      "rows_with_group_hit": 1301,
+      "suffix_bytes": 137773056,
+      "suffix_read_bytes": 7037312,
+      "suffix_chunk_bytes": 47268864,
+      "suffix_piece_bytes": 112250880,
+      "per_answer": {
+        "suffix_capacity_B": {
+          "n": 14,
+          "low": 0.0,
+          "p05": 0.0,
+          "median": 6291456.0,
+          "p95": 33554432.0,
+          "p99": 33554432.0,
+          "high": 33554432.0,
+          "mean": 9840932.57142857
+        },
+        "suffix_read_B": {
+          "n": 14,
+          "low": 0.0,
+          "p05": 0.0,
+          "median": 323072.0,
+          "p95": 1719296.0,
+          "p99": 1719296.0,
+          "high": 1719296.0,
+          "mean": 502665.14285714284
+        },
+        "suffix_chunks_B": {
+          "n": 14,
+          "low": 0.0,
+          "p05": 0.0,
+          "median": 2165248.0,
+          "p95": 11532288.0,
+          "p99": 11532288.0,
+          "high": 11532288.0,
+          "mean": 3376347.4285714286
+        }
+      }
+    },
+    "chunk_c2": {
+      "replies": 25,
+      "scheduled_rows": 2402,
+      "rows_touched": 2400,
+      "pieces": 153728,
+      "pieces_touched": 15352,
+      "sectors": 4919296,
+      "sectors_touched": 127792,
+      "substitutions": 21,
+      "modified": 21,
+      "touched": 4,
+      "changed": 4,
+      "hit_without_change": 0,
+      "modified_fraction": 0.19047619047619047,
+      "rows_with_group": 1905,
+      "rows_with_group_hit": 620,
+      "suffix_bytes": 378617856,
+      "suffix_read_bytes": 9787392,
+      "suffix_chunk_bytes": 9787392,
+      "suffix_piece_bytes": 37658624,
+      "per_answer": {
+        "suffix_capacity_B": {
+          "n": 25,
+          "low": 163840.0,
+          "p05": 212992.0,
+          "median": 14680064.0,
+          "p95": 33554432.0,
+          "p99": 33554432.0,
+          "high": 33554432.0,
+          "mean": 15144714.24
+        },
+        "suffix_read_B": {
+          "n": 25,
+          "low": 4096.0,
+          "p05": 5120.0,
+          "median": 364544.0,
+          "p95": 876544.0,
+          "p99": 890880.0,
+          "high": 890880.0,
+          "mean": 391495.68
+        },
+        "suffix_chunks_B": {
+          "n": 25,
+          "low": 4096.0,
+          "p05": 5120.0,
+          "median": 364544.0,
+          "p95": 876544.0,
+          "p99": 890880.0,
+          "high": 890880.0,
+          "mean": 391495.68
+        }
+      }
+    }
+  },
+  "all": {
+    "replies": 40,
+    "scheduled_rows": 3833,
+    "rows_touched": 3831,
+    "pieces": 245312,
+    "pieces_touched": 89867,
+    "sectors": 7849984,
+    "sectors_touched": 279751,
+    "substitutions": 35,
+    "modified": 35,
+    "touched": 18,
+    "changed": 18,
+    "hit_without_change": 0,
+    "modified_fraction": 0.5142857142857142,
+    "rows_with_group": 3208,
+    "rows_with_group_hit": 1922,
+    "suffix_bytes": 516456448,
+    "suffix_read_bytes": 16890240,
+    "suffix_chunk_bytes": 57121792,
+    "suffix_piece_bytes": 149975040,
+    "per_answer": {
+      "suffix_capacity_B": {
+        "n": 40,
+        "low": 0.0,
+        "p05": 65536.0,
+        "median": 9437184.0,
+        "p95": 33554432.0,
+        "p99": 33554432.0,
+        "high": 33554432.0,
+        "mean": 12911411.2
+      },
+      "suffix_read_B": {
+        "n": 40,
+        "low": 0.0,
+        "p05": 4096.0,
+        "median": 307712.0,
+        "p95": 945536.0,
+        "p99": 1719296.0,
+        "high": 1719296.0,
+        "mean": 422256.0
+      },
+      "suffix_chunks_B": {
+        "n": 40,
+        "low": 0.0,
+        "p05": 4096.0,
+        "median": 510464.0,
+        "p95": 6393856.0,
+        "p99": 11532288.0,
+        "high": 11532288.0,
+        "mean": 1428044.8
+      }
+    }
+  }
+}

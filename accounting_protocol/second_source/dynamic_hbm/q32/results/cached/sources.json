@@ -1,0 +1,14 @@
+{
+  "predecessor_untouched": 16,
+  "reads": 2,
+  "inherited": 2,
+  "live": 1,
+  "prior_existing": true,
+  "sample": [
+    2694,
+    124,
+    11,
+    2
+  ],
+  "directory_checks": 4
+}

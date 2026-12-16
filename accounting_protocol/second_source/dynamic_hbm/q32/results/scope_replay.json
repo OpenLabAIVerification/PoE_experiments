@@ -1,0 +1,9 @@
+{
+  "sha256": "20b93aa2969ebdfbf2c44329acb484c76a30beb266b573bf42413dc90b5d2617",
+  "matches": 10950,
+  "seconds": 158.05448309896747,
+  "selected_count": 80,
+  "selected_sha256": "7c3a2b1269156fdddba57ea32e6700f63279a0c24f1c45b74bc6ea8b0501d886",
+  "read_controls": 312,
+  "verification": "all-local, same indexed access, static lanes"
+}

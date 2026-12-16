@@ -1,0 +1,83 @@
+{
+  "policy": "Incomplete development and stress runs are excluded from paired estimates. Short successful runs do not establish sustainable fill.",
+  "attempts": [
+    {
+      "name": "pairs",
+      "profile": "graph, 7168 blocks, 3208 MiB pad",
+      "result": "stopped after six complete pairs",
+      "observation": "CUDA allocator warnings and failure during new_empty. The cause was not isolated."
+    },
+    {
+      "name": "long",
+      "profile": "graph, 7168 blocks, 3208 MiB pad",
+      "result": "missing closing receipt",
+      "observation": "CUBLAS_STATUS_EXECUTION_FAILED during service. A causal link to the small free margin was not established."
+    },
+    {
+      "name": "sustained",
+      "result": "never started",
+      "observation": "Startup found only 30.83 GiB free on the chosen board. No exposure or score."
+    },
+    {
+      "name": "initial proof development",
+      "result": "no timed result",
+      "observation": "Host buffer format mismatch. Corrected before recording the small proof trace."
+    },
+    {
+      "name": "extended (first recording)",
+      "profile": "eager, 7968 blocks, 8192 context, 48 MiB pad, GPUs 3 and 5",
+      "result": "both processes stopped with signal 15, exit 143",
+      "observation": "The trace stopped at step 23870 during query 1087, at 1073.3 seconds. No closing receipt. Cause unresolved. Repeated from scratch on other boards with the same plan."
+    },
+    {
+      "name": "extended (second recording, early follower)",
+      "profile": "private replay on GPU 1",
+      "result": "signal 15, exit 143",
+      "observation": "The early follower stopped after more than 1500 steps. Independent replay will use the complete trace. No statistics from this attempt."
+    },
+    {
+      "name": "crossover_6",
+      "result": "baseline ended with signal 15, exit 143; original online arm finished",
+      "observation": "No full pair. The sealed 2,058-response run qualifies for deadline transfer. Excluded from the paired throughput estimate."
+    },
+    {
+      "name": "scope_gpu0_20261214T134609Z",
+      "profile": "GPU 0, cut 11648, indexed whole image and KV plus pad",
+      "result": "Exit 143 during local calibration, consistent with signal 15. Last row at 14:46:09 CET.",
+      "observation": "2,292 of 2,400 calibration timings. No locked deadline, held-out treatment or full replay. Excluded in entirety. Source of interruption unknown.",
+      "sha256": "307b7eb43c4fadf833bf74db260f2f6d0596c80ea628a39a9eedc7e58f67d199"
+    },
+    {
+      "name": "long_0_first",
+      "profile": "GPU 0, online first, seed 8350",
+      "result": "Stopped at the researcher's request at 16:02 CET on 14 December, during the bare leg.",
+      "observation": "Online leg completed and sealed. Keep its 2,423 replies for clock analysis. Exclude from paired overhead. Repeat both legs together on GPU 0.",
+      "receipt": "3c3b6fe59031c5c585ca916dae42e069f17c19b2435e6c98439c274ac2afbb91"
+    },
+    {
+      "name": "routed_placement_20261214T1502Z",
+      "profile": "GPU 2, witness-selected scope, 500 MiB",
+      "result": "Stopped at the researcher's request at 16:02 CET on 14 December. Last logged cut 12,324.",
+      "observation": "No closing receipt. Kept in scratch and fully excluded. Repeat from scratch using the same paired order and frozen limits.",
+      "sha256": "a4ff45d4160a7bd2399eb18b76d5647bb65ff5fb7a61444eb8f389252317a988"
+    },
+    {
+      "name": "layer_device_cold",
+      "profile": "GPU 5, 128 MiB tensor, test thread also enqueues a write before sending the last nonce",
+      "result": "The third pause expired before nonce issuance on the initial test and a diagnostic repeat.",
+      "observation": "The test thread called zero_ for the first time on the paused stream. Warming it before the test allowed the isolated test and the full suite to pass. The three-second watchdog is unchanged. The real witness runs in its own CPU process."
+    },
+    {
+      "name": "layers initial attempt",
+      "profile": "GPU 0, eager real layer gates every four layers",
+      "result": "Exit 143 around 18:44:07 CET on 14 December. No completed recording.",
+      "observation": "Final intact cut 18,638. An announcement followed but no closing receipt. Preserved the partial files separately, excluded them and restarted the full pair with fresh entropy. The origin of the termination signal is unknown."
+    },
+    {
+      "name": "fresh extracted archive, first recording",
+      "profile": "GPU 2, fresh Qwen weights and newly issued corpus",
+      "result": "Exit 143 during model initialization at about 18:44 CET.",
+      "observation": "No online measurement began. The earlier independent recording and replay from the extracted archive with verified prebuilt inputs had both completed."
+    }
+  ]
+}

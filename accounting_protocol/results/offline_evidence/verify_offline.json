@@ -1,0 +1,58 @@
+{
+ "evidence": "evidence_pressure.json.gz",
+ "verdict": "accept",
+ "receipt_checked": true,
+ "cid": 5,
+ "every_commit": true,
+ "window": [
+  157,
+  160
+ ],
+ "commit_updates": 4,
+ "elements": 16,
+ "accepted": 16,
+ "rejected": 0,
+ "need_replay": 0,
+ "reads": {
+  "label_active": 192,
+  "kv_record": 196,
+  "label_inactive": 5,
+  "inflight_new": 1,
+  "kv_inflight": 1,
+  "pad": 58,
+  "led": 1
+ },
+ "rejected_first": [],
+ "gate": -1,
+ "announced": 6,
+ "seconds": 1.2,
+ "meta": {
+  "date_utc": "2026-12-15T02:27:29Z",
+  "command": "scripts/verify_offline.py results/offline_evidence/evidence_pressure.json.gz results/offline_evidence/verify_offline.json --receipt 4bdb5f5f5fe57e2cad6d5735bc9125c46a3ede193f528d64f4eb1a2397eb5845",
+  "script_sha256": {
+   "scripts/verify_offline.py": "7f310164215692370d2da8220dca909605bdc798311a3d0375f6e7e7006c2614",
+   "src/account.py": "5193cf2ffdf03c707e5a8a96e0cec1031051900b10d8b2ea9c1045ecd689dd46",
+   "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+   "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+   "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+   "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+   "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+   "src/paths.py": "ec32c27e3e5abcf0dcee779d6e872cd225c2bff3a55d759cf00b54648bd80724",
+   "src/prover.py": "bff4b7ee3889b55a50b6848c470dc47ee2c45e26bd38943c9700ff1ea185c4d7",
+   "src/rowmeta.py": "5f1461bf4fd5eec299401ba6290a0ef62559fe727a8c39c0d7eab4a3fd13d6ef",
+   "src/verify.py": "aed783eeb1fc5bb5290e773bd77b6b31427e911d435e0455edf0c72786016d5c",
+   "src/warmup.py": "4ae825ccf747531615fda4c60873e381468a40faef867b10702a732605dbf545",
+   "src/witness.py": "59251722053b871eaf566c3078e677795d5ffde5b35e16d1541ccf83f5d17ce5",
+   "src/witness_log.py": "eba681254e552fe3c7172450efd03112c8f812869b023861425b8c4258d32e00",
+   "src/witness_proc.py": "e3d5ea0f5c987839bf05a2bdb4c4bef8e6e4008bc92c434f46d380ff805976ab"
+  },
+  "job_id": null,
+  "gpu": null,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ }
+}

@@ -1,0 +1,97 @@
+seq 0    25 tok  1 pc: base 10.92 ms (reps 11.2@1785, 10.9@1785, 10.9@1785, 10.9@1785, 11.0@1785 MHz; idle before 0.54 s)
+      cut 10.99 ms (reps 11.0@1785, 10.9@1785, 11.0@1650, 11.0@1650, 11.1@1650 MHz; idle before 0.00 s)
+      gated 11.20 ms (reps 11.4@1650, 11.2@1650, 11.2@1650, 11.2@1650, 11.2@1650 MHz; idle before 0.01 s)
+      cut +0.6%, gated +2.6%
+seq 0    25 tok  1 pc: base 11.12 ms (reps 11.4@1305, 11.1@1305, 11.1@1305, 11.1@1305, 11.1@1305 MHz; idle before 0.01 s)
+      cut 11.08 ms (reps 11.2@1305, 11.1@1305, 11.0@1305, 11.0@1350, 11.1@1350 MHz; idle before 0.00 s)
+      gated 11.50 ms (reps 11.6@1350, 11.4@1350, 11.5@1350, 11.5@1350, 11.5@1350 MHz; idle before 0.01 s)
+      cut -0.3%, gated +3.4%
+seq 0  1024 tok  1 pc: base 76.38 ms (reps 78.1@1170, 80.9@915, 76.4@915, 74.7@990, 74.5@990 MHz; idle before 0.02 s)
+      cut 75.62 ms (reps 72.2@990, 73.4@1050, 75.6@990, 77.9@990, 79.1@930 MHz; idle before 0.01 s)
+      gated 78.67 ms (reps 75.5@915, 79.1@975, 79.0@930, 78.7@915, 76.4@915 MHz; idle before 0.01 s)
+      cut -1.0%, gated +3.0%
+seq 0  1024 tok  4 pc: base 77.61 ms (reps 84.8@930, 75.0@1080, 76.7@930, 77.9@945, 77.6@945 MHz; idle before 0.01 s)
+      cut 80.70 ms (reps 76.6@930, 81.7@1290, 81.6@975, 80.6@990, 80.7@990 MHz; idle before 0.03 s)
+      gated 81.28 ms (reps 79.2@1065, 81.3@1065, 81.1@1050, 81.7@1065, 81.6@1050 MHz; idle before 0.02 s)
+      cut +4.0%, gated +4.7%
+seq 0  2048 tok  1 pc: base 154.98 ms (reps 149.5@870, 155.1@930, 154.6@915, 155.0@930, 156.0@900 MHz; idle before 0.02 s)
+      cut 154.21 ms (reps 153.1@840, 155.2@915, 153.9@930, 154.2@945, 155.7@930 MHz; idle before 0.02 s)
+      gated 154.98 ms (reps 152.9@870, 155.6@900, 155.4@915, 155.0@915, 154.1@930 MHz; idle before 0.02 s)
+      cut -0.5%, gated +0.0%
+seq 0  2048 tok  8 pc: base 154.21 ms (reps 148.9@945, 154.2@915, 155.0@915, 156.3@930, 153.9@930 MHz; idle before 0.02 s)
+      cut 167.08 ms (reps 159.1@1020, 166.6@975, 167.1@915, 168.4@915, 169.9@915 MHz; idle before 0.04 s)
+      gated 165.92 ms (reps 156.9@1305, 163.9@990, 165.9@968, 167.9@960, 168.0@930 MHz; idle before 0.05 s)
+      cut +8.3%, gated +7.6%
+seq 0  2048 tok 16 pc: base 155.34 ms (reps 152.4@945, 155.2@915, 155.3@930, 156.4@900, 158.2@855 MHz; idle before 0.03 s)
+      cut 158.78 ms (reps 154.0@1335, 156.3@1230, 158.8@1215, 161.2@1185, 162.5@1185 MHz; idle before 0.07 s)
+      gated 162.47 ms (reps 162.4@1605, 166.0@1170, 162.7@1245, 162.5@1245, 161.7@1260 MHz; idle before 0.07 s)
+      cut +2.2%, gated +4.6%
+seq 0  8192 tok 32 pc: base 620.15 ms (reps 620.1@885, 614.2@915, 620.7@900, 625.5@915, 618.5@915 MHz; idle before 0.08 s)
+      cut 717.77 ms (reps 676.8@1170, 737.6@1020, 715.2@1125, 717.8@1125, 725.9@1095 MHz; idle before 0.23 s)
+      gated 717.36 ms (reps 687.0@1200, 738.8@1050, 716.0@1140, 717.4@1125, 724.9@1110 MHz; idle before 0.19 s)
+      cut +15.7%, gated +15.7%
+seq 1    25 tok  1 pc: base 11.12 ms (reps 11.6@1125, 11.1@1125, 11.1@1125, 11.0@1125, 11.1@1125 MHz; idle before 0.01 s)
+      cut 11.45 ms (reps 11.5@1350, 11.3@1350, 11.3@1350, 11.5@1350, 11.5@1350 MHz; idle before 0.00 s)
+      gated 11.57 ms (reps 11.8@1350, 11.6@1350, 11.4@1350, 11.5@1328, 11.6@1305 MHz; idle before 0.01 s)
+      cut +3.0%, gated +4.1%
+seq 1    25 tok  1 pc: base 11.47 ms (reps 12.3@1170, 11.6@1170, 11.5@1170, 11.3@1170, 11.4@1275 MHz; idle before 0.01 s)
+      cut 11.52 ms (reps 11.6@1275, 11.5@1275, 11.3@1275, 11.3@1275, 11.6@1275 MHz; idle before 0.00 s)
+      gated 11.70 ms (reps 12.2@1275, 11.7@1245, 11.7@1245, 11.7@1245, 11.8@1245 MHz; idle before 0.01 s)
+      cut +0.4%, gated +2.0%
+seq 1  1024 tok  1 pc: base 77.27 ms (reps 71.5@1245, 77.1@1245, 77.3@960, 78.7@945, 78.4@885 MHz; idle before 0.01 s)
+      cut 77.88 ms (reps 74.5@915, 76.5@975, 78.2@975, 78.0@900, 77.9@915 MHz; idle before 0.01 s)
+      gated 76.52 ms (reps 75.8@945, 77.2@915, 75.2@915, 76.5@960, 77.1@945 MHz; idle before 0.01 s)
+      cut +0.8%, gated -1.0%
+seq 1  1024 tok  4 pc: base 76.99 ms (reps 74.6@930, 77.0@960, 77.9@900, 77.8@900, 76.4@945 MHz; idle before 0.01 s)
+      cut 81.60 ms (reps 80.2@915, 81.6@975, 81.4@1005, 82.0@960, 82.0@960 MHz; idle before 0.02 s)
+      gated 81.75 ms (reps 81.2@960, 81.9@1125, 81.7@1065, 81.8@1050, 81.8@1065 MHz; idle before 0.02 s)
+      cut +6.0%, gated +6.2%
+seq 1  2048 tok  1 pc: base 155.14 ms (reps 151.7@900, 155.6@915, 155.1@900, 154.5@900, 156.7@915 MHz; idle before 0.02 s)
+      cut 154.97 ms (reps 153.2@930, 155.4@945, 154.9@915, 155.7@885, 155.0@945 MHz; idle before 0.02 s)
+      gated 154.92 ms (reps 152.4@975, 154.9@945, 156.2@930, 155.5@915, 154.8@915 MHz; idle before 0.02 s)
+      cut -0.1%, gated -0.1%
+seq 1  2048 tok  8 pc: base 155.88 ms (reps 151.3@915, 155.9@930, 156.4@915, 156.1@885, 154.9@900 MHz; idle before 0.02 s)
+      cut 169.80 ms (reps 161.7@915, 167.2@930, 169.9@915, 169.8@915, 170.6@900 MHz; idle before 0.04 s)
+      gated 168.83 ms (reps 164.1@870, 165.1@975, 168.8@945, 169.4@915, 170.5@930 MHz; idle before 0.04 s)
+      cut +8.9%, gated +8.3%
+seq 1  2048 tok 16 pc: base 155.37 ms (reps 149.3@1065, 154.7@900, 155.4@915, 157.4@915, 158.8@930 MHz; idle before 0.03 s)
+      cut 162.75 ms (reps 158.4@1185, 162.7@1185, 162.7@1170, 163.2@1170, 167.0@1170 MHz; idle before 0.05 s)
+      gated 166.25 ms (reps 160.0@1290, 164.4@1230, 166.5@1215, 166.3@1215, 167.4@1245 MHz; idle before 0.06 s)
+      cut +4.8%, gated +7.0%
+seq 1  8192 tok 32 pc: base 625.36 ms (reps 616.3@900, 626.0@900, 625.4@885, 623.4@885, 629.7@885 MHz; idle before 0.08 s)
+      cut 722.02 ms (reps 693.1@1155, 734.3@1050, 722.0@1110, 716.9@1095, 724.1@1080 MHz; idle before 0.15 s)
+      gated 725.90 ms (reps 692.7@1170, 741.4@1020, 723.2@1140, 725.9@1110, 729.6@1095 MHz; idle before 0.21 s)
+      cut +15.5%, gated +16.1%
+seq 2    25 tok  1 pc: base 11.06 ms (reps 11.8@1110, 11.1@1110, 11.0@1110, 11.0@1410, 11.2@1410 MHz; idle before 0.01 s)
+      cut 11.29 ms (reps 11.2@1410, 11.3@1410, 11.2@1410, 11.3@1410, 11.5@1410 MHz; idle before 0.00 s)
+      gated 11.56 ms (reps 11.9@1245, 11.6@1245, 11.5@1245, 11.5@1245, 11.6@1245 MHz; idle before 0.01 s)
+      cut +2.1%, gated +4.5%
+seq 2    25 tok  1 pc: base 11.48 ms (reps 12.3@1162, 11.6@1170, 11.4@1170, 11.5@1170, 11.4@1170 MHz; idle before 0.01 s)
+      cut 11.33 ms (reps 11.5@1170, 11.1@1170, 11.2@1170, 11.3@1290, 11.5@1290 MHz; idle before 0.00 s)
+      gated 11.86 ms (reps 12.1@1290, 11.8@1290, 11.8@1290, 11.9@1290, 11.9@1290 MHz; idle before 0.01 s)
+      cut -1.3%, gated +3.3%
+seq 2  1024 tok  1 pc: base 78.45 ms (reps 73.5@1215, 78.5@915, 78.0@915, 80.3@915, 79.4@915 MHz; idle before 0.01 s)
+      cut 79.26 ms (reps 77.3@900, 79.3@900, 79.4@915, 79.2@900, 79.4@930 MHz; idle before 0.01 s)
+      gated 76.82 ms (reps 73.2@1005, 75.5@1005, 76.8@975, 77.5@930, 79.2@930 MHz; idle before 0.01 s)
+      cut +1.0%, gated -2.1%
+seq 2  1024 tok  4 pc: base 78.47 ms (reps 75.9@945, 79.2@915, 78.4@915, 79.6@915, 78.5@915 MHz; idle before 0.02 s)
+      cut 82.78 ms (reps 79.2@915, 82.3@1035, 82.8@960, 83.3@930, 83.8@975 MHz; idle before 0.02 s)
+      gated 82.17 ms (reps 79.9@1335, 82.2@1035, 82.2@1035, 81.9@1035, 82.4@1035 MHz; idle before 0.02 s)
+      cut +5.5%, gated +4.7%
+seq 2  2048 tok  1 pc: base 157.86 ms (reps 155.1@870, 157.5@900, 158.7@900, 157.9@900, 159.3@900 MHz; idle before 0.03 s)
+      cut 157.85 ms (reps 157.2@900, 156.8@885, 157.8@900, 158.0@900, 157.9@885 MHz; idle before 0.02 s)
+      gated 158.18 ms (reps 156.9@990, 159.7@885, 157.7@900, 158.2@915, 159.1@885 MHz; idle before 0.02 s)
+      cut -0.0%, gated +0.2%
+seq 2  2048 tok  8 pc: base 157.94 ms (reps 153.3@900, 158.2@945, 158.3@900, 157.7@870, 157.9@900 MHz; idle before 0.03 s)
+      cut 171.35 ms (reps 162.2@945, 169.2@930, 172.9@960, 171.3@915, 172.6@900 MHz; idle before 0.04 s)
+      gated 170.10 ms (reps 161.8@1050, 166.4@960, 170.1@990, 173.0@930, 173.2@900 MHz; idle before 0.04 s)
+      cut +8.5%, gated +7.7%
+seq 2  2048 tok 16 pc: base 157.26 ms (reps 151.4@1125, 157.3@900, 159.2@900, 158.8@915, 156.9@900 MHz; idle before 0.03 s)
+      cut 162.00 ms (reps 154.2@1260, 160.7@1215, 162.0@1200, 162.7@1170, 163.2@1155 MHz; idle before 0.06 s)
+      gated 163.03 ms (reps 158.4@1260, 162.9@1275, 163.0@1245, 163.8@1230, 165.7@1245 MHz; idle before 0.07 s)
+      cut +3.0%, gated +3.7%
+seq 2  8192 tok 32 pc: base 632.43 ms (reps 627.3@885, 634.7@870, 640.2@870, 630.5@885, 632.4@885 MHz; idle before 0.08 s)
+      cut 724.87 ms (reps 687.3@1170, 741.3@990, 724.9@1095, 720.3@1080, 730.2@1065 MHz; idle before 0.16 s)
+      gated 728.10 ms (reps 699.6@1185, 743.3@1005, 728.1@1140, 724.7@1110, 731.6@1095 MHz; idle before 0.19 s)
+      cut +14.6%, gated +15.1%
+wrote anomalies/results/a1_seq.json

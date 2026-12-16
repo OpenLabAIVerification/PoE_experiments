@@ -1,0 +1,53 @@
+{
+ "what": "Challenge stall with the witness as a separate process (witness_proc.Link), emulation on one H100 NVL, with the code of the fixes of 2026-12-15 (the verifier's setup record, record headers, gates and challenge ids, the copy-out through the record buffers, rowmeta's start-of-run hashes): the vLLM trace replayed with every step's stand-in forward gated; the witness challenges on its own Poisson schedule. stall.json: one record per challenge, prover's clock (prover_ns, CLOCK_MONOTONIC from the link's start) and witness's clock (witness_ns, from the witness's start), with the bounds placing one on the other (clock); verification: each challenge checked from the sealed witness log with the receipt and the verifier's setup record (verify_offline.check with setup and cid; setup_sha256: SHA-256 of the public record and the verifier's filler keys, computed at setup before any step). The trace: results/vllm_trace_v1 (stall.json trace). On a nonce's arrival the link's reader thread sets the running forward's control word (c[0] = 1), as a deployment's receiving thread would; the forward is launched as CUDA graphs of at most 1,024 kernels, two ahead (prover.launch_parts), so no launch call blocks the host. --policy alternate: rounds 0, 2, 4 hold (SPEC 6.4): a parked forward, or between steps the pending commit, waits until the draw and the copy-out of the drawn elements' reads (prover.copy_reads: per round of the elements, in batches of up to 256 chunks, one index_select per region into the step's record buffers and one copy to the host per batch); rounds 1, 3, 5 resume right after the reply; the openings (evidence assembly) are built after the step under both, from snapshots and replays (emulation; off the serving path in a deployment). stall.json device_memory: memory outside PyTorch at setup end and at the end of the replay. results.json: the harness row (memory, account check, meta). witness.log.gz: the witness's log, gzip of the file whose close line's sha256 is the receipt. Hashes (script_sha256, verify_offline.py included) taken at the start of the run and checked again at its end (files_changed_during_run). Printed by tables.py section 14.",
+ "run": "v1trace_setup_r6_1hz_board_a",
+ "command": "scripts/run_harness.py runs/rerun_stall_a --quick --elements 128 --batch 8 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --witness-proc 1 --rounds 6 --policy alternate",
+ "job_id": "none (no scheduler)",
+ "date_utc": "2026-12-15T05:54:16Z",
+ "date_end_utc": "2026-12-15T06:31:58Z",
+ "gpu": "NVIDIA H100 NVL",
+ "power_cap_w": 400.0,
+ "driver": "595.112.07",
+ "versions": {
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ },
+ "script_sha256": {
+  "scripts/run_harness.py": "b002d112f3898e5273c514ad3afc5212959a9b871e85b517ad60ac1fa153bab8",
+  "scripts/verify_offline.py": "4f4ddde11c522f7ed4188d1acc6757987e4fadc5436682a135d1c2849ef2cf23",
+  "src/account.py": "6f9588b67acaaf270f8da44c83c8c311352c64d932da1cddb91975e583c8b3ab",
+  "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+  "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+  "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+  "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+  "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+  "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+  "src/prover.py": "c5f118dc8f5c26dbffd886b365b3832e2931e70f961ab12c7425c2b60d1b7d06",
+  "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+  "src/verify.py": "95d3167ac79a295052b1aa0f547fbd9c5ec0a57f1bbc2d0d0cd31a3120142d5d",
+  "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+  "src/witness.py": "21d52ca125e00ba1874345364b602218fbdb67c63cc07bcb7bdc2b58ce1f6aaf",
+  "src/witness_log.py": "96b238eb9e27df9ef6b90c40dd8801378e3aea68b58f8fe4fbde52c77376efff",
+  "src/witness_proc.py": "e6f13fd3c97fd977e243b1d124e1b4ea5fc3920277d6cec63c134a71fe845881"
+ },
+ "files_changed_during_run": [],
+ "setup_sha256": "f15ae724945cace347a4f99306e7515a71c6fc911df9176aa930b3b551bbac63",
+ "receipt": "d4692c6fb3e9e31d18cc51a4e32727b8e6b5da30f05f44c67495fb5ab25fdb0b",
+ "witness_log_sha256": "5132ffcb668ea5ca772de22ded8ede41e3caa0fdf165d6f532758594281e82dc",
+ "witness_log_bytes": 843930,
+ "witness_log_lines": 6786,
+ "receipt_checked": true,
+ "setup_checked": true,
+ "challenges": 271,
+ "accepted": 271,
+ "rejected": 0,
+ "account_check": {
+  "profile": "h100nvl_prealloc_lazy_stack1k_batch_meta",
+  "ok": true,
+  "slack": 18284544
+ }
+}

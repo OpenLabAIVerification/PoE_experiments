@@ -1,0 +1,53 @@
+{
+ "what": "Challenge stall with the witness as a separate process (witness_proc.Link), emulation on one H100 NVL, with the code of the decisions of 2026-12-15 (the prover's layout commitment, one checkpoint buffer not challenged, one commit per step, reply as the default): the vLLM trace replayed with every step's stand-in forward gated; the witness challenges on its own Poisson schedule. stall.json: one record per challenge, prover's clock (prover_ns, CLOCK_MONOTONIC from the link's start) and witness's clock (witness_ns, from the witness's start), with the bounds placing one on the other (clock); verification: each challenge checked from the sealed witness log with the receipt and the verifier's own filler keys (verify_offline.check with cid): the public record and salt open the layout commitment of the witness's genesis line (layout_commitment), and with the first challenge the account check and the filler digests are checked on that record. public_record.json: the record, its salt and the commitment, written at setup end. The trace: results/vllm_trace_v1 (stall.json trace). On a nonce's arrival the link's reader thread sets the running forward's control word (c[0] = 1), as a deployment's receiving thread would; the forward is launched as CUDA graphs of at most 1,024 kernels, two ahead (prover.launch_parts), so no launch call blocks the host. --policy alternate: rounds 0, 2, 4 hold (SPEC 6.4): a parked forward, or between steps the pending commit, waits until the draw and the copy-out of the drawn elements' reads (prover.copy_reads: per round of the elements, in batches of up to 256 chunks, one index_select per region into the step's record buffers and one copy to the host per batch); rounds 1, 3, 5 resume right after the reply; the openings (evidence assembly) are built after the step under both, from snapshots and replays (emulation; off the serving path in a deployment). stall.json device_memory: memory outside PyTorch at setup end and at the end of the replay. Each step is committed on its own (no --batch). results.json: the harness row (memory, account check, meta). witness.log.gz: the witness's log, gzip of the file whose close line's sha256 is the receipt. Hashes (script_sha256, verify_offline.py included) taken at the start of the run and checked again at its end (files_changed_during_run). Printed by tables.py section 14.",
+ "run": "layout_r6_1hz_board_a",
+ "command": "scripts/run_harness.py runs/layout_stall_a --quick --elements 128 --ws-chain --kind lane128 --meta-chain --prealloc --margin-mib 4 --witness-proc 1 --rounds 6 --policy alternate",
+ "job_id": "none (no scheduler)",
+ "date_utc": "2026-12-15T14:50:35Z",
+ "date_end_utc": "2026-12-15T15:31:28Z",
+ "gpu": "NVIDIA H100 NVL",
+ "power_cap_w": 400.0,
+ "driver": "595.112.07",
+ "versions": {
+  "python": "3.12.16",
+  "torch": "2.13.0+cu130",
+  "cuda_runtime": "13.0",
+  "cublas": "13.1.1.3",
+  "numpy": "2.3.5",
+  "blake3": "1.0.12"
+ },
+ "script_sha256": {
+  "scripts/run_harness.py": "9450519e3e1b877c97efa9ae919230fa47cfe83f8cfb8903428a62ac324e806d",
+  "scripts/verify_offline.py": "b8eece229709eb3401c37be9ce442e34aabf62ab1b398ffd924224c52dc46d21",
+  "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+  "src/b3k.py": "22eb461f43be2c96841145ebca7de6db792069e063dbb725cbf18b1269680e9d",
+  "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+  "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+  "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+  "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+  "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+  "src/prover.py": "0240d4538624086bf713c824e66d912dfd880c044e782f023707311d4c0821e7",
+  "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+  "src/verify.py": "9f0a3d3a7d216d83dd43ee2484ac49d640d777c2a0dada24bafb70c7750a9f8b",
+  "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+  "src/witness.py": "f2af6d6740f7b2ed7c6722e618e3fa68ba3e1d582ab804509bd7d7a20769269e",
+  "src/witness_log.py": "3b9a931fcc3dc5a09b506f5108b09493243d36f8c4fa50b4beeed6a96cf72238",
+  "src/witness_proc.py": "41d19dc53ada38215154cbfdc54e8a8401d085d2afec6e0df2d1e11c6e66924a"
+ },
+ "files_changed_during_run": [],
+ "layout_commitment": "bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6",
+ "receipt": "1489dadf0935fe8f36620a181889ddb7660cd2922b18f7046f83acf62816c707",
+ "witness_log_sha256": "9bf5675af3f0f629c23c16c0c8d85560a7cfd34e1ee1396a754c6db15bafa836",
+ "witness_log_bytes": 1318217,
+ "witness_log_lines": 10794,
+ "receipt_checked": true,
+ "layout_opened": true,
+ "challenges": 257,
+ "accepted": 257,
+ "rejected": 0,
+ "account_check": {
+  "profile": "h100nvl_prealloc_lazy_stack1k_meta",
+  "ok": true,
+  "slack": 30867456
+ }
+}

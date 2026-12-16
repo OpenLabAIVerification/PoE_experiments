@@ -1,0 +1,57 @@
+captured n=1: gates [0, 321, 2568]
+captured n=32: gates [0, 321, 2568]
+captured n=256: gates [0, 321, 2568]
+captured n=512: gates [0, 321, 2568]
+captured n=1024: gates [0, 321, 2568]
+captured n=2048: gates [0, 321, 2568]
+captured n=4096: gates [0, 321, 2568]
+captured n=8192: gates [0, 321, 2568]
+round 0 done (24 s)
+round 1 done (48 s)
+round 2 done (72 s)
+round 3 done (96 s)
+round 4 done (121 s)
+round 5 done (145 s)
+round 6 done (170 s)
+round 7 done (194 s)
+round 8 done (218 s)
+round 9 done (243 s)
+round 10 done (267 s)
+round 11 done (291 s)
+round 12 done (316 s)
+round 13 done (340 s)
+round 14 done (365 s)
+round 15 done (389 s)
+round 16 done (413 s)
+round 17 done (438 s)
+round 18 done (462 s)
+round 19 done (487 s)
+round 20 done (511 s)
+round 21 done (536 s)
+round 22 done (560 s)
+round 23 done (585 s)
+round 24 done (609 s)
+round 25 done (634 s)
+round 26 done (659 s)
+round 27 done (684 s)
+round 28 done (708 s)
+round 29 done (733 s)
+round 30 done (758 s)
+round 31 done (783 s)
+round 32 done (807 s)
+round 33 done (832 s)
+round 34 done (856 s)
+round 35 done (881 s)
+round 36 done (906 s)
+round 37 done (930 s)
+round 38 done (955 s)
+round 39 done (980 s)
+n     1: base 20.205 ms; g1 +2.36 us/gate (CI [2.332657668449426, 2.393871081580997], mean +2.45 +- 0.04); g8 +2.36 us/gate (CI [2.350666812647169, 2.367240246211257]); lsq +2.39 +- 0.01; SM 1676 MHz
+n    32: base 21.082 ms; g1 +2.38 us/gate (CI [2.333608371817806, 2.439178038980359], mean +2.43 +- 0.06); g8 +2.38 us/gate (CI [2.3652838769360125, 2.4036325026895398]); lsq +2.43 +- 0.01; SM 1650 MHz
+n   256: base 44.134 ms; g1 +2.32 us/gate (CI [1.2735146971135125, 3.749437421281761], mean +2.47 +- 0.44); g8 +2.80 us/gate (CI [2.7262243526375554, 2.896379458941403]); lsq +2.81 +- 0.04; SM 1125 MHz
+n   512: base 64.900 ms; g1 +2.57 us/gate (CI [1.235724238220405, 3.8186605102919344], mean +2.88 +- 0.43); g8 +2.68 us/gate (CI [2.561731130534615, 2.775395770681981]); lsq +2.58 +- 0.04; SM 1320 MHz
+n  1024: base 115.326 ms; g1 +1.50 us/gate (CI [0.33993587315639606, 2.472113968798676], mean +1.32 +- 0.41); g8 +1.77 us/gate (CI [1.6304354801356236, 1.8495963741314374]); lsq +1.78 +- 0.04; SM 1432 MHz
+n  2048: base 228.414 ms; g1 +0.29 us/gate (CI [-0.915384738244743, 1.7408329378407321], mean +0.94 +- 0.65); g8 +1.35 us/gate (CI [1.1951886233511, 1.4919179993626486]); lsq +1.40 +- 0.07; SM 1410 MHz
+n  4096: base 450.897 ms; g1 +1.68 us/gate (CI [0.4678886627482477, 2.523451950691199], mean +1.23 +- 0.63); g8 +1.39 us/gate (CI [1.2501630456276773, 1.4963833342460084]); lsq +1.32 +- 0.07; SM 1395 MHz
+n  8192: base 898.829 ms; g1 +2.42 us/gate (CI [1.1512067087714175, 3.451053227219626], mean +2.21 +- 0.51); g8 +1.62 us/gate (CI [1.521541322131766, 1.805409464137948]); lsq +1.60 +- 0.06; SM 1395 MHz
+wrote anomalies/results/a3_gates.json

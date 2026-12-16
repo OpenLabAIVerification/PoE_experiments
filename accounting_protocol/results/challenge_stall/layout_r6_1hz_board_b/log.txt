@@ -1,0 +1,42 @@
+layout commitment C_L bb365d2be2dde23ca22f47e7c301a62adfd04aa523ea13232b5d299d0b97e0f6: public record of 47168 pages, profile h100nvl_prealloc_lazy_stack1k_meta; filler digests over 33.40 GB (1993 segments of 16 MiB, 5 regions) in 0.14 s
+image: setup 19 s (weights 13 s); 707 weight tensors; KV 5527 blocks = 21.59 GiB; pad 8.06 GiB; covered 92.12 GiB of 93.09 (CUDA) / 93.58 (NVML)
+  account (bytes): covered 98918465536, pad 8650752000, CUDA free 4784128, NVML used 100480253952, torch reserved 99117694976, allocated 99065828352, pages 47168; meta regions: ledger 4194304, digests 4194304; checkpoint buffer (not challenged) 20971520; meta allocation 29360128 (alignment waste 0)
+memory at setup end (MiB): NVML total 95830.0 = challenged 94336.0 (pad 8250.0) + remainder 1494.0: NVML reserve 508.6, CUDA context and libraries 790.8, PyTorch outside the layout 190.0 (of it allocator slack 49.5), free 4.6 (margin 4.0 + pad rounding 0.0); module loading (unset), limits {'stack': 1024, 'printf_fifo': 8650752, 'malloc_heap': 8388608}, prealloc True
+account check PASS: total 95,830.0 MiB - challenged 94,336.0 MiB = remainder 1,494.0 MiB; expected 1,521.4 MiB + tolerance 2.0 MiB = limit 1,523.4 MiB (room left 29.4 MiB) [profile h100nvl_prealloc_lazy_stack1k_meta]
+commit per step (GPU records kernel), ms by tokens: {1: 0.13142399489879608, 8: 0.12863999605178833, 32: 0.13872000575065613, 128: 0.23843200504779816, 512: 0.2919360101222992, 2048: 0.800383985042572, 8192: 2.9035840034484863, 'ledger_root_only': 0.08246400207281113}
+witness process: Poisson schedule, mean rate 1.0 Hz; 6 round(s) of the trace (first 200 steps of each workload), every forward gated; m = 128
+  round 0 single_decode: 200 steps; challenges so far 3; 4 s
+  round 0 long_prefill: 35 steps; challenges so far 5; 8 s
+  round 0 batch_decode: 200 steps; challenges so far 11; 15 s
+  round 0 continuous: 200 steps; challenges so far 19; 24 s
+  round 0 pressure: 200 steps; challenges so far 42; 44 s
+  round 1 single_decode: 200 steps; challenges so far 52; 54 s
+  round 1 long_prefill: 35 steps; challenges so far 60; 60 s
+  round 1 batch_decode: 200 steps; challenges so far 69; 68 s
+  round 1 continuous: 200 steps; challenges so far 82; 79 s
+  round 1 pressure: 200 steps; challenges so far 102; 97 s
+  round 2 single_decode: 200 steps; challenges so far 110; 106 s
+  round 2 long_prefill: 35 steps; challenges so far 124; 115 s
+  round 2 batch_decode: 200 steps; challenges so far 130; 122 s
+  round 2 continuous: 200 steps; challenges so far 144; 134 s
+  round 2 pressure: 200 steps; challenges so far 159; 151 s
+  round 3 single_decode: 200 steps; challenges so far 162; 157 s
+  round 3 long_prefill: 35 steps; challenges so far 166; 161 s
+  round 3 batch_decode: 200 steps; challenges so far 179; 171 s
+  round 3 continuous: 200 steps; challenges so far 200; 185 s
+  round 3 pressure: 200 steps; challenges so far 226; 205 s
+  round 4 single_decode: 200 steps; challenges so far 232; 214 s
+  round 4 long_prefill: 35 steps; challenges so far 241; 220 s
+  round 4 batch_decode: 200 steps; challenges so far 248; 228 s
+  round 4 continuous: 200 steps; challenges so far 260; 239 s
+  round 4 pressure: 200 steps; challenges so far 265; 251 s
+  round 5 single_decode: 200 steps; challenges so far 269; 259 s
+  round 5 long_prefill: 35 steps; challenges so far 272; 263 s
+  round 5 batch_decode: 200 steps; challenges so far 282; 272 s
+  round 5 continuous: 200 steps; challenges so far 294; 282 s
+  round 5 pressure: 200 steps; challenges so far 311; 299 s
+clocks: the witness started between 27804431 and 27834661 ns after the link on the prover's clock (30.2 µs apart); witness log {'plan': 1, 'genesis': 1, 'sched': 5010, 'commit': 5010, 'nonce': 316, 'reply': 316, 'draw': 316, 'close': 1}, receipt 66b89e437b852acedb6061af4f6d2c95fd1a3c6852af8d327f1c9d4e52deffa6
+verification from the sealed log and the opened public record: 316/316 challenges accepted (2551 s)
+device memory, setup end → end of the replay: outside PyTorch 790.8 → 790.8 MiB, PyTorch reserved 94526.0 → 94526.0 MiB, CUDA free 4.6 → 4.6 MiB
+stall run: 316 challenges ({'during a forward, parked at its next gate': 119, "before the forward's launch (its graphs being captured), parked at its first gate": 29, 'between steps': 164, "during the forward's launch call, parked when it returned": 4}), 0 rejected; stall.json written
+done (stall run)

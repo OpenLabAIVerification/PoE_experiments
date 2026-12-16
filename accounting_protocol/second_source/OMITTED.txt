@@ -1,0 +1,25 @@
+# Files of dynamic_hbm/ at commit ac2b665 left out of this archive: the JSONL logs over 1 MB.
+# Columns: size in bytes, git blob SHA-1 at that commit, path in the commit. Made with:
+#   git ls-tree -r -l ac2b665 -- PATH  (for each path of: find dynamic_hbm -name '*.jsonl' -size +1000k)
+9194337 2b488504842fad0a0804de041da5933417d94960 dynamic_hbm/q32/results/crossover_2/0/witness.jsonl
+9213711 92aef1978d19f5f7839e3395ca8dd7766b31d7b0 dynamic_hbm/q32/results/crossover_6/0/witness.jsonl
+3696561 68aef0b8c469aff856093a473fbd4a6bcc53e93b dynamic_hbm/q32/results/dispersed.jsonl
+9214606 03aa104da2af22a75a72265cf7a094df311505df dynamic_hbm/q32/results/eager_steady/witness.jsonl
+9203008 9695146600ac276af3e1a41dcaf2dcdf95f6e128 dynamic_hbm/q32/results/expanded/witness.jsonl
+8852726 3a9d1af1ebc20fc9f092332106c94decf15651fe dynamic_hbm/q32/results/extended/witness.jsonl
+13311600 8b25bf5fc58723bc2fcb2bb1a65c0b1a0b65de2b dynamic_hbm/q32/results/fresh/witness.jsonl
+2044415 3b272aa33b962792332f17aff781d620eb080fe2 dynamic_hbm/q32/results/history/witness.jsonl
+8850020 afa26bfbe18deb6cc4314f1dc82a9240e900b783 dynamic_hbm/q32/results/kv_service/witness.jsonl
+16165941 63ca01587d42fafdf6e0c991ac15af79dba56892 dynamic_hbm/q32/results/layers/witness.jsonl
+2025139 fc78dbf57cbbc7bf59e1fe9cc81ef73f10d44577 dynamic_hbm/q32/results/live/witness.jsonl
+8874487 64a44303feeb1cc5f7b5b7d01ee3291b3890ab50 dynamic_hbm/q32/results/long_0/0/witness.jsonl
+8890462 cc2ecdef5a0606c5a33127220a33dd0c2eeb8edc dynamic_hbm/q32/results/long_0_first/0/witness.jsonl
+8841722 31e4c4ac08c4a0815a564abb7e9ae54ed625e144 dynamic_hbm/q32/results/long_2/0/witness.jsonl
+3181422 08dca828f4fc821dab5d4a9a7c0c97ba1b91059b dynamic_hbm/q32/results/real_host.jsonl
+3180137 8cb6767d7fd1eaea56f7e486f0b9878d6a7d80b1 dynamic_hbm/q32/results/real_peer.jsonl
+8873683 61408701eb68f15e6e977c5c689b7bb3d7b38ea6 dynamic_hbm/q32/results/routed_placement/witness.jsonl
+8806443 289e1d8958ae8896e0a1e60f56b11741b98c299c dynamic_hbm/q32/results/routed_reference/witness.jsonl
+3434544 d4371c29aa81021bd41fcdaeedc871d8eeb0a019 dynamic_hbm/q32/results/scope.jsonl
+8935033 81e87c17384a48b563a216c0009a7adbb69dccee dynamic_hbm/q32/results/sizes/witness.jsonl
+9145858 1eeef5f0ecf8d8be9bb15cc90c2a740c97f6b909 dynamic_hbm/q32/results/steady/witness.jsonl
+3695840 7abd1a198675aec5412de7d36c5df73c9c6b1515 dynamic_hbm/q32/results/tail.jsonl

@@ -1,0 +1,62 @@
+{
+ "config": "w30_default_r2",
+ "startup_seconds": 37.3,
+ "capacity_tokens": 88416,
+ "workloads": {
+  "mixed": {
+   "requests": 3680,
+   "steps": 44316,
+   "seconds": 1827.5,
+   "finished": 3680,
+   "prompt_tokens": 6734203,
+   "generated_tokens": 991402
+  },
+  "saturating": {
+   "requests": 640,
+   "steps": 43371,
+   "seconds": 1711.35,
+   "finished": 640,
+   "prompt_tokens": 1488011,
+   "generated_tokens": 1068064
+  }
+ },
+ "end_torch_blocks_by_class": {
+  "kv": 23181918208,
+  "weights": 65535420416,
+  "other_allocated": 252817920,
+  "reserved_free": 3990300160
+ },
+ "end_torch_pools": {
+  "(0, 0)": {
+   "segments": 281,
+   "total": 92536832000,
+   "allocated": 88970156544
+  },
+  "(0, 1)": {
+   "segments": 9,
+   "total": 423624704,
+   "allocated": 0
+  }
+ },
+ "end_nvml_used": 94801166336,
+ "end_torch_reserved": 92960456704,
+ "meta": {
+  "date_utc": "2026-12-15T03:15:36Z",
+  "command": "scripts/vllm_memory.py --config w30_default_r2 --out results/vllm_config/w30_default_r2 --bare --async-scheduling auto",
+  "script_sha256": {
+   "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f"
+  },
+  "job_id": null,
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

@@ -59,3 +59,6 @@ memory_challenges/serving/results/pause/9670_dg_suite_san.json
 memory_challenges/serving/results/pause/9677_dg_ref_unpatched.json
 memory_challenges/serving/results/pause/9677_vllm_steps_traced.csv
 memory_challenges/serving/results/pause/9677_vllm_steps_untraced.csv
+# accounting protocol: reruns write runs/ and logs/ inside the study
+accounting_protocol/runs/
+accounting_protocol/logs/

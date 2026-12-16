@@ -1,0 +1,64 @@
+{
+ "board": "board_a",
+ "run": "v1_sync_full512_r1",
+ "configuration": "v1_sync_full512",
+ "label": "E",
+ "description": "as C, cudagraph_mode FULL, 512 tokens per step (capture sizes up to 512)",
+ "round": "r1",
+ "role": "cold-start record (round 1: first start of each configuration; not in the medians)",
+ "round_order": [
+  "default",
+  "v2_sync",
+  "v1_sync",
+  "v1_sync_eager",
+  "v1_sync_full512",
+  "v1_sync_mbt512"
+ ],
+ "position_in_round": 5,
+ "compile_cache": "warm (AOT compile loaded from the cache)",
+ "command": "RUNS_DIR=<POE_SCRATCH>/runs/vllm_config bash scripts/run_config.sh <GPU> v1_sync_full512_r1 --v1-runner --cudagraph-mode FULL --mbt 512 --bare --cap-tokens 88416",
+ "python_command": "scripts/vllm_memory.py --config v1_sync_full512_r1 --out <POE_SCRATCH>/runs/vllm_config/v1_sync_full512_r1 --v1-runner --cudagraph-mode FULL --mbt 512 --bare --cap-tokens 88416",
+ "environment": {
+  "VLLM_NO_USAGE_STATS": "1",
+  "DO_NOT_TRACK": "1",
+  "HF_HUB_OFFLINE": "1",
+  "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+  "POE_MODEL_CACHE": "<POE_MODEL_CACHE>",
+  "POE_SCRATCH": "<POE_SCRATCH>",
+  "CUDA_VISIBLE_DEVICES": "<GPU> (the board's UUID, set by run_config.sh; not recorded)",
+  "VLLM_ENABLE_V1_MULTIPROCESSING": "0 (set by vllm_memory.py)"
+ },
+ "sequencing": "one fresh process per run, one run at a time on this board; before each run the driver waited until scripts/gpu_free.sh passed, then 60 s idle; run_config.sh checks gpu_free again and logs nvidia-smi every 500 ms to smi.csv",
+ "start_utc": "23:12:12",
+ "end_utc": "23:16:12",
+ "exit_code": 0,
+ "gpu_before_start": {
+  "memory_used_mib": 0,
+  "utilization_pct": 0,
+  "temperature_c": 48
+ },
+ "date_utc_end": "2026-12-14T23:16:11Z",
+ "gpu": {
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785
+ },
+ "versions": {
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ },
+ "script_sha256": {
+  "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f",
+  "src/rowmeta.py": "5f1461bf4fd5eec299401ba6290a0ef62559fe727a8c39c0d7eab4a3fd13d6ef",
+  "scripts/run_config.sh": "e7f3d5f921e07059bc13321c85add0db16b96c8a78204ca5510c3144b7bdcc93",
+  "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937"
+ },
+ "job_id": "none (no scheduler)",
+ "placeholders": "absolute local paths replaced by <POE_MODEL_CACHE>, <VLLM_CACHE_ROOT>, <TMPDIR>, <POE_SCRATCH>, <STUDY>; nothing else changed"
+}

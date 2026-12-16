@@ -1,0 +1,41 @@
+image: setup 18 s (weights 12 s); 707 weight tensors; KV 5527 blocks = 21.59 GiB; pad 8.01 GiB; covered 92.09 GiB of 93.09 (CUDA) / 93.58 (NVML)
+  account (bytes): covered 98884911104, pad 8596226048, CUDA free 17367040, NVML used 100467671040, torch reserved 99105112064, allocated 99053245952, pages 47152; meta regions: ledger 4194304, digests 4194304, previous checkpoints 20971520; checkpoint buffer being written (not challenged) 20971520; meta allocation 50331648 (alignment waste 0)
+memory at setup end (MiB): NVML total 95830.0 = challenged 94304.0 (pad 8198.0) + remainder 1526.0: NVML reserve 508.6, CUDA context and libraries 790.8, PyTorch outside the layout 210.0 (of it allocator slack 49.5), free 16.6 (margin 4.0 + pad rounding 12.0); module loading (unset), limits {'stack': 1024, 'printf_fifo': 8650752, 'malloc_heap': 8388608}, prealloc True
+account check PASS: total 95,830.0 MiB - challenged 94,304.0 MiB = remainder 1,526.0 MiB; expected 1,541.4 MiB + tolerance 2.0 MiB = limit 1,543.4 MiB (room left 17.4 MiB) [profile h100nvl_prealloc_lazy_stack1k_batch_meta]
+commit per step (GPU records kernel), ms by tokens: {1: 0.12700800597667694, 8: 0.1260800063610077, 32: 0.138047993183136, 128: 0.2237119972705841, 512: 0.28915199637413025, 2048: 0.8012800216674805, 8192: 2.8342719078063965, 'ledger_root_only': 0.08249600231647491}
+witness process: Poisson schedule, mean rate 1.0 Hz; 6 round(s) of the trace (first 200 steps of each workload), every forward gated; m = 128
+  round 0 single_decode: 200 steps; challenges so far 5; 4 s
+  round 0 long_prefill: 35 steps; challenges so far 8; 9 s
+  round 0 batch_decode: 200 steps; challenges so far 19; 17 s
+  round 0 continuous: 200 steps; challenges so far 26; 25 s
+  round 0 pressure: 200 steps; challenges so far 44; 43 s
+  round 1 single_decode: 200 steps; challenges so far 45; 48 s
+  round 1 long_prefill: 35 steps; challenges so far 47; 52 s
+  round 1 batch_decode: 200 steps; challenges so far 60; 61 s
+  round 1 continuous: 200 steps; challenges so far 73; 72 s
+  round 1 pressure: 200 steps; challenges so far 84; 87 s
+  round 2 single_decode: 200 steps; challenges so far 88; 93 s
+  round 2 long_prefill: 35 steps; challenges so far 90; 97 s
+  round 2 batch_decode: 200 steps; challenges so far 96; 104 s
+  round 2 continuous: 200 steps; challenges so far 108; 115 s
+  round 2 pressure: 200 steps; challenges so far 128; 133 s
+  round 3 single_decode: 200 steps; challenges so far 131; 138 s
+  round 3 long_prefill: 35 steps; challenges so far 135; 143 s
+  round 3 batch_decode: 200 steps; challenges so far 142; 150 s
+  round 3 continuous: 200 steps; challenges so far 151; 160 s
+  round 3 pressure: 200 steps; challenges so far 178; 180 s
+  round 4 single_decode: 200 steps; challenges so far 182; 186 s
+  round 4 long_prefill: 35 steps; challenges so far 185; 190 s
+  round 4 batch_decode: 200 steps; challenges so far 189; 197 s
+  round 4 continuous: 200 steps; challenges so far 204; 208 s
+  round 4 pressure: 200 steps; challenges so far 218; 224 s
+  round 5 single_decode: 200 steps; challenges so far 226; 232 s
+  round 5 long_prefill: 35 steps; challenges so far 230; 237 s
+  round 5 batch_decode: 200 steps; challenges so far 244; 246 s
+  round 5 continuous: 200 steps; challenges so far 248; 254 s
+  round 5 pressure: 200 steps; challenges so far 259; 269 s
+clocks: the witness started between 28307500 and 28350560 ns after the link on the prover's clock (43.1 µs apart); witness log {'plan': 1, 'genesis': 1, 'sched': 5010, 'commit': 958, 'nonce': 266, 'reply': 266, 'draw': 266, 'close': 1}, receipt 5e73d40a1ffc0661229e163a2029d4fb95ae39ecd14689db76cff58eb1aad5bb
+verification from the sealed log: 266/266 challenges accepted (1950 s)
+device memory, setup end → end of the replay: outside PyTorch 790.8 → 790.8 MiB, PyTorch reserved 94514.0 → 94514.0 MiB, CUDA free 16.6 → 16.6 MiB
+stall run: 266 challenges ({'during a forward, parked at its next gate': 103, 'between steps': 134, "during the forward's launch call, parked when it returned": 1, "before the forward's launch (its graphs being captured), parked at its first gate": 27, 'during a step, its forward already done (gate -1)': 1}), 0 rejected; stall.json written
+done (stall run)

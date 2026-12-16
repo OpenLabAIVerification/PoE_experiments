@@ -1,0 +1,3018 @@
+{
+ "limits_steps": [
+  0,
+  1,
+  2,
+  4,
+  8,
+  16,
+  64,
+  256,
+  1024
+ ],
+ "traces": {
+  "results/vllm_trace_v1_w30_prefill": {
+   "header": {
+    "format": "kvtrace1",
+    "blocks": 5527,
+    "block_size": 16,
+    "layers": 64,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "element_bytes": 2
+   },
+   "kv_bytes_per_slot": 262144,
+   "kv_pool_bytes": 23181918208,
+   "workspace_bytes": 2240274432,
+   "bare": {},
+   "inputs": {
+    "results/vllm_trace_v1_w30_prefill/startup.json": "89e1c5aea5d8acbf11e1861daaf0ebad7554b357b662b659e5db1b9aa15205a2",
+    "results/vllm_trace_v1_w30_prefill/steps_mixed.jsonl.gz": "03d9b508d1baa3a1491cbf594aa3123caa9f6d31260fee3b518e90e53b7ef22f",
+    "results/vllm_trace_v1_w30_prefill/steps_saturating.jsonl.gz": "45f0dab2483665c19eb879a4451cce6d5bd3420fdc52c639eb1a00423356cc6f",
+    "results/vllm_trace_v1_w30_prefill/summary.json": "af0d77130842b09bba6244933222029d52caf6b24bbd58fb72428c8d2a97e0a6",
+    "results/vllm_trace_v1_w30_prefill/trace_mixed.npz": "4bda38253c7055fe765faf1464a83169872d8e38e6d38d2c8df4f27620861c52",
+    "results/vllm_trace_v1_w30_prefill/trace_saturating.npz": "d76aaf75bc92fb9df3533038d217c3116018c453417f70cbcecf2a85f03be1b0"
+   },
+   "workloads": {
+    "mixed": {
+     "prompt_tokens": 6734203,
+     "requests": 3680,
+     "preemptions": 0,
+     "trace_seconds": 638.891319,
+     "bare_steps_per_s": null,
+     "kv": {
+      "steps": 489,
+      "slots": 88432,
+      "block_size": 16,
+      "requests": 3680,
+      "prefix_hit_tokens_step_rows": 2731968,
+      "hits": {
+       "blocks": 170748,
+       "tokens": 2731968,
+       "shared_tokens": 386880,
+       "residue_tokens": 2345088,
+       "resumed_tokens": 0,
+       "residue_resumed_tokens": 0,
+       "residue_age_quantiles": {
+        "50": 0.0,
+        "90": 2.0,
+        "99": 4.0
+       },
+       "residue_age_max": 7,
+       "co_hit_blocks": 48546
+      },
+      "lifetimes": {
+       "median": 1.0,
+       "p99": 2.0,
+       "max": 2,
+       "still_mapped_at_end": 1
+      },
+      "active_write_age": {
+       "max": 487,
+       "median": 239.0,
+       "at_max": {
+        "step": 488,
+        "age": 487,
+        "written_in_step": 1,
+        "slots": 1234,
+        "blocks": 78,
+        "writers": 1,
+        "positions": [
+         0,
+         1233
+        ],
+        "writer_live": false,
+        "holders": 1
+       }
+      },
+      "check_points": 2,
+      "limits": {
+       "0": {
+        "expired_hit_tokens": 882384,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0001583137325854894
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 14.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "scrub_slots": 4567600,
+        "scrub_blocks": 285475,
+        "offload_slots": 3969424,
+        "offload_complete_slots": 3969424,
+        "reload_blocks": 37386
+       },
+       "1": {
+        "expired_hit_tokens": 334800,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.10457752849647187,
+         "min": 0.0,
+         "max": 0.16916953139135155
+        },
+        "residue_slots": {
+         "median": 9248.0,
+         "min": 0.0,
+         "max": 14960.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 1.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_written": {
+         "median": 88.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 4181616,
+        "scrub_blocks": 261351,
+        "offload_slots": 3959904,
+        "offload_complete_slots": 3959904,
+        "reload_blocks": 14043
+       },
+       "2": {
+        "expired_hit_tokens": 122016,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.20246064772932876,
+         "min": 0.0,
+         "max": 0.2880405283155419
+        },
+        "residue_slots": {
+         "median": 17904.0,
+         "min": 0.0,
+         "max": 25472.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 2.0,
+         "min": 0.0,
+         "max": 2.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_written": {
+         "median": 159.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 4028176,
+        "scrub_blocks": 251761,
+        "offload_slots": 3950800,
+        "offload_complete_slots": 3950800,
+        "reload_blocks": 5208
+       },
+       "4": {
+        "expired_hit_tokens": 20832,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.3891803871901574,
+         "min": 0.0,
+         "max": 0.4544961100054279
+        },
+        "residue_slots": {
+         "median": 34416.0,
+         "min": 0.0,
+         "max": 40192.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 4.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_written": {
+         "median": 190.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 3944720,
+        "scrub_blocks": 246545,
+        "offload_slots": 3937280,
+        "offload_complete_slots": 3937280,
+        "reload_blocks": 837
+       },
+       "8": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.758820336529763,
+         "min": 0.0,
+         "max": 0.8339062782703094
+        },
+        "residue_slots": {
+         "median": 67104.0,
+         "min": 0.0,
+         "max": 73744.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 8.0,
+         "min": 0.0,
+         "max": 8.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 3743680,
+        "scrub_blocks": 233980,
+        "offload_slots": 3743680,
+        "offload_complete_slots": 3743680,
+        "reload_blocks": 0
+       },
+       "16": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8526890718292021,
+         "min": 0.0,
+         "max": 0.9431201375067849
+        },
+        "residue_slots": {
+         "median": 75405.0,
+         "min": 0.0,
+         "max": 83402.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "64": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8526890718292021,
+         "min": 0.0,
+         "max": 0.9431201375067849
+        },
+        "residue_slots": {
+         "median": 75405.0,
+         "min": 0.0,
+         "max": 83402.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "256": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8526890718292021,
+         "min": 0.0,
+         "max": 0.9431201375067849
+        },
+        "residue_slots": {
+         "median": 75405.0,
+         "min": 0.0,
+         "max": 83402.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "1024": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8526890718292021,
+         "min": 0.0,
+         "max": 0.9431201375067849
+        },
+        "residue_slots": {
+         "median": 75405.0,
+         "min": 0.0,
+         "max": 83402.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "none": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8526890718292021,
+         "min": 0.0,
+         "max": 0.9431201375067849
+        },
+        "residue_slots": {
+         "median": 75405.0,
+         "min": 0.0,
+         "max": 83402.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 197.0,
+         "min": 0.0,
+         "max": 488.0
+        }
+       }
+      },
+      "same_step_shared_tokens": 2976,
+      "vacancies": {
+       "ended_by_bind": 280263,
+       "ended_by_hit": 37386,
+       "open_at_end": 5212,
+       "steps_to_bind": {
+        "median": 9.0,
+        "min": 1.0,
+        "max": 10.0
+       },
+       "steps_to_bind_quantiles": {
+        "10": 2.0,
+        "50": 9.0,
+        "90": 9.0,
+        "99": 10.0
+       },
+       "open_at_end_steps": {
+        "median": 4.0,
+        "min": 0.0,
+        "max": 9.0
+       },
+       "bound_within": {
+        "0": 0.0,
+        "1": 0.08176898152202469,
+        "2": 0.11271740082318941,
+        "4": 0.12802872405639723,
+        "8": 0.1648935983886505,
+        "16": 0.9817427095192224,
+        "64": 0.9817427095192224,
+        "256": 0.9817427095192224,
+        "1024": 0.9817427095192224
+       },
+       "note": "a vacancy starts at the release of a block's last holder in step s (the block is free from that step's forward on) and ends when a request binds the block in step t > s (a fresh allocation, or a prefix hit), after t - s steps; bound_within[N]: share of all vacancies (open ones included) with t - s <= N, the ones an age limit of N does not scrub (a release and a bind in the same step is no vacancy)"
+      },
+      "injected": {
+       "requests": 0,
+       "tokens": 0
+      }
+     },
+     "steps": {
+      "unit": "prefill",
+      "forward_written_slots": 4002235,
+      "injected_slots": 0,
+      "free_blocks_at_schedule": {
+       "median": 4711.0,
+       "min": 4288.0,
+       "max": 5212.0
+      },
+      "step_ms": {
+       "median": 1298.971,
+       "min": 734.026,
+       "max": 1490.564
+      },
+      "tracer_ms": {
+       "median": 11.482,
+       "min": 7.334,
+       "max": 175.607
+      },
+      "fresh_binds_per_step": {
+       "median": 515.0,
+       "min": 284.0,
+       "max": 520.0
+      },
+      "seconds_less_tracer": 628.906804,
+      "note": "free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is scheduled; fresh binds: blocks bound without a prefix hit (allocations); seconds_less_tracer: the steps' engine time less the tracer's own time in each step (an estimate of the untraced run's time; no bare run of this unit)"
+     },
+     "workspace": {
+      "act_peak": {
+       "bytes": 2240274432,
+       "steps": 489,
+       "footprint": {
+        "median": 1560281600.0,
+        "min": 864516608.0,
+        "max": 1560281600.0
+       },
+       "residue_bytes": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 695764992.0
+       },
+       "oldest_no_limit": {
+        "max": 1,
+        "median": 0.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         },
+         "scrub_bytes": 695764992,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 695764992.0
+         }
+        }
+       }
+      },
+      "declared": {
+       "bytes": 2240274432,
+       "steps": 489,
+       "footprint": {
+        "median": 1342177280.0,
+        "min": 743669760.0,
+        "max": 1342177280.0
+       },
+       "residue_bytes": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 598507520.0
+       },
+       "oldest_no_limit": {
+        "max": 1,
+        "median": 0.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         },
+         "scrub_bytes": 598507520,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 598507520.0
+         }
+        }
+       }
+      },
+      "sampled_rows_recorded": true
+     },
+     "seconds_cpu": 11.2
+    },
+    "saturating": {
+     "prompt_tokens": 1488011,
+     "requests": 640,
+     "preemptions": 0,
+     "trace_seconds": 235.996852,
+     "bare_steps_per_s": null,
+     "kv": {
+      "steps": 182,
+      "slots": 88432,
+      "block_size": 16,
+      "requests": 640,
+      "prefix_hit_tokens_step_rows": 0,
+      "hits": {
+       "blocks": 0,
+       "tokens": 0,
+       "shared_tokens": 0,
+       "residue_tokens": 0,
+       "resumed_tokens": 0,
+       "residue_resumed_tokens": 0,
+       "residue_age_quantiles": null,
+       "residue_age_max": null,
+       "co_hit_blocks": 0
+      },
+      "lifetimes": {
+       "median": 1.0,
+       "p99": 2.0,
+       "max": 2,
+       "still_mapped_at_end": 2
+      },
+      "active_write_age": {
+       "max": 1,
+       "median": 1.0,
+       "at_max": {
+        "step": 2,
+        "age": 1,
+        "written_in_step": 1,
+        "slots": 1522,
+        "blocks": 96,
+        "writers": 1,
+        "positions": [
+         0,
+         1521
+        ],
+        "writer_live": true,
+        "holders": 1
+       }
+      },
+      "check_points": 2,
+      "limits": {
+       "0": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "scrub_slots": 1474480,
+        "scrub_blocks": 92155,
+        "offload_slots": 1474480,
+        "offload_complete_slots": 1474480,
+        "reload_blocks": 0
+       },
+       "1": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.0922742898498281,
+         "min": 0.0,
+         "max": 0.1572281527049032
+        },
+        "residue_slots": {
+         "median": 8160.0,
+         "min": 0.0,
+         "max": 13904.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 1.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_written": {
+         "median": 2.0,
+         "min": 0.0,
+         "max": 2.0
+        },
+        "scrub_slots": 1467552,
+        "scrub_blocks": 91722,
+        "offload_slots": 1467552,
+        "offload_complete_slots": 1467552,
+        "reload_blocks": 0
+       },
+       "2": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.18472950967975393,
+         "min": 0.0,
+         "max": 0.2487787226343405
+        },
+        "residue_slots": {
+         "median": 16336.0,
+         "min": 0.0,
+         "max": 22000.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 2.0,
+         "min": 0.0,
+         "max": 2.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_written": {
+         "median": 3.0,
+         "min": 0.0,
+         "max": 3.0
+        },
+        "scrub_slots": 1460720,
+        "scrub_blocks": 91295,
+        "offload_slots": 1460720,
+        "offload_complete_slots": 1460720,
+        "reload_blocks": 0
+       },
+       "4": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.3681020445087751,
+         "min": 0.0,
+         "max": 0.45123937036366923
+        },
+        "residue_slots": {
+         "median": 32552.0,
+         "min": 0.0,
+         "max": 39904.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 4.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_written": {
+         "median": 5.0,
+         "min": 0.0,
+         "max": 5.0
+        },
+        "scrub_slots": 1443888,
+        "scrub_blocks": 90243,
+        "offload_slots": 1443888,
+        "offload_complete_slots": 1443888,
+        "reload_blocks": 0
+       },
+       "8": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.7365659489777456,
+         "min": 0.0,
+         "max": 0.7984440021711597
+        },
+        "residue_slots": {
+         "median": 65136.0,
+         "min": 0.0,
+         "max": 70608.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 8.0,
+         "min": 0.0,
+         "max": 8.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_written": {
+         "median": 9.0,
+         "min": 0.0,
+         "max": 9.0
+        },
+        "scrub_slots": 1410816,
+        "scrub_blocks": 88176,
+        "offload_slots": 1410816,
+        "offload_complete_slots": 1410816,
+        "reload_blocks": 0
+       },
+       "16": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8892143115614257,
+         "min": 0.0,
+         "max": 0.9068436764971955
+        },
+        "residue_slots": {
+         "median": 78635.0,
+         "min": 0.0,
+         "max": 80194.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "64": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8892143115614257,
+         "min": 0.0,
+         "max": 0.9068436764971955
+        },
+        "residue_slots": {
+         "median": 78635.0,
+         "min": 0.0,
+         "max": 80194.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "256": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8892143115614257,
+         "min": 0.0,
+         "max": 0.9068436764971955
+        },
+        "residue_slots": {
+         "median": 78635.0,
+         "min": 0.0,
+         "max": 80194.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "1024": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8892143115614257,
+         "min": 0.0,
+         "max": 0.9068436764971955
+        },
+        "residue_slots": {
+         "median": 78635.0,
+         "min": 0.0,
+         "max": 80194.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "scrub_slots": 0,
+        "scrub_blocks": 0,
+        "offload_slots": 0,
+        "offload_complete_slots": 0,
+        "reload_blocks": 0
+       },
+       "none": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.8892143115614257,
+         "min": 0.0,
+         "max": 0.9068436764971955
+        },
+        "residue_slots": {
+         "median": 78635.0,
+         "min": 0.0,
+         "max": 80194.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 10.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        },
+        "oldest_since_written": {
+         "median": 11.0,
+         "min": 0.0,
+         "max": 12.0
+        }
+       }
+      },
+      "same_step_shared_tokens": 0,
+      "vacancies": {
+       "ended_by_bind": 87169,
+       "ended_by_hit": 0,
+       "open_at_end": 4986,
+       "steps_to_bind": {
+        "median": 10.0,
+        "min": 8.0,
+        "max": 10.0
+       },
+       "steps_to_bind_quantiles": {
+        "10": 9.0,
+        "50": 10.0,
+        "90": 10.0,
+        "99": 10.0
+       },
+       "open_at_end_steps": {
+        "median": 5.0,
+        "min": 0.0,
+        "max": 9.0
+       },
+       "bound_within": {
+        "0": 0.0,
+        "1": 0.0,
+        "2": 0.0,
+        "4": 0.0,
+        "8": 0.00037979491074819596,
+        "16": 0.9458955021431285,
+        "64": 0.9458955021431285,
+        "256": 0.9458955021431285,
+        "1024": 0.9458955021431285
+       },
+       "note": "a vacancy starts at the release of a block's last holder in step s (the block is free from that step's forward on) and ends when a request binds the block in step t > s (a fresh allocation, or a prefix hit), after t - s steps; bound_within[N]: share of all vacancies (open ones included) with t - s <= N, the ones an age limit of N does not scrub (a release and a bind in the same step is no vacancy)"
+      },
+      "injected": {
+       "requests": 0,
+       "tokens": 0
+      }
+     },
+     "steps": {
+      "unit": "prefill",
+      "forward_written_slots": 1488011,
+      "injected_slots": 0,
+      "free_blocks_at_schedule": {
+       "median": 4920.0,
+       "min": 4556.0,
+       "max": 5012.0
+      },
+      "step_ms": {
+       "median": 1296.1915,
+       "min": 856.18,
+       "max": 1367.584
+      },
+      "tracer_ms": {
+       "median": 12.202,
+       "min": 8.949,
+       "max": 81.249
+      },
+      "fresh_binds_per_step": {
+       "median": 514.0,
+       "min": 329.0,
+       "max": 516.0
+      },
+      "seconds_less_tracer": 232.65164399999998,
+      "note": "free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is scheduled; fresh binds: blocks bound without a prefix hit (allocations); seconds_less_tracer: the steps' engine time less the tracer's own time in each step (an estimate of the untraced run's time; no bare run of this unit)"
+     },
+     "workspace": {
+      "act_peak": {
+       "bytes": 2240274432,
+       "steps": 182,
+       "footprint": {
+        "median": 1560281600.0,
+        "min": 1001650688.0,
+        "max": 1560281600.0
+       },
+       "residue_bytes": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 558630912.0
+       },
+       "oldest_no_limit": {
+        "max": 1,
+        "median": 0.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         },
+         "scrub_bytes": 558630912,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 558630912.0
+         }
+        }
+       }
+      },
+      "declared": {
+       "bytes": 2240274432,
+       "steps": 182,
+       "footprint": {
+        "median": 1342177280.0,
+        "min": 861634560.0,
+        "max": 1342177280.0
+       },
+       "residue_bytes": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 480542720.0
+       },
+       "oldest_no_limit": {
+        "max": 1,
+        "median": 0.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         },
+         "scrub_bytes": 480542720,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         },
+         "scrub_bytes": 0,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 480542720.0
+         }
+        }
+       }
+      },
+      "sampled_rows_recorded": true
+     },
+     "seconds_cpu": 3.3
+    }
+   }
+  },
+  "results/vllm_trace_v1_w30_decode": {
+   "header": {
+    "format": "kvtrace1",
+    "blocks": 5527,
+    "block_size": 16,
+    "layers": 64,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "element_bytes": 2
+   },
+   "kv_bytes_per_slot": 262144,
+   "kv_pool_bytes": 23181918208,
+   "workspace_bytes": 2240274432,
+   "bare": {},
+   "inputs": {
+    "results/vllm_trace_v1_w30_decode/startup.json": "f3da19a2141d04624f30d214ddd3e9a1684ef75447523798e05a4442a7c6f129",
+    "results/vllm_trace_v1_w30_decode/steps_mixed.jsonl.gz": "8e3cb07cff514139e21e91d625b3f37d7a9f6d9eeef0f2a0241458c5ddbf34e1",
+    "results/vllm_trace_v1_w30_decode/steps_saturating.jsonl.gz": "69d2fc19fee01504b0532cb84fb10d2f55d3bdfddf43653e44865ea7c6f5c9f8",
+    "results/vllm_trace_v1_w30_decode/summary.json": "f0e1a2973dd0b26114d608217c1fcffdc8a938f4d564ab7e88d37351cb207e59",
+    "results/vllm_trace_v1_w30_decode/trace_mixed.npz": "4693c0f3645e322586b1f311cb329681f1aa4b6d306cc4b41e11f71a5c531dd2",
+    "results/vllm_trace_v1_w30_decode/trace_saturating.npz": "37883c746d67f0191a6bc7f573847a9c161726e263919cefa8ae28eb575440d7"
+   },
+   "workloads": {
+    "mixed": {
+     "prompt_tokens": 6734203,
+     "requests": 3680,
+     "preemptions": 690,
+     "trace_seconds": 765.189285,
+     "bare_steps_per_s": null,
+     "kv": {
+      "steps": 17078,
+      "slots": 88432,
+      "block_size": 16,
+      "requests": 3680,
+      "prefix_hit_tokens_step_rows": 2731632,
+      "hits": {
+       "blocks": 237487,
+       "tokens": 3799792,
+       "shared_tokens": 3225984,
+       "residue_tokens": 573808,
+       "resumed_tokens": 1068160,
+       "residue_resumed_tokens": 571168,
+       "residue_age_quantiles": {
+        "50": 3.0,
+        "90": 8.0,
+        "99": 19.0
+       },
+       "residue_age_max": 30,
+       "co_hit_blocks": 0
+      },
+      "lifetimes": {
+       "median": 202.5,
+       "p99": 1210.6800000000003,
+       "max": 1511,
+       "still_mapped_at_end": 1
+      },
+      "active_write_age": {
+       "max": 17077,
+       "median": 8538.5,
+       "at_max": {
+        "step": 17078,
+        "age": 17077,
+        "written_in_step": 1,
+        "slots": 1488,
+        "blocks": 93,
+        "writers": 1,
+        "positions": [
+         0,
+         1487
+        ],
+        "writer_live": false,
+        "holders": 1
+       }
+      },
+      "check_points": 36,
+      "limits": {
+       "0": {
+        "expired_hit_tokens": 572320,
+        "expired_hit_tokens_resumed": 571168,
+        "residue_share": {
+         "median": 0.00028270309390265966,
+         "min": 0.0,
+         "max": 0.0031210421566853627
+        },
+        "residue_slots": {
+         "median": 25.0,
+         "min": 0.0,
+         "max": 276.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 10.0,
+         "min": 0.0,
+         "max": 46.0
+        },
+        "oldest_since_written": {
+         "median": 212.0,
+         "min": 0.0,
+         "max": 11403.0
+        },
+        "scrub_slots": 2933875,
+        "scrub_blocks": 183382,
+        "offload_slots": 2634739,
+        "offload_complete_slots": 2634480,
+        "reload_blocks": 35770
+       },
+       "1": {
+        "expired_hit_tokens": 431248,
+        "expired_hit_tokens_resumed": 430096,
+        "residue_share": {
+         "median": 0.0014248235932694047,
+         "min": 0.0,
+         "max": 0.06991812918400579
+        },
+        "residue_slots": {
+         "median": 126.0,
+         "min": 0.0,
+         "max": 6183.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 15.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 15.0,
+         "min": 0.0,
+         "max": 46.0
+        },
+        "oldest_since_written": {
+         "median": 303.0,
+         "min": 0.0,
+         "max": 16708.0
+        },
+        "scrub_slots": 2368844,
+        "scrub_blocks": 148055,
+        "offload_slots": 2180076,
+        "offload_complete_slots": 2180048,
+        "reload_blocks": 26953
+       },
+       "2": {
+        "expired_hit_tokens": 342208,
+        "expired_hit_tokens_resumed": 341056,
+        "residue_share": {
+         "median": 0.0029288040528315544,
+         "min": 0.0,
+         "max": 0.07089062782703094
+        },
+        "residue_slots": {
+         "median": 259.0,
+         "min": 0.0,
+         "max": 6269.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 15.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 17.0,
+         "min": 0.0,
+         "max": 47.0
+        },
+        "oldest_since_written": {
+         "median": 333.0,
+         "min": 0.0,
+         "max": 16709.0
+        },
+        "scrub_slots": 1914518,
+        "scrub_blocks": 119659,
+        "offload_slots": 1785510,
+        "offload_complete_slots": 1785488,
+        "reload_blocks": 21388
+       },
+       "4": {
+        "expired_hit_tokens": 190032,
+        "expired_hit_tokens_resumed": 190032,
+        "residue_share": {
+         "median": 0.006615252397322236,
+         "min": 0.0,
+         "max": 0.07211190519269042
+        },
+        "residue_slots": {
+         "median": 585.0,
+         "min": 0.0,
+         "max": 6377.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 1.0,
+         "min": 0.0,
+         "max": 20.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 19.0,
+         "min": 0.0,
+         "max": 65.0
+        },
+        "oldest_since_written": {
+         "median": 366.0,
+         "min": 0.0,
+         "max": 16711.0
+        },
+        "scrub_slots": 1251353,
+        "scrub_blocks": 78210,
+        "offload_slots": 1200409,
+        "offload_complete_slots": 1200400,
+        "reload_blocks": 11877
+       },
+       "8": {
+        "expired_hit_tokens": 50992,
+        "expired_hit_tokens_resumed": 50992,
+        "residue_share": {
+         "median": 0.009973765152885833,
+         "min": 0.0,
+         "max": 0.10547087027320427
+        },
+        "residue_slots": {
+         "median": 882.0,
+         "min": 0.0,
+         "max": 9327.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 3.0,
+         "min": 0.0,
+         "max": 20.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 22.0,
+         "min": 0.0,
+         "max": 65.0
+        },
+        "oldest_since_written": {
+         "median": 401.0,
+         "min": 0.0,
+         "max": 16715.0
+        },
+        "scrub_slots": 598265,
+        "scrub_blocks": 37392,
+        "offload_slots": 593177,
+        "offload_complete_slots": 593168,
+        "reload_blocks": 3187
+       },
+       "16": {
+        "expired_hit_tokens": 6688,
+        "expired_hit_tokens_resumed": 6688,
+        "residue_share": {
+         "median": 0.01170390808757011,
+         "min": 0.0,
+         "max": 0.12882214582956397
+        },
+        "residue_slots": {
+         "median": 1035.0,
+         "min": 0.0,
+         "max": 11392.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 25.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 25.0,
+         "min": 0.0,
+         "max": 65.0
+        },
+        "oldest_since_written": {
+         "median": 427.0,
+         "min": 0.0,
+         "max": 16723.0
+        },
+        "scrub_slots": 212784,
+        "scrub_blocks": 13299,
+        "offload_slots": 212720,
+        "offload_complete_slots": 212720,
+        "reload_blocks": 418
+       },
+       "64": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.012540709245521984,
+         "min": 0.0,
+         "max": 0.26782160303962366
+        },
+        "residue_slots": {
+         "median": 1109.0,
+         "min": 0.0,
+         "max": 23684.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 64.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 26.0,
+         "min": 0.0,
+         "max": 79.0
+        },
+        "oldest_since_written": {
+         "median": 456.0,
+         "min": 0.0,
+         "max": 16771.0
+        },
+        "scrub_slots": 93456,
+        "scrub_blocks": 5841,
+        "offload_slots": 93456,
+        "offload_complete_slots": 93456,
+        "reload_blocks": 0
+       },
+       "256": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.012953455762619866,
+         "min": 0.0,
+         "max": 0.6006309933055908
+        },
+        "residue_slots": {
+         "median": 1145.5,
+         "min": 0.0,
+         "max": 53115.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 256.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 26.0,
+         "min": 0.0,
+         "max": 271.0
+        },
+        "oldest_since_written": {
+         "median": 468.5,
+         "min": 0.0,
+         "max": 16963.0
+        },
+        "scrub_slots": 88096,
+        "scrub_blocks": 5506,
+        "offload_slots": 88096,
+        "offload_complete_slots": 88096,
+        "reload_blocks": 0
+       },
+       "1024": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.013060882938302877,
+         "min": 0.0,
+         "max": 0.9324226524335082
+        },
+        "residue_slots": {
+         "median": 1155.0,
+         "min": 0.0,
+         "max": 82456.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 1024.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 27.0,
+         "min": 0.0,
+         "max": 1032.0
+        },
+        "oldest_since_written": {
+         "median": 472.0,
+         "min": 0.0,
+         "max": 17077.0
+        },
+        "scrub_slots": 42048,
+        "scrub_blocks": 2628,
+        "offload_slots": 42048,
+        "offload_complete_slots": 42048,
+        "reload_blocks": 0
+       },
+       "none": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.013060882938302877,
+         "min": 0.0,
+         "max": 0.9513072191062059
+        },
+        "residue_slots": {
+         "median": 1155.0,
+         "min": 0.0,
+         "max": 84126.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 4.0,
+         "min": 0.0,
+         "max": 1250.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 27.0,
+         "min": 0.0,
+         "max": 1250.0
+        },
+        "oldest_since_written": {
+         "median": 472.0,
+         "min": 0.0,
+         "max": 17077.0
+        }
+       }
+      },
+      "same_step_shared_tokens": 65472,
+      "vacancies": {
+       "ended_by_bind": 178127,
+       "ended_by_hit": 35770,
+       "open_at_end": 5255,
+       "steps_to_bind": {
+        "median": 4.0,
+        "min": 1.0,
+        "max": 1241.0
+       },
+       "steps_to_bind_quantiles": {
+        "10": 1.0,
+        "50": 4.0,
+        "90": 12.0,
+        "99": 28.0
+       },
+       "open_at_end_steps": {
+        "median": 1022.0,
+        "min": 39.0,
+        "max": 1249.0
+       },
+       "bound_within": {
+        "0": 0.0,
+        "1": 0.19264158968710124,
+        "2": 0.34748775779520347,
+        "4": 0.5735132128562236,
+        "8": 0.7960977631392394,
+        "16": 0.9274792509624717,
+        "64": 0.9673577559411501,
+        "256": 0.9691845437392983,
+        "1024": 0.9712076430620236
+       },
+       "note": "a vacancy starts at the release of a block's last holder in step s (the block is free from that step's forward on) and ends when a request binds the block in step t > s (a fresh allocation, or a prefix hit), after t - s steps; bound_within[N]: share of all vacancies (open ones included) with t - s <= N, the ones an age limit of N does not scrub (a release and a bind in the same step is no vacancy)"
+      },
+      "injected": {
+       "requests": 3680,
+       "tokens": 3998891
+      }
+     },
+     "steps": {
+      "unit": "decode",
+      "forward_written_slots": 1186710,
+      "injected_slots": 3998891,
+      "free_blocks_at_schedule": {
+       "median": 43.0,
+       "min": 0.0,
+       "max": 5257.0
+      },
+      "step_ms": {
+       "median": 41.326499999999996,
+       "min": 23.851,
+       "max": 754.065
+      },
+      "tracer_ms": {
+       "median": 1.242,
+       "min": 0.761,
+       "max": 285.013
+      },
+      "fresh_binds_per_step": {
+       "median": 4.0,
+       "min": 0.0,
+       "max": 5489.0
+      },
+      "seconds_less_tracer": 728.1119299999999,
+      "note": "free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is scheduled; fresh binds: blocks bound without a prefix hit (allocations); seconds_less_tracer: the steps' engine time less the tracer's own time in each step (an estimate of the untraced run's time; no bare run of this unit)"
+     },
+     "workspace": {
+      "act_peak": {
+       "bytes": 2240274432,
+       "steps": 17078,
+       "footprint": {
+        "median": 19161600.0,
+        "min": 314880.0,
+        "max": 541189120.0
+       },
+       "residue_bytes": {
+        "median": 511143424.0,
+        "min": 0.0,
+        "max": 540874240.0
+       },
+       "oldest_no_limit": {
+        "max": 8412,
+        "median": 2127.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 511143424.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 143048831488,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 510922240.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 141181173760,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 520457216.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 510829056.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 138689994752,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 520457216.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 510515200.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 133664119296,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 520457216.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 509351424.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 116855071232,
+         "remaining_bytes": {
+          "median": 314368.0,
+          "min": 0.0,
+          "max": 520457216.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 505582080.0,
+          "min": 0.0,
+          "max": 540874240.0
+         },
+         "scrub_bytes": 90396926464,
+         "remaining_bytes": {
+          "median": 1256448.0,
+          "min": 0.0,
+          "max": 520771072.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 244164096.0,
+          "min": 0.0,
+          "max": 540560384.0
+         },
+         "scrub_bytes": 29643154944,
+         "remaining_bytes": {
+          "median": 255419904.0,
+          "min": 0.0,
+          "max": 522655744.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 72926208.0,
+          "min": 0.0,
+          "max": 540560384.0
+         },
+         "scrub_bytes": 4251785728,
+         "remaining_bytes": {
+          "median": 434218496.0,
+          "min": 0.0,
+          "max": 527995904.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 12684288.0,
+          "min": 0.0,
+          "max": 534906368.0
+         },
+         "scrub_bytes": 1050716672,
+         "remaining_bytes": {
+          "median": 494209536.0,
+          "min": 0.0,
+          "max": 539932160.0
+         }
+        }
+       }
+      },
+      "declared": {
+       "bytes": 2240274432,
+       "steps": 17078,
+       "footprint": {
+        "median": 19160832.0,
+        "min": 314112.0,
+        "max": 262635520.0
+       },
+       "residue_bytes": {
+        "median": 242532352.0,
+        "min": 0.0,
+        "max": 262321408.0
+       },
+       "oldest_no_limit": {
+        "max": 10516,
+        "median": 3488.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 242532352.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 26800277504,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 242464512.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 26501250048,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 243474688.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 242218240.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 26238013696,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 243474688.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 241904128.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 25817483520,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 243474688.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 241208064.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 23964201984,
+         "remaining_bytes": {
+          "median": 314112.0,
+          "min": 0.0,
+          "max": 243474688.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 238066944.0,
+          "min": 0.0,
+          "max": 262321408.0
+         },
+         "scrub_bytes": 20500949504,
+         "remaining_bytes": {
+          "median": 942336.0,
+          "min": 0.0,
+          "max": 243474688.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 186941440.0,
+          "min": 0.0,
+          "max": 262007296.0
+         },
+         "scrub_bytes": 9313605632,
+         "remaining_bytes": {
+          "median": 50484736.0,
+          "min": 0.0,
+          "max": 244102912.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 129925120.0,
+          "min": 0.0,
+          "max": 262007296.0
+         },
+         "scrub_bytes": 2722064896,
+         "remaining_bytes": {
+          "median": 110026496.0,
+          "min": 0.0,
+          "max": 245987584.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 54231040.0,
+          "min": 0.0,
+          "max": 256353280.0
+         },
+         "scrub_bytes": 842081280,
+         "remaining_bytes": {
+          "median": 185406464.0,
+          "min": 0.0,
+          "max": 248339712.0
+         }
+        }
+       }
+      },
+      "sampled_rows_recorded": true
+     },
+     "seconds_cpu": 30.0
+    },
+    "saturating": {
+     "prompt_tokens": 1488011,
+     "requests": 640,
+     "preemptions": 458,
+     "trace_seconds": 1646.432591,
+     "bare_steps_per_s": null,
+     "kv": {
+      "steps": 43289,
+      "slots": 88432,
+      "block_size": 16,
+      "requests": 640,
+      "prefix_hit_tokens_step_rows": 0,
+      "hits": {
+       "blocks": 35409,
+       "tokens": 566544,
+       "shared_tokens": 0,
+       "residue_tokens": 566544,
+       "resumed_tokens": 566544,
+       "residue_resumed_tokens": 566544,
+       "residue_age_quantiles": {
+        "50": 23.0,
+        "90": 66.0,
+        "99": 109.0
+       },
+       "residue_age_max": 239,
+       "co_hit_blocks": 0
+      },
+      "lifetimes": {
+       "median": 1522.5,
+       "p99": 4000.0,
+       "max": 4343,
+       "still_mapped_at_end": 1
+      },
+      "active_write_age": {
+       "max": 4100,
+       "median": 2918.0,
+       "at_max": {
+        "step": 22578,
+        "age": 4100,
+        "written_in_step": 18478,
+        "slots": 512,
+        "blocks": 32,
+        "writers": 1,
+        "positions": [
+         0,
+         511
+        ],
+        "writer_live": true,
+        "holders": 1
+       }
+      },
+      "check_points": 88,
+      "limits": {
+       "0": {
+        "expired_hit_tokens": 566544,
+        "expired_hit_tokens_resumed": 566544,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.001085579880586213
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 96.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 30.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 4010.0
+        },
+        "scrub_slots": 2018142,
+        "scrub_blocks": 126141,
+        "offload_slots": 1629694,
+        "offload_complete_slots": 1629552,
+        "reload_blocks": 35409
+       },
+       "1": {
+        "expired_hit_tokens": 545184,
+        "expired_hit_tokens_resumed": 545184,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.09148272118690066
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 8090.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 1.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 31.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 4101.0
+        },
+        "scrub_slots": 1960467,
+        "scrub_blocks": 122534,
+        "offload_slots": 1592467,
+        "offload_complete_slots": 1592384,
+        "reload_blocks": 34074
+       },
+       "2": {
+        "expired_hit_tokens": 528832,
+        "expired_hit_tokens_resumed": 528832,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.09148272118690066
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 8090.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 2.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 32.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 4102.0
+        },
+        "scrub_slots": 1907657,
+        "scrub_blocks": 119231,
+        "offload_slots": 1554473,
+        "offload_complete_slots": 1554432,
+        "reload_blocks": 33052
+       },
+       "4": {
+        "expired_hit_tokens": 485120,
+        "expired_hit_tokens_resumed": 485120,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.09148272118690066
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 8090.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 11.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 32.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 4104.0
+        },
+        "scrub_slots": 1798478,
+        "scrub_blocks": 112406,
+        "offload_slots": 1487534,
+        "offload_complete_slots": 1487504,
+        "reload_blocks": 30320
+       },
+       "8": {
+        "expired_hit_tokens": 427504,
+        "expired_hit_tokens_resumed": 427504,
+        "residue_share": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 0.09148272118690066
+        },
+        "residue_slots": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 8090.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 11.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 44.0
+        },
+        "oldest_since_written": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 4108.0
+        },
+        "scrub_slots": 1609872,
+        "scrub_blocks": 100617,
+        "offload_slots": 1350864,
+        "offload_complete_slots": 1350864,
+        "reload_blocks": 26719
+       },
+       "16": {
+        "expired_hit_tokens": 351824,
+        "expired_hit_tokens_resumed": 351824,
+        "residue_share": {
+         "median": 0.0003166274651709788,
+         "min": 0.0,
+         "max": 0.1136692599963814
+        },
+        "residue_slots": {
+         "median": 28.0,
+         "min": 0.0,
+         "max": 10052.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 0.0,
+         "min": 0.0,
+         "max": 16.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 5.0,
+         "min": 0.0,
+         "max": 45.0
+        },
+        "oldest_since_written": {
+         "median": 48.0,
+         "min": 0.0,
+         "max": 4116.0
+        },
+        "scrub_slots": 1306544,
+        "scrub_blocks": 81659,
+        "offload_slots": 1116160,
+        "offload_complete_slots": 1116160,
+        "reload_blocks": 21989
+       },
+       "64": {
+        "expired_hit_tokens": 60720,
+        "expired_hit_tokens_resumed": 60720,
+        "residue_share": {
+         "median": 0.014135154695132983,
+         "min": 0.0,
+         "max": 0.189094445449611
+        },
+        "residue_slots": {
+         "median": 1250.0,
+         "min": 0.0,
+         "max": 16722.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 17.0,
+         "min": 0.0,
+         "max": 68.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 31.0,
+         "min": 0.0,
+         "max": 94.0
+        },
+        "oldest_since_written": {
+         "median": 838.0,
+         "min": 0.0,
+         "max": 4178.0
+        },
+        "scrub_slots": 317328,
+        "scrub_blocks": 19833,
+        "offload_slots": 308848,
+        "offload_complete_slots": 308848,
+        "reload_blocks": 3795
+       },
+       "256": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.01621584946625656,
+         "min": 0.0,
+         "max": 0.32146734213859235
+        },
+        "residue_slots": {
+         "median": 1434.0,
+         "min": 0.0,
+         "max": 28428.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 26.0,
+         "min": 0.0,
+         "max": 256.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 38.0,
+         "min": 0.0,
+         "max": 271.0
+        },
+        "oldest_since_written": {
+         "median": 1089.0,
+         "min": 0.0,
+         "max": 4255.0
+        },
+        "scrub_slots": 100304,
+        "scrub_blocks": 6269,
+        "offload_slots": 100304,
+        "offload_complete_slots": 100304,
+        "reload_blocks": 0
+       },
+       "1024": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.01683779627284241,
+         "min": 0.0,
+         "max": 0.6149244617333092
+        },
+        "residue_slots": {
+         "median": 1489.0,
+         "min": 0.0,
+         "max": 54379.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 27.0,
+         "min": 0.0,
+         "max": 1024.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 40.0,
+         "min": 0.0,
+         "max": 1039.0
+        },
+        "oldest_since_written": {
+         "median": 1151.0,
+         "min": 0.0,
+         "max": 5023.0
+        },
+        "scrub_slots": 85200,
+        "scrub_blocks": 5325,
+        "offload_slots": 85200,
+        "offload_complete_slots": 85200,
+        "reload_blocks": 0
+       },
+       "none": {
+        "expired_hit_tokens": 0,
+        "expired_hit_tokens_resumed": 0,
+        "residue_share": {
+         "median": 0.01692826126289126,
+         "min": 0.0,
+         "max": 0.9124411977564683
+        },
+        "residue_slots": {
+         "median": 1497.0,
+         "min": 0.0,
+         "max": 80689.0
+        },
+        "oldest_since_inactive_unheld": {
+         "median": 27.0,
+         "min": 0.0,
+         "max": 2918.0
+        },
+        "oldest_since_inactive_held": {
+         "median": 43.0,
+         "min": 0.0,
+         "max": 2918.0
+        },
+        "oldest_since_written": {
+         "median": 1156.0,
+         "min": 0.0,
+         "max": 5258.0
+        }
+       }
+      },
+      "same_step_shared_tokens": 0,
+      "vacancies": {
+       "ended_by_bind": 121170,
+       "ended_by_hit": 35409,
+       "open_at_end": 4971,
+       "steps_to_bind": {
+        "median": 24.0,
+        "min": 1.0,
+        "max": 2913.0
+       },
+       "steps_to_bind_quantiles": {
+        "10": 4.0,
+        "50": 24.0,
+        "90": 70.0,
+        "99": 289.0
+       },
+       "open_at_end_steps": {
+        "median": 2267.0,
+        "min": 1142.0,
+        "max": 2917.0
+       },
+       "bound_within": {
+        "0": 0.0,
+        "1": 0.028594984977128767,
+        "2": 0.054779968448006595,
+        "4": 0.10888608779064697,
+        "8": 0.20234499488667443,
+        "16": 0.352637128292942,
+        "64": 0.8427711846267273,
+        "256": 0.9503016465701081,
+        "1024": 0.95778533545794
+       },
+       "note": "a vacancy starts at the release of a block's last holder in step s (the block is free from that step's forward on) and ends when a request binds the block in step t > s (a fresh allocation, or a prefix hit), after t - s steps; bound_within[N]: share of all vacancies (open ones included) with t - s <= N, the ones an age limit of N does not scrub (a release and a bind in the same step is no vacancy)"
+      },
+      "injected": {
+       "requests": 640,
+       "tokens": 1487371
+      }
+     },
+     "steps": {
+      "unit": "decode",
+      "forward_written_slots": 1595070,
+      "injected_slots": 1487371,
+      "free_blocks_at_schedule": {
+       "median": 81.0,
+       "min": 0.0,
+       "max": 5043.0
+      },
+      "step_ms": {
+       "median": 35.583,
+       "min": 24.173,
+       "max": 1310.173
+      },
+      "tracer_ms": {
+       "median": 1.365,
+       "min": 1.016,
+       "max": 886.948
+      },
+      "fresh_binds_per_step": {
+       "median": 1.0,
+       "min": 0.0,
+       "max": 5506.0
+      },
+      "seconds_less_tracer": 1549.764211,
+      "note": "free blocks: the pool's blocks (less vLLM's null block) that no request holds when the step is scheduled; fresh binds: blocks bound without a prefix hit (allocations); seconds_less_tracer: the steps' engine time less the tracer's own time in each step (an estimate of the untraced run's time; no bare run of this unit)"
+     },
+     "workspace": {
+      "act_peak": {
+       "bytes": 2240274432,
+       "steps": 43289,
+       "footprint": {
+        "median": 8167424.0,
+        "min": 314880.0,
+        "max": 1466765824.0
+       },
+       "residue_bytes": {
+        "median": 1458598400.0,
+        "min": 0.0,
+        "max": 1466450944.0
+       },
+       "oldest_no_limit": {
+        "max": 42316,
+        "median": 20672.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 1458598400.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 117657273344,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 1458598400.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 117616003072,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1458598400.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 1458598400.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 116923862016,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1458598400.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 1458598400.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 116566137344,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1458598400.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 1458598400.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 115590236672,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1458598400.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 1458284032.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 112888945664,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1458598400.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 1445590528.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 92935016448,
+         "remaining_bytes": {
+          "median": 8221696.0,
+          "min": 0.0,
+          "max": 1458912256.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 1047744512.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 32960806912,
+         "remaining_bytes": {
+          "median": 398117376.0,
+          "min": 0.0,
+          "max": 1459226624.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 836900864.0,
+          "min": 0.0,
+          "max": 1466450944.0
+         },
+         "scrub_bytes": 6806545408,
+         "remaining_bytes": {
+          "median": 603773952.0,
+          "min": 0.0,
+          "max": 1460168704.0
+         }
+        }
+       }
+      },
+      "declared": {
+       "bytes": 2240274432,
+       "steps": 43289,
+       "footprint": {
+        "median": 8166912.0,
+        "min": 314112.0,
+        "max": 1260093440.0
+       },
+       "residue_bytes": {
+        "median": 1251926528.0,
+        "min": 0.0,
+        "max": 1259779328.0
+       },
+       "oldest_no_limit": {
+        "max": 42316,
+        "median": 20672.0
+       },
+       "limits": {
+        "0": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 85107801088,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+         }
+        },
+        "1": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 85104659968,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1251926528.0
+         }
+        },
+        "2": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 84545927936,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1251926528.0
+         }
+        },
+        "4": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 84280670976,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1251926528.0
+         }
+        },
+        "8": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 83850451968,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1251926528.0
+         }
+        },
+        "16": {
+         "older_bytes": {
+          "median": 1251926528.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 82433619712,
+         "remaining_bytes": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 1251926528.0
+         }
+        },
+        "64": {
+         "older_bytes": {
+          "median": 1250670080.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 72490767872,
+         "remaining_bytes": {
+          "median": 314112.0,
+          "min": 0.0,
+          "max": 1252240640.0
+         }
+        },
+        "256": {
+         "older_bytes": {
+          "median": 933068800.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 30340717568,
+         "remaining_bytes": {
+          "median": 304740352.0,
+          "min": 0.0,
+          "max": 1252554752.0
+         }
+        },
+        "1024": {
+         "older_bytes": {
+          "median": 718274560.0,
+          "min": 0.0,
+          "max": 1259779328.0
+         },
+         "scrub_bytes": 6422377728,
+         "remaining_bytes": {
+          "median": 518497280.0,
+          "min": 0.0,
+          "max": 1253497088.0
+         }
+        }
+       }
+      },
+      "sampled_rows_recorded": true
+     },
+     "seconds_cpu": 35.4
+    }
+   }
+  }
+ },
+ "seconds_cpu": 80.0,
+ "meta": {
+  "date_utc": "2026-12-15T19:54:16Z",
+  "command": "scripts/age_limit.py --traces results/vllm_trace_v1_w30_prefill results/vllm_trace_v1_w30_decode --limits 0 1 2 4 8 16 64 256 1024 --out results/age_limit/age_limit_units.json",
+  "script_sha256": {
+   "scripts/age_limit.py": "ddc2d5da9d36f07033fa988d67ad94508f0924e4db760b27527c72f13323393a",
+   "scripts/coverage_check.py": "319a67900421be4f9f10da64b853942efa3d5ed969577e663a37498afa7c6e06",
+   "scripts/vllm_trace_v1_tables.py": "ef1a690e1083ccb5a867a3b38065243def39a152c6e302f858924cec9ad75c81",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+   "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+   "src/vllm_obs/coverage.py": "3aa13dc8f27c9d53f5bc09855e9a2d87135fba306de90b8c07f2b950271bd46d",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": null,
+  "nvml_error": "ModuleNotFoundError",
+  "python": "3.12.14",
+  "numpy": "2.3.5",
+  "date_end_utc": "2026-12-15T19:55:36Z",
+  "files_changed_during_run": []
+ }
+}

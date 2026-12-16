@@ -3,7 +3,8 @@
 ## BLAKE3 round and permutation: Pearl Research Labs
 `memory_challenges/read_physics/core_b3.py`, `b3_u32.py`, `b3_u64.py`, `b3_u128.py` and `b3_bulk.py`, and
 `memory_challenges/lane_chain/lane_chain_kernels.cuh`, `cache_hard_kernels.cuh` and
-`memory_challenges/serving/serve_challenge_kernels.cuh`, contain the
+`memory_challenges/serving/serve_challenge_kernels.cuh`, and the CUDA sources in
+`accounting_protocol/src/b3k.py` (also compiled into `src/chal.py`), contain the
 BLAKE3 round and message permutation of Pearl Research Labs' CUDA code
 (github.com/pearl-research-labs/pearl, `miner/pearl-gemm/csrc/blake3/blake3.cuh`, commit d7c517d), used verbatim on
 plain register arrays. Licence of that repository:
@@ -66,6 +67,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 `common/blake3_test_vectors.json` is the official test-vector file of the BLAKE3 reference implementation
 (github.com/BLAKE3-team/BLAKE3, `test_vectors/test_vectors.json`), dedicated to the public domain under CC0 1.0 and
 also available under the Apache License 2.0.
+
+## BLAKE3 portable C implementation (archived second source)
+`accounting_protocol/second_source/dynamic_hbm/q32/standalone/vendor/blake3/` holds the portable C files of the
+BLAKE3 reference implementation, version 1.8.7 (github.com/BLAKE3-team/BLAKE3), as the archived branch
+`codex/dynamic-hbm-qwen3-32b` vendored them, with their licence files: CC0 1.0, Apache License 2.0, and Apache License
+2.0 with LLVM exception (`LICENSE_CC0`, `LICENSE_A2`, `LICENSE_A2LLVM` in that folder).
+`accounting_protocol/second_source/dynamic_hbm/dist/qwen3-hbm.tar.gz` bundles the same files with their licences.
 
 ## Prompt corpus
 `common/corpus/`: four novels from Project Gutenberg (IDs 135, 2600, 1184, 2701), in the US public domain, with

@@ -1,0 +1,86 @@
+{
+ "config": "v1_sync_full512_r1",
+ "startup_seconds": 22.7,
+ "capacity_tokens": 92304,
+ "workloads": {
+  "single_decode": {
+   "requests": 1,
+   "steps": 513,
+   "seconds": 11.62,
+   "finished": 1,
+   "prompt_tokens": 1024,
+   "generated_tokens": 512
+  },
+  "long_prefill": {
+   "requests": 1,
+   "steps": 90,
+   "seconds": 8.16,
+   "finished": 1,
+   "prompt_tokens": 30000,
+   "generated_tokens": 32
+  },
+  "batch_decode": {
+   "requests": 32,
+   "steps": 288,
+   "seconds": 9.77,
+   "finished": 32,
+   "prompt_tokens": 16384,
+   "generated_tokens": 8192
+  },
+  "continuous": {
+   "requests": 160,
+   "steps": 1877,
+   "seconds": 73.14,
+   "finished": 160,
+   "prompt_tokens": 213823,
+   "generated_tokens": 45311
+  },
+  "pressure": {
+   "requests": 40,
+   "steps": 2856,
+   "seconds": 106.93,
+   "finished": 40,
+   "prompt_tokens": 80000,
+   "generated_tokens": 60000
+  }
+ },
+ "end_torch_blocks_by_class": {
+  "kv": 24201134080,
+  "weights": 65535420416,
+  "other_allocated": 155820544,
+  "reserved_free": 1765750272
+ },
+ "end_torch_pools": {
+  "(0, 1)": {
+   "segments": 7,
+   "total": 1121976320,
+   "allocated": 0
+  },
+  "(0, 0)": {
+   "segments": 270,
+   "total": 90536148992,
+   "allocated": 89892375040
+  }
+ },
+ "end_nvml_used": 93115056128,
+ "end_torch_reserved": 91658125312,
+ "meta": {
+  "date_utc": "2026-12-14T23:16:11Z",
+  "command": "scripts/vllm_memory.py --config v1_sync_full512_r1 --out <POE_SCRATCH>/runs/vllm_config/v1_sync_full512_r1 --v1-runner --cudagraph-mode FULL --mbt 512 --bare --cap-tokens 88416",
+  "script_sha256": {
+   "scripts/vllm_memory.py": "952f343a36feb1815499534ed71261ae5ee5e76ded54ab5cc72241a0b221297f"
+  },
+  "job_id": null,
+  "gpu": "NVIDIA H100 NVL",
+  "driver": "595.112.07",
+  "power_cap_w": 400.0,
+  "memory_total_mib": 95830.0,
+  "sm_clock_max_mhz": 1785,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80"
+ }
+}

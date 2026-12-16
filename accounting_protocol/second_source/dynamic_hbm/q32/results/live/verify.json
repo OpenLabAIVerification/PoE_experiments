@@ -1,0 +1,31 @@
+{
+  "live": {
+    "circuit": "live",
+    "rejected_public_changes": 300,
+    "verified": true,
+    "verify_s": 0.001808599
+  },
+  "inference_s": 0.5125369830057025,
+  "inference_operations": 10,
+  "selection": [
+    4054,
+    0,
+    3,
+    3
+  ],
+  "receipt_id": 71,
+  "witness_latency_ns": 3220715,
+  "torch_imported": false,
+  "binary_sha256": "7f9922478e96cd247eca66e93a03820aa1124273f73a7f07e57d40c3c0e717ff",
+  "inference_rejected": [
+    "R1",
+    "R1key",
+    "R2",
+    "R2key",
+    "W",
+    "Wkey",
+    "missing coordinate",
+    "other row",
+    "other coordinate"
+  ]
+}

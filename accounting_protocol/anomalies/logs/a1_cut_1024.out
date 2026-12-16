@@ -1,0 +1,22 @@
+image ready in 15 s
+captured 1
+captured 1g
+captured 4
+captured 4g
+round 0: 1 71.31, 1g 82.23, 4 78.42, 4g 88.66
+round 5: 1 77.83, 1g 77.55, 4 81.66, 4g 85.33
+round 10: 1 78.69, 1g 78.70, 4 81.82, 4g 82.70
+round 15: 1 78.32, 1g 78.67, 4 82.53, 4g 83.34
+round 20: 1 78.89, 1g 79.39, 4 82.79, 4g 84.46
+round 25: 1 78.06, 1g 79.49, 4 83.28, 4g 83.52
+round 30: 1 78.36, 1g 78.62, 4 83.67, 4g 84.52
+round 35: 1 78.02, 1g 81.20, 4 82.03, 4g 86.43
+== back_to_back
+     1: 78.26 ms (p25 77.79, p75 78.96, n 120); SM 930 MHz, power 398 W (instant 399 W), power-capped 1.00, 56 C
+    1g: 78.36 ms (p25 77.55, p75 78.97, n 120); SM 930 MHz, power 398 W (instant 399 W), power-capped 1.00, 56 C; vs uncut same round -0.03% (CI [-0.4623295415331463, 0.3761515796094739]), in cycles +0.77%; gates vs same cut -0.03%
+     4: 83.05 ms (p25 81.96, p75 83.93, n 120); SM 960 MHz, power 398 W (instant 400 W), power-capped 1.00, 56 C; vs uncut same round +5.65% (CI [5.134889166354128, 6.947735501740759]), in cycles +8.66%
+    4g: 84.01 ms (p25 83.47, p75 84.52, n 120); SM 975 MHz, power 398 W (instant 396 W), power-capped 1.00, 56 C; vs uncut same round +7.20% (CI [6.713065183273315, 7.715056647973784]), in cycles +12.36%; gates vs same cut +1.10%
+== rested
+     1: 68.13 ms (p25 67.87, p75 68.26, n 10); SM 1785 MHz, power 130 W (instant 105 W), power-capped 0.12, 50 C
+     4: 75.75 ms (p25 75.53, p75 75.97, n 10); SM 1785 MHz, power 129 W (instant 104 W), power-capped 0.03, 50 C; vs uncut same round +11.16% (CI [10.756473483653606, 11.690118441222353]), in cycles +11.16%
+wrote anomalies/results/a1_cut_1024.json

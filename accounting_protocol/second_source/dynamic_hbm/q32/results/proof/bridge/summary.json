@@ -1,0 +1,19 @@
+{
+  "circuit": "bridge",
+  "compile_s": 23.27776677,
+  "constraints": 2575282,
+  "max_rss_KiB": 5352164,
+  "maxprocs": 64,
+  "negative_s": 16.866974268,
+  "private_bytes": 8512,
+  "proof_bytes": 164,
+  "prove_s": 1.4642800550000001,
+  "public_bytes": 416,
+  "public_sha256": "6f0c3f6597520c5681bc02b750513dbcd0ded8dbd7bb0df430281e5e6120ee1a",
+  "rejected_private_changes": 60,
+  "setup_s": 13.694037529,
+  "solve_s": 0.676461613,
+  "verify_s": 0.001105138,
+  "vk_bytes": 3660,
+  "vk_sha256": "827d199f306da26c3977f5d554edc995d7ff5eee11b67047622f5a605ea4a5f3"
+}

@@ -1,0 +1,4 @@
+========= COMPUTE-SANITIZER
+sanitizer run: parked at gate 0, released, 4 steps done
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
+rc 0
