@@ -16,6 +16,11 @@ commit: what the prover keeps for the replay), prove.json (per step costs, per c
 verify: the verifier's own image (the record's sizes and pad, its own filler and weights), then src/verify_replay.py
 over the chosen challenges (all, or a random sample drawn now). Writes OUT/verify.json.
 
+The account check (SPEC 9): prove declares the profile measured for its configuration in the record (--account-profile)
+and records device memory at setup end, when ready to serve and at the end (the board's total = the challenged pages +
+the remainder's parts); verify checks the record against its profile before anything else. prove --setup-only stops
+after setup, the memory record and the check (no witness, no steps).
+
 Cheats (prove --cheat NAME --cheat-at STEP; one per run): keep (a step's resets are announced, their ledger entries
 zeroed, but the KV is not scrubbed: the old KV stays), unannounced (the resets are neither announced nor done), hide
 (after the step, other bytes go into a slot that holds filler), garbage (after the step's forward, one of its rows'
@@ -36,8 +41,10 @@ import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 sys.path.insert(1, os.path.dirname(os.path.abspath(__file__)))
+import account  # noqa: E402
 import agelimit  # noqa: E402
 import b3k  # noqa: E402
+import devmem  # noqa: E402
 import prover  # noqa: E402
 import rowmeta  # noqa: E402
 import verify  # noqa: E402
@@ -67,6 +74,45 @@ def load_unit(d, w):
                 bind=split(z, "bind", "bind_lens"), fill=split(z, "fill", "fill_lens"), steps=steps)
 
 
+def memory_parts(img, st):
+    """One device-memory snapshot (devmem.state) as scripts/run_harness.py records it at setup end: the board's NVML
+    total is the challenged pages plus the remainder, and the remainder is the NVML reserve, the CUDA context and
+    libraries, PyTorch memory outside the layout, and free memory (margin and pad rounding)."""
+    covered = img.npages * prover.chal.PAGE
+    return dict(tag=st["tag"], nvml_total=st["nvml_total"], covered=covered, pad=img.pad.numel(),
+                remainder=st["nvml_total"] - covered, nvml_reserve=st["nvml_reserve"], context=st["nontorch"],
+                torch_reserved=st["torch_reserved"], torch_allocated=st["torch_allocated"],
+                torch_outside_layout=st["torch_reserved"] - covered,
+                allocator_slack=st["torch_reserved"] - st["torch_allocated"], free=st["cuda_free"],
+                margin=img.margin_bytes, pad_rounding=img.pad_rounding, cudamalloc=st["device_allocs"],
+                module_loading=devmem.module_loading(), limits=devmem.get_limits())
+
+
+def log_memory(m, log):
+    M_ = 2 ** 20
+    log(f"memory, {m['tag']} (MiB): NVML total {m['nvml_total'] / M_:.1f} = challenged {m['covered'] / M_:.1f} (pad "
+        f"{m['pad'] / M_:.1f}) + remainder {m['remainder'] / M_:.1f}: NVML reserve {m['nvml_reserve'] / M_:.1f}, CUDA "
+        f"context and libraries {m['context'] / M_:.1f}, PyTorch outside the layout {m['torch_outside_layout'] / M_:.1f} "
+        f"(of it allocator slack {m['allocator_slack'] / M_:.1f}), free {m['free'] / M_:.1f} (margin "
+        f"{m['margin'] / M_:.1f} + pad rounding {m['pad_rounding'] / M_:.1f}); module loading {m['module_loading']}, "
+        f"limits {m['limits']}")
+
+
+def account_check(public, log):
+    """The account check on a public record alone (account.check_public, SPEC 9), if it declares a profile: None if
+    it declares none, else check_public's result, or dict(ok=False, reason) if it rejects."""
+    if public.get("account_profile") is None:
+        log("account check: the record declares no profile; no check")
+        return None
+    try:
+        res = account.check_public(public)
+    except verify.Reject as e:
+        log(f"account check: REJECTED: {e}")
+        return dict(ok=False, profile=public["account_profile"], reason=str(e))
+    log(account.describe(res) + f" [profile {res['profile']}]")
+    return res
+
+
 def prove(a, log):
     st = json.load(open(f"{a.trace}/startup.json"))
     sm = json.load(open(f"{a.trace}/summary.json"))
@@ -76,9 +122,24 @@ def prove(a, log):
     K = len(tr["writes"]) if a.steps is None else min(a.steps, len(tr["writes"]))
     keys = prover.Keys(b"prover secret (harness)", b"verifier secret (harness)")
     replay = dict(unit=unit, kv_age=a.kv_age, ws_age=a.ws_age)
+    # the account check's profile (SPEC 9), fixed before setup as in scripts/run_harness.py: the one measured for this
+    # run's configuration (auto), a named one that must have been measured for it, or none
+    cfg = account.config_of(rowmeta.gpu().get("gpu"), nblocks, int(a.workspace_gib * GiB), True, 1, True,
+                            devmem.FIXED_LIMITS[devmem.CU_LIMIT_STACK_SIZE], int(a.margin_mib * 2 ** 20), True, False,
+                            True)
+    prof_name = None
+    if a.account_profile == "auto":
+        prof_name = account.select(cfg)
+    elif a.account_profile != "none":
+        if a.account_profile not in account.PROFILES:
+            sys.exit(f"account check: no profile {a.account_profile!r} in account.PROFILES")
+        if account.mismatch(a.account_profile, cfg):
+            sys.exit(f"account check: profile {a.account_profile} was measured for another configuration (profile's, "
+                     f"this run's): {account.mismatch(a.account_profile, cfg)}")
+        prof_name = a.account_profile
     img = prover.Image(nblocks, keys, int(a.workspace_gib * GiB), margin_bytes=int(a.margin_mib * 2 ** 20),
                        load_weights=True, C=1, ws_chain=True, meta_chain=True, prealloc=True, stage_rows=0,
-                       replay=replay)
+                       account_profile=prof_name, replay=replay)
     img.reset_online()
     b3k.ext().fill(img.kv.data_ptr(), img.kv.numel(), 0, img.kt["kvfill"], b3k.TAG_KV)
     fc = img.filler_copies()
@@ -87,6 +148,16 @@ def prove(a, log):
     json.dump(dict(public=verify.encode(img.public()), salt=verify.encode(img.keys.salt),
                    layout_commitment=img.layout_commitment.hex()), open(f"{a.out}/public_record.json", "w"), indent=1)
     json.dump(verify.encode(dict(img.private_inputs(), sim=keys.sim)), open(f"{a.out}/private.json", "w"))
+    # device memory: the board's total = the challenged pages + the remainder, and the remainder's parts, at the
+    # image's setup end and once the prover is ready to serve (after its filler host copies); the account check on
+    # the record (public inputs only)
+    memory = dict(setup_end=memory_parts(img, img.setup_state), ready=memory_parts(img, devmem.state("ready to serve")))
+    acct = account_check(img.public(), log)
+    log_memory(memory["ready"], log)
+    if a.setup_only:
+        return dict(setup_only=True, trace=study_rel(a.trace), workload=a.workload, unit=unit, replay=replay,
+                    config=cfg, account_profile=prof_name, account_check=acct, memory=memory,
+                    setup_s=round(img.t_setup, 1), layout_commitment=img.layout_commitment.hex())
     pol = agelimit.AgePolicy(nblocks, a.kv_age)
 
     # ---- the witness as a separate process (as scripts/run_harness.py's stall run, without draw and openings) ----
@@ -205,7 +276,9 @@ def prove(a, log):
     np.savez(f"{a.out}/kept.npz", **km)
     kept_bytes = {k_: int(v.nbytes) for k_, v in km.items()}
     rt = np.array([r["witness_response_ms"] for r in recs if "witness_response_ms" in r])
+    memory["end"] = memory_parts(img, devmem.state("end of serving"))
     out = dict(trace=study_rel(a.trace), workload=a.workload, unit=unit, steps=K, commits=img.t, replay=replay,
+               config=cfg, account_profile=prof_name, account_check=acct, memory=memory,
                rate_hz=a.rate, challenges=recs, replay_s=round(replay_s, 1), scrub=img.scrub,
                policy=dict(pol.stats, host_ms_total=round(sum(per["policy_ms"]), 1),
                            host_ms_median=round(float(np.median(per["policy_ms"])), 3)),
@@ -239,6 +312,9 @@ def verify_run(a, log):
     public, salt = decode(d["public"]), decode(d["salt"])
     priv = decode(json.load(open(f"{a.out}/private.json")))
     fkeys = verify.filler_keys(b"verifier secret (harness)")       # the verifier's own
+    acct = account_check(public, log)                     # SPEC 9, from the record alone (if it declares a profile)
+    if acct is not None and not acct["ok"]:
+        return dict(accepted=False, reason="account check: " + acct["reason"], account_check=acct)
     pub = verify.statement(public, priv)                  # keys against the commitment, weight digests, layout form
     keys = prover.Keys.opened(priv["keys"], priv["sim"], salt, fkeys)
     regs = {r["kind"]: r for r in public["regions"] if r["kind"] != "w"}
@@ -275,7 +351,7 @@ def verify_run(a, log):
     except verify.Reject as e:
         r, verdict = {}, dict(accepted=False, reason=str(e))
     out = dict(verdict, seconds=round(time.time() - t0, 1), challenges_logged=ncid, chosen=cids, seed=seed,
-               log_lines=ver.lines, **r)
+               log_lines=ver.lines, account_check=acct, **r)
     log(f"verdict: {'ACCEPTED' if verdict['accepted'] else 'REJECTED: ' + verdict['reason']} ({out['seconds']} s)")
     if r.get("challenges"):
         cs = r["challenges"]
@@ -301,6 +377,11 @@ def main():
     ap.add_argument("--workspace-gib", type=float, default=1.45)
     ap.add_argument("--margin-mib", type=float, default=4, help="free memory the prover's pad leaves (as the full "
                     "harness runs: 4 MiB)")
+    ap.add_argument("--account-profile", default="auto", help="prove: the account check's profile the record declares: "
+                    "auto (default): the one measured for this run's configuration (account.select); none; or a name in "
+                    "account.PROFILES measured for it")
+    ap.add_argument("--setup-only", action="store_true", help="prove: stop after setup, the memory record and the "
+                    "account check (no witness, no steps)")
     ap.add_argument("--cheat", choices=CHEATS, default=None)
     ap.add_argument("--cheat-at", type=int, default=None)
     ap.add_argument("--sample", type=int, default=None, help="verify: a random sample of K challenges")

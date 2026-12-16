@@ -1773,6 +1773,75 @@ def replay(R):
             print(f"| {name} | {p['unit']} | {p['replay']['kv_age']} | {p['steps']:,} | {what} | "
                   f"{len(p['challenges'])} | {first} | {verdict} |")
         print()
+    replay_account(R, runs, tests)
+
+
+def account_on_record(pub, name):
+    """account.check_public on a public record with profile name, without torch (check_public imports verify): the
+    layout must show the profile's configuration, and the remainder must be within the profile's limit."""
+    pr = account.PROFILES[name]
+    cfg = pr["config"]
+    act = [r for r in pub["regions"] if r["kind"] == "act"]
+    shown = dict(nblocks=pub["nslots"] // 16, weights=bool(pub["wnames"]), C=pub["C"], ws_chain=bool(pub["ws_chain"]),
+                 meta_chain="led" in [r["kind"] for r in pub["regions"]])
+    same = shown == {k: cfg[k] for k in shown} and (not act or act[0]["pages"] == -(-cfg["workspace"] // account.PAGE))
+    exp = account.expected_remainder(pr["nvml_reserve"], pr["context_floor"], pr["declared"], pr["margin"], G=pub["G"],
+                                     rounding=pr.get("rounding", "worst"))
+    return same, account.check_account(account.GPU_MEMORY[cfg["gpu"]], account.challenged_bytes(pub), exp,
+                                       pr["tolerance"])
+
+
+def replay_account(R, runs, tests):
+    """The account check for the revision's runs: device memory of the replay prover measured at setup (rows
+    results/replay_v1/setup), and the check on every replay record against the profile measured for its
+    configuration (the records of the full and short runs declare none)."""
+    setup = {}
+    for f in sorted(glob.glob(os.path.join(R, "replay_v1", "setup", "*", "prove.json"))):
+        setup[os.path.basename(os.path.dirname(f))] = load(f)
+    if not setup:
+        return
+    M_ = 2 ** 20
+    names = {p["account_profile"] for p in setup.values()}
+    print("**How the memory adds up (the account check, SPEC 9).** scripts/run_replay.py prove --setup-only, rows "
+          "results/replay_v1/setup/UNIT_board_X: the replay prover's image on one H100 NVL, stopped after setup. The "
+          "board's NVML total = the challenged pages + the remainder; the remainder's parts measured at the image's "
+          "setup end and once the prover is ready to serve (after pinning its host copies of the filler). MiB.\n")
+    print("| Unit, board | At | NVML total | Challenged (pad) | Remainder | NVML reserve | CUDA context and libraries | "
+          "PyTorch outside the layout (allocator slack) | Free | Profile the run selected | Account check |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
+    for name, p in setup.items():
+        for at, m in p["memory"].items():
+            ck = p["account_check"]
+            print(f"| {name.replace('_board_', ', board ')} | {m['tag']} | {m['nvml_total'] / M_:,.1f} | "
+                  f"{m['covered'] / M_:,.1f} ({m['pad'] / M_:,.1f}) | {m['remainder'] / M_:,.1f} | "
+                  f"{m['nvml_reserve'] / M_:,.1f} | {m['context'] / M_:,.1f} | {m['torch_outside_layout'] / M_:,.1f} "
+                  f"({m['allocator_slack'] / M_:,.1f}) | {m['free'] / M_:,.1f} | {p['account_profile']} | "
+                  f"{('pass, room ' + format(ck['slack'] / M_, ',.1f')) if ck and ck['ok'] else ck} |")
+    print()
+    for nm in sorted(names):
+        pr = account.PROFILES[nm]
+        exp = account.expected_remainder(pr["nvml_reserve"], pr["context_floor"], pr["declared"], pr["margin"],
+                                         G=16, rounding=pr.get("rounding", "worst"))
+        print(f"Profile {nm} (src/account.py), expected remainder: NVML reserve {exp['nvml_reserve'] / M_:,.1f} + "
+              f"CUDA context floor {exp['context_floor'] / M_:,.1f} + declared PyTorch buffers {exp['declared'] / M_:,.1f} "
+              f"+ margin {exp['margin'] / M_:,.1f} + pad rounding (worst case) {exp['pad_rounding'] / M_:,.1f} = "
+              f"{exp['total'] / M_:,.1f}, limit {(exp['total'] + pr['tolerance']) / M_:,.1f} with the tolerance.\n")
+    if len(names) != 1:
+        return
+    nm = names.pop()
+    print(f"The account check on the records of the full and short runs (their public_record.json; they declare no "
+          f"profile, so it is checked against {nm}, the one the setup rows selected for the same configuration):\n")
+    print("| Record | Declared profile | Layout shows the profile's configuration | Challenged | Remainder | Limit | "
+          "Account check |")
+    print("|---|---|---|---|---|---|---|")
+    for grp, rs in (("", runs), ("tests/", tests)):
+        for name in rs:
+            pub = load(os.path.join(R, "replay_v1", grp + name, "public_record.json"))["public"]
+            same, ck = account_on_record(pub, nm)
+            print(f"| {grp}{name} | {pub.get('account_profile')} | {'yes' if same else 'NO'} | "
+                  f"{ck['challenged'] / M_:,.1f} | {ck['remainder'] / M_:,.1f} | {ck['limit'] / M_:,.1f} | "
+                  f"{'pass' if ck['ok'] else 'FAIL'}, {'room' if ck['ok'] else 'over by'} {abs(ck['slack']) / M_:,.1f} |")
+    print()
 
 
 def replay_cost(R):

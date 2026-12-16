@@ -531,6 +531,16 @@ keeps its own scratch in buffers the rerun overwrites, so it needs no more memor
 - **Storage (R5).** The prover keeps 4.2–565.6 KB of metadata per step, 10.2–38.0 GB per GPU-day at the traced rates.
   Records, 32 B per write, are 2.3–261.9 KB of it. The reset and restore lists (0.0–79.4 KB) could go: the verifier
   recomputes them from the rule, and only checks the kept ones against it.
+- **How the memory adds up (the account check, SPEC 9; measured at setup).** The replay prover's image leaves the
+  same remainder as the earlier runs: of the board's 95,830.0 MiB, 94,336.0 MiB are challenged and 1,494.0 MiB are
+  not (rows `replay_v1/setup/`, both units on both boards, stopped after setup): the NVML reserve 508.6 MiB, the CUDA
+  context 790.8 MiB (792.8 once the host copies of the filler are pinned), PyTorch outside the layout 190.0 MiB, free
+  4.6 MiB (2.6). The profile `h100nvl_prealloc_lazy_stack1k_meta` allows 1,523.4 MiB, so the check passes with 29.4 MiB
+  of room, on every record of the full and short runs as well. Those records declare no profile: the check was run on
+  them afterwards, against the profile the setup rows selected for the same configuration. `run_replay.py` now
+  declares it in the record, and its verifier checks it before anything else. The check bounds what the prover can
+  keep on the board outside the challenge; it does not bound data kept off the board (P1), nor what a leaner software
+  stack would free inside the profile (section 16).
 - **The verifier (measured, with stand-ins).** The pass over all commitments: 1.6–25.5 s per run. Per challenge, the
   protocol's own work (the replay set, cleaning the previous rebuild, the replayed rows' records, the closure check,
   the digest array, the rerun): median 0.155–1.340 s; the stand-in inference: 0.366–1.629 s. The replay reaches back a
@@ -654,6 +664,8 @@ python scripts/replay_cost.py --out results/age_limit/replay_cost_units.json   #
 scripts/run_replay_unit.sh GPU prefill mixed      # the revision on a unit trace: prove, then verify every challenge
 scripts/run_replay_unit.sh GPU decode mixed 100   # likewise, verifying a random sample of 100 challenges
 scripts/run_replay_tests.sh GPU q_prefill q_decode c_keep c_unannounced c_hide c_garbage c_keep_decode   # short runs
+CUDA_VISIBLE_DEVICES=GPU python scripts/run_replay.py prove runs/replay_v1/setup/prefill_board_a \
+    --trace results/vllm_trace_v1_w30_prefill --workload mixed --setup-only   # memory at setup, the account check
 scripts/sanitize_all.sh GPU                       # first: compute-sanitizer on every custom kernel (reduced size)
 CUDA_VISIBLE_DEVICES=GPU python scripts/run_harness.py runs/full_a --elements 128 --mid 1 --ws-chain \
     --kind lane128 --meta-chain --prealloc --margin-mib 4 --watch --account-profile auto
@@ -696,7 +708,12 @@ results/vllm_trace` and their own options.
   - the prover keeps the reset and restore lists, which the verifier compares with the rule's;
   - a forward parks for one challenge; a challenge that arrives after that waits for the step to end;
   - the witness's plan line still carries `m`, as 0 (SPEC 6.5 lists it for the earlier rows only);
-  - the decode runs verify a random sample of 100 challenges; the prefill runs and the short runs verify all.
+  - the decode runs verify a random sample of 100 challenges; the prefill runs and the short runs verify all;
+  - the full and short runs' records declare no account profile and their verifier ran no account check. The check
+    was added afterwards (2026-12-16): `run_replay.py` now declares the profile measured for its configuration, records
+    device memory at setup end, when ready to serve and at the end, and has `--setup-only`; its verifier checks the
+    record first. The runs' steps, commitments and challenges are otherwise the same code. The four setup rows
+    (`replay_v1/setup/`) ran the current code; `tables.py` section 21 runs the check on the earlier records.
 - **Reply is the default since 2026-12-15; hold (SPEC 6.4, amendment 5, superseded) is an option of the stall
   runs.** The full runs' prover does not wait for the draw: the in-process witness draws at once, and the openings are
   built after the step from snapshots and replays. Under `--policy hold` the prover parks until the draw and copies
@@ -761,10 +778,12 @@ results/vllm_trace` and their own options.
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2). The current profile,
   `h100nvl_prealloc_lazy_stack1k_meta`, was derived from it and measured without `--limits`
   (`setup/meta_honest_{1,2}`).
-- **Recorded code** (`tables.py` section 0; 91 of 254 row files record exactly the shipped code):
-  - The revision's rows (`replay_v1/`: 22 row files), the rows in `tests/2026-12-15_replay/`, `coverage_check`,
-    `age_limit/age_limit_units.json` and `age_limit/replay_cost_units.json` record exactly the shipped code; the runs
-    and tests took their hashes at the start and found no file changed by the end.
+- **Recorded code** (`tables.py` section 0; 73 of 258 row files record exactly the shipped code):
+  - The revision's setup rows (`replay_v1/setup/`: 4 row files), the rows in `tests/2026-12-15_replay/`,
+    `coverage_check`, `age_limit/age_limit_units.json` and `age_limit/replay_cost_units.json` record exactly the
+    shipped code; the runs and tests took their hashes at the start and found no file changed by the end. The
+    revision's full and short runs (`replay_v1/`: 22 row files) record `scripts/run_replay.py` before the account check
+    was added (above); every other file they record is the shipped one.
   - The harness rows of the layout commitment (`harness/layout_board_{a,b}`, `challenge_stall/layout_r6_1hz_board_{a,b}`,
     `offline_evidence_layout`: 15 row files), `setup/meta_honest_{1,2}` and the five rows in `tests/2026-12-15_layout/`
     record the code before the revision: `src/prover.py`, `verify.py`, `witness.py`, `witness_log.py`, `b3k.py` (its
