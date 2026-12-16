@@ -1,0 +1,12 @@
+side,gap_ns,one_reader_arrivals,two_reader_arrivals,backup_received
+responder,639145,1,0,0
+responder,640994,0,0,0
+responder,657985,0,9,9
+responder,1899224,0,26,26
+responder,1922264,1,0,0
+responder,1922974,1,0,0
+witness,635403,0,4,4
+witness,1263606,0,16,16
+witness,1296026,0,0,0
+witness,1927130,0,26,26
+witness,2544063,1,0,0
