@@ -206,8 +206,13 @@ As in the source. For every engine step, with no pause:
    kernel computes the ledger root Λ_t; the host updates the workspace's last-writer map (hash W_t) and sends the
    chain value R_t = H(R_{t−1} ‖ t ‖ n ‖ D_t ‖ Λ_t ‖ W_t). New (2026-12-15, night):
    - The ledger update first sets the reset slots' entries to zero, then writes the step's records.
-   - A restored slot gets a record like a written one (its header names the slot it now occupies). The step lists the
-     slot with the write it restores (request, position): the verifier checks that its KV digest equals that write's.
+   - A restored slot gets a record like a written one: its header names the slot it now occupies, its KV digest is
+     that of the restored bytes, and its output digest is the original write's (the output row is gone, so the prover
+     keeps the 32-byte output digest with the block's host copy). The step lists the slot with the write it restores
+     (request, position): the verifier checks that its KV digest equals that write's. With vLLM's own prefix cache a
+     hit lands in the slot the block left (vLLM reports no hit on a block it gave to another request), so the record
+     that comes back is the old one unchanged, as in the emulation. A host-memory cache tier that loads a block into
+     another slot needs the new header.
    - The map's update drops writers older than `ws_age` (section 3.2).
    - Prompt KV that arrives from outside (a decode unit's transfer from a prefill unit) is committed in the step that
      first holds it, as the step's first rows: records like written ones, with the digest of a zero output row, and
