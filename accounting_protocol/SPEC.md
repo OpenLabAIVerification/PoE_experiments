@@ -56,10 +56,13 @@ Existing code is reused, not rewritten.
   **the source** below), with its history. Its protocol code (`src/`), harness and tests (`scripts/`) are amended in
   place, as section 13 lists. Where this document is silent, the behaviour of the files in `src/` is the definition.
 - **Observation of vLLM** comes from `dynamic_hbm/` on branch `codex/dynamic-hbm-qwen3-32b` at commit `ac2b665`
-  (called **the second source**): the per-step scheduler recorder (releases, binds, writes), the slot-state replay and
-  the coverage accounting, the enumeration and layout checks of vLLM's tensors, the memory meter around startup, and
-  the weight digests in vLLM's fused layout. Also reused: the separate witness process and its sealed log, the
-  statistics, and the placement attack. Files are copied from that commit with their names and adapted.
+  (called **the second source**; archived unchanged, without its large logs, in `second_source/dynamic_hbm/`): the
+  per-step scheduler recorder (releases, binds, writes), the slot-state replay and the coverage accounting, the
+  enumeration and layout checks of vLLM's tensors, the memory meter around startup, and the weight digests in vLLM's
+  fused layout. Also reused: the separate witness process and its sealed log, and the statistics. Files are copied
+  from that commit with their names and adapted. Not reused, but kept in the archive with their rows: its placement
+  attack (live KV served from host memory while serving) and its test of deadlines across boards
+  (`second_source/README.md`).
 - Not used from the second source: its witness exchange (an acknowledgement per step, or a pause handshake before the
   nonce), which does not meet R6 and R7; its per-layer pause gates, which need CUDA graphs off; its challenge kernels
   and KV hash, which the source's replace; and its second-GPU replay, which is verification (out of scope).
@@ -494,8 +497,9 @@ Two facts about vLLM matter to whoever builds those proofs. It is not batch-inva
 KV row can depend on the step's batch: the step's n and the dispatch settings are committed for that reason, and what
 else matters is recorded (section 7). And a preempted request recomputes its positions into other slots, so request
 and position alone do not name one write; the slot does. The second source replayed a whole
-recording on a second GPU with every KV row and reply matching bit for bit (eager mode, steps repeated exactly); that
-result is the reason to expect the recomputation is possible.
+recording on a second GPU with every KV row and reply matching bit for bit (eager mode, steps repeated exactly;
+`second_source/dynamic_hbm/q32/REPORT.md`, section 8, and its `results/*/replay.json` rows); that result is the
+reason to expect the recomputation is possible. Its replies are those of its own challenge, not this protocol's.
 
 ### 8.5 Labels
 

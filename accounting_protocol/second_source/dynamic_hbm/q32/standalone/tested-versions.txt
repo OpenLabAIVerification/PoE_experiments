@@ -1,0 +1,10 @@
+# Measured environment. Some packages require development builds.
+numpy==2.3.5
+blake3==1.0.12
+torch==2.13.0+cu129
+msgspec==0.23.0
+nvidia-ml-py==13.620.70
+vllm==0.28.1rc1.dev472+gd9105ea80.cu129
+cuda-bindings==12.9.11
+safetensors==0.8.0
+transformers==5.27.1

@@ -1,0 +1,20 @@
+{
+  "sha256": "add419248cdb007e5cb88928a45f6c029f80601c2e59ec3976a1c09066c211a5",
+  "trials": 7650,
+  "gpu": {
+    "matches": 7650,
+    "seconds": 157.0908011640422,
+    "read_controls": 312,
+    "info": {
+      "device": "NVIDIA H100 NVL",
+      "device_index": 0,
+      "torch": "2.13.0+cu129",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+      "cuda": "12.9",
+      "driver": "595.112.07",
+      "power_cap_w": 400.0,
+      "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+    }
+  },
+  "replay": "opposite address mode, static lanes, local"
+}

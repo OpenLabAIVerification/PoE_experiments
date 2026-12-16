@@ -68,6 +68,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 (github.com/BLAKE3-team/BLAKE3, `test_vectors/test_vectors.json`), dedicated to the public domain under CC0 1.0 and
 also available under the Apache License 2.0.
 
+## BLAKE3 portable C implementation (archived second source)
+`accounting_protocol/second_source/dynamic_hbm/q32/standalone/vendor/blake3/` holds the portable C files of the
+BLAKE3 reference implementation, version 1.8.7 (github.com/BLAKE3-team/BLAKE3), as the archived branch
+`codex/dynamic-hbm-qwen3-32b` vendored them, with their licence files: CC0 1.0, Apache License 2.0, and Apache License
+2.0 with LLVM exception (`LICENSE_CC0`, `LICENSE_A2`, `LICENSE_A2LLVM` in that folder).
+`accounting_protocol/second_source/dynamic_hbm/dist/qwen3-hbm.tar.gz` bundles the same files with their licences.
+
 ## Prompt corpus
 `common/corpus/`: four novels from Project Gutenberg (IDs 135, 2600, 1184, 2701), in the US public domain, with
 every Project Gutenberg header, footer and reference removed (`common/corpus/README.md`).

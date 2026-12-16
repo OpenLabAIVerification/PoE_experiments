@@ -1,0 +1,16 @@
+{
+  "seconds": 2383.721232965,
+  "outputs": 797574,
+  "initialize_s": 8.747563196986448,
+  "preallocated_B": 99076787200,
+  "rate": 334.59197701903037,
+  "free": 67698688,
+  "final_check_s": 0.5022546330001205,
+  "evidence": {
+    "answers": 2395,
+    "steps": 53081,
+    "writes": 3876416,
+    "terminal": "1a31b7835580f718fc176ae960d5326d8cd90c50e294445dfb69dfbb86558a9e",
+    "receipt": "2c85d4124580c82342ae1da65fe78a8ec5b2976685ed9e575fde42282dc55094"
+  }
+}

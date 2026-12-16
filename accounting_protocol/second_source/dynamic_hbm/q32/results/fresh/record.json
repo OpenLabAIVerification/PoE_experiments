@@ -1,0 +1,111 @@
+{
+  "info": {
+    "device": "NVIDIA H100 NVL",
+    "device_index": 0,
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda": "12.9",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "model_revision": "9216db5781bf21249d130ec9da846c4624c16137"
+  },
+  "evidence": {
+    "answers": 2395,
+    "steps": 53081,
+    "writes": 3876416,
+    "terminal": "1a31b7835580f718fc176ae960d5326d8cd90c50e294445dfb69dfbb86558a9e",
+    "receipt": "2c85d4124580c82342ae1da65fe78a8ec5b2976685ed9e575fde42282dc55094"
+  },
+  "run": {
+    "seconds": 2383.721232965,
+    "outputs": 797574,
+    "requests": 512,
+    "ticks": [],
+    "events": 53081,
+    "preemptions": 0,
+    "resumes": 0
+  },
+  "setup_s": {
+    "check_issuer_s": 0.887321941962,
+    "initial_fill_s": 1.3854544700006954,
+    "initial_readback_s": 6.210410322993994
+  },
+  "series": [
+    {
+      "label": "context",
+      "t_ns": 1117073704,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 552402944,
+      "nvml_free": 99399303168,
+      "driver_or_other": 552402944,
+      "free": 99399303168,
+      "reserved": 0,
+      "active": 0,
+      "allocated": 0,
+      "requested": 0,
+      "peak_allocated": 0,
+      "peak_reserved": 0,
+      "peak_requested": 0,
+      "inactive_split": 0,
+      "allocations": 0
+    },
+    {
+      "label": "online",
+      "t_ns": 2438949943014,
+      "capacity": 99951706112,
+      "nvml_total": 100485038080,
+      "nvml_reserved": 533331968,
+      "nvml_used": 99884007424,
+      "nvml_free": 67698688,
+      "driver_or_other": 722272256,
+      "free": 67698688,
+      "reserved": 99161735168,
+      "active": 99076787200,
+      "allocated": 99076787200,
+      "requested": 99075393640,
+      "peak_allocated": 99117740544,
+      "peak_reserved": 99161735168,
+      "peak_requested": 99114715568,
+      "inactive_split": 7353344,
+      "allocations": 813,
+      "pools": {
+        "global_segments": 272,
+        "global_reserved": 99161735168,
+        "global_requested": 99075393640,
+        "global_active_allocated": 99076787200,
+        "global_inactive": 84947968,
+        "global_largest_inactive": 29360128
+      }
+    }
+  ],
+  "cuda_gap": 956913664,
+  "nvml_gap": 1490245632,
+  "retention": {
+    "step": 4832,
+    "receipt_id": 206,
+    "candidates": 21,
+    "retained_bytes": 2438336,
+    "witnessed_input_bytes": 1024,
+    "checked_v_bytes": 16,
+    "extraction_s": 0.1334397639730014,
+    "max_ring_payload_B": 22234112
+  },
+  "destinations": {
+    "steps": 53081,
+    "elapsed_s": 15.453430874,
+    "mean_us": 291.1292340762231,
+    "maximum_us": 1244.674,
+    "max_payload_B": 2293760,
+    "commitment_B": 1698592
+  },
+  "evaluation": {
+    "seconds": 1800,
+    "active_B": 27258950204.47728,
+    "nonweight_B": 34427459584,
+    "fraction_active": 0.7917793102906073,
+    "fraction_time_above_70": 0.9621009860105556
+  },
+  "diagnostic_counts_B": 212328
+}
