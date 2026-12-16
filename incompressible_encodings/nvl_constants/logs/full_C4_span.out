@@ -1,0 +1,32 @@
+== 2026-12-14T19:52:16Z start mix (GPU C4) pid 1114926 smi-logger 1114937
+== 2026-12-14T20:03:04Z end mix rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.6% @ 1774 MHz | cap   4.6% @ 1782 MHz, 383 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.3% @ 1776 MHz | cap   2.3% @ 1781 MHz, 363 W
+wrote results/item5_mix_32GiB_C4.json
+== 2026-12-14T20:03:05Z start int (GPU C4) pid 1114926 smi-logger 1123138
+== 2026-12-14T20:06:25Z end int rc=0
+MODMUL.M61   single   0.800 Tops/s,    3.41/SM/clk @ 1775 MHz | cap   0.799 Tops/s @ 1780 MHz, 332 W, E 414.61 pJ/op (281.40 above idle)
+IMAD+LOP3    single  16.769 Tops/s,   71.80/SM/clk @ 1769 MHz | cap  16.801 Tops/s @ 1779 MHz, 360 W, E 21.46 pJ/op (15.17 above idle)
+wrote results/item1_int_C4.json
+== 2026-12-14T20:06:26Z start hbm (GPU C4) pid 1114926 smi-logger 1129389
+== 2026-12-14T20:07:29Z end hbm rc=0
+rand1024_80GiB     single     3693 GB/s ( 94.7%) @ 1365 MHz | cap     3283 GB/s ( 84.2%) @ 340 MHz, 423 W
+rand1024_32GiB     single     3706 GB/s ( 95.0%) @ 1379 MHz | cap     3288 GB/s ( 84.3%) @ 340 MHz, 423 W
+wrote results/reads_hbm_C4.json
+== 2026-12-14T20:07:30Z start l2 (GPU C4) pid 1114926 smi-logger 1131564
+== 2026-12-14T20:09:07Z end l2 rc=0
+l2_rand128_128MiB  single     4612 GB/s (118.3%) @ 716 MHz | cap     3494 GB/s ( 89.6%) @ 448 MHz, 400 W
+hbm_rand128_4GiB   single     3408 GB/s ( 87.4%) @ 1285 MHz | cap     2789 GB/s ( 71.5%) @ 975 MHz, 400 W
+wrote results/reads_l2_C4.json
+== 2026-12-14T20:09:07Z start mix80 (GPU C4) pid 1114926 smi-logger 1132982
+== 2026-12-14T20:19:52Z end mix80 rc=0
+MODMUL.GOLD_M256       k=  4.0000 single   4.6% @ 1774 MHz | cap   4.6% @ 1781 MHz, 384 W
+MODMUL.GOLD_M512       k=  8.0000 single   2.3% @ 1768 MHz | cap   2.3% @ 1781 MHz, 363 W
+wrote results/item5_mix_80GiB_C4.json
+== 2026-12-14T20:19:53Z start host (GPU C4) pid 1114926 smi-logger 1139754
+== 2026-12-14T20:21:24Z end host rc=0
+mapped_rand128_64MiB   single  53.48 GB/s | cap  53.48 GB/s (84.9% of 63.0)
+mapped_rand1024_64MiB  single  53.62 GB/s | cap  53.49 GB/s (84.9% of 63.0)
+wrote results/item6_host_C4.json
+ALL DONE 2026-12-14T20:21:24Z
+exit 0

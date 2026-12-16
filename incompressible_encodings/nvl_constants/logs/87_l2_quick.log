@@ -1,0 +1,25 @@
+l2_rand128_4MiB  U=128 region 0.0039 GiB, iters 1047, calib 0.122 ms (6790 GB/s)
+l2_rand128_8MiB  U=128 region 0.0078 GiB, iters 1039, calib 0.123 ms (6743 GB/s)
+l2_rand128_16MiB U=128 region 0.0156 GiB, iters 1017, calib 0.126 ms (6595 GB/s)
+l2_rand128_24MiB U=128 region 0.0234 GiB, iters 999, calib 0.128 ms (6478 GB/s)
+l2_rand128_32MiB U=128 region 0.0312 GiB, iters 990, calib 0.129 ms (6424 GB/s)
+l2_rand128_40MiB U=128 region 0.0391 GiB, iters 944, calib 0.136 ms (6127 GB/s)
+l2_rand128_48MiB U=128 region 0.0469 GiB, iters 875, calib 0.146 ms (5676 GB/s)
+l2_rand128_64MiB U=128 region 0.0625 GiB, iters 779, calib 0.164 ms (5054 GB/s)
+l2_rand128_128MiB U=128 region 0.1250 GiB, iters 641, calib 0.200 ms (4158 GB/s)
+hbm_rand128_4GiB U=128 region 4.0000 GiB, iters 482, calib 0.266 ms (3128 GB/s)
+single rounds done in 3 s
+cap rounds done in 21 s
+chase_16MiB_warm 161.1 ns per dependent load (287 cycles)
+chase_4GiB_cold 375.1 ns per dependent load (668 cycles)
+l2_rand128_4MiB    single     8668 GB/s (222.2%) @ 1754 MHz | cap     9000 GB/s (230.8%) @ 1352 MHz, 402 W
+l2_rand128_8MiB    single     8328 GB/s (213.5%) @ 1762 MHz | cap     8727 GB/s (223.8%) @ 1371 MHz, 405 W
+l2_rand128_16MiB   single     8153 GB/s (209.1%) @ 1763 MHz | cap     8324 GB/s (213.4%) @ 1338 MHz, 406 W
+l2_rand128_24MiB   single     8045 GB/s (206.3%) @ 1766 MHz | cap     8266 GB/s (211.9%) @ 1330 MHz, 413 W
+l2_rand128_32MiB   single     8097 GB/s (207.6%) @ 1668 MHz | cap     7886 GB/s (202.2%) @ 1299 MHz, 402 W
+l2_rand128_40MiB   single     7440 GB/s (190.8%) @ 1144 MHz | cap     6666 GB/s (170.9%) @ 981 MHz, 415 W
+l2_rand128_48MiB   single     6337 GB/s (162.5%) @ 925 MHz | cap     5630 GB/s (144.4%) @ 744 MHz, 412 W
+l2_rand128_64MiB   single     5323 GB/s (136.5%) @ 826 MHz | cap     4594 GB/s (117.8%) @ 597 MHz, 411 W
+l2_rand128_128MiB  single     4294 GB/s (110.1%) @ 694 MHz | cap     3502 GB/s ( 89.8%) @ 448 MHz, 413 W
+hbm_rand128_4GiB   single     3221 GB/s ( 82.6%) @ 1272 MHz | cap     2863 GB/s ( 73.4%) @ 1016 MHz, 404 W
+wrote results/reads_l2_87.json

@@ -1,0 +1,55 @@
+========= COMPUTE-SANITIZER
+modmul math: Montgomery (fully reduced), Goldilocks, M61 equal exact arithmetic on 20,000 pairs each
+IMAD         tput (512 threads) and lat equal the replay; clock record 1785.6820913461538 MHz
+IMAD.WIDE    tput (512 threads) and lat equal the replay; clock record 1762.983981918239 MHz
+MUL64.LO     tput (512 threads) and lat equal the replay; clock record 1777.8571072567784 MHz
+MUL64.HI     tput (512 threads) and lat equal the replay; clock record 1755.2980006105008 MHz
+MUL64.FULL   tput (512 threads) and lat equal the replay; clock record 1767.26160608088 MHz
+LOP3         tput (512 threads) and lat equal the replay; clock record 1770.1690051020407 MHz
+IADD3        tput (512 threads) and lat equal the replay; clock record 1758.0063275310122 MHz
+SHF          tput (512 threads) and lat equal the replay; clock record 1769.5679209183672 MHz
+PRMT         tput (512 threads) and lat equal the replay; clock record 1777.0963541666665 MHz
+MODMUL.MONT  tput (512 threads) and lat equal the replay; clock record 1765.080318986569 MHz
+MODMUL.GOLD  tput (512 threads) and lat equal the replay; clock record 1751.585110067734 MHz
+MODMUL.M61   tput (512 threads) and lat equal the replay; clock record 1763.1647478070176 MHz
+IMAD+LOP3    tput (512 threads) and lat equal the replay; clock record 1760.5615234375 MHz
+rand U=128 opk=0 M=0: 10 threads equal the replay (512 threads, max byte offset 8364240)
+rand U=1024 opk=0 M=0: 10 threads equal the replay (512 threads, max byte offset 8008192)
+rand U=128 opk=1 M=0: 10 threads equal the replay (512 threads, max byte offset 8373248)
+rand U=128 opk=1 M=1: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=1 M=2: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=1 M=3: 10 threads equal the replay (512 threads, max byte offset 8319104)
+rand U=128 opk=1 M=5: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=1 M=9: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=1 M=17: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=2 M=0: 10 threads equal the replay (512 threads, max byte offset 8373248)
+rand U=128 opk=2 M=1: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=2 M=2: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=2 M=3: 10 threads equal the replay (512 threads, max byte offset 8319216)
+rand U=128 opk=2 M=5: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=2 M=9: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=2 M=17: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=3 M=0: 10 threads equal the replay (512 threads, max byte offset 8373248)
+rand U=128 opk=3 M=1: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=3 M=2: 10 threads equal the replay (512 threads, max byte offset 8373360)
+rand U=128 opk=3 M=3: 10 threads equal the replay (512 threads, max byte offset 8319216)
+rand U=128 opk=3 M=5: 10 threads equal the replay (512 threads, max byte offset 8373248)
+rand U=128 opk=3 M=9: 10 threads equal the replay (512 threads, max byte offset 8373248)
+rand U=128 opk=3 M=17: 10 threads equal the replay (512 threads, max byte offset 8373248)
+stream opk=0 M=0: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=0: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=1: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=2: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=3: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=5: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=9: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=17: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+stream opk=4 M=64: 10 threads equal the replay (512 threads, byte offsets 4096..102384)
+bulk over 8388608 bytes: XOR of all thread results equals the host XOR
+bulk over 8388016 bytes: XOR of all thread results equals the host XOR
+mapped host buffer: host 0x7450a3a00000, device 0x7450a3a00000
+chase: device and mapped host memory reach the expected node after 1005 steps
+random reads of mapped host memory equal the replay
+copies H2D / D2H equal the source (53.9 us, 44.2 us)
+CHECK PASS (small, 425 comparisons)
+========= ERROR SUMMARY: 0 errors

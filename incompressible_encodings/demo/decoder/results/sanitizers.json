@@ -1,0 +1,41 @@
+{
+ "tool": "/usr/local/cuda/bin/compute-sanitizer (CUDA 13.4 toolkit), --error-exitcode 9",
+ "program": "tests/san_small.py: encode_/decode_rows/copy_rows on 7 small shapes, 4 row ranges each, int64-view path, forced 2/3 segments per row, instrumented and read-only kernels, word kernel modes 0/1/2 on 789 edge words",
+ "gpu": "PCI 07:00.0 GPU-11",
+ "sha256": {
+  "tests/san_small.py": "1ed8bb7141cf332d9e21b785f876e22cb9f10fbf58d8fe432ff991b0c727b356",
+  "s2w/__init__.py": "a631977d07f0ff6d875b9cdb85b36a2ea23d6fdd1bd4c4eea265e64b4a49cfc6",
+  "kernels/s2w.cu": "8b9e0e4acff721692ffef2db357c4e5b5c07465113ac6d7afab5ea3c67ab4cf2",
+  "build/s2w.cubin": "5f0896a7fbea5bf42e82364831c616a8461d53bef7f25195404b4c8befe4a4c4"
+ },
+ "results": {
+  "memcheck": {
+   "summary": "ERROR SUMMARY: 0 errors",
+   "ok_checks": 89,
+   "failures_none": true,
+   "launch": "2026-12-15 16:37:36 CET launch san_memcheck pid 1564214: /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode 9 python tests/san_small.py",
+   "end": "2026-12-15 16:37:40 CET end san_memcheck pid 1564214 rc=0"
+  },
+  "racecheck": {
+   "summary": "RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+   "ok_checks": 89,
+   "failures_none": true,
+   "launch": "2026-12-15 16:37:41 CET launch san_racecheck pid 1564326: /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode 9 python tests/san_small.py",
+   "end": "2026-12-15 16:37:46 CET end san_racecheck pid 1564326 rc=0"
+  },
+  "synccheck": {
+   "summary": "ERROR SUMMARY: 0 errors",
+   "ok_checks": 89,
+   "failures_none": true,
+   "launch": "2026-12-15 16:37:47 CET launch san_synccheck pid 1564813: /usr/local/cuda/bin/compute-sanitizer --tool synccheck --error-exitcode 9 python tests/san_small.py",
+   "end": "2026-12-15 16:37:50 CET end san_synccheck pid 1564813 rc=0"
+  },
+  "initcheck": {
+   "summary": "ERROR SUMMARY: 0 errors",
+   "ok_checks": 89,
+   "failures_none": true,
+   "launch": "2026-12-15 16:37:51 CET launch san_initcheck pid 1564929: /usr/local/cuda/bin/compute-sanitizer --tool initcheck --error-exitcode 9 python tests/san_small.py",
+   "end": "2026-12-15 16:37:54 CET end san_initcheck pid 1564929 rc=0"
+  }
+ }
+}

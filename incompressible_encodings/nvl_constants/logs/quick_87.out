@@ -1,0 +1,17 @@
+== 2026-12-14T19:15:34Z start l2_quick (GPU 87) pid 1105092 smi-logger 1105099
+== 2026-12-14T19:16:03Z end l2_quick rc=0
+l2_rand128_128MiB  single     4294 GB/s (110.1%) @ 694 MHz | cap     3502 GB/s ( 89.8%) @ 448 MHz, 413 W
+hbm_rand128_4GiB   single     3221 GB/s ( 82.6%) @ 1272 MHz | cap     2863 GB/s ( 73.4%) @ 1016 MHz, 404 W
+wrote results/reads_l2_87.json
+== 2026-12-14T19:16:04Z start hbm_quick (GPU 87) pid 1105092 smi-logger 1105250
+== 2026-12-14T19:16:24Z end hbm_quick rc=0
+rand1024_80GiB     single     3470 GB/s ( 89.0%) @ 1080 MHz | cap     3287 GB/s ( 84.3%) @ 340 MHz, 434 W
+rand1024_32GiB     single     3482 GB/s ( 89.3%) @ 1119 MHz | cap     3289 GB/s ( 84.3%) @ 340 MHz, 435 W
+wrote results/reads_hbm_87.json
+== 2026-12-14T19:16:25Z start int_quick (GPU 87) pid 1105092 smi-logger 1105406
+== 2026-12-14T19:18:04Z end int_quick rc=0
+MODMUL.M61   single   0.757 Tops/s,    3.23/SM/clk @ 1774 MHz | cap   0.797 Tops/s @ 1777 MHz, 333 W, E 411.70 pJ/op (277.66 above idle)
+IMAD+LOP3    single  15.609 Tops/s,   66.82/SM/clk @ 1770 MHz | cap  16.841 Tops/s @ 1785 MHz, 368 W, E 21.54 pJ/op (15.33 above idle)
+wrote results/item1_int_87.json
+ALL DONE 2026-12-14T19:18:04Z
+exit 0

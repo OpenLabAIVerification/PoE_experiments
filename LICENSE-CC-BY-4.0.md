@@ -9,4 +9,4 @@ Apache License 2.0 (`LICENSE`). Third-party code and data keep their own licence
 in `common/corpus/` is in the public domain.
 
 Attribution: "Proof-of-Exhaustion experiments, NaciCankaya, AI Verification Observatory,
-https://github.com/ai-verification-observatory/PoE_experiments", with a note of any changes.
+https://github.com/OpenLabAIVerification/PoE_experiments", with a note of any changes.

@@ -1,0 +1,186 @@
+== B. Honest cost on the H100 NVL (estimates; inputs labelled in the source)
+
+B1. Encode per token written (256 KiB of BF16 KV), whole-GPU time, by SM clock
+card        clock     opt     nom    pess  (us per token)
+S2-64       cap_low     7.3    12.7    15.9
+S2-64       cap_mid     5.2     9.1    11.3
+S2-64       max         4.1     7.1     8.9
+S2-64-D4K   cap_low     7.3    12.9    16.1
+S2-64-D4K   cap_mid     5.2     9.2    11.5
+S2-64-D4K   max         4.1     7.2     9.0
+S1-64-D4K   cap_low     3.8     6.4     8.1
+S1-64-D4K   cap_mid     2.7     4.5     5.8
+S1-64-D4K   max         2.1     3.6     4.6
+
+B2. Encode against measured vLLM step times (serial, no overlap; clock 1.0-1.4 GHz under load)
+  S2-64       prefill 1,024 tokens             +3.75% .. +11.36%  (5.37-16.27 ms on 143.2 ms)
+  S2-64       prefill 8,192 chunk, empty ctx   +3.49% .. +10.56%  (43.00-130.15 ms on 1233.0 ms)
+  S2-64       prefill 8,192 chunk, 8k-30k ctx  +2.63% .. +7.97%  (43.00-130.15 ms on 1634.0 ms)
+  S2-64       decode b1                        +0.03% .. +0.08%  (0.01-0.02 ms on 20.9 ms)
+  S2-64       decode b32                       +0.70% .. +2.13%  (0.17-0.51 ms on 23.9 ms)
+  S2-64       decode b64 (step est. 26.5 ms)   +1.27% .. +3.84%  (0.34-1.02 ms on 26.5 ms)
+  S2-64-D4K   prefill 1,024 tokens             +3.75% .. +11.50%  (5.37-16.47 ms on 143.2 ms)
+  S2-64-D4K   prefill 8,192 chunk, empty ctx   +3.49% .. +10.69%  (43.00-131.78 ms on 1233.0 ms)
+  S2-64-D4K   prefill 8,192 chunk, 8k-30k ctx  +2.63% .. +8.06%  (43.00-131.78 ms on 1634.0 ms)
+  S2-64-D4K   decode b1                        +0.03% .. +0.08%  (0.01-0.02 ms on 20.9 ms)
+  S2-64-D4K   decode b32                       +0.70% .. +2.15%  (0.17-0.51 ms on 23.9 ms)
+  S2-64-D4K   decode b64 (step est. 26.5 ms)   +1.27% .. +3.88%  (0.34-1.03 ms on 26.5 ms)
+  S1-64-D4K   prefill 1,024 tokens             +1.93% .. +5.82%  (2.76-8.34 ms on 143.2 ms)
+  S1-64-D4K   prefill 8,192 chunk, empty ctx   +1.79% .. +5.41%  (22.08-66.70 ms on 1233.0 ms)
+  S1-64-D4K   prefill 8,192 chunk, 8k-30k ctx  +1.35% .. +4.08%  (22.08-66.70 ms on 1634.0 ms)
+  S1-64-D4K   decode b1                        +0.01% .. +0.04%  (0.00-0.01 ms on 20.9 ms)
+  S1-64-D4K   decode b32                       +0.36% .. +1.09%  (0.09-0.26 ms on 23.9 ms)
+  S1-64-D4K   decode b64 (step est. 26.5 ms)   +0.65% .. +1.97%  (0.17-0.52 ms on 26.5 ms)
+  Block-fill bursts (16-token chunk encoded when the block fills; 32 sequences in step):
+  S2-64       every 16th step of batch_decode: +2.7..8.1 ms on 23.9 ms
+  S2-64-D4K   every 16th step of batch_decode: +2.7..8.2 ms on 23.9 ms
+  S1-64-D4K   every 16th step of batch_decode: +1.4..4.2 ms on 23.9 ms
+
+B3. Attention kernel multiplier (decode attention, read at 3.26 TB/s held)
+  compute model: max(1, decode SM-clk/B / budget SM-clk/B)
+  S2-64       cap_low (budget 0.0405): x2.35 / 3.61 / 4.52; cap_mid (budget 0.0567): x1.68 / 2.58 / 3.23; max (budget 0.0723): x1.31 / 2.02 / 2.53
+  S2-64-D4K   cap_low (budget 0.0405): x2.84 / 4.22 / 5.29; cap_mid (budget 0.0567): x2.03 / 3.02 / 3.78; max (budget 0.0723): x1.59 / 2.37 / 2.96
+  S1-64-D4K   cap_low (budget 0.0405): x1.68 / 2.64 / 3.29; cap_mid (budget 0.0567): x1.20 / 1.89 / 2.35; max (budget 0.0723): x1.00 / 1.48 / 1.84
+  power model: (P_read + R x instr/B x e_op) / 400 W, e_op 12-18 pJ [M-SXM], P_read 300-400 W [E]
+  S2-64       decode power 290-434 W at the full read rate -> attention x1.47 .. x2.09
+  S2-64-D4K   decode power 380-569 W at the full read rate -> attention x1.70 .. x2.42
+  S1-64-D4K   decode power 231-346 W at the full read rate -> attention x1.33 .. x1.87
+
+B3b. Referee's count of the decode (lane-instr per byte) and its pipe-time floor (SM-clk/B)
+  S2-64       7.1 instr/B, floor 0.084 SM-clk/B (FMA 0.048, ALU 0.084)
+  S1-64-D4K   6.3 instr/B, floor 0.069 SM-clk/B (FMA 0.042, ALU 0.069) .. 7.3 instr/B, floor 0.084 SM-clk/B (FMA 0.042, ALU 0.084)
+  S2-64-D4K   10.1 instr/B, floor 0.116 SM-clk/B (FMA 0.064, ALU 0.116) .. 11.1 instr/B, floor 0.131 SM-clk/B (FMA 0.064, ALU 0.131)
+  The SXM's measured 256-bit squaring decode ran at about 0.55-0.6 of such a floor; card's opt values sit at
+  1.1-1.2x these floors. On the ALU pipe S1-64-D4K's decode is not cheaper than S2-64's: D^-1 adds what the
+  second squaring removes.
+
+B4. Whole decode step and prefill multipliers
+  attention share of the step: b1 1k 0.4% of 20.9 ms; b1 8k 3.2% of 21.5 ms; b1 32k 11.9% of 23.4 ms; b64 1k (BF16 weights) 20.8% of 26.8 ms; b64 3k (FP8 weights) 60.6% of 27.6 ms
+  S2-64:
+    opt  attention x1.31 | b1 1k x1.002; b1 8k x1.010; b1 32k x1.038; b64 1k (BF16 weights) x1.078; b64 3k (FP8 weights) x1.203; prefill 2k x1.041; prefill 16k x1.036 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.048
+    nom  attention x2.58 | b1 1k x1.007; b1 8k x1.052; b1 32k x1.188; b64 1k (BF16 weights) x1.349; b64 3k (FP8 weights) x1.976; prefill 2k x1.068; prefill 16k x1.060 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.160
+    pess attention x4.52 | b1 1k x1.015; b1 8k x1.115; b1 32k x1.420; b64 1k (BF16 weights) x1.769; b64 3k (FP8 weights) x3.169; prefill 2k x1.115; prefill 16k x1.101 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.325
+  S2-64-D4K:
+    opt  attention x1.59 | b1 1k x1.003; b1 8k x1.019; b1 32k x1.071; b64 1k (BF16 weights) x1.135; b64 3k (FP8 weights) x1.370; prefill 2k x1.041; prefill 16k x1.036 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.070
+    nom  attention x3.02 | b1 1k x1.009; b1 8k x1.066; b1 32k x1.241; b64 1k (BF16 weights) x1.441; b64 3k (FP8 weights) x2.243; prefill 2k x1.069; prefill 16k x1.061 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.193
+    pess attention x5.29 | b1 1k x1.019; b1 8k x1.140; b1 32k x1.511; b64 1k (BF16 weights) x1.929; b64 3k (FP8 weights) x3.634; prefill 2k x1.117; prefill 16k x1.103 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.376
+  S1-64-D4K:
+    opt  attention x1.00 | b1 1k x1.000; b1 8k x1.000; b1 32k x1.000; b64 1k (BF16 weights) x1.006; b64 3k (FP8 weights) x1.006; prefill 2k x1.023; prefill 16k x1.021 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.012
+    nom  attention x1.89 | b1 1k x1.004; b1 8k x1.029; b1 32k x1.106; b64 1k (BF16 weights) x1.195; b64 3k (FP8 weights) x1.548; prefill 2k x1.036; prefill 16k x1.032 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.090
+    pess attention x3.29 | b1 1k x1.010; b1 8k x1.075; b1 32k x1.273; b64 1k (BF16 weights) x1.494; b64 3k (FP8 weights) x2.403; prefill 2k x1.061; prefill 16k x1.054 | GM(b1 32k, b64 1k, prefill 2k, 16k) x1.208
+
+== C. Cheater against the accounting chain (NVL), estimates
+RHO (image read per challenge) = 0.0525; probes per 4 KiB block per challenge = 1.68; caching factor 0.484
+  BF16 weights: KV share 0.234; KV probes per challenge 9.51e+06, per round 15844, per lane 2251
+  FP8 weights: KV share 0.551; KV probes per challenge 2.24e+07, per round 37251, per lane 5291
+
+C1. Per probe (128 B). Honest cost per probe = T_h / probes = 45.9 ps of the whole GPU (8.5 SM-clk at 1.4 GHz)
+  strong  S2-64      drop per hit     240 SM-clk (1.02 ns whole GPU), Omega     22; with first-hit cache     22
+  strong  S2-64-D4K  drop per hit    7680 SM-clk (32.59 ns whole GPU), Omega    709; with first-hit cache    344
+  strong  S1-64-D4K  hint per hit     256 SM-clk (1.09 ns whole GPU), Omega     24; with first-hit cache     11
+  strong  S1-64-D4K  pairsum per hit     119 SM-clk (0.50 ns whole GPU), Omega     11; with first-hit cache      5
+  strong  S1-64-D4K  drop per hit    3840 SM-clk (16.30 ns whole GPU), Omega    355; with first-hit cache    172
+  strong  S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 16.1 us of whole GPU (round = 3.1 us)
+  central S2-64      drop per hit     640 SM-clk (3.46 ns whole GPU), Omega     75; with first-hit cache     75
+  central S2-64-D4K  drop per hit   20480 SM-clk (110.82 ns whole GPU), Omega   2412; with first-hit cache   1168
+  central S1-64-D4K  hint per hit     768 SM-clk (4.16 ns whole GPU), Omega     90; with first-hit cache     44
+  central S1-64-D4K  pairsum per hit     316 SM-clk (1.71 ns whole GPU), Omega     37; with first-hit cache     18
+  central S1-64-D4K  drop per hit   10240 SM-clk (55.41 ns whole GPU), Omega   1206; with first-hit cache    584
+  central S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 54.9 us of whole GPU (round = 3.1 us)
+  weak    S2-64      drop per hit    1024 SM-clk (6.46 ns whole GPU), Omega    141; with first-hit cache    141
+  weak    S2-64-D4K  drop per hit   32768 SM-clk (206.87 ns whole GPU), Omega   4503; with first-hit cache   4503
+  weak    S1-64-D4K  hint per hit    2560 SM-clk (16.16 ns whole GPU), Omega    352; with first-hit cache    352
+  weak    S1-64-D4K  pairsum per hit     506 SM-clk (3.19 ns whole GPU), Omega     70; with first-hit cache     70
+  weak    S1-64-D4K  drop per hit   16384 SM-clk (103.43 ns whole GPU), Omega   2251; with first-hit cache   2251
+  weak    S2-64 per KV round at s = 1 (BF16 layout): 5.07e+05 roots, 102.4 us of whole GPU (round = 3.1 us)
+
+C2. Full drop of all KV (s = 1): answer time / honest 1.863 ms
+  BF16 weights  strong  S2-64/drop x6.2; S2-64-D4K/drop x167.1; S1-64-D4K/hint x6.6; S1-64-D4K/pairsum x3.6; S1-64-D4K/drop x84.0
+  BF16 weights  central S2-64/drop x19.5; S2-64-D4K/drop x566.2; S1-64-D4K/hint x22.8; S1-64-D4K/pairsum x10.3; S1-64-D4K/drop x283.6
+  BF16 weights  weak    S2-64/drop x37.8; S2-64-D4K/drop x1065.4; S1-64-D4K/hint x86.0; S1-64-D4K/pairsum x19.9; S1-64-D4K/drop x531.0
+  FP8 weights   strong  S2-64/drop x13.3; S2-64-D4K/drop x391.8; S1-64-D4K/hint x14.1; S1-64-D4K/pairsum x7.1; S1-64-D4K/drop x196.4
+  FP8 weights   central S2-64/drop x43.4; S2-64-D4K/drop x1330.3; S1-64-D4K/hint x51.4; S1-64-D4K/pairsum x22.1; S1-64-D4K/drop x665.7
+  FP8 weights   weak    S2-64/drop x82.4; S2-64-D4K/drop x2491.7; S1-64-D4K/hint x197.5; S1-64-D4K/pairsum x41.9; S1-64-D4K/drop x1244.1
+
+C3. Largest undetected saving, as % of KV and (in brackets) % of the challenged image
+  BF16 weights
+    S2-64      drop strong  1.10 T_h: 4.175% (0.979%) | 1.31 T_h: 7.782% (1.824%) | 1.40 T_h: 9.394% (2.202%) | 3 x 1.31 T_h: 55.925% (13.111%)
+    S2-64      drop central 1.10 T_h: 0.729% (0.171%) | 1.31 T_h: 1.694% (0.397%) | 1.40 T_h: 2.131% (0.500%) | 3 x 1.31 T_h: 14.637% (3.431%)
+    S2-64      drop weak    1.10 T_h: 0.125% (0.029%) | 1.31 T_h: 0.510% (0.120%) | 1.40 T_h: 0.688% (0.161%) | 3 x 1.31 T_h: 6.071% (1.423%)
+    S2-64-D4K  drop strong  1.10 T_h: 0.302% (0.071%) | 1.31 T_h: 0.488% (0.114%) | 1.40 T_h: 0.544% (0.127%) | 3 x 1.31 T_h: 2.051% (0.481%)
+    S2-64-D4K  drop central 1.10 T_h: 0.058% (0.014%) | 1.31 T_h: 0.132% (0.031%) | 1.40 T_h: 0.165% (0.039%) | 3 x 1.31 T_h: 0.739% (0.173%)
+    S2-64-D4K  drop weak    1.10 T_h: 0.006% (0.001%) | 1.31 T_h: 0.023% (0.005%) | 1.40 T_h: 0.032% (0.007%) | 3 x 1.31 T_h: 0.257% (0.060%)
+    S1-64-D4K  hint strong  1.10 T_h: 1.939% (0.455%) | 1.31 T_h: 3.532% (0.828%) | 1.40 T_h: 4.244% (0.995%) | 3 x 1.31 T_h: 24.702% (5.791%)
+    S1-64-D4K  hint central 1.10 T_h: 0.400% (0.094%) | 1.31 T_h: 0.805% (0.189%) | 1.40 T_h: 0.984% (0.231%) | 3 x 1.31 T_h: 6.085% (1.426%)
+    S1-64-D4K  hint weak    1.10 T_h: 0.040% (0.009%) | 1.31 T_h: 0.137% (0.032%) | 1.40 T_h: 0.182% (0.043%) | 3 x 1.31 T_h: 1.453% (0.341%)
+    S1-64-D4K  pairsum strong  1.10 T_h: 3.803% (0.892%) | 1.31 T_h: 7.132% (1.672%) | 1.40 T_h: 8.651% (2.028%) | 3 x 1.31 T_h: 48.438% (11.355%)
+    S1-64-D4K  pairsum central 1.10 T_h: 0.742% (0.174%) | 1.31 T_h: 1.632% (0.383%) | 1.40 T_h: 2.036% (0.477%) | 3 x 1.31 T_h: 14.081% (3.301%)
+    S1-64-D4K  pairsum weak    1.10 T_h: 0.117% (0.028%) | 1.31 T_h: 0.466% (0.109%) | 1.40 T_h: 0.627% (0.147%) | 3 x 1.31 T_h: 5.656% (1.326%)
+    S1-64-D4K  drop strong  1.10 T_h: 0.512% (0.120%) | 1.31 T_h: 0.760% (0.178%) | 1.40 T_h: 0.869% (0.204%) | 3 x 1.31 T_h: 3.881% (0.910%)
+    S1-64-D4K  drop central 1.10 T_h: 0.118% (0.028%) | 1.31 T_h: 0.266% (0.062%) | 1.40 T_h: 0.331% (0.078%) | 3 x 1.31 T_h: 1.263% (0.296%)
+    S1-64-D4K  drop weak    1.10 T_h: 0.017% (0.004%) | 1.31 T_h: 0.054% (0.013%) | 1.40 T_h: 0.071% (0.017%) | 3 x 1.31 T_h: 0.538% (0.126%)
+  FP8 weights
+    S2-64      drop strong  1.10 T_h: 1.776% (0.979%) | 1.31 T_h: 3.310% (1.824%) | 1.40 T_h: 3.996% (2.202%) | 3 x 1.31 T_h: 23.787% (13.111%)
+    S2-64      drop central 1.10 T_h: 0.310% (0.171%) | 1.31 T_h: 0.720% (0.397%) | 1.40 T_h: 0.906% (0.500%) | 3 x 1.31 T_h: 6.226% (3.431%)
+    S2-64      drop weak    1.10 T_h: 0.053% (0.029%) | 1.31 T_h: 0.217% (0.120%) | 1.40 T_h: 0.293% (0.161%) | 3 x 1.31 T_h: 2.582% (1.423%)
+    S2-64-D4K  drop strong  1.10 T_h: 0.128% (0.071%) | 1.31 T_h: 0.208% (0.114%) | 1.40 T_h: 0.231% (0.127%) | 3 x 1.31 T_h: 0.872% (0.481%)
+    S2-64-D4K  drop central 1.10 T_h: 0.025% (0.014%) | 1.31 T_h: 0.056% (0.031%) | 1.40 T_h: 0.070% (0.039%) | 3 x 1.31 T_h: 0.314% (0.173%)
+    S2-64-D4K  drop weak    1.10 T_h: 0.002% (0.001%) | 1.31 T_h: 0.010% (0.005%) | 1.40 T_h: 0.014% (0.007%) | 3 x 1.31 T_h: 0.109% (0.060%)
+    S1-64-D4K  hint strong  1.10 T_h: 0.825% (0.455%) | 1.31 T_h: 1.502% (0.828%) | 1.40 T_h: 1.805% (0.995%) | 3 x 1.31 T_h: 10.506% (5.791%)
+    S1-64-D4K  hint central 1.10 T_h: 0.170% (0.094%) | 1.31 T_h: 0.342% (0.189%) | 1.40 T_h: 0.419% (0.231%) | 3 x 1.31 T_h: 2.588% (1.426%)
+    S1-64-D4K  hint weak    1.10 T_h: 0.017% (0.009%) | 1.31 T_h: 0.058% (0.032%) | 1.40 T_h: 0.078% (0.043%) | 3 x 1.31 T_h: 0.618% (0.341%)
+    S1-64-D4K  pairsum strong  1.10 T_h: 1.618% (0.892%) | 1.31 T_h: 3.033% (1.672%) | 1.40 T_h: 3.680% (2.028%) | 3 x 1.31 T_h: 23.225% (12.801%)
+    S1-64-D4K  pairsum central 1.10 T_h: 0.316% (0.174%) | 1.31 T_h: 0.694% (0.383%) | 1.40 T_h: 0.866% (0.477%) | 3 x 1.31 T_h: 5.989% (3.301%)
+    S1-64-D4K  pairsum weak    1.10 T_h: 0.050% (0.028%) | 1.31 T_h: 0.198% (0.109%) | 1.40 T_h: 0.267% (0.147%) | 3 x 1.31 T_h: 2.406% (1.326%)
+    S1-64-D4K  drop strong  1.10 T_h: 0.218% (0.120%) | 1.31 T_h: 0.323% (0.178%) | 1.40 T_h: 0.370% (0.204%) | 3 x 1.31 T_h: 1.651% (0.910%)
+    S1-64-D4K  drop central 1.10 T_h: 0.050% (0.028%) | 1.31 T_h: 0.113% (0.062%) | 1.40 T_h: 0.141% (0.078%) | 3 x 1.31 T_h: 0.537% (0.296%)
+    S1-64-D4K  drop weak    1.10 T_h: 0.007% (0.004%) | 1.31 T_h: 0.023% (0.013%) | 1.40 T_h: 0.030% (0.017%) | 3 x 1.31 T_h: 0.229% (0.126%)
+
+C4. Time against s for S2-64, BF16 layout (central profile): s_KV -> answer time / T_h (work, stall in us)
+  s_KV 0.0001 (image 0.00002): x1.004 (work 3 us, stall 7 us)
+  s_KV 0.0003 (image 0.00007): x1.006 (work 10 us, stall 12 us)
+  s_KV 0.0010 (image 0.00023): x1.012 (work 33 us, stall 22 us)
+  s_KV 0.0030 (image 0.00070): x1.023 (work 99 us, stall 43 us)
+  s_KV 0.0100 (image 0.00234): x1.160 (work 329 us, stall 98 us)
+  s_KV 0.0300 (image 0.00703): x1.583 (work 988 us, stall 228 us)
+  s_KV 0.1000 (image 0.02344): x3.008 (work 3292 us, stall 578 us)
+  s_KV 0.3000 (image 0.07033): x6.860 (work 9877 us, stall 1171 us)
+  s_KV 1.0000 (image 0.23443): x19.479 (work 32922 us, stall 1634 us)
+
+C5. 1 KiB reads (chal_kb.py: 2 reads of 1 KiB per lane per round): S2-64 central, BF16 layout
+  1.10 T_h: s_KV 128 B 0.729%, 1 KiB 0.889% (same work per byte; 8x fewer stalls per lane)
+  1.31 T_h: s_KV 128 B 1.694%, 1 KiB 2.022% (same work per byte; 8x fewer stalls per lane)
+  D4K cards, work per byte read when a read lands in a dropped block (roots or rebuilds per byte):
+    S2-64-D4K: 128-B reads 8.0 per B (3.9 with first-hit cache); 1 KiB reads, D over one token's 4 KiB: 1.00 (0.90 cached); 1 KiB reads, D over a head's 16 tokens (4 blocks per read): 4.0
+    S1-64-D4K: 128-B reads 4.0 per B (1.9 with first-hit cache); 1 KiB reads, D over one token's 4 KiB: 0.50 (0.45 cached); 1 KiB reads, D over a head's 16 tokens (4 blocks per read): 2.0
+  S2-64: 0.25 per B for both read sizes.
+
+C6. Sensitivity: S1-64-D4K hint rebuild cost per word (SM-clk), BF16 layout, deadline 1.31 T_h, strong profile
+  c_hint 0.25: saved 6.466% of KV (1.516% of the image)
+  c_hint 0.50: saved 3.532% of KV (0.828% of the image)
+  c_hint 1.00: saved 1.902% of KV (0.446% of the image)
+  c_hint 1.50: saved 1.325% of KV (0.311% of the image)
+  c_hint 5.00: saved 0.480% of KV (0.113% of the image)
+  S2-64 strong at the same deadline, for comparison: see C3.
+
+C7. Pair-sum rebuild (Amodo Design, 8 Dec 2026), S1-64-D4K: SM-clk per word = c_root x 2.162 / 70, against the 34-bit hint and S2-64-D4K's revival threshold (0.8)
+  strong  pair-sum 0.23 SM-clk/word (34-bit hint 0.50); below 0.8: True
+  central pair-sum 0.62 SM-clk/word (34-bit hint 1.50); below 0.8: True
+  weak    pair-sum 0.99 SM-clk/word (34-bit hint 5.00); below 0.8: False
+
+== D. What plain committed KV and the current challenge already give (estimates)
+D1. Recompute one dropped KV slot of the honest model at layer l from the tokens: one pass of layers 0..l-1
+  layer  1: weights 1.0 GB -> >= 0.31 ms per round with such a hit (challenge 1.86 ms, round 3.1 us)
+  layer  8: weights 8.0 GB -> >= 2.45 ms per round with such a hit (challenge 1.86 ms, round 3.1 us)
+  layer 32: weights 32.0 GB -> >= 9.81 ms per round with such a hit (challenge 1.86 ms, round 3.1 us)
+  layer 63: weights 63.0 GB -> >= 19.31 ms per round with such a hit (challenge 1.86 ms, round 3.1 us)
+  Layer 0 needs no other KV: K, V = norm/proj of the token's embedding (10 KiB) and 21 MB of layer-0 K and V projections
+  (fit in L2): free to drop under plain KV, 1/64 = 1.6% of KV.
+D2. Plain KV with a compact form (no encoding): rebuild per 128-B probe = a decompression of 64 elements,
+  tens to hundreds of instructions, no extra dependent HBM read. Omega about 1. Undetected saving = the
+  compressible fraction: entropy coding of honest BF16 KV about 25-30% of KV [E]; an adversarial model up to
+  about 100% of KV.
+  BF16 weights: 25-30% of KV = 5.9-7.0% of the image; 90% of KV = 21.1%
+  FP8 weights: 25-30% of KV = 13.8-16.5% of the image; 90% of KV = 49.6%
+D3. Encoding-independent floors [M-NVL]: 0.5 GiB in pinned host memory +1.0-3.3% (not caught), 1 GiB caught;
+  up to 4 GiB on the NVLink peer not caught (domain challenge not built). 0.5 GiB = 0.54% of the image.

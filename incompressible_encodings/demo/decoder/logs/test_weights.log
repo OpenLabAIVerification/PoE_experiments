@@ -1,0 +1,12 @@
+ok   q                 [  8192,  5120]     80.0 MiB  changed 1.000000  whole True  6 panels True  copy True  cpu True  encode 17 ms
+ok   k                 [  1024,  5120]     10.0 MiB  changed 1.000000  whole True  1 panels True  copy True  cpu True  encode 1 ms
+ok   v                 [  1024,  5120]     10.0 MiB  changed 1.000000  whole True  1 panels True  copy True  cpu True  encode 1 ms
+ok   o                 [  5120,  8192]     80.0 MiB  changed 1.000000  whole True  5 panels True  copy True  cpu True  encode 6 ms
+ok   gate              [ 25600,  5120]    250.0 MiB  changed 1.000000  whole True  16 panels True  copy True  cpu True  encode 13 ms
+ok   up                [ 25600,  5120]    250.0 MiB  changed 1.000000  whole True  16 panels True  copy True  cpu True  encode 13 ms
+ok   down              [  5120, 25600]    250.0 MiB  changed 1.000000  whole True  16 panels True  copy True  cpu True  encode 15 ms
+ok   lm_head           [151936,  5120]   1483.8 MiB  changed 1.000000  whole True  93 panels True  copy True  cpu True  encode 76 ms
+ok   qkv (merged)      [ 10240,  5120]    100.0 MiB  changed 1.000000  whole True  7 panels True  copy True  cpu True  encode 6 ms
+ok   gate_up (merged)  [ 51200,  5120]    500.0 MiB  changed 1.000000  whole True  32 panels True  copy True  cpu True  encode 26 ms
+FAILURES: none  (2 s)
+wrote results/test_weights.json

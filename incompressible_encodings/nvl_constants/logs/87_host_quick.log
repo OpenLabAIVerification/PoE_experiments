@@ -1,0 +1,27 @@
+8 GiB pinned mapped host buffer ready in 6.2 s (host 0x761360000000, device 0x761360000000)
+copy H2D 256 MiB: 4.66 ms, 57.6 GB/s (calibration)
+copy D2H 256 MiB: 4.75 ms, 56.5 GB/s (calibration)
+copy H2D 1024 MiB: 18.63 ms, 57.6 GB/s (calibration)
+copy D2H 1024 MiB: 19.00 ms, 56.5 GB/s (calibration)
+mapped random 128 B: iters 1, calib 10.957 ms (4.7 GB/s)
+mapped random 1024 B: iters 5, calib 1.699 ms (40.7 GB/s)
+single rounds done
+cap rounds done
+latency H2D_8     : median 5.81 us (p10 5.74, p90 5.90, n 2000)
+latency H2D_64    : median 5.81 us (p10 5.74, p90 5.93, n 2000)
+latency H2D_512   : median 5.81 us (p10 5.76, p90 5.93, n 2000)
+latency H2D_4096  : median 6.18 us (p10 6.06, p90 6.42, n 2000)
+latency H2D_65536 : median 8.43 us (p10 8.33, p90 8.60, n 2000)
+latency D2H_8     : median 6.52 us (p10 6.45, p90 6.67, n 2000)
+latency D2H_64    : median 6.51 us (p10 6.44, p90 6.64, n 2000)
+latency D2H_512   : median 6.51 us (p10 6.45, p90 6.63, n 2000)
+latency D2H_4096  : median 6.68 us (p10 6.60, p90 6.86, n 2000)
+latency D2H_65536 : median 7.70 us (p10 7.59, p90 7.80, n 2000)
+host pointer chase: 1216 ns per dependent load
+copy_H2D_256MiB        single  55.93 GB/s | cap  57.16 GB/s (90.7% of 63.0)
+copy_D2H_256MiB        single  54.91 GB/s | cap  55.99 GB/s (88.9% of 63.0)
+copy_H2D_1024MiB       single  56.96 GB/s | cap  56.91 GB/s (90.3% of 63.0)
+copy_D2H_1024MiB       single  55.90 GB/s | cap  55.82 GB/s (88.6% of 63.0)
+mapped_rand128_8GiB    single   4.88 GB/s | cap   5.13 GB/s (8.1% of 63.0)
+mapped_rand1024_8GiB   single  40.89 GB/s | cap  43.37 GB/s (68.8% of 63.0)
+wrote results/item6_host_87.json

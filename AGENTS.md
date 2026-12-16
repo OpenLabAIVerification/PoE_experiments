@@ -45,6 +45,10 @@ python memory_challenges/serving/serving_tables.py
 python accounting_protocol/tables.py
 python accounting_protocol/baseline/tables.py
 python accounting_protocol/anomalies/tables.py
+python incompressible_encodings/synthesis/cost_model.py --print
+python incompressible_encodings/nvl_constants/tables.py
+python incompressible_encodings/demo/decoder/tables.py
+python incompressible_encodings/demo/vllm/tables.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms
 ```
 The analysis notebooks (`*/analysis.ipynb`, `honest_cost/quality_residual_rotation/*.ipynb`) rerun on a CPU from the
@@ -57,10 +61,11 @@ rows. GPU commands are in each study's README ("Running it").
 | `cheating/` | what a cheater must store and compute (`overhead/`), whether a bypass shows (`detectability/`), inspection of committed weights (`inspection/`) |
 | `memory_challenges/` | the declared table, committed formats, read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving |
 | `accounting_protocol/` | an accounting protocol for all of a serving GPU's memory, emulated on one H100 NVL |
+| `incompressible_encodings/` | encodings of weights and KV that a cheater can't keep compressed: the cost model, the H100 NVL constants it needs, the KV referees' reports, an S2-64 decoder and its vLLM integration, the 7 Dec record |
 | `common/` | modules used by more than one study; `corpus/` the prompt text |
 
 ## Knowledge base
 This project is part of the AI Verification Observatory; its knowledge base is
-https://github.com/ai-verification-observatory/knowledge-base. Before starting, read its `index.md` and
+https://github.com/OpenLabAIVerification/knowledge-base. Before starting, read its `index.md` and
 `tracks/memory-exhaustion.md`. To report a result there, draft a finding from `templates/finding.md` and open a pull
 request to the knowledge base, with the commit and command behind it, including what failed.

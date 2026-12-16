@@ -1,0 +1,102 @@
+2026-12-15 16:17:40 CET launch san_memcheck pid 1513494: /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15T15:17:40+00:00 pid 1513504 start tests/san_small.py
+2026-12-15 16:17:44 CET end san_memcheck pid 1513494 rc=0
+2026-12-15 16:17:52 CET launch san_racecheck pid 1513791: /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:17:52 CET pid 1513801 start tests/san_small.py
+2026-12-15 16:17:58 CET end san_racecheck pid 1513791 rc=0
+2026-12-15 16:17:59 CET launch san_synccheck pid 1514287: /usr/local/cuda/bin/compute-sanitizer --tool synccheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:17:59 CET pid 1514297 start tests/san_small.py
+2026-12-15 16:18:03 CET end san_synccheck pid 1514287 rc=0
+2026-12-15 16:18:03 CET launch san_initcheck pid 1514403: /usr/local/cuda/bin/compute-sanitizer --tool initcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:18:04 CET pid 1514413 start tests/san_small.py
+2026-12-15 16:18:07 CET end san_initcheck pid 1514403 rc=0
+2026-12-15 16:18:24 CET launch dev_rate pid 1514824: python bench/dev_rate.py 1.5
+2026-12-15 16:18:25 CET pid 1514824 start bench/dev_rate.py 1.5
+2026-12-15 16:18:36 CET end dev_rate pid 1514824 rc=0
+2026-12-15 16:18:49 CET launch dev_host pid 1515323: python bench/dev_host.py
+2026-12-15 16:18:50 CET pid 1515323 start bench/dev_host.py
+2026-12-15 16:18:53 CET end dev_host pid 1515323 rc=0
+2026-12-15 16:19:28 CET launch dev_l2 pid 1515980: python bench/dev_l2.py 16
+2026-12-15 16:19:29 CET pid 1515980 start bench/dev_l2.py 16
+2026-12-15 16:19:31 CET end dev_l2 pid 1515980 rc=0
+2026-12-15 16:19:32 CET launch dev_l2 pid 1516072: python bench/dev_l2.py 8
+2026-12-15 16:19:32 CET pid 1516072 start bench/dev_l2.py 8
+2026-12-15 16:19:35 CET end dev_l2 pid 1516072 rc=0
+2026-12-15 16:27:50 CET launch san_memcheck pid 1523230: /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:27:51 CET pid 1523259 start tests/san_small.py
+2026-12-15 16:27:54 CET end san_memcheck pid 1523230 rc=0
+2026-12-15 16:27:54 CET launch san_racecheck pid 1523606: /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:27:55 CET pid 1523616 start tests/san_small.py
+2026-12-15 16:28:01 CET end san_racecheck pid 1523606 rc=0
+2026-12-15 16:28:01 CET launch san_synccheck pid 1524752: /usr/local/cuda/bin/compute-sanitizer --tool synccheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:28:02 CET pid 1524762 start tests/san_small.py
+2026-12-15 16:28:05 CET end san_synccheck pid 1524752 rc=0
+2026-12-15 16:28:06 CET launch san_initcheck pid 1525074: /usr/local/cuda/bin/compute-sanitizer --tool initcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:28:06 CET pid 1525084 start tests/san_small.py
+2026-12-15 16:28:10 CET end san_initcheck pid 1525074 rc=0
+2026-12-15 16:28:13 CET launch dev_l2 pid 1525660: python bench/dev_l2.py 16
+2026-12-15 16:28:13 CET pid 1525660 start bench/dev_l2.py 16
+2026-12-15 16:28:16 CET end dev_l2 pid 1525660 rc=0
+2026-12-15 16:28:16 CET launch dev_host pid 1526066: python bench/dev_host.py
+2026-12-15 16:28:17 CET pid 1526066 start bench/dev_host.py
+2026-12-15 16:28:20 CET end dev_host pid 1526066 rc=0
+2026-12-15 16:29:08 CET launch dev_hostprof pid 1529702: python bench/dev_hostprof.py
+2026-12-15 16:29:08 CET pid 1529702 start bench/dev_hostprof.py
+2026-12-15 16:29:11 CET end dev_hostprof pid 1529702 rc=0
+2026-12-15 16:29:22 CET launch dev_hostprof pid 1530705: python bench/dev_hostprof.py
+2026-12-15 16:29:22 CET pid 1530705 start bench/dev_hostprof.py
+2026-12-15 16:29:25 CET end dev_hostprof pid 1530705 rc=0
+2026-12-15 16:30:41 CET launch test_gpu pid 1536741: python tests/test_gpu.py
+2026-12-15 16:30:41 CET pid 1536741 start tests/test_gpu.py
+2026-12-15 16:30:47 CET end test_gpu pid 1536741 rc=0
+2026-12-15 16:31:11 CET launch test_weights pid 1542345: python tests/test_weights.py
+2026-12-15 16:31:11 CET pid 1542345 start tests/test_weights.py
+2026-12-15 16:31:15 CET end test_weights pid 1542345 rc=0
+2026-12-15 16:31:47 CET launch san_memcheck pid 1544537: /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:31:47 CET pid 1544547 start tests/san_small.py
+2026-12-15 16:31:51 CET end san_memcheck pid 1544537 rc=0
+2026-12-15 16:31:52 CET launch test_gpu pid 1544873: python tests/test_gpu.py
+2026-12-15 16:31:52 CET pid 1544873 start tests/test_gpu.py
+2026-12-15 16:31:58 CET end test_gpu pid 1544873 rc=0
+2026-12-15 16:32:52 CET launch test_weights pid 1552887: python tests/test_weights.py
+2026-12-15 16:32:52 CET pid 1552887 start tests/test_weights.py
+2026-12-15 16:32:57 CET end test_weights pid 1552887 rc=0
+2026-12-15 16:33:47 CET launch dev_nseg pid 1556905: python bench/dev_nseg.py
+2026-12-15 16:33:48 CET pid 1556905 start bench/dev_nseg.py
+2026-12-15 16:33:51 CET end dev_nseg pid 1556905 rc=0
+2026-12-15 16:36:04 CET launch dev_nseg2 pid 1563868: python bench/dev_nseg2.py
+2026-12-15 16:36:05 CET pid 1563868 start bench/dev_nseg2.py
+2026-12-15 16:36:07 CET end dev_nseg2 pid 1563868 rc=0
+2026-12-15 16:37:36 CET launch san_memcheck pid 1564214: /usr/local/cuda/bin/compute-sanitizer --tool memcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:37:37 CET pid 1564224 start tests/san_small.py
+2026-12-15 16:37:40 CET end san_memcheck pid 1564214 rc=0
+2026-12-15 16:37:41 CET launch san_racecheck pid 1564326: /usr/local/cuda/bin/compute-sanitizer --tool racecheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:37:41 CET pid 1564336 start tests/san_small.py
+2026-12-15 16:37:46 CET end san_racecheck pid 1564326 rc=0
+2026-12-15 16:37:47 CET launch san_synccheck pid 1564813: /usr/local/cuda/bin/compute-sanitizer --tool synccheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:37:47 CET pid 1564823 start tests/san_small.py
+2026-12-15 16:37:50 CET end san_synccheck pid 1564813 rc=0
+2026-12-15 16:37:51 CET launch san_initcheck pid 1564929: /usr/local/cuda/bin/compute-sanitizer --tool initcheck --error-exitcode 9 python tests/san_small.py
+2026-12-15 16:37:51 CET pid 1564939 start tests/san_small.py
+2026-12-15 16:37:54 CET end san_initcheck pid 1564929 rc=0
+2026-12-15 16:37:55 CET launch test_gpu pid 1565037: python tests/test_gpu.py
+2026-12-15 16:37:56 CET pid 1565037 start tests/test_gpu.py
+2026-12-15 16:38:01 CET end test_gpu pid 1565037 rc=0
+2026-12-15 16:38:02 CET launch test_weights pid 1568224: python tests/test_weights.py
+2026-12-15 16:38:02 CET pid 1568224 start tests/test_weights.py
+2026-12-15 16:38:06 CET end test_weights pid 1568224 rc=0
+2026-12-15 16:40:14 CET launch stream pid 1569466: python bench/stream.py 20 3
+2026-12-15 16:40:15 CET pid 1569466 start bench/stream.py 20 3
+2026-12-15 16:42:28 CET end stream pid 1569466 rc=0
+2026-12-15 16:44:44 CET launch stream pid 1581377: python bench/stream.py 20 3
+2026-12-15 16:44:44 CET pid 1581377 start bench/stream.py 20 3
+2026-12-15 16:47:00 CET end stream pid 1581377 rc=0
+2026-12-15 16:47:54 CET launch stream pid 1588409: python bench/stream.py 20 3
+2026-12-15 16:47:54 CET pid 1588409 start bench/stream.py 20 3
+2026-12-15 16:50:10 CET end stream pid 1588409 rc=0
+2026-12-15 16:51:25 CET launch panel pid 1592201: python bench/panel.py 20 3
+2026-12-15 16:51:25 CET pid 1592201 start bench/panel.py 20 3
+2026-12-15 16:59:32 CET end panel pid 1592201 rc=0
+2026-12-15 17:00:12 CET launch panel_whole pid 1604234: python bench/panel_whole.py 20 3
+2026-12-15 17:00:12 CET pid 1604234 start bench/panel_whole.py 20 3
+2026-12-15 17:01:40 CET end panel_whole pid 1604234 rc=0

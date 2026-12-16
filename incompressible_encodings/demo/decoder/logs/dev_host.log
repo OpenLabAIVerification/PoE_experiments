@@ -1,0 +1,9 @@
+host time per decode_rows call: 6.11 us
+host time per copy_rows call: 6.07 us
+current_stream().cuda_stream: 3.28 us
+decode 4 GiB -> 4 GiB:  1515.5 GB/s (2834.1 us per launch)
+copy   4 GiB -> 4 GiB:  1693.8 GB/s (2535.6 us per launch)
+read   4 GiB -> 4 GiB:  3762.1 GB/s (1141.6 us per launch)
+decode 256 MiB -> 256 MiB:  1481.1 GB/s (181.2 us per launch)
+copy   256 MiB -> 256 MiB:  1646.5 GB/s (163.0 us per launch)
+read   256 MiB -> 256 MiB:  3524.6 GB/s (76.1 us per launch)

@@ -1,0 +1,63 @@
+kernel                                           regs stack  loops (instructions)
+void k_lat<OpMIX, (int)32>(unsigned long long, u   32     0  69
+void k_lat<OpM61, (int)32>(unsigned long long, u   14     0  1349
+void k_lat<OpGOLD, (int)32>(unsigned long long,    14     0  1797
+void k_lat<OpMONT, (int)32>(unsigned long long,    14     0  2501
+void k_lat<OpPRMT, (int)32>(unsigned long long,    32     0  69
+void k_lat<OpSHF, (int)32>(unsigned long long, u   32     0  69
+void k_lat<OpIADD3, (int)32>(unsigned long long,   32     0  69
+void k_lat<OpLOP3, (int)32>(unsigned long long,    32     0  69
+void k_lat<OpMUL64FULL, (int)32>(unsigned long l   39     0  584
+void k_lat<OpMUL64HI, (int)32>(unsigned long lon   32     0  457
+void k_lat<OpMUL64LO, (int)32>(unsigned long lon   39     0  264
+void k_lat<OpIMADW, (int)32>(unsigned long long,   38     0  71
+void k_lat<OpIMAD, (int)32>(unsigned long long,    32     0  69
+void k_tput<OpMIX, (int)4, (int)8>(unsigned long   48     0  69
+    IMAD+LOP3: 1.078 SASS instructions per op in the main loop: IMAD 0.5, LOP3.LUT 0.5, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpM61, (int)4, (int)2>(unsigned long   48     0  341
+    MODMUL.M61: 21.312 SASS instructions per op in the main loop: IMAD.WIDE.U32 4, LOP3.LUT 3, IMAD.X 2.875, IADD3 2.188, IMAD 2, IMAD.MOV.U32 1, IMAD.WIDE.U32.X 1, SHF.L.U64.HI 1
+void k_tput<OpGOLD, (int)4, (int)2>(unsigned lon   48     0  440
+    MODMUL.GOLD: 27.500 SASS instructions per op in the main loop: IMAD.WIDE.U32 5, IADD3 4.062, SEL 4, IMAD.X 2.062, ISETP.GE.U32.AND 2.062, ISETP.GE.U32.AND.EX 2.062, IMAD 2, IADD3.X 2
+void k_tput<OpMONT, (int)4, (int)2>(unsigned lon   56     0  629
+    MODMUL.MONT: 39.312 SASS instructions per op in the main loop: IMAD.WIDE.U32 8, IADD3 5.312, IMAD.X 4.25, IMAD 4, SEL 3, ISETP.GE.U32.AND 2.062, IMAD.WIDE.U32.X 2, IMAD.IADD 1.75
+void k_tput<OpPRMT, (int)4, (int)8>(unsigned lon   48     0  69
+    PRMT: 1.078 SASS instructions per op in the main loop: PRMT 1, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpSHF, (int)4, (int)8>(unsigned long   48     0  69
+    SHF: 1.078 SASS instructions per op in the main loop: SHF.L.W.U32.HI 1, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpIADD3, (int)4, (int)8>(unsigned lo   48     0  69
+    IADD3: 1.078 SASS instructions per op in the main loop: IADD3 1.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpLOP3, (int)4, (int)8>(unsigned lon   48     0  69
+    LOP3: 1.078 SASS instructions per op in the main loop: LOP3.LUT 1, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpMUL64FULL, (int)4, (int)4>(unsigne   64     0  306
+    MUL64.FULL: 9.562 SASS instructions per op in the main loop: IMAD.WIDE.U32 4, IADD3 2.156, IADD3.X 1, IMAD.WIDE.U32.X 1, IMAD.IADD 0.844, IMAD.MOV.U32 0.344, UIADD3 0.031, UIADD3.X 0.031
+void k_tput<OpMUL64HI, (int)4, (int)8>(unsigned    58     0  469
+    MUL64.HI: 7.328 SASS instructions per op in the main loop: IMAD.WIDE.U32 3, IADD3 2.016, IADD3.X 1, IMAD.WIDE.U32.X 1, IMAD.MOV.U32 0.25, ISETP.GE.U32.AND 0.016, IMAD.X 0.016, ISETP.GE.U32.AND.EX 0.016
+void k_tput<OpMUL64LO, (int)4, (int)8>(unsigned    56     0  269
+    MUL64.LO: 4.203 SASS instructions per op in the main loop: IMAD 2, IMAD.WIDE.U32 1, IADD3 0.781, IMAD.IADD 0.234, MOV 0.078, IMAD.MOV.U32 0.047, IADD3.X 0.016, ISETP.GE.U32.AND 0.016
+void k_tput<OpIMADW, (int)4, (int)8>(unsigned lo   56     0  77
+    IMAD.WIDE: 1.203 SASS instructions per op in the main loop: IMAD.WIDE.U32 1, IMAD.MOV.U32 0.125, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_tput<OpIMAD, (int)4, (int)8>(unsigned lon   48     0  69
+    IMAD: 1.078 SASS instructions per op in the main loop: IMAD 1, IADD3 0.016, IMAD.X 0.016, ISETP.GE.U32.AND 0.016, ISETP.GE.U32.AND.EX 0.016, BRA 0.016
+void k_chase<(bool)0>(const unsigned long long *   26     0  52, 15, 6
+void k_chase<(bool)1>(const unsigned long long *   26     0  52, 15, 6
+void k_rand<(int)128, (int)0, (bool)1>(const uns   56     0  47
+    per-iteration body outside the work loops: 47 instructions: IMAD.MOV.U32 16, LOP3.LUT 8, LDG.E.EF.128 4, IMAD.U32 3, IADD3 3, IADD3.X 3, UISETP.GE.U32.AND 2, PLOP3.LUT 2, UIADD3 1, UIMAD.WIDE.U32 1
+void k_rand<(int)128, (int)4, (bool)1>(const uns   62     0  19, 98
+    per-iteration body outside the work loops: 79 instructions: LOP3.LUT 21, IMAD.MOV.U32 16, IMAD 5, BRA 5, LDG.E.EF.128 4, ISETP.NE.AND 4, SHF.L.W.U32.HI 4, IADD3 3, IMAD.X 3, LDC 2
+    work loop: 19 instructions: LOP3.LUT 8, IMAD 4, SHF.L.W.U32.HI 4, VIADD 1, ISETP.NE.AND 1, BRA 1
+void k_rand<(int)1024, (int)0, (bool)0>(const un   31     0  52
+    per-iteration body outside the work loops: 52 instructions: LOP3.LUT 18, SHF.R.U32.HI 6, IMAD 5, IADD3 4, IADD3.X 4, LDG.E.128.STRONG.GPU 4, ISETP.LE.U32.AND 2, BRA 2, IMAD.HI.U32 2, IMAD.WIDE.U32 2
+void k_rand<(int)128, (int)3, (bool)0>(const uns   60     0  189, 473
+    per-iteration body outside the work loops: 284 instructions: LOP3.LUT 42, IMAD.WIDE.U32 32, IADD3 32, SEL 28, IADD3.X 18, SHF.R.U32.HI 15, ISETP.GE.U32.AND 15, IMAD.X 14, ISETP.GE.U32.AND.EX 14, IMAD 10
+    work loop: 189 instructions: IMAD.WIDE.U32 32, IADD3 32, SEL 32, IMAD.X 16, ISETP.GE.U32.AND 16, ISETP.GE.U32.AND.EX 16, IADD3.X 16, VIADD 9, IMAD.MOV.U32 8, IMAD.WIDE.U32.X 8
+void k_rand<(int)128, (int)2, (bool)0>(const uns   64     0  284, 655
+    per-iteration body outside the work loops: 371 instructions: IMAD.WIDE.U32 53, LOP3.LUT 42, IADD3 39, IMAD.X 35, IMAD 24, SEL 21, SHF.R.U32.HI 15, ISETP.GE.U32.AND 15, IMAD.MOV.U32 14, IMAD.WIDE.U32.X 14
+    work loop: 284 instructions: IMAD.WIDE.U32 56, IADD3 40, IMAD.X 40, SEL 24, IMAD 16, IMAD.MOV.U32 16, IMAD.WIDE.U32.X 16, ISETP.GE.U32.AND 16, ISETP.NE.U32.AND 8, ISETP.NE.AND.EX 8
+void k_rand<(int)128, (int)1, (bool)0>(const uns   40     0  19, 138
+    per-iteration body outside the work loops: 119 instructions: LOP3.LUT 37, IMAD 25, SHF.R.U32.HI 13, BRA 6, ISETP.NE.AND 4, IMAD.HI.U32 4, IMAD.WIDE.U32 4, IADD3 4, IADD3.X 4, LDG.E.128.STRONG.GPU 4
+    work loop: 19 instructions: IMAD 16, VIADD 1, ISETP.NE.AND 1, BRA 1
+void k_rand<(int)128, (int)0, (bool)0>(const uns   36     0  77
+    per-iteration body outside the work loops: 77 instructions: LOP3.LUT 29, SHF.R.U32.HI 12, IMAD 10, IMAD.HI.U32 4, IMAD.WIDE.U32 4, IADD3 4, IADD3.X 4, LDG.E.128.STRONG.GPU 4, ISETP.LE.U32.AND 2, BRA 2
+k_fill(unsigned long long *, unsigned long long,   12     0  30
+k_bulk(const uint4 *, unsigned long long, unsign   64     0  55, 12
+wrote results/sass.json

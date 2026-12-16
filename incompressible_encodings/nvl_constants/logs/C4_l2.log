@@ -1,0 +1,25 @@
+l2_rand128_4MiB  U=128 region 0.0039 GiB, iters 840, calib 0.152 ms (5448 GB/s)
+l2_rand128_8MiB  U=128 region 0.0078 GiB, iters 825, calib 0.155 ms (5355 GB/s)
+l2_rand128_16MiB U=128 region 0.0156 GiB, iters 831, calib 0.154 ms (5389 GB/s)
+l2_rand128_24MiB U=128 region 0.0234 GiB, iters 822, calib 0.156 ms (5334 GB/s)
+l2_rand128_32MiB U=128 region 0.0312 GiB, iters 814, calib 0.157 ms (5285 GB/s)
+l2_rand128_40MiB U=128 region 0.0391 GiB, iters 813, calib 0.158 ms (5272 GB/s)
+l2_rand128_48MiB U=128 region 0.0469 GiB, iters 725, calib 0.177 ms (4701 GB/s)
+l2_rand128_64MiB U=128 region 0.0625 GiB, iters 658, calib 0.195 ms (4269 GB/s)
+l2_rand128_128MiB U=128 region 0.1250 GiB, iters 569, calib 0.225 ms (3689 GB/s)
+hbm_rand128_4GiB U=128 region 4.0000 GiB, iters 434, calib 0.295 ms (2817 GB/s)
+single rounds done in 16 s
+cap rounds done in 73 s
+chase_16MiB_warm 161.3 ns per dependent load (287 cycles)
+chase_4GiB_cold 374.9 ns per dependent load (668 cycles)
+l2_rand128_4MiB    single     9238 GB/s (236.9%) @ 1750 MHz | cap     8763 GB/s (224.7%) @ 1323 MHz, 399 W
+l2_rand128_8MiB    single     8856 GB/s (227.1%) @ 1756 MHz | cap     8468 GB/s (217.1%) @ 1330 MHz, 399 W
+l2_rand128_16MiB   single     8612 GB/s (220.8%) @ 1757 MHz | cap     8322 GB/s (213.4%) @ 1339 MHz, 399 W
+l2_rand128_24MiB   single     8561 GB/s (219.5%) @ 1756 MHz | cap     8334 GB/s (213.7%) @ 1345 MHz, 399 W
+l2_rand128_32MiB   single     8505 GB/s (218.1%) @ 1667 MHz | cap     7778 GB/s (199.4%) @ 1269 MHz, 399 W
+l2_rand128_40MiB   single     7982 GB/s (204.7%) @ 1176 MHz | cap     6623 GB/s (169.8%) @ 1050 MHz, 400 W
+l2_rand128_48MiB   single     6748 GB/s (173.0%) @ 956 MHz | cap     5552 GB/s (142.4%) @ 731 MHz, 400 W
+l2_rand128_64MiB   single     5633 GB/s (144.4%) @ 847 MHz | cap     4504 GB/s (115.5%) @ 584 MHz, 400 W
+l2_rand128_128MiB  single     4612 GB/s (118.3%) @ 716 MHz | cap     3494 GB/s ( 89.6%) @ 448 MHz, 400 W
+hbm_rand128_4GiB   single     3408 GB/s ( 87.4%) @ 1285 MHz | cap     2789 GB/s ( 71.5%) @ 975 MHz, 400 W
+wrote results/reads_l2_C4.json
