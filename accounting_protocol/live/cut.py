@@ -120,9 +120,7 @@ def text(plan):
 
 def check_plan(plan):
     if combined.enabled(plan):
-        if plan != combined.PLAN:
-            raise ValueError("unknown combined schedule")
-        return plan
+        return combined.validate(plan)
     try:
         ok = plan == parse(text(plan))
     except ValueError:
@@ -163,6 +161,10 @@ def legal_gates(plan, depth, max_batch, stride=1):
     ids = {1000 * k + p for k in layers for p in (*inside, plan["gate_after_attention"] if plan else 0)}
     if combined.enabled(plan):
         ids.update(combined.RESET_IDS)
+        if plan.get("ingress") == "pull":
+            ids.update(combined.PULL_IDS)
+        if plan.get("vocabulary"):
+            ids.add(combined.VOCAB_GATE)
     return frozenset(ids | (gate_ids(depth) if plan and plan.get("gemm_gates") else set()))
 
 
@@ -175,6 +177,7 @@ class Cut:
         self._gate = self._ptr = None
         self._patched = None
         self.prefill = None
+        self.fused = self.vocabulary = None
 
     def install(self, gate=None, ptr=None):
         from vllm.v1.attention.backends import flash_attn as fa
@@ -186,7 +189,8 @@ class Cut:
         cut = self
         if combined.enabled(self.plan):
             from prefill_stop import PrefillStop
-            self.prefill = PrefillStop(gate, ptr)
+            self.prefill = (PrefillStop(gate, ptr, repeat=True) if self.plan["prefill"] == "one_wave_eager_retry"
+                            else PrefillStop(gate, ptr))
 
         @functools.wraps(build)
         def grouped_build(builder, common_prefix_len, common_attn_metadata, fast_build=False):
@@ -200,6 +204,12 @@ class Cut:
 
         @functools.wraps(forward)
         def grouped_forward(impl, layer, query, key, value, kv_cache, attn_metadata, output, *args, **kwargs):
+            if (cut.fused is not None and cut._gate is not None
+                    and getattr(attn_metadata, "max_query_len", 0) > 1):
+                # The pinned backend has a separate KV writer. Its entire
+                # layer is visible here, before any attention output.
+                gid = 1000 * (int(layer.layer_name.split(".")[2]) + 1)
+                cut._gate(cut._ptr, gid+1)
             if cut.prefill is not None and getattr(attn_metadata, "_prefill_parts", None):
                 return cut.prefill.forward(impl, layer, query, key, value, kv_cache, attn_metadata, output,
                                            *args, **kwargs)
@@ -220,7 +230,26 @@ class Cut:
         if self.plan.get("gemm_gates"):
             # in the compiled graph: the offline replay installs them too (no gate kernel without a control word)
             import gemm_gates
-            gemm_gates.install(gate, ptr, interrupt=combined.enabled(self.plan))
+            gemm_gates.install(gate, ptr, interrupt=combined.enabled(self.plan), repeat=self.plan.get("gemm") == "repeat")
+            if self.plan.get("fused"):
+                try:
+                    import os
+                    from prefill_fused import Fused
+                    from vocabulary import Vocabulary
+                    if fa.FlashAttentionBackend.forward_includes_kv_cache_update is not False:
+                        raise RuntimeError("expected separate KV insertion")
+                    os.environ["VLLM_CACHE_ROOT"] = os.path.join(os.environ["VLLM_CACHE_ROOT"], "coverage_v3")
+                    # The verifier's projection control is permanently clear.
+                    stop = gemm_gates._state["stop"]
+                    fused = Fused(stop.gate, stop.ptr)
+                    fused.install()
+                    self.fused = fused
+                    vocab = Vocabulary(stop.gate, stop.ptr)
+                    vocab.install()
+                    self.vocabulary = vocab
+                except BaseException:
+                    self.uninstall()
+                    raise
         return self
 
     def uninstall(self):
@@ -229,6 +258,12 @@ class Cut:
             raise RuntimeError("current attention patch is not this cut's")
         fa.FlashAttentionMetadataBuilder.build, fa.FlashAttentionImpl.forward = self._patched
         self._patched = None
+        if self.vocabulary is not None:
+            self.vocabulary.uninstall()
+            self.vocabulary = None
+        if self.fused is not None:
+            self.fused.uninstall()
+            self.fused = None
         if self.plan.get("gemm_gates"):
             import gemm_gates
             gemm_gates.uninstall()
@@ -244,8 +279,11 @@ class Cut:
 
     def report(self):
         import gemm_gates
-        return dict(grouped_decode_calls=self.calls, prefill=self.prefill.report() if self.prefill else None,
-                    projections=gemm_gates.report() if self.plan.get("gemm_gates") else None)
+        out = dict(grouped_decode_calls=self.calls, prefill=self.prefill.report() if self.prefill else None,
+                   projections=gemm_gates.report() if self.plan.get("gemm_gates") else None)
+        if self.fused is not None:
+            out.update(fused=self.fused.report(), vocabulary=self.vocabulary.report())
+        return out
 
     def _buffers(self, builder):
         import torch

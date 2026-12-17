@@ -182,7 +182,9 @@ def main():
         changed = ["interrupt_lab/commit_gate/bench.py"] if name=="check01" else []
         if name in ("check01","pilot03"):
             changed.append("interrupt_lab/commit_gate/fixture.py")
-        r = read(name,allow_changed=changed)
+        original = name in ("check01","pilot03","check02","pilot04","main01")
+        sources = ("live/combined.py","live/image.py","live/responder.py") if original else ()
+        r = read(name,allow_changed=changed,live_v1=sources)
         if changed:
             assert r["meta"]["script_sha256"][changed[-1]]=="67ce40130f2c7d041fba32fce5d3a570426a5d8423bbb68a466ac64634f1dc8c"
         m = r["meta"]

@@ -68,11 +68,13 @@ def _(out, a, b, sa, sb, gid):
     return None
 
 
-def install(gate=None, ptr=0, *, interrupt=False):
+def install(gate=None, ptr=0, *, interrupt=False, repeat=False):
     """Before the engine is built (its compilation traces the patched forwards)."""
     global _patched
     if _patched is not None:
         raise RuntimeError("GEMM gates already installed")
+    if repeat and not interrupt:
+        raise ValueError("repeat requires interruptible GEMMs")
     from vllm import envs
     import engine
     _IDS.clear()
@@ -81,12 +83,12 @@ def install(gate=None, ptr=0, *, interrupt=False):
     if interrupt:
         import gemm_stop
         from vllm.model_executor.kernels.linear.scaled_mm.cutlass import CutlassFP8ScaledMMLinearKernel
-        _state["stop"] = gemm_stop.Projections(gate, ptr)
+        _state["stop"] = gemm_stop.Projections(gate, ptr, repeat=repeat)
         _patched = gemm_stop.patch(CutlassFP8ScaledMMLinearKernel, _IDS)
     else:
         _patched = _patch_forwards()
     _state["cache_root"] = os.environ.get("VLLM_CACHE_ROOT")
-    cache = "poe_gemm_stop" if interrupt else "poe_gemm_gates"
+    cache = "poe_gemm_repeat" if repeat else "poe_gemm_stop" if interrupt else "poe_gemm_gates"
     os.environ["VLLM_CACHE_ROOT"] = os.path.join(envs.VLLM_CACHE_ROOT, cache)
     _state.update(gate=gate, ptr=ptr or 0)
     _state["seen"].clear()

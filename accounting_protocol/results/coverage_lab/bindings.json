@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "date_utc": "2026-12-17T19:48:34Z",
+    "command": "coverage_lab/bindings.py <INDUCTOR_CACHE> <OUT>",
+    "script_sha256": {
+      "coverage_lab/bindings.py": "5b7ecd32ef7bbf91c2cad632875bc32f16d79ab47e9fa9d473dcc701cd85222a",
+      "coverage_lab/offline.py": "a742099008ec2897fbd6d44cf72adcc423627e56d983b3affadfd8da2da3e1af",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "coverage_lab/sites.py": "f1dad2caf01ffcc1daa763d983dcc33c22406500f5556856f0ff905c2d28ac19",
+      "live/prefill_fused.py": "34407a5af40c085648e3c672d28f31cae1bf473148150519ff80fed4d950c182",
+      "pause_lab/pause_host.py": "e909d8b73facb62c6b4707c2bdb85877894f6573e4b1163f50318ed9609ea337",
+      "interrupt_lab/activation/bench.py": "c3227a18ac58eee0ce747785d26c7e4c30edd5e0016e25e58473714dd7a471bb",
+      "interrupt_lab/activation/stock.py": "68c14f0febfecd2b5e62258cb3b962be13d478e7ac473b2dd059b4f26e8aecf0",
+      "interrupt_lab/activation/optimized.py": "8dc8f3c9301ac043bc3d266006ca59f21eaf27f5e79d2dc43db6a4babae2265e",
+      "interrupt_lab/fused/qk.py": "1ba73b08b53d0b834f05842993062c2c779f60f1182e1030879acd0bf65a59e4",
+      "interrupt_lab/fused/packing.py": "dec850ca9e3aa16d6a4e9209791703a46c718e3a3a97a4cff70d6d56b9580329"
+    },
+    "job_id": "none (no scheduler)",
+    "gpu": null,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "date_end_utc": "2026-12-17T19:48:42Z",
+    "files_changed_during_run": []
+  },
+  "simulation": "synthetic addresses, no device execution",
+  "archive": {
+    "segments": 65,
+    "source_set_sha256": "c24a0e500fde8c76ffd23510681ca05fb49fd665fa0b09270248863fd7c6be73",
+    "operations": {
+      "pack": 64,
+      "gemm": 256,
+      "norm": 64,
+      "activation": 64,
+      "residual": 63,
+      "qk": 64
+    },
+    "matched": 319
+  },
+  "lengths": [
+    257,
+    4831,
+    8192
+  ],
+  "source_modes": [
+    "jit",
+    "file"
+  ],
+  "totals": {
+    "launches": 4340,
+    "gates": 4340,
+    "calls": 1914
+  },
+  "matched": {
+    "pack": 384,
+    "norm": 384,
+    "activation": 384,
+    "residual": 378,
+    "qk": 384
+  },
+  "stock": {
+    "triton_red_fused__to_copy_abs_clamp_cooperative_mm_div_embedding_max_mul_reciprocal_rms_norm_unsqueeze_0": 3,
+    "triton_red_fused_fused_add_rms_norm_3": 3
+  }
+}

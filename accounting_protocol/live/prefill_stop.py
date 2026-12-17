@@ -13,6 +13,7 @@ from unittest.mock import patch
 import torch
 
 import engine
+import fa3_replay
 import rowmeta
 
 
@@ -104,24 +105,31 @@ def _single_split(md, batch):
 
 
 class PrefillStop:
-    def __init__(self, gate, ptr):
+    def __init__(self, gate, ptr, *, repeat=False):
         from vllm.v1.attention.backends.flash_attn import FlashAttentionImpl
 
         self._stock = FlashAttentionImpl.forward  # captured before Cut.install wraps it
         self._gate = gate
         if gate is None and ptr is None:
-            self._quiet = torch.zeros(1, dtype=torch.int32, pin_memory=True)
+            self._quiet = torch.zeros(4 if repeat else 1, dtype=torch.int32, pin_memory=True)
             ptr = self._quiet.data_ptr()
         elif gate is None or not ptr:
             raise ValueError("expected both gate and mapped request pointer")
         self._ptr = ptr
+        self._repeat = repeat
         self._ext, self._build = compile_live()
-        self._sources = rowmeta.hashes(__file__, SOURCES)
+        self._sources = rowmeta.hashes(__file__, SOURCES + ([fa3_replay.__file__] if repeat else []))
         self._counts = Counter()
         self._fallback = Counter()
         # One in-process worker, ordered on its forward stream. Scratch is
         # reused by the next chunk only after replay on that same stream.
-        self._work = torch.empty(self._ext.words, dtype=torch.int32, device="cuda")
+        if repeat:
+            if self._ext.words != fa3_replay.WORDS:
+                raise RuntimeError("unexpected FA3 cursor layout")
+            self._work = torch.zeros((fa3_replay.MAX_GROUPS, fa3_replay.STRIDE), dtype=torch.int32, device="cuda")
+            self._status = torch.empty_like(self._work, device="cpu", pin_memory=True)
+        else:
+            self._work = torch.empty(self._ext.words, dtype=torch.int32, device="cuda")
         self._lse = torch.empty(HEADS * CHUNK, dtype=torch.float32, device="cuda")
         self._device = self._work.device
         props = torch.cuda.get_device_properties(self._device)
@@ -173,6 +181,8 @@ class PrefillStop:
         bt, step = table.data_ptr(), 4 * table.stride(0)
         md._prefill_parts = tuple((start * ROW, q, k, bt + i * step, base + j * stride)
                                   for j, (i, start, q, k) in enumerate(parts))
+        if self._repeat:
+            md._prefill_tiles = fa3_replay.active(md._prefill_parts)
         sizes = [r - l for l, r in zip(offsets, offsets[1:])]
         self._counts.update(prepared=1, requests=sum(n > 0 for n in sizes), chunks=len(parts),
                             queries=offsets[-1], mixed=int(1 in sizes and max(sizes) > 1),
@@ -213,6 +223,30 @@ class PrefillStop:
         sq, sk, sv = (s.data_ptr() for s in scales)
         lse, work, pages = self._lse.data_ptr(), self._work.data_ptr(), kv_cache.size(0)
         launch = self._ext.launch
+        if self._repeat and not torch.cuda.is_current_stream_capturing():
+            groups = len(md._prefill_parts)
+
+            def submit(i, pos):
+                offset, q, k, table, meta = md._prefill_parts[i]
+                slot = work + i*4*fa3_replay.STRIDE
+                a = (q0 + offset, kv, kv + 128, o0 + 2 * offset, lse, sq, meta + 36, meta + 44,
+                     table, meta, self._ptr, slot, sk, sv)
+                launch(a, stream, q, k, pages, 1, 1, 0)
+                if self._gate is not None:
+                    self._gate(self._ptr, gid+pos)
+
+            def read():
+                host = self._status[:groups]
+                host.copy_(self._work[:groups], non_blocking=True)
+                torch.cuda.current_stream().synchronize()
+                return host.numpy()
+
+            passes, calls = fa3_replay.run(md._prefill_tiles, submit, read)
+            self._counts.update(layer_calls=1, chunk_calls=calls, additional_passes=passes-1,
+                                repeated_chunks=calls-groups)
+            return output
+        if self._repeat:
+            self._fallback["captured_single_resume"] += 1
         for pos, (offset, q, k, table, meta) in enumerate(md._prefill_parts, 1):
             a = (q0 + offset, kv, kv + 128, o0 + 2 * offset, lse, sq, meta + 36, meta + 44,
                  table, meta, self._ptr, work, sk, sv)

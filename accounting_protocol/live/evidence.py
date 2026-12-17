@@ -171,6 +171,12 @@ class Occupancy:
 
 class Window:
     def __init__(self, path, st, c, kp, unit, ingress_chunk=0, plan=None):
+        if combined.enabled(plan):
+            try:
+                combined.validate(plan, unit)
+                combined.check_ingress(plan, ingress_chunk)
+            except ValueError as exc:
+                raise Reject("invalid replay schedule") from exc
         T = c["T"]
         end = T+c["pending"]
         horizon = LIFE[unit]+AGES[unit]+1

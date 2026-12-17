@@ -240,7 +240,9 @@ def entry_table(r, root):
 
 
 def report(path, root):
-    r = read(str(path.resolve().with_suffix("")))
+    original = path.stem in ("entry01", "pilot01", "pull01", "pullcheck01", "pullpilot01", "sweep01")
+    sources = ("live/combined.py", "live/online.py", "live/transfer.py") if original else ()
+    r = read(str(path.resolve().with_suffix("")), live_v1=sources)
     m = r["meta"]
     check = r.get("check", False)
     pull = "geometries" in r

@@ -6,9 +6,10 @@ opaque op in gemm_gates.py chooses a schedule at execution/capture time using
 the actual, possibly padded token count. A graph replays that exact schedule.
 
 One device buffer suffices because every projection and its resume run on the
-forward stream. The next step writes fresh CTA positions and mode 3 clears the
-relay. Nothing reads this scratch from the response stream. Keep it and the
-pinned control words alive until all captured graphs have been destroyed.
+forward stream. Each step writes fresh CTA positions. Mode 3 or the repeat
+loop's pass boundary clears the relay. Nothing reads this scratch from the
+response stream. Keep it and the pinned control words alive until all
+captured graphs have been destroyed.
 """
 from collections import Counter
 import functools
@@ -57,7 +58,7 @@ def fallback(a, b, sa, sb, gid):
 
 
 class Projections:
-    def __init__(self, gate, ptr):
+    def __init__(self, gate, ptr, *, repeat=False):
         if (gate is None) != (not ptr):
             raise ValueError("supply both a GEMM gate and its control word, or neither")
         if not ptr:
@@ -66,7 +67,12 @@ class Projections:
             self.control = torch.zeros(4, dtype=torch.int32, pin_memory=True)
             gate, ptr = b3k.ext().gate, self.control.data_ptr()
         self.gate, self.ptr = gate, ptr
-        self.step, self.resume, self.info = _extensions()
+        self.repeat = None
+        if repeat:
+            from repeat_gemm import Repeat
+            self.repeat = Repeat()
+        else:
+            self.step, self.resume, self.info = _extensions()
         self.stock = torch.ops._C.cutlass_scaled_mm
         self.progress = torch.zeros(512, dtype=torch.int32, device="cuda")
         self.cooperative = Counter()
@@ -82,6 +88,10 @@ class Projections:
             self.stock(out, a, b, sa, sb, None)
             self.after_stock(gid, reason)
             return
+        if self.repeat is not None:
+            self.repeat.project(out, a, b, sa, sb, gid, self.ptr, self.progress)
+            self.cooperative[gid] += 1
+            return
         # gemm_schedules/bench.py co_step. The gate is reached on every call,
         # even if no CTA stopped. Mode 3 recomputes any partially granted tile.
         self.step(out, a, b, sa, sb, COOPERATIVE, self.ptr, self.progress, -1)
@@ -93,7 +103,9 @@ class Projections:
         by_pos = Counter()
         for gid, calls in self.cooperative.items():
             by_pos[str(gid % 1000)] += calls
-        return dict(**self.info, schedule="co_step", stock_through_tokens=engine.BATCH,
+        info = self.repeat.report() if self.repeat is not None else self.info
+        schedule = "repeat" if self.repeat is not None else "co_step"
+        return dict(**info, schedule=schedule, stock_through_tokens=engine.BATCH,
                     progress_bytes=self.progress.nbytes, cooperative_calls=self.cooperative.total(),
                     cooperative_sites=len(self.cooperative), cooperative_by_position=dict(by_pos),
                     stock_calls=self.stock_reasons.total(), stock_reasons=dict(self.stock_reasons),

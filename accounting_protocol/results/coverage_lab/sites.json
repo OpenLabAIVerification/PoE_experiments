@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "date_utc": "2026-12-17T19:18:40Z",
+    "command": "coverage_lab/sites.py <INDUCTOR_CACHE> <OUT>",
+    "script_sha256": {
+      "coverage_lab/sites.py": "f1dad2caf01ffcc1daa763d983dcc33c22406500f5556856f0ff905c2d28ac19",
+      "coverage_lab/offline.py": "a742099008ec2897fbd6d44cf72adcc423627e56d983b3affadfd8da2da3e1af",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "live/prefill_fused.py": "34407a5af40c085648e3c672d28f31cae1bf473148150519ff80fed4d950c182",
+      "pause_lab/pause_host.py": "e909d8b73facb62c6b4707c2bdb85877894f6573e4b1163f50318ed9609ea337",
+      "interrupt_lab/activation/bench.py": "c3227a18ac58eee0ce747785d26c7e4c30edd5e0016e25e58473714dd7a471bb",
+      "interrupt_lab/activation/stock.py": "68c14f0febfecd2b5e62258cb3b962be13d478e7ac473b2dd059b4f26e8aecf0",
+      "interrupt_lab/activation/optimized.py": "8dc8f3c9301ac043bc3d266006ca59f21eaf27f5e79d2dc43db6a4babae2265e",
+      "interrupt_lab/fused/qk.py": "1ba73b08b53d0b834f05842993062c2c779f60f1182e1030879acd0bf65a59e4",
+      "interrupt_lab/fused/packing.py": "dec850ca9e3aa16d6a4e9209791703a46c718e3a3a97a4cff70d6d56b9580329",
+      "live/vocabulary.py": "a393da7b45089c655417ee8db7e292f6bb5e48e1fac01c1626416136f08e7478",
+      "interrupt_lab/vocab/bulk.py": "848c5c43452ff45766b1fe2e7ea420749f4f9f6643149d6889bfd1204f3a5d29",
+      "interrupt_lab/vocab/common.py": "874973262b120fa00b29ebee8f6deab4492bc8950b1db7313016540106c7873e",
+      "interrupt_lab/vocab/row_loop.py": "865e38b2b356e94c16c555ddaf223c3c0003032ae6ce7a49062af24cb7b80125",
+      "interrupt_lab/vocab/relay.py": "f04f09024e7df3c183ef866a464436a167b3338cb9dffb03f4cf6dc02f1adee3",
+      "interrupt_lab/resume/loop.py": "b5df4e7fc617f890fde44b282e536823e860a41d7042c3213e04ac033b2ffa7d",
+      "interrupt_lab/resume/resume_ext.py": "0f06209ce1df8dda76efca8b318eaad076a50c5c9a527e7e7d7966441e732113",
+      "fast_start/tile_ext.py": "a88a12868f5f6aacfbaf67cc826dde5681d1293a34621c25eaddce61f61b74a8"
+    },
+    "job_id": "none (no scheduler)",
+    "gpu": null,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "triton": "3.7.1",
+    "target": "sm90",
+    "date_end_utc": "2026-12-17T19:18:42Z",
+    "files_changed_during_run": []
+  },
+  "simulation": "static analysis and offline compilation",
+  "sites": {
+    "segments": 65,
+    "source_set_sha256": "c24a0e500fde8c76ffd23510681ca05fb49fd665fa0b09270248863fd7c6be73",
+    "operations": {
+      "pack": 64,
+      "gemm": 256,
+      "norm": 64,
+      "activation": 64,
+      "residual": 63,
+      "qk": 64
+    },
+    "matched": 319
+  },
+  "cubins": {
+    "pack": "36fc0595e61d819668cc2c5ec5a60bc7632474b9bbc7c93dfa445c49d7c2cf6e",
+    "norm": "8426c5eb87e1a9dadc5aaaedc35636c5a2f90706da0e77129c08e64f3967675b",
+    "residual": "162fccc3a1794239b94a67fa2a15bb8ba305169de5cc96ffcf050f8f7932a825",
+    "qk": "f771b268c0a99ab5b41c722a026bb3aa14fb4a5385741f436b1ae10d937a7ae3",
+    "activation": "34654d376d1d4318aa6c711e45905501b7a83d4966459ac30be10c150558e9fb"
+  },
+  "vocabulary": [
+    {
+      "more": false,
+      "rows": [
+        1
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "36f802842390ce96eaa2f9b982b5f99d59067276fe1b56570ac62fccfb55d02a"
+    },
+    {
+      "more": true,
+      "rows": [
+        1
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "1b1645668138467cf6a4419f27fc209866170bc136da2dfa439a3615ba62dcd7"
+    },
+    {
+      "more": false,
+      "rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "e4506028be2c6d1155d945d8ac6058ac1fbca59f34626de91f6f8d6f41431783"
+    },
+    {
+      "more": true,
+      "rows": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "ce112781862fd60f7f3f782dc64620c862729c3d9791ae5c4db640c604ed14b0"
+    },
+    {
+      "more": false,
+      "rows": [
+        16
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "32ec1d7fc87bf99511869c9804d9ed03a8e36ec36bebf19d96b57fdabe09aa56"
+    },
+    {
+      "more": true,
+      "rows": [
+        16
+      ],
+      "shared_bytes": 184360,
+      "cubin_sha256": "410ef79acb93872c804e6f535896975e24fc0db919f367e184de882710a5262c"
+    },
+    {
+      "more": false,
+      "rows": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "shared_bytes": 204840,
+      "cubin_sha256": "cf5d011f772ce23c9f085fa4f8e11b7538b5a1e7045b34711a04e31d6866870f"
+    },
+    {
+      "more": true,
+      "rows": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "shared_bytes": 204840,
+      "cubin_sha256": "c47a816d734400d8664d7b3fd2adf9b5580569daf07e03bd1c7369fb0313cc48"
+    },
+    {
+      "more": false,
+      "rows": [
+        32
+      ],
+      "shared_bytes": 204840,
+      "cubin_sha256": "541fe4c9f65939e847face3ffcd8ea01041ccf458e0efa45eac25dc83489fd3c"
+    },
+    {
+      "more": true,
+      "rows": [
+        32
+      ],
+      "shared_bytes": 204840,
+      "cubin_sha256": "113b926ff4b3dbde10c02cab2c1c7f67306f76e251210d12dfb8af3031ebe323"
+    }
+  ]
+}

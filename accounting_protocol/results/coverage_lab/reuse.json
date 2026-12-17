@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "date_utc": "2026-12-17T18:28:05Z",
+    "command": "coverage_lab/import_reuse.py <BANK> <ARCHIVE> <OUT>",
+    "script_sha256": {
+      "coverage_lab/import_reuse.py": "b0534a39d51faf652fca3bc43e33ef08b23cdb005a978c3df801d13b9e23807c",
+      "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+      "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+      "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+      "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+      "results/commit_time/p1.json": "44935d5e35083081893c06b6dbc0a5c52b7b34bd1d25da17a920865270c7162f",
+      "results/commit_time/d1.json": "576c266b4276217e36fb9cefec49eb543737cf159ddcdc044ed4292e83b42f98"
+    },
+    "job_id": "none (no scheduler)",
+    "gpu": null,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "date_end_utc": "2026-12-17T18:28:57Z",
+    "files_changed_during_run": []
+  },
+  "rows": [
+    {
+      "unit": "prefill",
+      "source_job": "local-20261217-120059-2857538",
+      "steps_with_imports": 24,
+      "imports": 561152,
+      "forward": 488159,
+      "commits": 60,
+      "injections": 42,
+      "controls": 32,
+      "cold": 425984,
+      "repeat": 135168,
+      "moved": 135152,
+      "identical_header": 0,
+      "identical_record": 0
+    },
+    {
+      "unit": "decode",
+      "source_job": "local-20261217-120427-2858770",
+      "injections": 48,
+      "controls": 32,
+      "cold": 425984,
+      "steps_with_imports": 48,
+      "imports": 638976,
+      "forward": 50801,
+      "commits": 2811,
+      "repeat": 212992,
+      "moved": 212944,
+      "identical_header": 0,
+      "identical_record": 0
+    }
+  ]
+}

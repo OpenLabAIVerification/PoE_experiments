@@ -5,8 +5,8 @@ local witness sees the commitments, challenges and responses in [SPEC](../SPEC.m
 selected challenges in plaintext. There is no HTTP transport, cross-machine KV protocol or zero-knowledge prover.
 
 See the [combined experiment](COMBINED.md) for the later paired comparison with interruptible prefill, grouped
-decode, the native two-lane responder and pauses during KV resets and transfers. Measurements below describe earlier
-configurations.
+decode, the native two-lane responder and pauses during KV resets and transfers. The [optional schedules](COMBINED.md#optional-schedules)
+add repeated prefill pauses and early decode replies. Measurements below describe earlier configurations.
 
 ## Sustained measurements
 

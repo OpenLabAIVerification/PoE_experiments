@@ -11,6 +11,8 @@ before it: a kernel's first launch, with lazy module loading, orders all later w
 forward included. Then the gates are released and armed again once the challenge runs.
 
   - no step announced: launch, start, reply (t, no gate); the next announcement waits until the reply is sent;
+  - eligible decode preparation: launch, start, reply (t, 804) on the same bytes visible at the first QKV gate.
+    Before dispatching the model the host closes this option and waits for any claimed reply to be sent;
   - a step announced: launch, arm the gates, wait for the park at the next gate (a layer gate, or the commit gate
     after the forward and before the commit kernels: -1, the state before the commit), compute the effective nonce
     and its lane128 words on the host (BLAKE2b, as chal.nonce_words), start, reply (t, gate), release;
@@ -209,8 +211,10 @@ struct RspState {
   // the prover's state as the witness sees it; guarded by mu
   std::mutex mu;
   u64 t = 0, step = 0;
-  bool announced = false, want_idle = false, parked = false;
-  std::atomic<bool> idle_busy{false}, unresolved{false}, handoff{false};
+  bool announced = false, entry_open = false, want_idle = false, parked = false;
+  // The host can keep the image stable between steps or before model dispatch. Under mu the responder
+  // claims it, then the engine can drop mu and wait for the corresponding reply without CUDA calls.
+  std::atomic<bool> stable_busy{false}, unresolved{false}, handoff{false};
   int fd = -1;
   std::thread th;
   std::atomic<bool> stop{false}, failed{false}, abort_{false}, running{false};
@@ -232,7 +236,7 @@ static void rsp_fail(RspState& s, const std::string& why) {
   { std::lock_guard<std::mutex> lk(s.err_mu); if (s.err.empty()) s.err = why; }
   s.failed.store(true);
   if (s.g) s.g[0] = 0;
-  s.idle_busy.store(false); s.unresolved.store(false);
+  s.stable_busy.store(false); s.unresolved.store(false);
 }
 static std::string rsp_where(RspState& s, const char* what) {
   volatile RspCtl* c = s.ctl;
@@ -328,7 +332,7 @@ static void rsp_nonce(RspState& s, u64 cid, const unsigned char* nonce, const un
   static const unsigned char want[16] = {'l', 'a', 'n', 'e', '1', '2', '8', 0, 0, 0, 0, 0, 0, 0, 0, 0};
   const u64 t0 = rsp_now();
   if (memcmp(kind, want, 16) != 0) { rsp_fail(s, "unexpected challenge kind"); return; }
-  bool pending = false, idle = false, launched = false, have = false;   // have: a launched challenge waits for go
+  bool pending = false, stable = false, launched = false, have = false;   // have: a launched challenge waits for go
   long long gate = RSP_NO_GATE;
   u64 T = 0, commit_wait = 0, n0 = 0, n1 = 0, t3 = 0, t4 = 0;   // t3: parked and running (or idle); t4: done
   u64 park_seen = 0;
@@ -337,7 +341,11 @@ static void rsp_nonce(RspState& s, u64 cid, const unsigned char* nonce, const un
   for (;;) {                          // mu is held at the top of every round
     gate = RSP_NO_GATE;
     if (have && rsp_expired(s)) { have = false; s.retries.fetch_add(1); }   // its waiting kernel gave up
-    if (!s.announced) { s.idle_busy.store(true); T = s.t; idle = true; break; }
+    if (!s.announced || s.entry_open) {
+      if (s.entry_open) { pending = true; gate = 804; }
+      s.stable_busy.store(true); T = s.t; stable = true;
+      break;
+    }
     pending = true;
     const u64 step = s.step;
     if (rsp_passed(s) >= (u32)step) {
@@ -357,7 +365,7 @@ static void rsp_nonce(RspState& s, u64 cid, const unsigned char* nonce, const un
       commit_wait += rsp_now() - w0;
       s.commit_waits.fetch_add(1);
       lk.lock();
-      T = s.t; idle = true;           // the commit set idle_busy
+      T = s.t; stable = true;         // the commit set stable_busy
       break;
     }
     if (!have) {                      // launch before arming; then look at the state again
@@ -422,19 +430,19 @@ static void rsp_nonce(RspState& s, u64 cid, const unsigned char* nonce, const un
   }
   lk.unlock();
   const u64 t2 = t1 + commit_wait;
-  if (idle) {                         // nothing is parked: the launched challenge, or one started before its launch
+  if (stable) {                       // nothing is parked: the launched challenge, or one started before its launch
     t3 = rsp_now();
-    rsp_effective(nonce, RSP_NO_GATE, &n0, &n1);
+    rsp_effective(nonce, gate, &n0, &n1);
     bool ok = false;
     if (have && !rsp_expired(s)) {
       rsp_go(s, n0, n1, 0);
-      if (!rsp_wait_done(s)) { rsp_fail(s, rsp_where(s, "challenge timeout between steps")); return; }
+      if (!rsp_wait_done(s)) { rsp_fail(s, rsp_where(s, "challenge timeout on stable image")); return; }
       ok = !rsp_expired(s);
     }
     have = false;
     if (!ok) {
       if (!rsp_launch_started(s, n0, n1)) return;
-      if (!rsp_wait_done(s) || rsp_expired(s)) { rsp_fail(s, rsp_where(s, "challenge timeout between steps")); return; }
+      if (!rsp_wait_done(s) || rsp_expired(s)) { rsp_fail(s, rsp_where(s, "challenge timeout on stable image")); return; }
     }
     t4 = rsp_now();
   }
@@ -445,7 +453,7 @@ static void rsp_nonce(RspState& s, u64 cid, const unsigned char* nonce, const un
   lk.lock();
   const bool same = s.t == T;
   const bool sent = same && rsp_frame_r(s, cid, T, gate, resp);
-  if (idle) s.idle_busy.store(false);
+  if (sent && stable) s.stable_busy.store(false);
   lk.unlock();
   const u64 t5 = rsp_now();
   if (!sent) { rsp_fail(s, same ? "reply send failed" : "commit sent while answering"); return; }
@@ -574,7 +582,7 @@ void rsp_start(int64_t fd) {
 }
 
 // the engine's step: announcement (waits while a reply between steps is pending), commit gate, commit
-int64_t rsp_announce(int64_t t, std::string S) {
+int64_t rsp_announce(int64_t t, std::string S, bool decode_entry) {
   RspState& s = rsp_state();
   TORCH_CHECK(S.size() == 32, "responder: announcement size");
   u64 waited = 0; bool ok = false; std::string why;
@@ -582,16 +590,16 @@ int64_t rsp_announce(int64_t t, std::string S) {
     pybind11::gil_scoped_release nogil;
     const u64 t0 = rsp_now();
     std::unique_lock<std::mutex> lk(s.mu);
-    while ((s.idle_busy.load() || s.unresolved.load()) && !s.failed.load()) {
+    while ((s.stable_busy.load() || s.unresolved.load()) && !s.failed.load()) {
       lk.unlock();
-      while ((s.idle_busy.load() || s.unresolved.load()) && !s.failed.load()) _mm_pause();
+      while ((s.stable_busy.load() || s.unresolved.load()) && !s.failed.load()) _mm_pause();
       lk.lock();
     }
     waited = rsp_now() - t0;
     if (s.failed.load()) why = "responder failed";
     else if (s.announced || (u64)t != s.t + 1) why = "announcement out of order";
     else if (!rsp_frame_s(s, (u64)t, S)) why = "announcement send failed";
-    else { s.announced = true; s.step = (u64)t; ok = true; }
+    else { s.announced = true; s.entry_open = decode_entry; s.step = (u64)t; ok = true; }
   }
   TORCH_CHECK(ok, "responder: ", why, " ", rsp_error(s));
   if (waited > 20000) {
@@ -600,6 +608,31 @@ int64_t rsp_announce(int64_t t, std::string S) {
     while (waited > m && !s.announce_wait_max.compare_exchange_weak(m, waited)) {}
   }
   return (int64_t)waited;
+}
+// Close first under the same lock as the claim, so even a queued second nonce will go to a GPU gate.
+// The engine must call this before submitting any work that might write the challenged image.
+bool rsp_close_entry(int64_t t) {
+  RspState& s = rsp_state();
+  bool ok = false, busy = false;
+  {
+    pybind11::gil_scoped_release nogil;
+    std::unique_lock<std::mutex> lk(s.mu);
+    if (s.announced && s.step == (u64)t && s.entry_open) {
+      s.entry_open = false;
+      busy = s.stable_busy.load();
+      lk.unlock();
+      if (busy) {
+        const u64 start = rsp_now();
+        while (s.stable_busy.load() && !rsp_bad(s)) {
+          if (rsp_now() - start > s.park_timeout_ns) { rsp_fail(s, "decode entry timeout"); break; }
+          _mm_pause();
+        }
+      }
+      ok = !rsp_bad(s);
+    }
+  }
+  TORCH_CHECK(ok, "responder: invalid or failed decode entry close ", rsp_error(s));
+  return busy;
 }
 void rsp_commit_gate_launch(int64_t stream, int64_t t) {
   RspState& s = rsp_state();
@@ -619,11 +652,12 @@ void rsp_commit(int64_t t, std::string R) {
     pybind11::gil_scoped_release nogil;
     std::lock_guard<std::mutex> lk(s.mu);
     if (s.failed.load()) why = "responder failed";
-    else if (!s.announced || s.step != (u64)t || s.parked) why = "commit out of order";
+    else if (!s.announced || s.step != (u64)t || s.parked || s.entry_open || s.stable_busy.load())
+      why = "commit out of order";
     else if (!rsp_frame_c(s, (u64)t, R)) why = "commit send failed";
     else {
       s.t = (u64)t; s.announced = false; ok = true;
-      if (s.want_idle) { s.want_idle = false; s.idle_busy.store(true); s.handoff.store(true, std::memory_order_release); }
+      if (s.want_idle) { s.want_idle = false; s.stable_busy.store(true); s.handoff.store(true, std::memory_order_release); }
     }
   }
   TORCH_CHECK(ok, "responder: ", why, " ", rsp_error(s));
@@ -659,7 +693,8 @@ void rsp_setup(int64_t gctl, int64_t pt, int64_t npages, int64_t G, int64_t nlan
                int64_t scratch, int64_t resp, int64_t wait_ns);
 std::tuple<pybind11::bytes, int64_t> rsp_run(std::string nonce, int64_t gate, int64_t has_gate);
 void rsp_start(int64_t fd);
-int64_t rsp_announce(int64_t t, std::string S);
+int64_t rsp_announce(int64_t t, std::string S, bool decode_entry);
+bool rsp_close_entry(int64_t t);
 void rsp_commit_gate_launch(int64_t stream, int64_t t);
 void rsp_commit(int64_t t, std::string R);
 void rsp_abort();
@@ -669,7 +704,8 @@ std::vector<int64_t> rsp_stages();
 std::vector<int64_t> rsp_stats();
 std::vector<int64_t> rsp_nonce_words_py(std::string msg);
 """
-FUNCTIONS = ["rsp_setup", "rsp_run", "rsp_start", "rsp_announce", "rsp_commit_gate_launch", "rsp_commit", "rsp_abort",
+FUNCTIONS = ["rsp_setup", "rsp_run", "rsp_start", "rsp_announce", "rsp_close_entry", "rsp_commit_gate_launch",
+             "rsp_commit", "rsp_abort",
              "rsp_stop", "rsp_last_error", "rsp_stages", "rsp_stats", "rsp_nonce_words_py"]
 
 _ext = {}
@@ -765,9 +801,13 @@ class Responder:
     def start(self, fd):
         self.x.rsp_start(fd)
 
-    def announce(self, t, S):
-        """Before the step's resets; returns ns waited for a reply between steps."""
-        return self.x.rsp_announce(t, S)
+    def announce(self, t, S, *, decode_entry=False):
+        """Before resets. Opt in only for stable decode steps with a matching close before model submission."""
+        return self.x.rsp_announce(t, S, decode_entry)
+
+    def close_entry(self, t):
+        """Drain any claimed entry reply, returning whether dispatch had to wait for one."""
+        return self.x.rsp_close_entry(t)
 
     def commit_gate(self, t):
         """Gate -1 on the current stream: after the forward, before the commit kernels."""

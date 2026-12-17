@@ -19,6 +19,13 @@ These are separate microbenchmarks and a reanalysis of archived traces. The orig
 | [Decode graph gaps](graph_gaps/README.md) | Locations of the long waits in both traces and a [paired synthetic test of the profiler](graph_probe/README.md) |
 | [Fused prefill operations](fused/README.md) | Query and key normalization, rotary embeddings, FP8 packing and the KV write, with complete and partial updates distinguished |
 
+## Optional worker changes tested in isolation
+
+Two [worker options](../live/COMBINED.md#optional-schedules) follow these studies.
+[Repeated prefill pauses](live_gemm/README.md) exercise the projection hook on full and partial chunks.
+[Decode preparation](decode_entry/README.md) tests the responder when a challenge races with model dispatch.
+The original serving results exclude both options.
+
 The [protocol](../SPEC.md#64-after-the-reply) allows the prover to continue as soon as the reply is sent. The [live responder](../live/responder.py) clears the local request word after sending. It does not need a witness acknowledgement. All waits below measure the opposite direction, from a local pause request to the GPU stopping.
 
 ## Method

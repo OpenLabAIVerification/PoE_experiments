@@ -129,11 +129,12 @@ class Image:
             raise ValueError("unknown filler source or account method")
         profile = FIXED_PROFILE if account == "fixed" else remainder.name(unit, filler)
         if combined.enabled(cut):
-            if (cut != combined.PLAN or filler != "bf512" or ingress_chunk != e.INGRESS_CHUNK
-                    or (calibration is not None) != (account == "profile")):
+            combined.validate(cut, unit)
+            combined.check_ingress(cut, ingress_chunk)
+            if filler != "bf512" or (calibration is not None) != (account == "profile"):
                 raise ValueError("incorrect combined configuration")
             if calibration is not None:
-                profile = combined.calibration(unit, calibration)
+                profile = combined.calibration(unit, calibration, cut)
         elif calibration is not None:
             raise ValueError("unexpected combined profile")
         if profile != FIXED_PROFILE and profile not in remainder.PROFILES:
@@ -176,6 +177,12 @@ class Image:
         self.stream = torch.cuda.Stream(priority=-1)
         self._mev = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
         self.seeds = seedfill.SeedFiller(self.kv, self.hid) if filler == "bf512" else None
+        self.publication = None
+        if combined.enabled(cut) and cut.get("commitment") == "staged":
+            from publication import Publication
+            self.publication = Publication(self)
+            if self.publication.chunk != cut["record_chunk"]:
+                raise ValueError("incorrect record group size")
         self.stages.append(snapshot("protocol buffers"))
         regs, pages, ranges = [], [], []
 

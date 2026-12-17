@@ -127,4 +127,7 @@ python "$lab/tables.py" --ct "$CT" "$out"/*.json
 
 ## Differences from the measured code
 
-The rows record the producing source digests and command. These experiments modify no live implementation.
+The rows record the producing source digests and command. The CPU tables pin the original hashes for
+`live/combined.py`, `live/online.py` and `live/transfer.py` at `1d7e658`. Those modules gained optional schedules
+after this study. The [coverage experiments](../../coverage_lab/README.md) include a later connector with
+prevalidated destination slots and a separate range for longer transfers.

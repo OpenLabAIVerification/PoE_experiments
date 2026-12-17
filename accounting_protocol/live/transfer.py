@@ -76,6 +76,28 @@ def receive_rows(kv, parts, chunk, gate=None):
             gate(k)
 
 
+def check_pull(plan, meta):
+    """Reconcile the connector with the prepared copy before opening the step."""
+    parts = plan["parts"]
+    if (meta.sources.keys() != meta.reqs_to_fill.keys() or len(meta.sources) != len(parts)
+            or any(not blocks or len(blocks)*e.BS != n for ((blocks,), n) in meta.reqs_to_fill.values())):
+        raise ValueError("inconsistent import metadata")
+    prepared = plan["prepared"]
+    if not parts:
+        if prepared is not None:
+            raise ValueError("unannounced copy")
+        return
+    slots, lengths, inputs = prepared
+    if (lengths != [len(s) for _, s in parts] or len(slots) != sum(lengths)
+            or inputs != [plan["pull"].inputs[k] for k, _ in parts]+[(None, 0)]):
+        raise ValueError("inconsistent prepared sources")
+    start = 0
+    for _, s in parts:
+        if not np.array_equal(s, slots[start:start+len(s)]):
+            raise ValueError("inconsistent prepared slots")
+        start += len(s)
+
+
 class HostKVConnector(DecodeBenchConnector):
     def __init__(self, vllm_config, role, kv_cache_config):
         super().__init__(vllm_config, role, kv_cache_config)
@@ -115,6 +137,8 @@ class HostKVConnector(DecodeBenchConnector):
                 transfers.append((m.sources[rid], n))
             return
         plan, step = step, None
+        if plan.get("pull") is not None:
+            check_pull(plan, m)
         # Copy exactly what the step announced, in its row order: the same sources and blocks as the scheduler's.
         fills = {int(blocks[0]): (m.sources[rid], list(blocks)) for rid, ((blocks,), n) in m.reqs_to_fill.items()}
         if len(fills) != len(plan["parts"]) or any(
@@ -123,8 +147,13 @@ class HostKVConnector(DecodeBenchConnector):
             raise ValueError("incoming KV differs from the announced rows")
         if plan["parts"]:
             ev = [torch.cuda.Event(enable_timing=True) for _ in range(2)]
+            if plan.get("pull") is not None:
+                plan["dispatch"].load()
             ev[0].record()
-            receive_rows(self.kv, plan["parts"], plan["chunk"], plan["gate"])
+            if plan.get("pull") is None:
+                receive_rows(self.kv, plan["parts"], plan["chunk"], plan["gate"])
+            else:
+                plan["pull"].receive(self.kv, plan["prepared"], plan["chunk"], plan["gate"])
             ev[1].record()
             rows = sum(len(slots) for _, slots in plan["parts"])
             plan["log"].append((plan["t"], rows, len(e.chunks(rows, plan["chunk"])), ev))

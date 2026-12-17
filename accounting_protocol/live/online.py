@@ -11,6 +11,8 @@ import torch
 
 import b3k
 import combined
+import decode_entry
+import dispatch
 from image import AGES, KV_BYTES
 from responder import Responder
 from state import Schedule
@@ -42,8 +44,25 @@ class Online:
         self.offsets = [0]
         self.times, self.intervals = [], []
         self.rows = self.injected = 0
-        self.combined = combined.enabled(image.public["engine"].get("decode_attention_cut"))
+        plan = image.public["engine"].get("decode_attention_cut")
+        self.combined = combined.enabled(plan)
         self.responder = Responder.for_image(image, gates, p2=self.combined)
+        self.entry = None
+        self.entry_requested = self.combined and unit == "decode" and plan.get("decode_entry") is True
+        if self.entry_requested:
+            combined.validate(plan, unit)
+            if decode_entry.supported(self.runner):
+                self.entry = decode_entry.Entry(self.responder)
+        self.dispatch = self.pull = None
+        if self.combined and plan.get("late_dispatch"):
+            from ingress import Pull
+            combined.validate(plan, unit)
+            if not decode_entry.supported(self.runner) or image.publication is None:
+                raise RuntimeError("coverage requires the pinned synchronous V1 runner")
+            self.dispatch = dispatch.Dispatch()
+            self.pull = Pull(transfer.host, image.kv)
+            self.pull.warm()
+            image.publication.warm(gates._ptr)
         # Diagnostics: per step the resets' stream time, and the lowest free device memory between steps.
         self.resets, self.low, self.clock = [], None, []
         self._rev = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
@@ -53,22 +72,18 @@ class Online:
             if self.combined and k % 64 == 0:
                 gates.checkpoint()
         self.reset_gate = lambda k: chunk_gate(combined.RESET_BASE + k, k)
-        self.ingress_gate = lambda k: chunk_gate(k, k)
+        self.ingress_gate = lambda k: chunk_gate(combined.pull_gate(k) if self.pull is not None else k, k)
         self.ingress = []
 
-    def begin(self, so):
-        start = self.begin_ns = time.perf_counter_ns()
-        r, p = self.runner, self.placement
-        ev = p.end(so, r.input_batch, p.begin(so))
-        tokens = r.input_ids.np[:so.total_num_scheduled_tokens]
-        step = self.schedule.make(ev, self.sessions, tokens)
-        sched = step.announcement(self.image.kp, self.prev)
-        self.responder.check()
-        if self.pending is not None or step.t != self.t+1:
-            raise RuntimeError("expected synchronous single-step engine")
+    def _announce(self, step, sched, so):
+        before = time.perf_counter_ns()
+        if self.dispatch is not None:
+            self.dispatch.entering()
         # Waits only while a reply between steps is being answered.
-        self.responder.announce(step.t, sched)
-        self.pending = step
+        if self.entry is None:
+            self.responder.announce(step.t, sched)
+        else:
+            self.entry.announce(step, sched, so)
         # Connector ingestion and the model follow on this same stream.
         host = time.perf_counter_ns()
         self._rev[0].record()
@@ -78,6 +93,22 @@ class Online:
             self.image.reset(step.rs)
         self._rev[1].record()
         self.reset_host_ns = time.perf_counter_ns() - host
+        self.before_ns += time.perf_counter_ns() - before
+
+    def begin(self, so):
+        start = self.begin_ns = time.perf_counter_ns()
+        self.before_ns = 0
+        r, p = self.runner, self.placement
+        ev = p.end(so, r.input_batch, p.begin(so))
+        tokens = r.input_ids.np[:so.total_num_scheduled_tokens]
+        step = self.schedule.make(ev, self.sessions, tokens)
+        sched = step.announcement(self.image.kp, self.prev)
+        self.responder.check()
+        if self.pending is not None or step.t != self.t+1:
+            raise RuntimeError("expected synchronous single-step engine")
+        self.pending = step
+        if self.dispatch is None:
+            self._announce(step, sched, so)
         # The connector (transfer.py) copies the received rows in this order, with a pause gate after each chunk.
         if step.ni and not so.has_sync_kv_loads:
             raise RuntimeError("incoming KV would be copied after the forward")
@@ -88,30 +119,52 @@ class Online:
         chunk = self.image.ingress_chunk
         if self.combined:
             chunk = combined.ingress_width(step.ni, chunk)
-        if self.gates.cut is not None and self.gates.cut.plan.get("gemm_gates") and chunk and step.ni > 803*chunk:
+        if (self.pull is None and self.gates.cut is not None and self.gates.cut.plan.get("gemm_gates")
+                and chunk and step.ni > 803*chunk):
             raise ValueError("incoming gate would overlap the first QKV gate")
         transfer.step = dict(t=step.t, parts=parts, chunk=chunk, gate=self.ingress_gate,
                              log=self.ingress)
+        if self.dispatch is not None:
+            transfer.step.update(dispatch=self.dispatch, pull=self.pull,
+                                 prepared=self.pull.prepare(parts) if parts else None)
+            self.image.publication.prepare(step)
+            # Keep v2's early, answerable entry for clean decode. For every other
+            # step, prepare everything possible before announcing and resetting.
+            clean = self.entry is not None and decode_entry.stable(step, so)
+            self.dispatch.arm(bool(parts), None if clean else lambda: self._announce(step, sched, so))
+            if clean:
+                self._announce(step, sched, so)
         self.sampled = len(ev["write"])
         self.before_ns = time.perf_counter_ns() - start
 
     def finish(self):
         step, r = self.pending, self.runner
+        if self.dispatch is not None:
+            self.dispatch.finish()
+            if transfer.step is not None:
+                raise RuntimeError("connector did not consume this step")
+        if self.entry is not None and self.entry.t is not None:
+            raise RuntimeError("model dispatch skipped the decode entry close")
         n = len(step.rows) - step.ni
         hidden = r.execute_model_state.hidden_states[:n]
         start = time.perf_counter_ns()
         # Gate -1 on the forward's stream, then the commit kernels: a nonce that reaches the
         # prover before the GPU passes it is answered at -1, with the state before the commit.
-        self.responder.commit_gate(step.t)
-        ledger = self.image.commit(step, hidden)
+        if self.dispatch is None:
+            self.responder.commit_gate(step.t)
+            ledger = self.image.commit(step, hidden)
+        else:
+            ledger, chain = self.image.publication.commit(step, hidden, self.prev, self.responder, self.gates._ptr)
         # The commit synchronizes the forward's stream: with the native responder there is no separate
         # synchronization after the forward, so this clock point includes the commit kernels.
         synced = time.perf_counter_ns()
         if self.check:
             for i, x in enumerate((r.positions, r.input_ids.gpu, r.input_batch.block_table[0].slot_mapping.gpu), 1):
                 np.testing.assert_array_equal(x[:n].cpu().numpy(), step.rows[-n:, i])
-        self.prev = step.commit(self.image.kp, self.prev, ledger)
+        self.prev = step.commit(self.image.kp, self.prev, ledger) if self.dispatch is None else chain
         self.responder.commit(step.t, self.prev)
+        if self.dispatch is not None:
+            self.dispatch.published()
         self.t, self.pending = step.t, None
         rs = step.rs
         self.resets.append((step.t, len(rs), int(np.count_nonzero(np.diff(rs) != 1)) + 1 if len(rs) else 0,
@@ -141,14 +194,21 @@ class Online:
 
         def execute(*args, **kwargs):
             try:
+                if self.dispatch is not None:
+                    dispatch.preflight(args[0] if args else kwargs.get("scheduler_output"))
                 result = original(*args, **kwargs)
                 self.finish()
                 return result
             except BaseException:
                 self.responder.abort()  # never leave a forward parked or a reply waiting
                 raise
+            finally:
+                if self.dispatch is not None:
+                    self.dispatch.published()
 
-        with (self.out / "steps.bin").open("xb") as self.file:
+        entry = self.entry.installed(r) if self.entry is not None else contextlib.nullcontext()
+        delayed = self.dispatch.installed(r) if self.dispatch is not None else contextlib.nullcontext()
+        with (self.out / "steps.bin").open("xb") as self.file, entry, delayed:
             self.link = Link(self.out / "witness.log", self.prev, layout=self.image.layout, m=0,
                              rate_hz=self.rate, reader=False)
             self.responder.start(self.link.socket.fileno())
@@ -198,10 +258,20 @@ class Online:
         with (self.out / "coverage.bin").open("xb") as f:
             coverage.tofile(f)
         avg = lambda values: float(np.average(values, weights=dt))
+        stats = self.responder.stats()
+        if self.dispatch is not None:
+            stats.update(announced_at_import=self.dispatch.imports, announced_at_model=self.dispatch.models,
+                         steps_with_gc_deferred=self.dispatch.deferred)
+        if self.entry_requested:
+            stats["entry_supported"] = self.entry is not None
+        if self.entry is not None:
+            s = self.stages
+            stats.update(entry_steps=self.entry.steps, entry_waits=self.entry.waits,
+                         entry_replies=int(((s[:, 1] == 1) & (s[:, 2] == 804) & (s[:, 11] == -1)).sum()))
         # after_ms: from the end of the forward's enqueue to the commit sent, so it includes the forward's tail
         # on the GPU (until the native responder, it started after a synchronization with the forward).
         return dict(receipt=receipt, commitments=self.t, rows=self.rows, injected=self.injected,
-                    responder=dict(kind="native_p2" if self.combined else "native", **self.responder.stats()),
+                    responder=dict(kind="native_p2" if self.combined else "native", **stats),
                     interval_bytes=coverage.nbytes, max_step_ms=float(dt.max()/1e6), step_ms=quantiles(dt/1e6),
                     reset_slots=self.schedule.reset, rate_hz=self.rate, challenges=len(ms),
                     gates=dict(Counter(str(g) for g in self.pauses)), reply_ms=quantiles(ms),

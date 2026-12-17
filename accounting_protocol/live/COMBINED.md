@@ -8,6 +8,8 @@ How much throughput does a worker retain when it accounts for memory, commits ev
 
 This is a single-node simulation with separate prefill and decode runs. Both use a real GPU, real model weights and prompts, continuous batching and a local witness process. The decode side imports saved FP8 KV and the first token of each request from the [prepared bank](README.md#run-locally). There is no live network handoff or zero-knowledge proof. The verifier has plaintext access to the private replay data and the same incoming bank.
 
+The serving results below use the original `--combined` schedule. The [optional schedules](#optional-schedules) added later have separate microbenchmark results.
+
 ## Prefill results
 
 On the 400 W H100 NVL the live worker processed **6.28% more prefill tokens per second** across two interleaved pairs. This measures the complete worker and scheduler. The individual kernels' contributions remain unresolved. Each configuration received the same 64 requests, including fresh prompts and extensions, with up to 24 clients and 30,721 tokens of context. Each run processed 488,159 new tokens and received 561,152 earlier KV rows. All 64 first-token outputs agreed across all four runs.
@@ -178,7 +180,51 @@ python live/combined_report.py "$private/report.html"
 
 The last two commands read the [shipped rows](../results/combined) on a CPU by default. To analyze the new runs, set `export POE_COMBINED_ROWS="$rows"` before those commands. Timings and reset counts come from `live/filler_rows.py`, which publishes summaries and timing arrays only. The audit rows link to their serving jobs by receipt. They disclose counts and response matches without publishing the private replay data.
 
+## Optional schedules
+
+[Serving](serve.py) accepts one additional flag for each role. These paths have been exercised with isolated operations and CPU checks. Full inference, memory calibration and verifier replay with these options remain unmeasured.
+
+The experimental [coverage schedule](../coverage_lab/README.md) uses `--combined --coverage` for either role.
+It includes the role's option below. A reduced FA3 graph experiment faulted during memcheck and was removed.
+The replacement uses eager retries and still needs GPU validation. The serving results above use the original schedule.
+
+| Live worker flags | When it can answer | Remaining wait |
+|---|---|---|
+| `--unit prefill --combined --repeat-gemm` | [Large FP8 projections](../interrupt_lab/live_gemm/README.md) can stop again while resuming, including on an irregular last chunk. A CUDA graph repeats the unfinished work until all output tiles are complete. | Small and unsupported projections keep a gate after stock CUTLASS. A request past the last check waits for the next gate. |
+| `--unit decode --combined --decode-entry` | During [preparation](../interrupt_lab/decode_entry/README.md) of an eligible decode step, after announcement and before the worker calls `_model_forward`. | Steps with resets, imports or other possible writes use the usual gates. A request arriving after the worker closes this window can still wait through graph submission and the first QKV projection. |
+
+Both use `--mode live`. [The recorded schedule](combined.py) selects dispatch on replay. The verifier rejects a schedule for the wrong role. Repeat passes keep the projection's gate ID because the projection only changes temporary outputs. During eligible decode preparation, the challenged bytes already match the first QKV gate (804). The responder claims that state under the announcement lock and uses the same witness nonce and gate binding as at the GPU gate. The host may continue preparing inputs while the responder works. It closes the window under the same lock and waits for any claimed reply before submitting the model. The step cannot start writing KV while the responder reads it.
+
+Each variant needs its own fixed-budget reference before using `--account profile`. Old profiles remain valid for the original schedule. Check `dispatch.projections.repeat_dispatch` for prefill graph counts and `protocol.responder.entry_supported`, `entry_steps`, `entry_waits` and `entry_replies` for decode. The witness transcript intentionally uses the same gate for both ways of answering before the first KV write.
+
+### Which earlier decode steps could benefit?
+
+In the earlier [event-only runs](../interrupt_lab/graph_gaps/README.md) on the 400 W H100 NVL at 4 Hz, 2,736 of 2,811 steps per run (97.33%) had neither a reset nor a KV import. Every reply at the first QKV gate met those two conditions. The [archived timings](../results/interrupt_lab/decode_entry/historical.json) lack the exact dispatch instant and some scheduler flags. These counts give an upper limit on opportunities. They cannot establish how many delays the new path would have prevented.
+
+| Job | Gate 804 replies | Host wait median / max, ms | Waits ≥1 ms |
+|---|---:|---:|---:|
+| [d1](../results/commit_time/d1.json) `local-20261217-120427-2858770` | 13 | 0.439 / 0.953 | 0 |
+| [d2](../results/commit_time/d2.json) `local-20261217-121332-2861807` | 22 | 0.584 / 1.614 | 7 |
+
+From `accounting_protocol`, run the CPU checks and reproduce the screen above. The optional extraction checks private archive hashes against the published graph analysis before writing only challenge indices and elapsed times with provenance.
+
+```bash
+PYTHONPATH=live:src python live/schedule_test.py
+PYTHONPATH=live:src python live/gemm_stop_test.py
+PYTHONPATH=live:src python interrupt_lab/decode_entry/test_cpu.py
+python interrupt_lab/decode_entry/history.py
+python interrupt_lab/decode_entry/tables.py
+python interrupt_lab/live_gemm/tables.py
+if [ -n "${CT:-}" ]; then
+    out=$(mktemp -d)
+    python interrupt_lab/decode_entry/history.py --extract "$CT" "$out/historical.json"
+    cmp "$out/historical.json" results/interrupt_lab/decode_entry/historical.json
+fi
+```
+
 ## Differences from the measured code
+
+The optional schedules postdate all serving measurements here. Their flags default to off. The host responder now has a claim and close operation for decode preparation, and the GEMM dispatcher can select a separate repeatable implementation. The recorded settings, gate IDs and memory profile names for the original runs are preserved.
 
 The first diagnostic, `pc01`, predates the submission window in `live/serve.py`, `live/online.py` and `live/gates.py`. Omitting `--submission-window` retains unbounded host submission. Its original timing sidecar is preserved. The last two native timing columns are provided separately in `pc01.native.json`. The chosen reset check `pc01-check` predates the `slowest` selection option in `live/audit.py`. It selected a specific challenge ID. Neither change alters the verifier's reconstruction. The table script checks the recorded source hashes and reports differences.
 

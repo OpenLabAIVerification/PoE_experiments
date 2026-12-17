@@ -29,6 +29,9 @@ def args():
     p.add_argument("--burst", action="store_true", help="admit the initial decode queue in one step")
     p.add_argument("--peers", type=int, default=1, help="paired.sh cohort size, includes this worker")
     p.add_argument("--combined", action="store_true", help="integrated FlashAttention, GEMM, p2 and bf512 schedule")
+    p.add_argument("--coverage", action="store_true", help="use the experimental role-specific combined v3 schedule")
+    p.add_argument("--repeat-gemm", action="store_true", help="allow further pauses during combined prefill GEMM resumes")
+    p.add_argument("--decode-entry", action="store_true", help="answer during combined decode preparation on stable steps")
     p.add_argument("--submission-window", type=int, default=0,
                    help="eager prefill checkpoints before waiting for a CUDA event, 0 to disable")
     p.add_argument("--calibration", type=Path, help="trusted fixed-budget summary for the combined memory profile")
@@ -38,24 +41,39 @@ def args():
                    help="the verifier's filler: bytes kept in a pinned host copy, or generated on the GPU from a seed")
     p.add_argument("--account", choices=("fixed", "profile"), default="fixed",
                    help="pad and account check: a fixed remainder, or the unit's measured profile (bf512 only)")
-    p.add_argument("--ingress-chunk", type=int, default=e.INGRESS_CHUNK,
+    p.add_argument("--ingress-chunk", type=int,
                    help="incoming KV rows per chunk, a pause gate after each; 0: one copy, no gates (live/README.md)")
     p.add_argument("--eager-modules", action="store_true",
                    help="CUDA_MODULE_LOADING=EAGER: load every kernel when CUDA starts (live/README.md)")
     a = p.parse_args()
+    if a.coverage and (not a.combined or a.repeat_gemm or a.decode_entry):
+        p.error("--coverage requires --combined and already includes the role-specific v2 changes")
+    width = combined.PULL_ROWS if a.coverage else e.INGRESS_CHUNK
+    if a.ingress_chunk is None:
+        a.ingress_chunk = width
     if (not 1 <= a.peers <= 8 or a.requests <= 0 or a.rate <= 0 or (a.check and a.mode != "live")
             or a.ingress_chunk < 0 or a.ingress_chunk % e.BS):
         p.error("invalid run configuration")
     if a.cut is not None and (a.mode != "live" or a.unit != "decode"):
         p.error("the attention cut is for the live decode unit")
-    if a.combined and (a.mode != "live" or a.cut or a.filler == "host" or a.ingress_chunk != e.INGRESS_CHUNK):
+    if a.combined and (a.mode != "live" or a.cut is not None or a.filler == "host" or a.ingress_chunk != width):
         p.error("--combined requires live mode, bf512 and the combined ingress and attention schedule")
+    if a.repeat_gemm and not (a.combined and a.unit == "prefill"):
+        p.error("--repeat-gemm requires combined prefill")
+    if a.decode_entry and not (a.combined and a.unit == "decode"):
+        p.error("--decode-entry requires combined decode")
     if a.submission_window < 0 or a.submission_window and not (a.combined and a.unit == "prefill"):
         p.error("--submission-window requires combined prefill")
     if bool(a.calibration) != (a.combined and a.account == "profile"):
         p.error("use --calibration exactly for --combined --account profile")
     a.filler = a.filler or ("bf512" if a.combined else "host")
     a.plan = dict(combined.PLAN) if a.combined else None
+    if a.coverage:
+        a.plan = dict(combined.COVERAGE[a.unit])
+    if a.repeat_gemm:
+        a.plan = dict(combined.REPEAT_PLAN)
+    if a.decode_entry:
+        a.plan = dict(combined.ENTRY_PLAN)
     if a.cut is not None:
         import cut
         a.plan = cut.parse(a.cut)
@@ -104,7 +122,7 @@ def run(a):
     here = Path(__file__).parent
     files = rowmeta.src_files() + [here / "job.sh", here / "seedfill.cu", here.parent / "reset_lab" / "fill.cu"]
     if a.combined:
-        files += combined.sources()
+        files += combined.sources(a.plan)
     paths = {str(a.bank): "<BANK>", str(a.out): "<OUT>"}
     if a.calibration:
         paths[str(a.calibration)] = "<CALIBRATION>"
@@ -174,6 +192,10 @@ def run(a):
         row["protocol"] = stats
         if a.combined:
             row["dispatch"] = gates.cut.report()
+            if a.coverage:
+                from dispatch import observations
+                row["dispatch_check"] = observations([v[-1] for v in observer.intervals], stats["responder"],
+                                                     row["warm_dispatch"], row["dispatch"])
         row["end_detail"] = image.detail()
     row["work"] = result
     row["meta"] = rowmeta.recheck(meta, __file__, files)

@@ -75,4 +75,7 @@ POE_INTERRUPT_ROWS="$out" python interrupt_lab/commit_gate/tables.py check02 pil
 
 ## Differences from the measured code
 
+The CPU tables pin the original hashes of `live/combined.py`, `live/image.py` and `live/responder.py`
+at `1d7e658`. Their subsequent changes for optional schedules are outside this study.
+
 The [first reduced check](../../results/interrupt_lab/commit_gate/check01.json) predates the explicit commitment frame in the forced pair and prewarming the two gate launch paths. The first pilot attempts stopped at host-side checks. One waited for that missing frame. The other saw unexpected frame order at cold startup. After prewarming, the [first completed pilot](../../results/interrupt_lab/commit_gate/pilot03.json) used the original per-run metadata clear. The later fixture batches these clears and expands the decode placements. The [reduced check](../../results/interrupt_lab/commit_gate/check02.json), [second completed pilot](../../results/interrupt_lab/commit_gate/pilot04.json) and [timed job](../../results/interrupt_lab/commit_gate/main01.json) used the current measured sources. The CPU tables check the earlier source hashes separately. No live worker, protocol or verifier files changed.

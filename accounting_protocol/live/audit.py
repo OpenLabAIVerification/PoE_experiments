@@ -154,7 +154,11 @@ def choose(challenges, cids, samples):
 def run(a):
     # The run's decode attention cut, a dispatch setting of its setup record: installed before the engine starts, so
     # the replay's graphs cut as the run's did. The opened record is checked against the logged commitment below.
-    plan = json.loads((a.run / "layout.json").read_bytes())["engine"].get("decode_attention_cut")
+    engine_record = json.loads((a.run / "layout.json").read_bytes())["engine"]
+    plan = engine_record.get("decode_attention_cut")
+    if combined.enabled(plan):
+        combined.validate(plan, a.unit)
+        combined.check_ingress(plan, engine_record.get("ingress_chunk"))
     cutter = None if plan is None else Cut(plan).install()
     st = read_witness(a.run / "witness.log", a.receipt,
                       None if plan is None else legal_gates(plan, e.LAYERS, e.BATCH, STRIDE))
@@ -181,7 +185,7 @@ def run(a):
     here = Path(__file__).parent
     files = rowmeta.src_files() + [here / "job.sh", here / "seedfill.cu", here.parent / "reset_lab" / "fill.cu"]
     if combined.enabled(plan):
-        files += combined.sources()
+        files += combined.sources(plan)
     argv = ["<RUN>", "<RESULT>", "--unit", a.unit, "--receipt", "<RECEIPT>"]
     if a.calibration:
         argv += ["--calibration", "<CALIBRATION>"]
