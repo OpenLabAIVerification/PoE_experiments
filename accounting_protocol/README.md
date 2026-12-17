@@ -1,5 +1,9 @@
 # Accounting for every byte of GPU memory while serving: a protocol emulated in a harness on one H100 NVL, with vLLM observed (Qwen3-32B)
 
+> **[Live FP8 vLLM demo](live/README.md)** implements the accounting path inside real Qwen3 serving.
+> It runs prefill and decode independently, accepts host KV over PCIe and checks selected challenges on
+> a fresh worker. The original emulation and tracing results below retain their original scope.
+
 ## Question
 Can a prover that serves Qwen3-32B on one GPU give a verifiable account of all of that GPU's memory, under the seven
 requirements of `REQUIREMENTS.md`? **R1** every class of memory has its own answer (weights, active KV, inactive KV,
@@ -528,6 +532,14 @@ keeps its own scratch in buffers the rerun overwrites, so it needs no more memor
   unit (`kv_age` 256): 0.16–0.32%. Witness response, nonce to reply: median 2.4–3.2 ms. On the prefill unit, whose
   steps are long, a challenge that arrives while the prover finishes a step that already had one waits for that step
   (the harness parks a forward once; 136 and 62 queued): p99 689–713 ms there, 14–41 ms on the decode unit.
+- **Stale tails (computed from the unit traces: `scripts/tail_resets.py`, row `tail_resets/tail_resets.json`, the
+  table after section 20).** Under the age rule, tails are a negligible part of the resets. None on the prefill unit:
+  `kv_age` 0 resets a freed block in the step after its release, and vLLM binds it again only about 10 steps later,
+  so it holds filler by then. 151 and 314 slots on the decode unit, 0.17% and 0.31% of its resets, in 1 of 17,078 and
+  3 of 43,289 steps: generation writes a tail long before it is 256 steps old. Padding every bound block's stale slots
+  at the bind instead (an alternative rule) would cost nothing on the prefill unit (104 and 0 slots) but 951,083 and
+  988,212 slots on the decode unit, 249.3 and 259.1 GB (0.342 and 0.167 GB/s): about ten times the rule's resets
+  there (23.1 and 26.4 GB).
 - **Storage (R5).** The prover keeps 4.2–565.6 KB of metadata per step, 10.2–38.0 GB per GPU-day at the traced rates.
   Records, 32 B per write, are 2.3–261.9 KB of it. The reset and restore lists (0.0–79.4 KB) could go: the verifier
   recomputes them from the rule, and only checks the kept ones against it.
@@ -634,6 +646,7 @@ keeps its own scratch in buffers the rerun overwrites, so it needs no more memor
 | `scripts/attribution_test.py`, `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py`, `cheat_ctx_test.py`, `sanitize_*.sh`, `sanitizer_summary.py` | GPU tests on a small image; kernel checks against host replays; compute-sanitizer runs |
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh`, `pause_graph.py`, `relocate.py`, `gpu_free.sh` | context floor; setup-only account checks; gates in the stand-in forward; relocation timing; the free-GPU check |
 | `tables.py` | the tables of this README from `results/`; section 0 compares every row's recorded code with the shipped code |
+| `reset_lab/` | verifier filler generated on the GPU from a seed instead of the host copy: generators, a cheater's rebuild, chunk latency against the reply, the undetected share from the cost model (kernels on two boards, not integrated; rows `results/reset_lab/`; its own README) |
 | `baseline/`, `anomalies/` | ceilings, commit and gate costs, the estimates over vLLM's time (`baseline/tables.py`); rechecks with interleaved rounds (`anomalies/tables.py`) |
 | `results/` | `harness/layout_board_{a,b}` and `challenge_stall/layout_r6_1hz_board_{a,b}` (current); `harness/v1trace_setup_board_{a,b}` and `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` (previous measurement); `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (before the setup record); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `age_limit/`, `offline_evidence_layout/` (current), `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
 

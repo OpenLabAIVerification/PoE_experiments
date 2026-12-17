@@ -4,6 +4,10 @@ Proof-of-Exhaustion (PoE) asks an accelerator to show, with timed memory challen
 declared model weights, so that no undeclared workload can hide in it. This repository holds the research behind the rotation-based design: what a
 function-preserving rotation of the weights costs in model quality, whether a prover that skips the rotated weights is
 detectable in its outputs, and how timed memory challenges on the rotated weights hold up against a cheater.
+Two later lines of work widen it: an accounting protocol for all of a serving GPU's memory (weights, KV cache,
+activations and the rest), emulated on an H100 NVL with schedules recorded from vLLM
+([`accounting_protocol/`](accounting_protocol/)); and encodings of weights and KV that a cheater can't keep compressed
+([`incompressible_encodings/`](incompressible_encodings/)).
 
 Every number was measured on one H100 SXM 80 GB (700 W cap) unless marked otherwise. Each study folder has a README
 (question, answer, tables, how to rerun) and, where there is one, an analysis notebook that reads the saved rows and
@@ -17,7 +21,7 @@ asks the same question with a filler state; here the challenged state is the ser
 | | |
 |---|---|
 | **Claim** | Timed, not cryptographic: during a challenge, the declared model weights are resident in the accelerator's HBM in their committed format. A prover that stored them in less space must fetch, decompress or rebuild the challenged bytes, and every such route measured or bounded here takes longer than the honest response plus the margin. |
-| **Setting** | One H100 SXM 80 GB (700 W cap) and Qwen3 models (8B and 32B; the challenges on Qwen3-32B's MLP shapes, 128 layers). The weights are committed after function-preserving transforms chosen by the verifier (a residual Haar rotation and a neuron-side transform) and quantisation. The verifier holds the declared table, sends a fresh key, and recomputes the response. |
+| **Setting** | One H100 SXM 80 GB (700 W cap) and Qwen3 models (8B and 32B; the challenges on Qwen3-32B's MLP shapes, 128 layers). The weights are committed after function-preserving transforms chosen by the verifier (a residual Haar rotation and a neuron-side transform) and quantisation. The verifier holds the declared table, sends a fresh key, and recomputes the response. The accounting protocol and the incompressible-encodings study ran on H100 NVL boards (400 W cap). |
 | **Adversary** | The operator, who wants HBM for an undeclared workload. It knows the protocol and the transforms, and may repack or compress the committed weights, offload them to host memory, store a compact form plus corrections and rebuild the declared weights online, or skip the rotated weights and rotate the activations instead. |
 | **Mechanism** | The transforms, folded in before quantisation, make a rebuild from a compact form cost extra operations per weight and leave a correction diff to store ([`cheating/`](cheating/)); the committed formats leave 0.71% (prefill) and 0.37% (decode) to repack by an order-0 estimate; the challenge reads verifier-selected bytes of the declared table and returns a keyed hash within the honest time plus a margin ([`memory_challenges/`](memory_challenges/)). |
 | **Success criterion** | The honest prover answers close to the read-only time (lane chain: 1.03–1.05× the read-only chain for 2.6–5.2 GB), loses little quality and decode speed to the transforms, and pauses serving quickly; every cheater route is slower than the deadline, measured or by a hard-limit model that counts every byte moved and every operation at peak rates. |
@@ -54,11 +58,13 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 8. **Incompressible encodings in decode.** At the H100 NVL's 400 W cap no costed encoding meets 1.2× in decode, even
    in the best case; prefill meets it from about 512–2,048 tokens per pass. How much memory a cheater may free
    undetected is not decided. [`incompressible_encodings/`](incompressible_encodings/)
-9. **The serving accounting protocol is an emulation** (added 2026-12-14). Its harness replays vLLM's recorded steps
-   with stand-in KV bytes and a stand-in forward pass; no proof system is built (the proof's statement is checked in
-   the clear); its shares of serving time are estimates against vLLM's step times, not a run inside vLLM; the pause
-   gates and, on a busy prefill unit, the age limit's resets are its largest online costs; and a GPU's NVLink domain
-   is not yet challenged as a whole.
+9. **The serving accounting protocol is an emulation** (added 2026-12-14, updated 2026-12-16). Its harness replays
+   vLLM's recorded steps with stand-in KV bytes and a stand-in forward pass; no proof system is built (the proof's
+   statement and the replay are checked in the clear); the verifier's replay on the real model is estimated from the
+   traces, not run; its shares of serving time are estimates against vLLM's step times, not a run inside vLLM; the
+   pause gates and, on a busy prefill unit, the age limit's resets are its largest online costs; how much KV can
+   leave the GPU unseen and whether reply deadlines transfer across boards are parked; and a GPU's NVLink domain is
+   not yet challenged as a whole.
    [`accounting_protocol/`](accounting_protocol/)
 
 ## Decisions
@@ -75,6 +81,9 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 | 2026-12-14 | Add the serving accounting protocol as an emulation: the verifier sees only commitments, every commit's update is checked at each challenge (the prover's history stays bounded), the activation workspace is challenged as it is and attributed offline, and the batching staging buffer is declared rather than challenged. |
 | 2026-12-15 | Incompressible encodings: the verifier holds no weights and sees no plaintext; a cheater may rebuild after the challenge arrives; success is realistic serving below 1.2× the plain time (below 1.5× partial), and only a serving measurement counts. |
 | 2026-12-15 | Incompressible encodings as a top-level study (`incompressible_encodings/`), with the 7 Dec record included. |
+| 2026-12-15 | Accounting protocol: one commit per engine step (no grouped decode commits); the prover holds its public record (layout, engine settings, where the verifier's filler lies, the account profile) and commits to it at setup. |
+| 2026-12-15 | Accounting protocol, revised: no draw after the reply; verification by replaying the committed inference behind the memory at a challenge and rerunning the whole challenge; an age limit per KV slot and on the workspace (prefill unit 0 steps, decode unit 256), stale content reset to the verifier's filler; scheduler events in the chain value; records kept; no reply deadline, response times reported. KV moved off the GPU and deadlines across boards are parked. |
+| 2026-12-16 | Accounting protocol: the second source, `dynamic_hbm/` of the Codex branch that observed vLLM, archived unchanged inside the study (`accounting_protocol/second_source/`) instead of kept as a branch. |
 
 ## Layout
 The studies follow the argument in three steps: what the rotation costs an honest prover, what a cheater gains and how
@@ -107,11 +116,12 @@ all of a serving GPU's memory, with the memory challenge as one part.
 | [`memory_challenges/lane_chain/`](memory_challenges/lane_chain/) | A lane-chained challenge without a global barrier, optimised for cache hardness: how close to the read-only time, and the final design |
 | [`memory_challenges/comparison/`](memory_challenges/comparison/) | How do two external memory-challenge designs compare with ours, like for like on the same H100? |
 | [`memory_challenges/serving/`](memory_challenges/serving/) | The challenge during busy vLLM serving: how fast can inference pause, what are the response times by serving phase, and what does an interruptible DeepGEMM change? |
+| [`memory_challenges/network_rtt/`](memory_challenges/network_rtt/) | CPU-to-GPU round trips with concurrent UDP listeners: can an extra CPU reader prevent millisecond delays when a listener loses its CPU? (a CPU-only witness; a responder on a GPU that serves inference) |
 
 **All of memory**
 | Folder | Question |
 |---|---|
-| [`accounting_protocol/`](accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, claims checkable offline; its online cost estimated against vLLM's step time |
+| [`accounting_protocol/`](accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, an age limit on inactive KV, claims checkable offline by replaying the committed inference; its online cost estimated against vLLM's step time |
 
 **Incompressible encodings**
 | Folder | Question |
@@ -186,7 +196,7 @@ paths specific to the original server are replaced by placeholders (`<venv>`, `<
 - **Identifiers replaced.** In every row, log, README and release asset, the original host names are replaced by
   `sxm-node` (the H100 SXM server of almost every run), `nvl-node` (an H100 NVL) and `rtx-node` (an RTX server), the
   node IP by `<node-ip>`, and the GPU UUIDs by `GPU-01` to `GPU-09` (one label per physical GPU, the same in every
-  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before.
+  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before. The accounting protocol's rows (2026-12-14/16) name no host and label their two H100 NVL boards `board a` and `board b` (`accounting_protocol/README.md`, Setup).
 - **Labels kept from the original runs:** "M1" = quality (M1a FP8, M1b INT4, M1c gpt-oss MXFP4), "M2" = detectability;
   in the memory-challenge files "red" = the attacker, "blue" = the defender, "referee" = the exercise's judge; `rt_*`
   module names in the challenge rows; `cr_*` (lane chain, comparison, serving) and `ri_*` (inference red team) in
@@ -201,4 +211,5 @@ Code (Python, CUDA and shell sources, the code cells of the notebooks, `requirem
 assets: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`). Third-party code and data: `THIRD_PARTY.md` (Pearl Research Labs' BLAKE3 round,
 ISC; CUTLASS example 67, BSD-3-Clause; the BLAKE3 test vectors, CC0; verification-arena's chase kernels,
 Apache-2.0; Amodo Memory-Accounting's kernels, no licence file, provenance stated; DeepGEMM, MIT, as patched in the
-serving study; the prompt corpus, public domain).
+serving study; the BLAKE3 portable C files in the accounting protocol's archived second source, CC0 or Apache-2.0;
+the prompt corpus, public domain).
