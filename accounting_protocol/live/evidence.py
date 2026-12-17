@@ -4,6 +4,7 @@ import struct
 import blake3
 import numpy as np
 
+import combined
 import engine as e
 from image import AGES, N, STRIDE
 from state import LIFE, Step
@@ -169,7 +170,7 @@ class Occupancy:
 
 
 class Window:
-    def __init__(self, path, st, c, kp, unit, ingress_chunk=0):
+    def __init__(self, path, st, c, kp, unit, ingress_chunk=0, plan=None):
         T = c["T"]
         end = T+c["pending"]
         horizon = LIFE[unit]+AGES[unit]+1
@@ -194,10 +195,22 @@ class Window:
                 self.keep.discard(-1)
             if t > T:
                 self.keep.update(np.unique(s.rows[:, 0]).tolist())
-            if t == end and c["gate"] is not None and 0 < c["gate"] < 1000:
-                # A gate of the running step's incoming KV: the step has that many chunks of received rows.
-                require(t > T and c["gate"] in e.ingress_gates(s.ni, ingress_chunk), "impossible gate")
-        require(c["gate"] is None or not 0 < c["gate"] < 1000 or end > T, "impossible gate")
+            if t > T:
+                gate = c["gate"]
+                require(gate is not None, "pending step without a gate")
+                if combined.enabled(plan):
+                    try:
+                        self.resets_done, self.incoming_done = combined.before_layer(gate, len(s.rs), s.ni,
+                                                                                    ingress_chunk)
+                    except ValueError as exc:
+                        raise Reject("impossible gate") from exc
+                else:
+                    self.resets_done, self.incoming_done = len(s.rs), s.ni
+                    qkv = gate == 804 and plan and plan.get("gemm_gates")
+                    if 0 < gate < 1000 and not qkv:
+                        require(gate in e.ingress_gates(s.ni, ingress_chunk), "impossible gate")
+                        self.incoming_done = min(s.ni, gate * ingress_chunk)
+        require(c["gate"] is None or end > T, "impossible gate")
         require(not self.keep.intersection(history.cold), "source older than lookback")
         self.first = min((history.starts[q] for q in self.keep), default=end+1)
         require(self.first >= anchor, "record older than lifetime and expiry bound")

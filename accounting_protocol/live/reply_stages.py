@@ -60,7 +60,8 @@ def witness_times(log, commits=False):
 
 def stages(run):
     """Per reply: cid, the commits it states (t; the step in flight is t + 1), pending (a step announced), gate (-2:
-    none), and each stage in ns (witness, before, lock, enqueued, gate_wait, answer, gpu, send)."""
+    none), and each stage in ns (witness, before, lock, enqueued, gate_wait, answer, gpu, send).
+    Legacy field before includes both endpoints outside the responder. See combined_endpoints.py."""
     s = np.load(f"{run}/reply_stages.npy")
     w, commits = witness_times(f"{run}/witness.log", commits=True)
     cid, pending, gate, t0, t1, t2, t3, t4, t5, gpu = s[:, :10].T
@@ -93,7 +94,7 @@ def main(args):
         # includes launching the challenge before the gates are armed; the answer starts with a host store at a gate.
         stages = {
             "witness: nonce sent -> reply received": wt,
-            "before the listener runs (witness - prover)": wt - (t5 - t0),
+            "outside the responder (witness - prover)": wt - (t5 - t0),
             "wait for the state lock": t1 - t0,
             "wait for the forward enqueued / the commit": t2 - t1,
             "wait for a gate (or the forward's end)": t3 - t2,
@@ -103,17 +104,24 @@ def main(args):
         }
         # gates: 1000 * layer + position; the gate after the attention op at position 0 (no cut) or the plan's
         # gate_after_attention, the gates between its groups of requests at 1 .. (cut.py)
-        first, after = first_gates(run, cid)
-        pos = gate % 1000
-        parked = (pending == 1) & (gate >= 0)
-        layer = parked & (gate >= 1000)          # incoming-KV gates (1-999) come before the first layer
-        groups = {"no step in flight": pending == 0, "at a gate": parked,
-                  "  at an incoming-KV gate (1-999)": parked & (gate > 0) & (gate < 1000),
-                  "  at the forward's first gate": layer & (gate == first),
-                  "  at a later gate after the attention op": layer & (gate != first) & (pos == after),
-                  "  at a later gate between attention groups": layer & (gate != first) & (pos > 0) & (pos < 800),
-                  "forward finished (gate -1)": (pending == 1) & (gate == -1),
-                  "commit gate passed, answered after the commit": (pending == 1) & (gate == -2)}
+        with open(f"{run}/layout.json", "rb") as f:
+            plan = json.load(f)["engine"].get("decode_attention_cut")
+        if plan and plan.get("prefill"):
+            import combined
+            label = np.asarray([combined.label(int(g)) for g in gate])
+            groups = {name: label == name for name in sorted(set(label))}
+        else:
+            first, after = first_gates(run, cid)
+            pos = gate % 1000
+            parked = (pending == 1) & (gate >= 0)
+            layer = parked & (gate >= 1000)          # incoming-KV gates (1-999) come before the first layer
+            groups = {"no step in flight": pending == 0, "at a gate": parked,
+                      "  at an incoming-KV gate (1-999)": parked & (gate > 0) & (gate < 1000),
+                      "  at the forward's first gate": layer & (gate == first),
+                      "  at a later gate after the attention op": layer & (gate != first) & (pos == after),
+                      "  at a later gate between attention groups": layer & (gate != first) & (pos > 0) & (pos < 800),
+                      "forward finished (gate -1)": (pending == 1) & (gate == -1),
+                      "commit gate passed, answered after the commit": (pending == 1) & (gate == -2)}
         print(f"\n{run}: {len(cid)} replies")
         row = rows[os.path.basename(os.path.normpath(run))] = dict(replies=len(cid), groups={})
         for g, m in groups.items():

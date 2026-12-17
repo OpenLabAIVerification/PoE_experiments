@@ -1,5 +1,8 @@
 """Tests of the native responder (responder.py) on one GPU, without vLLM. Use live/job.sh.
 
+  Add --p2 to either command for two lanes per warp, 256 threads per block. The reduced check
+  uses shuffled pages with 16-byte gaps and also replays every lane and the keyed root on CPU.
+
   python live/responder_test.py kernels [--out FILE]    reduced size, for compute-sanitizer: the host BLAKE2b against
         chal.nonce_words, the queued challenge against chal.Challenge and b3k.root (no gate, layer gates, -1), the
         commit gate passing and parking, the protocol test's first-launch kernels. Each challenge is started before its
@@ -22,6 +25,7 @@ import sys
 import tempfile
 import threading
 import time
+from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -42,16 +46,17 @@ PAGE = chal.PAGE
 class Static:
     """A static image of npages pages of random bytes, its page table and the lane128 challenge over it."""
 
-    def __init__(self, npages, nlanes, S, G=16, seed=1):
+    def __init__(self, npages, nlanes, S, G=16, seed=1, fragmented=False):
         g = torch.Generator(device="cuda").manual_seed(seed)
-        self.buf = torch.randint(0, 256, (npages * PAGE,), dtype=torch.uint8, device="cuda", generator=g)
+        pitch = PAGE + (16 if fragmented else 0)
+        self.buf = torch.randint(0, 256, (npages * pitch,), dtype=torch.uint8, device="cuda", generator=g)
         order = torch.randperm(npages, generator=torch.Generator().manual_seed(seed))
-        pt = [self.buf.data_ptr() + int(i) * PAGE for i in order]
+        pt = [self.buf.data_ptr() + int(i) * pitch for i in order]
         self.ch = chal.Challenge(torch.tensor(pt, dtype=torch.int64, device="cuda"), G=G, nlanes=nlanes, S=S, C=1,
                                  contig=1)
         self.key = secrets.token_bytes(32)
-        self.kt = b3k.key_tensor(self.key)
-        self.scratch = b3k.root_scratch(self.ch.ck.nbytes)
+        self.kt = {"resp": b3k.key_tensor(self.key)}
+        self.ch_scratch = b3k.root_scratch(self.ch.ck.nbytes)
         self.response = torch.empty(8, dtype=torch.int32, device="cuda")
         self.stream = torch.cuda.Stream()
 
@@ -59,13 +64,15 @@ class Static:
         """The Python path (Image.answer)."""
         with torch.cuda.stream(self.stream):
             self.ch.run(nonce if gate is None else chal_kb.gate_nonce(nonce, gate))
-            b3k.ext().root(self.ch.ck.data_ptr(), self.ch.ck.nbytes, self.kt, self.scratch, self.response)
+            b3k.ext().root(self.ch.ck.data_ptr(), self.ch.ck.nbytes, self.kt["resp"], self.ch_scratch, self.response)
             out = self.response.cpu().numpy().tobytes()
         self.stream.synchronize()
         return out
 
-    def responder(self, ctl, wait_ms=responder.WAIT_MS):
-        return responder.Responder(ctl.data_ptr(), self.ch, self.kt, self.scratch, self.response, wait_ms)
+    def responder(self, ctl, wait_ms=responder.WAIT_MS, *, p2=False):
+        if p2:
+            return responder.Responder.for_image(self, SimpleNamespace(_ptr=ctl.data_ptr()), wait_ms, p2=True)
+        return responder.Responder(ctl.data_ptr(), self.ch, self.kt["resp"], self.ch_scratch, self.response, wait_ms)
 
 
 FRESH = 32
@@ -95,29 +102,72 @@ def pause_words():
     return torch.zeros(4, dtype=torch.int32, pin_memory=True)
 
 
-def kernels():
+def cpu_replay(img):
+    """The same logical page map as the GPU, translated back into host offsets."""
+    import blake3
+
+    data = memoryview(img.buf.cpu().numpy())
+    offsets = [p - img.buf.data_ptr() for p in img.ch.pt.cpu().tolist()]
+
+    def read(page, block):
+        offset = offsets[page] + block * 128
+        return data[offset:offset + 128]
+
+    def check(nonce, gate, ck, root):
+        effective = nonce if gate is None else chal_kb.gate_nonce(nonce, gate)
+        n0, n1 = chal.nonce_words(effective)
+        c = img.ch
+        words = [chal.replay_lane(read, len(offsets), c.G, lane, n0, n1, c.S, c.C, contig=c.contig)
+                 for lane in range(c.nlanes)]
+        expected = np.asarray(words, dtype="<u8").tobytes()
+        if ck.numpy().tobytes() != expected or blake3.blake3(expected, key=img.key).digest() != root:
+            raise RuntimeError(f"CPU replay mismatch at gate {gate}")
+
+    return check
+
+
+def kernels(*, p2=False):
     out = {}
     rng = random.Random(5)
     for n in [0, 1, 32, 55, 56, 57, 127, 128, 129, 200, 256, 300]:
         for _ in range(3):
             msg = bytes(rng.getrandbits(8) for _ in range(n))
-            assert responder.nonce_words(msg) == chal.nonce_words(msg), n
+            assert responder.nonce_words(msg, p2=p2) == chal.nonce_words(msg), n
     for gate in (1000, 64000, -1, 0, 123456789):
         nonce = secrets.token_bytes(32)
         m = chal_kb.gate_nonce(nonce, gate)
-        assert len(m) == 56 and responder.nonce_words(m) == chal.nonce_words(m), gate
+        assert len(m) == 56 and responder.nonce_words(m, p2=p2) == chal.nonce_words(m), gate
     out["nonce_words"] = "match"
-    img = Static(npages=32, nlanes=64, S=8)
+    img = Static(32, 256, 24, fragmented=True) if p2 else Static(npages=32, nlanes=64, S=8)
     ctl = pause_words()
-    rsp = img.responder(ctl)
+    rsp = img.responder(ctl, p2=p2)
     gpu = []
-    for gate in (None, 1000, 64000, -1, None, 2000):
-        nonce = secrets.token_bytes(32)
+    if p2:
+        replay = cpu_replay(img)
+        shared_nonce = secrets.token_bytes(32)
+    for i, gate in enumerate((None, 1000, 64000, -1, None, 2000)):
+        # Change only the gate on the first four p2 challenges. Then vary the nonce.
+        nonce = shared_nonce if p2 and i < 4 else secrets.token_bytes(32)
+        if p2:
+            img.ch.ck.fill_(-1)
+            img.response.zero_()
+            torch.cuda.current_stream().synchronize()
         got, ns = rsp.run(nonce, gate)
+        if p2:
+            native_ck = img.ch.ck.cpu()
         want = img.answer(nonce, gate)
-        assert got == want, gate
+        if got != want:
+            raise RuntimeError(f"queued response mismatch at gate {gate}")
+        if p2:
+            if not torch.equal(native_ck, img.ch.ck.cpu()):
+                raise RuntimeError(f"checkpoint mismatch at gate {gate}")
+            replay(nonce, gate, native_ck, got)
         gpu.append(ns)
     out["queued_challenges"] = len(gpu)
+    if p2:
+        out["p2"] = dict(threads=256, lanes_per_warp=2, lanes=img.ch.nlanes, rounds=img.ch.S, slices=img.ch.G,
+                         pages=img.ch.pt.numel(), page_bytes=PAGE, gap_bytes=16, checkpoint_every=img.ch.C,
+                         full_checkpoints_and_keyed_roots_match_cpu_and_stock=True)
     # The commit gate: passes without a pause request; parks with one and records the step after its release.
     words = ctl.numpy()
     s = torch.cuda.Stream()
@@ -160,11 +210,11 @@ def kernels():
     return out
 
 
-def protocol(work, wait_ms, steps=600, layers=8, nonces=400, seed=3):
+def protocol(work, wait_ms, steps=600, layers=8, nonces=400, seed=3, *, p2=False):
     rng = random.Random(seed)
     img = Static(npages=256, nlanes=4224, S=600)
     ctl = pause_words()
-    rsp = img.responder(ctl, wait_ms)
+    rsp = img.responder(ctl, wait_ms, p2=p2)
     idle = [rsp.run(secrets.token_bytes(32), None)[1] for _ in range(20)][5:]
     out = dict(wait_ms=wait_ms, idle_gpu_ms=float(np.median(idle) / 1e6))
     us = lambda x: int(x * 1750)                            # torch.cuda._sleep takes cycles (about 1.75 GHz)
@@ -241,6 +291,7 @@ def protocol(work, wait_ms, steps=600, layers=8, nonces=400, seed=3):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=("kernels", "protocol"))
+    p.add_argument("--p2", action="store_true", help="run the two-chain responder")
     p.add_argument("--out", type=Path)
     p.add_argument("--work", type=Path, help="keep the protocol test's witness log here (a new folder)")
     p.add_argument("--wait-ms", type=float, default=responder.WAIT_MS,
@@ -249,10 +300,18 @@ if __name__ == "__main__":
     faulthandler.dump_traceback_later(120, repeat=True)
     if a.work:
         a.work.mkdir(parents=True)
+    if a.p2:
+        import responder_p2
     files = rowmeta.src_files()
+    if a.p2:
+        files.append(responder_p2.CHAIN)
     meta = rowmeta.meta(__file__, argv=sys.argv[1:], extra_files=files)
     meta["job_id"] = os.environ.get("POE_JOB_ID")
-    row = dict(mode=a.mode, **(kernels() if a.mode == "kernels" else protocol(a.work, a.wait_ms)))
+    if a.p2:
+        meta["board"] = os.environ.get("POE_BOARD_LABEL")
+        meta["responder_sha256"] = responder.digest(p2=True)
+        meta["command"] = meta["command"].replace(paths.need("POE_SCRATCH"), "<POE_SCRATCH>")
+    row = dict(mode=a.mode, **(kernels(p2=a.p2) if a.mode == "kernels" else protocol(a.work, a.wait_ms, p2=a.p2)))
     row["meta"] = rowmeta.recheck(meta, __file__, files)
     print(json.dumps({k: v for k, v in row.items() if k != "meta"}, indent=1))
     if a.out:

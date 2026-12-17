@@ -51,6 +51,18 @@ def main():
     torch.cuda.synchronize()
     np.testing.assert_array_equal(kv.cpu().numpy(), target)
 
+    # At each intermediate gate only the corresponding prefix may have changed.
+    kv.fill_(23)
+    observed = []
+    def on_gate(k):
+        observed.append(k)
+        partial = np.full_like(want_kv, 23)
+        partial[:, sel[:2*k]] = want_kv[:, sel[:2*k]]
+        np.testing.assert_array_equal(kv.cpu().numpy(), partial)
+
+    f.gated_reset(sel[:0], 2, on_gate)
+    f.gated_reset(sel, 2, on_gate)
+    assert observed == [1, 2]
     hid.fill_(0x17171717)
     rs = np.array([0, 1, 3, 1020, 1021, 1022, 1023, 1024, 1025, 2047], np.int32)
     assert len(seedfill.units(rs)) == 5
@@ -76,5 +88,18 @@ def main():
 
 
 if __name__ == "__main__":
+    import argparse
+    import json
+    import os
+    import rowmeta
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path)
+    opt = parser.parse_args()
+    files = rowmeta.src_files() + seedfill.SOURCES + [seedfill.HERE.parent / "reset_lab/filler.py"]
+    meta = rowmeta.meta(__file__, extra_files=files)
+    meta.update(board=os.getenv("POE_BOARD_LABEL"), job_id=os.getenv("POE_JOB_ID"))
     with torch.cuda.stream(torch.cuda.Stream()):
         main()
+    if opt.out:
+        with opt.out.open("x") as f:
+            json.dump(dict(complete=True, meta=rowmeta.recheck(meta, __file__, files)), f, indent=2)

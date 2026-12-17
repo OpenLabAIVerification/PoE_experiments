@@ -200,12 +200,33 @@ def main():
         print("All sustained replies", sum(row["protocol"]["challenges"] for row in matched.values()
                                             if row["mode"] == "live"))
     print("\nJob, GPU, power cap and source differences from each recorded snapshot")
+    def measurements(obj, stem):
+        # A summary can hold multiple jobs. Derived tables and detailed sidecars
+        # have no job of their own and must not hide a missing primary measurement.
+        if isinstance(obj, dict):
+            if "meta" in obj and isinstance(obj["meta"], dict) and "script_sha256" in obj["meta"]:
+                yield stem, obj["meta"]
+                return
+            for key, value in obj.items():
+                if isinstance(value, (dict, list)):
+                    yield from measurements(value, f"{stem}.{key}")
+        elif isinstance(obj, list):
+            for i, value in enumerate(obj):
+                if isinstance(value, (dict, list)):
+                    yield from measurements(value, f"{stem}[{i}]")
+
     for path in sorted(RESULTS.rglob("*.json")):
-        m = read(path)["meta"]
-        diffs = [f for f, h in m["script_sha256"].items()
-                 if not (ROOT/f).is_file() or hashlib.sha256((ROOT/f).read_bytes()).hexdigest() != h]
-        print(path.relative_to(RESULTS), m["job_id"], m["gpu"], m["power_cap_w"], "W", m["vllm"],
-              "changed since", diffs, "during", m.get("files_changed_during_run", []))
+        stem = path.relative_to(RESULTS)
+        entries = list(measurements(read(path), str(stem)))
+        if not entries:
+            if stem.parts[0] in ("matched", "pilot", "audits", "control"):
+                raise ValueError(f"{stem} missing job metadata")
+            print(stem, "supplementary record without independent source hashes")
+        for name, m in entries:
+            diffs = [f for f, h in m["script_sha256"].items()
+                     if not (ROOT/f).is_file() or hashlib.sha256((ROOT/f).read_bytes()).hexdigest() != h]
+            print(name, m["job_id"], m["gpu"], m["power_cap_w"], "W", m.get("vllm", "n/a"),
+                  "changed since", diffs, "during", m.get("files_changed_during_run", []))
 
 
 if __name__ == "__main__":

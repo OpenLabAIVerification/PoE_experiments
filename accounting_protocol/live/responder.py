@@ -28,10 +28,12 @@ work, gates included, behind it; another thread's cudaFree waits for it. Nothing
 
 Kernels: chal.py's chain_kernel and b3k.py's chunks/reduce kernels, compiled from their own source text (the chain
 kernel as a device function under a wrapper that reads the nonce words from device memory); new here: rsp_wait,
-rsp_chain, rsp_end and rsp_commit_gate.
+rsp_chain, rsp_end and rsp_commit_gate. Opt in to two lanes per warp with p2=True. Only the chain implementation
+and thread count change. The responder verifies the live checkpoints and root before taking witness requests.
 """
 import hashlib
 import os
+from pathlib import Path
 import secrets
 
 import numpy as np
@@ -670,10 +672,10 @@ std::vector<int64_t> rsp_nonce_words_py(std::string msg);
 FUNCTIONS = ["rsp_setup", "rsp_run", "rsp_start", "rsp_announce", "rsp_commit_gate_launch", "rsp_commit", "rsp_abort",
              "rsp_stop", "rsp_last_error", "rsp_stages", "rsp_stats", "rsp_nonce_words_py"]
 
-_ext = None
+_ext = {}
 
 
-def source():
+def source(p2=False):
     """b3k.py's kernels and chal.py's lane128 kernel, from their own source text, then the responder."""
     b3 = b3k.SRC.replace("@ROUNDS@", b3k._rounds_src())
     if os.environ.get("B3K_DB") == "1":
@@ -682,28 +684,40 @@ def source():
     c = chal.SRC
     helpers = c[c.index("#define GOLD"):c.index("@B3@")]
     kernel = c[c.index("template <int MODE>"):c.index("void chain(")]
+    body = SRC
+    if p2:
+        import responder_p2
+        kernel, body = responder_p2.specialize(SRC)
     # As in memory_challenges/serving/pause_kernels.cuh: the frozen kernel becomes a device function.
     wrapped = ("#pragma push_macro(\"__global__\")\n#pragma push_macro(\"__launch_bounds__\")\n#undef __global__\n"
                "#define __global__ __device__ __forceinline__\n#undef __launch_bounds__\n#define __launch_bounds__(...)\n"
                + kernel + "#pragma pop_macro(\"__launch_bounds__\")\n#pragma pop_macro(\"__global__\")\n")
-    return b3 + helpers + wrapped + SRC
+    return b3 + helpers + wrapped + body
 
 
-def ext():
-    global _ext
-    if _ext is None:
+def digest(p2=False):
+    return hashlib.sha256((source(p2) + CPP).encode()).hexdigest()
+
+
+def ext(p2=False):
+    if p2 not in _ext:
         from torch.utils.cpp_extension import load_inline
-        src = source()
+        src = source(p2)
         tag = hashlib.sha256((src + CPP).encode()).hexdigest()[:10]
-        bdir = paths.build_dir(f"rsp_{tag}")
-        _ext = load_inline(name=f"rsp_{tag}", cpp_sources=CPP, cuda_sources=src, functions=FUNCTIONS,
-                           extra_cuda_cflags=["-O3", "-arch=sm_90", "-lineinfo"], build_directory=bdir, verbose=False)
-    return _ext
+        if p2:
+            bdir = Path(paths.need("POE_SCRATCH")) / "live-combined-test" / "p2" / "build" / f"rsp_{tag}"
+            bdir.mkdir(parents=True, exist_ok=True)
+            bdir = str(bdir)
+        else:
+            bdir = paths.build_dir(f"rsp_{tag}")
+        _ext[p2] = load_inline(name=f"rsp_{tag}", cpp_sources=CPP, cuda_sources=src, functions=FUNCTIONS,
+                               extra_cuda_cflags=["-O3", "-arch=sm_90", "-lineinfo"], build_directory=bdir, verbose=False)
+    return _ext[p2]
 
 
-def nonce_words(msg: bytes):
+def nonce_words(msg: bytes, p2=False):
     """The host BLAKE2b of the native path (chal.nonce_words), for tests."""
-    n0, n1 = ext().rsp_nonce_words_py(msg)
+    n0, n1 = ext(p2).rsp_nonce_words_py(msg)
     return n0 & (2**64 - 1), n1 & (2**64 - 1)
 
 
@@ -712,20 +726,35 @@ class Responder:
     table; key_resp, scratch, response: the response root's key, scratch and output (b3k.root's). wait_ms: how long a
     launched challenge waits for its start before it gives up."""
 
-    def __init__(self, ctl_ptr, ch, key_resp, scratch, response, wait_ms=WAIT_MS):
-        self.x = ext()
+    def __init__(self, ctl_ptr, ch, key_resp, scratch, response, wait_ms=WAIT_MS, *, p2=False):
+        self.x = ext(p2)
         self._keep = (ch, key_resp, scratch, response)
         self.x.rsp_setup(ctl_ptr, ch.pt.data_ptr(), ch.pt.numel(), ch.G, ch.nlanes, ch.S, ch.C, ch.contig,
                          ch.qcnt.data_ptr(), ch.ck.data_ptr(), ch.ck.nbytes, ch.sink.data_ptr(), key_resp.data_ptr(),
                          scratch.data_ptr(), response.data_ptr(), int(wait_ms * 1e6))
 
     @classmethod
-    def for_image(cls, image, gates, wait_ms=WAIT_MS):
+    def for_image(cls, image, gates, wait_ms=WAIT_MS, *, p2=False):
         """The image's challenge buffers; checks the native path against Image.answer before serving."""
-        self = cls(gates._ptr, image.ch, image.kt["resp"], image.ch_scratch, image.response, wait_ms)
+        self = cls(gates._ptr, image.ch, image.kt["resp"], image.ch_scratch, image.response, wait_ms, p2=p2)
         for gate in (None, 1000, 64000, -1):
             nonce = secrets.token_bytes(32)
-            if self.run(nonce, gate)[0] != image.answer(nonce, gate):
+            if p2:
+                # The two paths share image.ch.ck and image.response. Save the
+                # reference on the host and clear the device buffers so neither
+                # an omitted lane nor a stale root could pass a comparison.
+                expected = image.answer(nonce, gate)
+                checkpoints = image.ch.ck.cpu()
+                image.ch.ck.fill_(-1)
+                image.response.zero_()
+                torch.cuda.current_stream().synchronize()
+                root = self.run(nonce, gate)[0]
+                if not torch.equal(image.ch.ck.cpu(), checkpoints):
+                    raise RuntimeError("p2 checkpoints differ from Image.answer")
+            else:
+                root = self.run(nonce, gate)[0]
+                expected = image.answer(nonce, gate)
+            if root != expected:
                 raise RuntimeError("the native responder's answer differs from Image.answer")
         return self
 

@@ -10,6 +10,7 @@ import authority
 import b3k
 import chal
 import chal_kb
+import combined
 import devmem
 import engine as e
 import remainder
@@ -120,13 +121,21 @@ def weights(runner, key, key_t, ext):
 
 class Image:
     def __init__(self, llm, unit, secret, verifier_secret=None, *, authority_file=None, cut=None, filler="host",
-                 account="fixed", opened=None, ingress_chunk=0):
+                 account="fixed", opened=None, ingress_chunk=0, calibration=None):
         """cut: the decode attention cut's plan (cut.py), a dispatch setting of the record; None: no cut."""
         if (verifier_secret is None) == (authority_file is None):
             raise ValueError("specify one setup source")
         if filler not in FILLERS or account not in ACCOUNTS:
             raise ValueError("unknown filler source or account method")
         profile = FIXED_PROFILE if account == "fixed" else remainder.name(unit, filler)
+        if combined.enabled(cut):
+            if (cut != combined.PLAN or filler != "bf512" or ingress_chunk != e.INGRESS_CHUNK
+                    or (calibration is not None) != (account == "profile")):
+                raise ValueError("incorrect combined configuration")
+            if calibration is not None:
+                profile = combined.calibration(unit, calibration)
+        elif calibration is not None:
+            raise ValueError("unexpected combined profile")
         if profile != FIXED_PROFILE and profile not in remainder.PROFILES:
             raise ValueError(f"no measured account profile {profile}")
         if account == "profile" and (verifier_secret is None) != (opened is None):
@@ -191,12 +200,16 @@ class Image:
             target = (BOARD - MAX_REMAINDER + G * chal.PAGE - 1) // (G * chal.PAGE) * G
         elif opened is not None:
             target = opened["npages"]
+            if (type(target) is not int or target < len(pages) or target % G or target * chal.PAGE > BOARD):
+                raise spec.Reject("invalid size of opened memory image")
         else:
             # Everything else, less the growth of PyTorch's reserve and the context while serving (measured in the
             # profile) and the profile's margin, in whole pages and a page count that is a multiple of G.
             pr = remainder.PROFILES[profile]
             free = torch.cuda.mem_get_info()[0] - pr["growth"] - pr["margin"]
             target = (len(pages) + free // chal.PAGE) // G * G
+        if target <= len(pages) or (target - len(pages)) * chal.PAGE >= torch.cuda.mem_get_info()[0]:
+            raise ValueError("insufficient free device memory for the declared pad")
         self.pad = torch.empty((target - len(pages)) * chal.PAGE, dtype=torch.uint8, device="cuda")
         register("pad", 0, self.pad)
         self.stages.append(snapshot("pad"))

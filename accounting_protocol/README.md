@@ -2,7 +2,10 @@
 
 > **[Live FP8 vLLM demo](live/README.md)** implements the accounting path inside real Qwen3 serving.
 > It runs prefill and decode independently, accepts host KV over PCIe and checks selected challenges on
-> a fresh worker. The original emulation and tracing results below retain their original scope.
+> a fresh worker. The [combined experiment](live/COMBINED.md) adds interruptible prefill, grouped
+> decode, pause points during KV resets and transfers, and the two-lane responder.
+> [Serving kernel timings](commit_time/README.md) cover the forward, KV records, ledger root and response.
+> The original emulation and tracing results below retain their original scope.
 
 ## Question
 Can a prover that serves Qwen3-32B on one GPU give a verifiable account of all of that GPU's memory, under the seven

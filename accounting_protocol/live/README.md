@@ -4,6 +4,10 @@ This is a single-node simulation of two disaggregated **roles**. Each run serves
 local witness sees the commitments, challenges and responses in [SPEC](../SPEC.md). A fresh vLLM worker later checks
 selected challenges in plaintext. There is no HTTP transport, cross-machine KV protocol or zero-knowledge prover.
 
+See the [combined experiment](COMBINED.md) for the later paired comparison with interruptible prefill, grouped
+decode, the native two-lane responder and pauses during KV resets and transfers. Measurements below describe earlier
+configurations.
+
 ## Sustained measurements
 
 We ran stock and live once on each of two 400 W H100 NVLs per role with identical inputs and output budgets. The order

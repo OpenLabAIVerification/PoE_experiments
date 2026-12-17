@@ -132,8 +132,8 @@ class SeedFiller:
         if rc:
             raise RuntimeError(f"filler kernel failed ({rc})")
 
-    def _kv(self, n):
-        self._check(self.lib.run(0, self.code, self.kv.data_ptr(), self.ids.data_ptr(), n, self.slots,
+    def _kv(self, n, offset=0):
+        self._check(self.lib.run(0, self.code, self.kv.data_ptr(), self.ids.data_ptr() + 4*offset, n, self.slots,
                                  ct.byref(self.keys["kv"]), None, torch.cuda.current_stream().cuda_stream))
 
     def _linear(self, kind, x, first, n):
@@ -151,6 +151,15 @@ class SeedFiller:
             self._valid(rs, self.slots)
             self._upload(0, self.ids_host, self.ids, rs)
             self._kv(len(rs))
+
+    def gated_reset(self, rs, width, gate):
+        """Upload once and issue disjoint runs on the same stream. A gate names an exact prefix."""
+        if len(rs):
+            self._valid(rs, self.slots)
+            self._upload(0, self.ids_host, self.ids, rs)
+            for i, a in enumerate(range(0, len(rs), width), 1):
+                self._kv(min(width, len(rs) - a), a)
+                gate(i)
 
     def entries(self, rs):
         """The digest array's entries of slots rs (increasing) back to filler."""

@@ -50,6 +50,28 @@ class GateBank:
         self._ctl = torch.zeros(4, dtype=torch.int32, pin_memory=True)
         self._ptr = self._ctl.data_ptr()
         self._words = self._ctl.numpy()
+        self._events = []
+        self._next_event = 0
+
+    def limit_submissions(self, window):
+        """Keep space for the responder in the CUDA launch queue during eager prefill.
+
+        Called after warmup. Wait on a previously submitted event, never the whole
+        device or a future submission. The native responder needs no Python to release
+        a parked forward. No event is inserted into a captured graph.
+        """
+        self._events = [torch.cuda.Event(blocking=True) for _ in range(window)]
+        for event in self._events:
+            event.record()
+        if self._events:
+            self._events[-1].synchronize()
+
+    def checkpoint(self):
+        if self._events and not torch.cuda.is_current_stream_capturing():
+            event = self._events[self._next_event]
+            event.synchronize()
+            event.record()
+            self._next_event = (self._next_event + 1) % len(self._events)
 
     def install(self):
         from vllm.v1.attention.backends.flash_attn import FlashAttentionImpl
@@ -69,6 +91,7 @@ class GateBank:
             if gid in wanted:
                 self._gate(self._ptr, gid)
                 self._seen.add(gid)
+                self.checkpoint()
             return result
 
         gated._accounting_gates = self

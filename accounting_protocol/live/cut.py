@@ -31,6 +31,8 @@ starts (audit.py).
 import copy
 import functools
 
+import combined
+
 import numpy as np
 
 
@@ -117,6 +119,10 @@ def text(plan):
 
 
 def check_plan(plan):
+    if combined.enabled(plan):
+        if plan != combined.PLAN:
+            raise ValueError("unknown combined schedule")
+        return plan
     try:
         ok = plan == parse(text(plan))
     except ValueError:
@@ -151,7 +157,12 @@ def legal_gates(plan, depth, max_batch, stride=1):
     from gemm_gates import gate_ids
     layers = [k for k in range(1, depth + 1) if k % stride == 0 or k == depth]
     inside = range(1, max_groups(plan, max_batch)) if plan else ()
+    if combined.enabled(plan):
+        # The grouped prefill path may emit one gate for each query chunk.
+        inside = range(1, AFTER)
     ids = {1000 * k + p for k in layers for p in (*inside, plan["gate_after_attention"] if plan else 0)}
+    if combined.enabled(plan):
+        ids.update(combined.RESET_IDS)
     return frozenset(ids | (gate_ids(depth) if plan and plan.get("gemm_gates") else set()))
 
 
@@ -163,6 +174,7 @@ class Cut:
         self.calls = 0                   # cut attention calls issued (graph captures included)
         self._gate = self._ptr = None
         self._patched = None
+        self.prefill = None
 
     def install(self, gate=None, ptr=None):
         from vllm.v1.attention.backends import flash_attn as fa
@@ -172,6 +184,9 @@ class Cut:
         build, forward = fa.FlashAttentionMetadataBuilder.build, fa.FlashAttentionImpl.forward
         self._patched = (build, forward)
         cut = self
+        if combined.enabled(self.plan):
+            from prefill_stop import PrefillStop
+            self.prefill = PrefillStop(gate, ptr)
 
         @functools.wraps(build)
         def grouped_build(builder, common_prefix_len, common_attn_metadata, fast_build=False):
@@ -179,10 +194,15 @@ class Cut:
             md = build(builder, common_prefix_len, cm, fast_build)
             if cm.max_query_len == 1 and not md.use_cascade and builder.dcp_world_size == 1:
                 md._decode_groups = cut._groups(builder, md, cm)
+            elif cut.prefill is not None and cm.max_query_len > 1 and not md.use_cascade and builder.dcp_world_size == 1:
+                cut.prefill.prepare(builder, md, cm)
             return md
 
         @functools.wraps(forward)
         def grouped_forward(impl, layer, query, key, value, kv_cache, attn_metadata, output, *args, **kwargs):
+            if cut.prefill is not None and getattr(attn_metadata, "_prefill_parts", None):
+                return cut.prefill.forward(impl, layer, query, key, value, kv_cache, attn_metadata, output,
+                                           *args, **kwargs)
             groups = getattr(attn_metadata, "_decode_groups", None)
             if not groups:
                 return forward(impl, layer, query, key, value, kv_cache, attn_metadata, output, *args, **kwargs)
@@ -200,7 +220,7 @@ class Cut:
         if self.plan.get("gemm_gates"):
             # in the compiled graph: the offline replay installs them too (no gate kernel without a control word)
             import gemm_gates
-            gemm_gates.install(gate, ptr)
+            gemm_gates.install(gate, ptr, interrupt=combined.enabled(self.plan))
         return self
 
     def uninstall(self):
@@ -221,6 +241,11 @@ class Cut:
             import engine
             import gemm_gates
             gemm_gates.validate(engine.LAYERS)
+
+    def report(self):
+        import gemm_gates
+        return dict(grouped_decode_calls=self.calls, prefill=self.prefill.report() if self.prefill else None,
+                    projections=gemm_gates.report() if self.plan.get("gemm_gates") else None)
 
     def _buffers(self, builder):
         import torch

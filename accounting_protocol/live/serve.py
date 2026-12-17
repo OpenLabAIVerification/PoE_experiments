@@ -9,6 +9,7 @@ import time
 
 import torch
 
+import combined
 import engine as e
 import rowmeta
 from vllm_obs.serve import runner_of, close_llm
@@ -27,9 +28,13 @@ def args():
     p.add_argument("--quick", action="store_true", help="short decoder outputs for debugging only")
     p.add_argument("--burst", action="store_true", help="admit the initial decode queue in one step")
     p.add_argument("--peers", type=int, default=1, help="paired.sh cohort size, includes this worker")
+    p.add_argument("--combined", action="store_true", help="integrated FlashAttention, GEMM, p2 and bf512 schedule")
+    p.add_argument("--submission-window", type=int, default=0,
+                   help="eager prefill checkpoints before waiting for a CUDA event, 0 to disable")
+    p.add_argument("--calibration", type=Path, help="trusted fixed-budget summary for the combined memory profile")
     p.add_argument("--cut", help="decode attention in groups with gates between them (live/cut.py): tokens:G or "
                                  "requests:k; recorded with the dispatch settings")
-    p.add_argument("--filler", choices=("host", "bf512"), default="host",
+    p.add_argument("--filler", choices=("host", "bf512"),
                    help="the verifier's filler: bytes kept in a pinned host copy, or generated on the GPU from a seed")
     p.add_argument("--account", choices=("fixed", "profile"), default="fixed",
                    help="pad and account check: a fixed remainder, or the unit's measured profile (bf512 only)")
@@ -43,7 +48,14 @@ def args():
         p.error("invalid run configuration")
     if a.cut is not None and (a.mode != "live" or a.unit != "decode"):
         p.error("the attention cut is for the live decode unit")
-    a.plan = None
+    if a.combined and (a.mode != "live" or a.cut or a.filler == "host" or a.ingress_chunk != e.INGRESS_CHUNK):
+        p.error("--combined requires live mode, bf512 and the combined ingress and attention schedule")
+    if a.submission_window < 0 or a.submission_window and not (a.combined and a.unit == "prefill"):
+        p.error("--submission-window requires combined prefill")
+    if bool(a.calibration) != (a.combined and a.account == "profile"):
+        p.error("use --calibration exactly for --combined --account profile")
+    a.filler = a.filler or ("bf512" if a.combined else "host")
+    a.plan = dict(combined.PLAN) if a.combined else None
     if a.cut is not None:
         import cut
         a.plan = cut.parse(a.cut)
@@ -84,16 +96,23 @@ def run(a):
         import cut
         gates = GateBank(e.LAYERS, STRIDE, None if a.plan is None else cut.Cut(a.plan)).install()
 
+    print("Opening engine", a.mode, a.unit, a.plan, flush=True)
     opened = time.perf_counter()
     llm = e.open_engine(baseline=a.mode == "bare")
     opened = time.perf_counter() - opened
     import transfer
     here = Path(__file__).parent
     files = rowmeta.src_files() + [here / "job.sh", here / "seedfill.cu", here.parent / "reset_lab" / "fill.cu"]
-    argv = ["<BANK>" if x == str(a.bank) else "<OUT>" if x == str(a.out) else x for x in sys.argv[1:]]
+    if a.combined:
+        files += combined.sources()
+    paths = {str(a.bank): "<BANK>", str(a.out): "<OUT>"}
+    if a.calibration:
+        paths[str(a.calibration)] = "<CALIBRATION>"
+    argv = [paths.get(x, x) for x in sys.argv[1:]]
     meta = rowmeta.meta(__file__, argv=argv, extra_files=files)
     meta["job_id"] = os.environ["POE_JOB_ID"]
     meta["board"] = os.environ.get("POE_BOARD_LABEL")
+    print("Engine open", round(opened, 2), "s", flush=True)
     corpus = e.corpus(llm)
     entries = transfer.read_manifest(a.bank)
     sessions = workload.workload(a.unit, a.requests, entries, corpus, a.quick)
@@ -104,6 +123,7 @@ def run(a):
     transfer.load_bank(a.bank, {s.source for s in sessions + warm if s.source is not None}, corpus)
     bank_stages.append(devmem.state("bank pinned"))
     stagger = a.unit == "decode" and not a.burst
+    print("Warming", len(warm), "requests", flush=True)
     workload.run(llm, warm, stagger=stagger)
     row = dict(profile=e.PROFILE, unit=a.unit, mode=a.mode, quick=a.quick, check=a.check, bank_stages=bank_stages,
                decode_attention_cut=a.plan,
@@ -114,11 +134,23 @@ def run(a):
     if live:
         import verify as spec
         gates.validate()
+        if a.combined:
+            import responder
+            meta["responder_sha256"] = responder.digest(p2=True)
+            row["warm_dispatch"] = gates.cut.report()
+            row["submission_window"] = a.submission_window
+            gates.limit_submissions(a.submission_window)
+        if a.calibration:
+            ref = json.loads(a.calibration.read_text())
+            if (ref["bank"] != row["bank"] or ref["work"]["requests"] != a.requests
+                    or ref.get("submission_window", 0) != a.submission_window):
+                raise ValueError("different workload in reference profile")
+            meta["calibration_sha256"] = rowmeta.sha256(a.calibration)
         secret = secrets.token_bytes(32)
         (a.out / "setup.key").write_bytes(secret)
         t0 = time.perf_counter()
         image = Image(llm, a.unit, secret, authority_file=a.out / "authority.key", cut=a.plan, filler=a.filler,
-                      account=a.account, ingress_chunk=a.ingress_chunk)
+                      account=a.account, ingress_chunk=a.ingress_chunk, calibration=a.calibration)
         del secret
         (a.out / "layout.json").write_bytes(spec.canonical(image.public))
         row["setup_seconds"] = time.perf_counter() - t0
@@ -140,6 +172,8 @@ def run(a):
                 or stats["rows"] != result["forward_tokens"] + result["injected_tokens"]):
             raise ValueError("workload and evidence row counts differ")
         row["protocol"] = stats
+        if a.combined:
+            row["dispatch"] = gates.cut.report()
         row["end_detail"] = image.detail()
     row["work"] = result
     row["meta"] = rowmeta.recheck(meta, __file__, files)

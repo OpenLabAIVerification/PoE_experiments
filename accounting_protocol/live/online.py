@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 import b3k
+import combined
 from image import AGES, KV_BYTES
 from responder import Responder
 from state import Schedule
@@ -41,12 +42,18 @@ class Online:
         self.offsets = [0]
         self.times, self.intervals = [], []
         self.rows = self.injected = 0
-        self.responder = Responder.for_image(image, gates)
+        self.combined = combined.enabled(image.public["engine"].get("decode_attention_cut"))
+        self.responder = Responder.for_image(image, gates, p2=self.combined)
         # Diagnostics: per step the resets' stream time, and the lowest free device memory between steps.
         self.resets, self.low, self.clock = [], None, []
         self._rev = (torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True))
         gate = b3k.ext().gate
-        self.ingress_gate = lambda k: gate(gates._ptr, k)   # gates.py's kernel and words, outside attention
+        def chunk_gate(gid, k):
+            gate(gates._ptr, gid)
+            if self.combined and k % 64 == 0:
+                gates.checkpoint()
+        self.reset_gate = lambda k: chunk_gate(combined.RESET_BASE + k, k)
+        self.ingress_gate = lambda k: chunk_gate(k, k)
         self.ingress = []
 
     def begin(self, so):
@@ -65,7 +72,10 @@ class Online:
         # Connector ingestion and the model follow on this same stream.
         host = time.perf_counter_ns()
         self._rev[0].record()
-        self.image.reset(step.rs)
+        if self.combined:
+            self.image.seeds.gated_reset(step.rs, combined.RESET_CHUNK, self.reset_gate)
+        else:
+            self.image.reset(step.rs)
         self._rev[1].record()
         self.reset_host_ns = time.perf_counter_ns() - host
         # The connector (transfer.py) copies the received rows in this order, with a pause gate after each chunk.
@@ -75,7 +85,12 @@ class Online:
         for q, _, n in step.inject.tolist():
             parts.append((self.sessions[q].source, step.rows[a:a+n, 3].astype(np.int64)))
             a += n
-        transfer.step = dict(t=step.t, parts=parts, chunk=self.image.ingress_chunk, gate=self.ingress_gate,
+        chunk = self.image.ingress_chunk
+        if self.combined:
+            chunk = combined.ingress_width(step.ni, chunk)
+        if self.gates.cut is not None and self.gates.cut.plan.get("gemm_gates") and chunk and step.ni > 803*chunk:
+            raise ValueError("incoming gate would overlap the first QKV gate")
+        transfer.step = dict(t=step.t, parts=parts, chunk=chunk, gate=self.ingress_gate,
                              log=self.ingress)
         self.sampled = len(ev["write"])
         self.before_ns = time.perf_counter_ns() - start
@@ -186,7 +201,7 @@ class Online:
         # after_ms: from the end of the forward's enqueue to the commit sent, so it includes the forward's tail
         # on the GPU (until the native responder, it started after a synchronization with the forward).
         return dict(receipt=receipt, commitments=self.t, rows=self.rows, injected=self.injected,
-                    responder=dict(kind="native", **self.responder.stats()),
+                    responder=dict(kind="native_p2" if self.combined else "native", **self.responder.stats()),
                     interval_bytes=coverage.nbytes, max_step_ms=float(dt.max()/1e6), step_ms=quantiles(dt/1e6),
                     reset_slots=self.schedule.reset, rate_hz=self.rate, challenges=len(ms),
                     gates=dict(Counter(str(g) for g in self.pauses)), reply_ms=quantiles(ms),

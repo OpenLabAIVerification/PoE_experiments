@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from cut import Cut, legal_gates
+import combined
 import engine as e
 from evidence import Window, read_witness, require
 from image import FIXED_PROFILE, Image, N, STRIDE
@@ -49,7 +50,7 @@ class Prefixes:
 
 
 def save_tail(kv, rows, layers):
-    """The layers from `layers` on of the rows' slots (layers 0: all of them). Resets are complete at every gate;
+    """The layers from `layers` on of the rows' slots (layers 0: all of them).
     forward slots are split at a layer gate; at an incoming-KV gate the received rows from its chunk on and every
     forward slot still hold what they held."""
     if layers == e.LAYERS:
@@ -78,7 +79,8 @@ def rebuild(image, model, prefixes, c, window):
                 require(logical == len(blocks), "incomplete replay table")
                 blocks.append(block)
         pending = s.t > c["T"]
-        image.reset(s.rs)
+        # A combined gate can also interrupt the resets before any prefix is loaded.
+        image.reset(s.rs[:window.resets_done] if pending else s.rs)
         if not pending:
             image.meta_reset(s.rs)
         # Rebuild just the requests whose records can still contribute to the image.
@@ -89,8 +91,8 @@ def rebuild(image, model, prefixes, c, window):
         n_in = int(mask[:ni].sum())
         supplied += n_in
         if pending:
-            # At an incoming-KV gate k (engine.py) the received rows [0, k*chunk) are in place, the rest not yet.
-            done = ni if c["gate"] == -1 or c["gate"] >= 1000 else min(c["gate"] * image.ingress_chunk, ni)
+            # Window decoded the exact prefix visible at a reset, ingress or model gate.
+            done = window.incoming_done
             old_in = save_tail(image.kv, s.rows[done:ni], 0) if done < ni else None
         cursor = 0
         for q, _, n in s.inject.tolist():
@@ -100,7 +102,7 @@ def rebuild(image, model, prefixes, c, window):
         fw, take = s.rows[ni:], mask[ni:]
         require(take.any(), "injection without a forward")
         if pending:
-            layers = e.LAYERS if c["gate"] == -1 else c["gate"] // 1000
+            layers = combined.layers_written(c["gate"])
             old = save_tail(image.kv, fw, layers)
             ledger, hid = image.led.clone(), image.hid.clone()
         output = model.forward(fw, tables, keep)
@@ -157,6 +159,20 @@ def run(a):
     st = read_witness(a.run / "witness.log", a.receipt,
                       None if plan is None else legal_gates(plan, e.LAYERS, e.BATCH, STRIDE))
     challenges = choose(st["challenges"], a.cid, a.sample)
+    random_ids = [c["cid"] for c in challenges] if not a.cid else []
+    if a.cover:
+        require(combined.enabled(plan) and not a.cid, "coverage requires a combined random audit")
+        for group in a.cover:
+            if group == "slowest":
+                slow = max(st["challenges"], key=lambda c: c["response_ms"])
+                if all(c["cid"] != slow["cid"] for c in challenges):
+                    challenges.append(slow)
+                continue
+            # Add the first eligible reply for each requested type absent from the random sample.
+            if not any(combined.label(c["gate"]) == group for c in challenges):
+                eligible = [c for c in st["challenges"] if combined.label(c["gate"]) == group]
+                require(eligible, "no replies at " + group)
+                challenges.append(eligible[0])
     llm = e.open_engine(connector=False)
     if cutter is not None:
         cutter.validate()
@@ -164,13 +180,21 @@ def run(a):
     prefixes = Prefixes(a.bank, llm)
     here = Path(__file__).parent
     files = rowmeta.src_files() + [here / "job.sh", here / "seedfill.cu", here.parent / "reset_lab" / "fill.cu"]
+    if combined.enabled(plan):
+        files += combined.sources()
     argv = ["<RUN>", "<RESULT>", "--unit", a.unit, "--receipt", "<RECEIPT>"]
+    if a.calibration:
+        argv += ["--calibration", "<CALIBRATION>"]
     if a.bank:
         argv += ["--bank", "<BANK>"]
     argv += ["--cid", *map(str, a.cid)] if a.cid else ["--sample", str(a.sample)]
+    if a.cover:
+        argv += ["--cover", *a.cover]
     meta = rowmeta.meta(__file__, argv=argv, extra_files=files)
     meta["job_id"] = os.environ["POE_JOB_ID"]
     meta["board"] = os.environ.get("POE_BOARD_LABEL")
+    if a.calibration:
+        meta["calibration_sha256"] = rowmeta.sha256(a.calibration)
     start = time.perf_counter()
     # Local simulation of the setup authority. Rebuild the canonical layout from
     # actual independent weights, verifier profile and original setup openings.
@@ -184,22 +208,29 @@ def run(a):
     require(type(chunk) is int and chunk >= 0 and chunk % e.BS == 0, "setup opening")
     image = Image(llm, a.unit, (a.run / "setup.key").read_bytes(), (a.run / "authority.key").read_bytes(),
                   cut=plan, filler=filler, account=method, opened=opened if method == "profile" else None,
-                  ingress_chunk=chunk)
+                  ingress_chunk=chunk, calibration=a.calibration)
     require(image.genesis == st["chain"][0] and image.layout == st["layout"]
             and spec.canonical(image.public) == (a.run / "layout.json").read_bytes(), "setup opening")
     out = dict(unit=a.unit, receipt=a.receipt, setup_seconds=time.perf_counter()-start, filler=filler,
                account=image.account, decode_attention_cut=plan,
                input_source="bank" if a.bank else "regenerated", commitments=st["T"],
                challenges=len(st["challenges"]), selection="chosen" if a.cid else "random", verified=[])
+    if a.cover:
+        out.update(selection="random plus coverage", random_ids=random_ids, cover=a.cover)
     print("Setup and receipt accepted, checking", [c["cid"] for c in challenges], flush=True)
     for i, c in enumerate(challenges):
         start = time.perf_counter()
         if i:
             image.fresh()
-        window = Window(a.run, st, c, image.kp, a.unit, image.ingress_chunk)
+        window = Window(a.run, st, c, image.kp, a.unit, image.ingress_chunk, plan)
         middle = time.perf_counter()
         row = rebuild(image, model, prefixes, c, window)
         row.update(window_seconds=middle-start, rebuild_seconds=time.perf_counter()-middle)
+        if combined.enabled(plan) and c["pending"]:
+            step = window.steps[-1]
+            row["pending_step"] = dict(resets=len(step.rs), resets_done=window.resets_done,
+                                       incoming=step.ni, incoming_done=window.incoming_done,
+                                       layers_written=combined.layers_written(c["gate"]))
         intervals = a.run / "coverage.bin"
         if intervals.exists() and window.end:
             sample = np.fromfile(intervals, "<i8", count=5, offset=(window.end-1)*40)
@@ -208,6 +239,8 @@ def run(a):
             row["scheduler_labels_match"] = True
         out["verified"].append(row)
         print("Verified", row, flush=True)
+    if combined.enabled(plan):
+        out["dispatch"] = cutter.report()
     out["meta"] = rowmeta.recheck(meta, __file__, files)
     with a.out.open("x") as f:
         json.dump(out, f, indent=2)
@@ -219,6 +252,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("run", type=Path)
     p.add_argument("out", type=Path)
+    p.add_argument("--cover", nargs="+", help="add a challenge per gate type or the slowest reply to the random draw")
+    p.add_argument("--calibration", type=Path, help="trusted fixed-budget reference from the verifier")
     p.add_argument("--receipt", required=True, help="trusted SHA-256 from the witness")
     p.add_argument("--unit", required=True, choices=["prefill", "decode"])
     p.add_argument("--bank", type=Path, help="use prepared incoming KV instead of recomputing its prefill")

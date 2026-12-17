@@ -14,6 +14,7 @@ import authority
 import b3k
 
 from agelimit import AgePolicy
+import combined
 import engine
 import evidence
 from evidence import Window, read_witness
@@ -135,6 +136,36 @@ class ScheduleTest(unittest.TestCase):
                 Schedule("decode", 256).make(ev, [], [1])
 
 
+class CombinedDiagnostics(unittest.TestCase):
+    def test_endpoint_intervals(self):
+        from combined_endpoints import delays
+        # Both endpoints use the same local clock, with a private origin.
+        # The second send returns after the witness has already logged receipt.
+        x = np.zeros((2, 12), dtype=np.int64)
+        x[:, 0] = [0, 1]
+        x[:, 3] = [105, 154]
+        x[:, 7] = [116, 161]
+        x[:, 8] = [118, 166]
+        log = [dict(type=kind, cid=i, t_ns=t) for i, pair in enumerate([(3, 21), (40, 64)])
+               for kind, t in zip(("nonce", "reply"), pair)]
+        result = delays(x, log)
+        self.assertEqual(result["width_ns"], 5)
+        self.assertEqual(result["request_min_ns"], [0, 12])
+        self.assertEqual(result["reply_min_ns"], [2, 0])
+        x[0, 7] = 146
+        with self.assertRaisesRegex(ValueError, "no compatible"):
+            delays(x, log)
+
+    def test_differing_generation(self):
+        from decode_control import assess
+        tokens = [1, 2, 3]
+        digest = blake3.blake3(np.asarray(tokens, "<i4").tobytes()).hexdigest()
+        # The reference's final token is represented only by the sequence digest.
+        r = assess([tokens]*4, [[1, 2], [1, 3], [0, 2], [1, 2]], ["a", "b", "c", digest], [digest]*4)
+        self.assertEqual(r["shared_prefix_tokens"], [2, 1, 0, 3])
+        self.assertEqual((r["matched"], r["first_token_matches"]), (1, 3))
+
+
 class EvidenceTest(unittest.TestCase):
     """Simulated commitments test metadata validation, without a model or CUDA."""
     def setUp(self):
@@ -186,9 +217,11 @@ class EvidenceTest(unittest.TestCase):
         self.log, self.receipt = witness_log.seal(w.entries)
         self.offsets = offsets
 
-    def audit(self, chunk=0):
-        st = read_witness(self.log, self.receipt)
-        return Window(self.path, st, st["challenges"][0], self.kp, "prefill", chunk)
+    def audit(self, chunk=0, plan=None):
+        from cut import legal_gates
+        gates = legal_gates(plan, engine.LAYERS, engine.BATCH) if plan else None
+        st = read_witness(self.log, self.receipt, gates)
+        return Window(self.path, st, st["challenges"][0], self.kp, "prefill", chunk, plan)
 
     def test_bounded(self):
         # Even unreadable data before the lookback must not force replay from genesis.
@@ -203,6 +236,32 @@ class EvidenceTest(unittest.TestCase):
         self.build(gate=14500)
         with self.assertRaisesRegex(spec.Reject, "impossible gate"):
             self.audit()
+
+    def test_combined_positions(self):
+        chunk = engine.INGRESS_CHUNK
+        reset = combined.RESET_BASE + 1
+        self.assertEqual(combined.layers_written(reset), 0)
+        self.assertEqual(combined.label(reset), "reset")
+        for gid, done in ((reset, (4, 0)), (1, (4, 16)), (804, (4, 16)), (-1, (4, 16))):
+            self.build(gate=gid, inject=True)
+            w = self.audit(chunk, combined.PLAN)
+            self.assertEqual((w.resets_done, w.incoming_done), done)
+        for gid in (reset+1, 2, 803):
+            self.build(gate=gid, inject=True)
+            with self.assertRaisesRegex(spec.Reject, "impossible gate"):
+                self.audit(chunk, combined.PLAN)
+        for slots in (65, 8192, engine.BLOCKS * engine.BS):
+            for start, width, prior in ((reset, 64, 0),
+                                        (1, combined.ingress_width(slots, chunk), slots)):
+                n = -(-slots // width)
+                self.assertLessEqual(start + n, combined.RESET_IDS.stop if start == reset else 804)
+                for k in (0, n - 1):
+                    done = min(slots, (k + 1) * width)
+                    self.assertEqual(combined.before_layer(start+k, slots, slots, chunk),
+                                     (done, 0) if start == reset else (prior, done))
+        self.assertEqual(combined.label(804), "QKV")
+        self.assertEqual(combined.label(803), "incoming KV")
+        self.assertEqual(combined.label(1803), "down")
 
     def test_ingress_gates(self):
         # Gate k of the running step's incoming KV follows its k-th chunk of received rows (engine.py).
