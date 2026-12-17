@@ -1,0 +1,19 @@
+test,board,status,observation
+original,A,1,original mismatch
+host_write,A,0,correct
+gpu_write,A,1,unchanged
+host_read,A,0,correct
+gpu_read,A,1,error 11/137
+host_recv,A,0,correct
+gpu_recv,A,1,unchanged
+host_send,A,0,correct
+gpu_send,A,1,error 4/81
+sync_write,A,1,unchanged
+base_write,A,1,unchanged
+other_write,B,1,unchanged
+other_read,B,1,error 11/137
+sync_read,A,1,error 11/137
+base_read,A,75,idle guard skipped
+base_read_retry,A,1,error 11/137
+independent_host,A,0,8 reads completed
+independent_gpu,A,1,first read failed 11/137

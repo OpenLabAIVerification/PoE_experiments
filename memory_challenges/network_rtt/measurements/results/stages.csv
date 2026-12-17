@@ -1,0 +1,5 @@
+condition,rtt_us,pickup_us,before_call_us,call_us,after_call_to_send_us,matched_gap_us
+no copies,218.982,2.43,0.22,203.002,0.21,
+host to GPU,283.522,258.002,0.281,4.27,0.2,289.773
+GPU to host,270.472,2.43,0.24,3.5,250.862,260.232
+both continuous,266.932,2.02,0.22,251.632,0.23,256.992

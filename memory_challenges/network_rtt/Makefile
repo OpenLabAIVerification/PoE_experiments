@@ -24,4 +24,5 @@ build/probe.so: src/fast.cu src/dispatch.h | build
 
 check: cpu
 	$(PYTHON) tables.py --check
+	$(MAKE) -C measurements test
 	$(PYTHON) run.py smoke

@@ -1,4 +1,16 @@
-# Running the listener experiment
+# Running the RTT experiments
+
+Start with `python3 tables.py --check` here for an offline check of all [reports](README.md). For new measurements, use the common host setup below and the guide for the desired clock and responder.
+
+| Experiment | Instructions |
+|---|---|
+| CPU loopback and parallel UDP listeners with software timestamps | [This guide](#cpu-loopback-check) |
+| NIC hardware timestamps, PCIe traffic, socket settings and lane chain | [Two-server UDP](measurements/RUNNING.md#two-server-udp) |
+| CPU pauses and memory placement | [Worker controls](measurements/RUNNING.md#run-new-experiments) and [NUMA scans](measurements/RUNNING.md#observe-scans) |
+| GPU-controlled UDP and the local process-stop test | [GPU-controlled trials](direct/README.md#running-it) |
+| Local SEND, witness timing and memory integrity | [Local adapter experiments](measurements/RUNNING.md#local-adapter-experiments) |
+
+## Parallel UDP listeners
 
 Run the commands from this directory. Use Python 3.10 or later. The offline tables use only the standard library. The live benchmark additionally needs Linux on little-endian x86-64, a C++17 compiler, pthreads, libsodium with AES-256-GCM support, NumPy on the controller, and access to thread affinity, scheduler counters and Linux socket timestamping. The benchmark sets a socket busy-poll budget on each host. It stops if required socket options fail.
 
@@ -8,7 +20,7 @@ Run the commands from this directory. Use Python 3.10 or later. The offline tabl
 make check
 ```
 
-This builds both CPU endpoints, checks the published tables, verifies real UDP replies over loopback and checks the resulting histograms. It uses five available logical CPUs and a temporary directory. No SSH login, GPU, model or external service is needed. Set `PYTHON` for Make if the Python with NumPy is outside the default environment. If necessary, override `SODIUM` with the linker flag for the installed libsodium runtime.
+This builds both CPU endpoints, checks all published RTT tables, runs the [offline tests](measurements/test_rows.py) and verifies real UDP replies and histograms over loopback. It uses five available logical CPUs and a temporary directory. No SSH login, GPU, model or external service is needed. Set `PYTHON` for Make if the Python with NumPy is outside the default environment. If necessary, override `SODIUM` with the linker flag for the installed libsodium runtime.
 
 ## Two hosts
 

@@ -1,32 +1,19 @@
 """Validate and print the GPU responder tables without a GPU or external packages."""
 
 import argparse
-import csv
 import json
+import sys
 from collections import Counter
 from pathlib import Path
 
+if not __package__:
+    sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
+from reports.common import check_reports, quantile, read_rows, require, table, us
+from reports.listeners import check_rows
+
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
-
-
-def read(path):
-    with path.open(newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
-def require(ok, message):
-    if not ok:
-        raise ValueError(message)
-
-
-def nearest(hist, pct):
-    rank = (sum(hist.values()) * pct + 99) // 100
-    for ns, count in sorted(hist.items()):
-        rank -= count
-        if rank <= 0:
-            return ns
-    raise ValueError("empty distribution")
 
 
 def check(path):
@@ -40,12 +27,12 @@ def check(path):
     stopped = plan["schedule"] == "pause"
     if stopped:
         dist["stopped"] = Counter()
-    for r in read(path / "timings.csv"):
+    for r in read_rows(path / "timings.csv"):
         h = dist[r["metric"]]
         ns, count = int(r["ns"]), int(r["count"])
         require(ns > 0 and count > 0 and ns not in h, "invalid duration bin")
         h[ns] = count
-    blocks = read(path / "blocks.csv")
+    blocks = read_rows(path / "blocks.csv")
     require(len(blocks) == plan["blocks"] * len(metrics), "unexpected block count")
     medians = {}
     for metric in metrics:
@@ -77,7 +64,7 @@ def check(path):
         require(
             not (dist["stopped"] - dist["witness"]), "pause sample outside full trial"
         )
-        bins = read(path / "bins.csv")
+        bins = read_rows(path / "bins.csv")
         require(
             sum(int(b["completions"]) for b in bins) == plan["n"], "chart sample count"
         )
@@ -90,41 +77,24 @@ def check(path):
 
 def reference(folder):
     # Existing listener trial, both backups enabled.
-    path = HERE.parent / "results" / folder
-    hist = {
-        int(r["ns"]): int(r["2x2"])
-        for r in read(path / "timings.csv")
-        if r["metric"] == "rtt" and int(r["2x2"])
-    }
-    medians = [
-        int(r["median_rtt_ns"])
-        for r in read(path / "rounds.csv")
-        if r["listeners"] == "2x2"
-    ]
-    return hist, medians
-
-
-def us(ns):
-    return f"{ns / 1000:.3f}"
+    _, hist, blocks, _, _ = check_rows(HERE.parent / "results" / folder)
+    medians = [int(r["median_rtt_ns"]) for r in blocks if r["listeners"] == "2x2"]
+    return hist["2x2", "rtt"], medians
 
 
 def row(label, hist, medians=()):
     n = sum(hist.values())
-    median = us(nearest(hist, 50))
+    median = us(quantile(hist, 50))
     if medians:
         median += f" [{us(min(medians))}–{us(max(medians))}]"
-    p99 = us(nearest(hist, 99)) if n >= 100 else "—"
+    p99 = us(quantile(hist, 99)) if n >= 100 else "—"
     slow = sum(v for t, v in hist.items() if t > 100000)
-    return f"| {label} | {n:,} | {median} | {p99} | {us(max(hist))} | {slow:,} |"
+    return [label, f"{n:,}", median, p99, us(max(hist)), f"{slow:,}"]
 
 
-def table(rows):
-    return "\n".join(
-        [
-            "| Trial and interval | Replies | Median [block range] | p99 | Max | >100 µs |",
-            "|---|---:|---:|---:|---:|---:|",
-            *rows,
-        ]
+def intervals(rows):
+    return table(
+        "Trial and interval|Replies|Median [block range]|p99|Max|>100 µs", rows
     )
 
 
@@ -150,7 +120,7 @@ def report():
         ),
         "![Witness completions and p99 around the responder process stop](pause.png)",
         "### Local process stop",
-        table([trial("control"), trial("pause"), trial("pause", "stopped")]),
+        intervals([trial("control"), trial("pause"), trial("pause", "stopped")]),
         "### During inference",
         (
             f"Trials used an {protocol['gpu_model']} serving {model['model']} {model['precision']}. "
@@ -174,7 +144,7 @@ def report():
                 f"**{kind.title()}** · {plan['blocks']} blocks of {plan['per']:,} · exponential waits "
                 f"with mean {1e6 / plan['hz']:,.1f} µs after each reply."
             ),
-            table(
+            intervals(
                 [
                     row("UDP listeners · witness", h, m),
                     trial(udp),
@@ -201,15 +171,13 @@ def report():
             f"The frame test verified {tests['valid']:,} replies against libsodium and rejected "
             f"{tests['invalid']:,} altered, replayed or wrong-key requests."
         ),
-        "\n".join(
+        table(
+            "Check|Outcome",
             [
-                "| Check | Outcome |",
-                "|---|---|",
-                *[
-                    f"| {r['check']} | {r['outcome']} |"
-                    for r in read(RESULTS / "checks.csv")
-                ],
-            ]
+                [r["check"], r["outcome"]]
+                for r in read_rows(RESULTS / "checks.csv")
+                if r["check"] != "GPU DMA-BUF"
+            ],
         ),
     ]
     return "\n\n".join(parts)
@@ -226,15 +194,11 @@ def main():
     if args.trial:
         plan, hist, medians = check(args.trial)
         print(plan)
-        print(table([row(k, hist[k], medians.get(k, ())) for k in sorted(hist)]))
+        print(intervals([row(k, hist[k], medians.get(k, ())) for k in sorted(hist)]))
         return
     text = report()
     if args.check:
-        md = (HERE / "README.md").read_text()
-        recorded = (
-            md.split("<!-- tables -->", 1)[1].split("<!-- end tables -->", 1)[0].strip()
-        )
-        require(text == recorded, "README differs from the rows")
+        check_reports({"direct": text}, [HERE / "README.md"])
         print("All GPU responder tables match the shipped rows.")
     else:
         print(text)

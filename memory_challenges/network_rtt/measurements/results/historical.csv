@@ -1,0 +1,6 @@
+run,n,responder_majority,rx_wait_majority_lower_bound,gpu_call_majority
+qwen20k_retry100,0,0,0,0
+qwen20k_retry250,41,41,40,1
+qwen20k_retry600,0,0,0,0
+qwen20k_retry600_b,24,24,24,0
+qwen20k_single,25,25,25,0

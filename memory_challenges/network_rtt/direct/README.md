@@ -2,7 +2,7 @@
 
 **Yes, on a single RoCE adapter.** The CPU witness kept receiving correct, authenticated GPU replies while every thread of the responder process was stopped. The NIC and GPU exchanged messages through a pinned host buffer. The witness still used a CPU. A two-host RoCE measurement remains open.
 
-Across two hosts, the GPU also controlled a Linux UDP socket. A kernel thread still handled network I/O, and this route had higher median and tail latency than the [earlier CPU listeners](../README.md).
+Across two hosts, the GPU also controlled a Linux UDP socket. A kernel thread still handled network I/O, and this route had higher median and tail latency than the [earlier CPU listeners](../reports/listeners.md). The [hardware-timed UDP comparison](../README.md) measures arrival at the witness NIC.
 
 ## What the times mean
 
@@ -21,7 +21,7 @@ Each interval uses a single clock. GPU publish includes GPU answer. Each row has
 
 ## Measurements
 
-<!-- tables -->
+<!-- direct -->
 
 **The witness verified 28,543 replies during a 2.000134 s stop of all 4 responder threads.** Requests 27,438–55,980 began and ended inside the confirmed interval. Both processes used the same adapter. The GPU ran without added inference load.
 
@@ -30,7 +30,7 @@ Each interval uses a single clock. GPU publish includes GPU answer. Each row has
 ### Local process stop
 
 | Trial and interval | Replies | Median [block range] | p99 | Max | >100 µs |
-|---|---:|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: | ---: |
 | control · witness | 100,000 | 19.311 [19.281–19.321] | 21.500 | 85.851 | 0 |
 | pause · witness | 150,000 | 19.590 [19.561–19.600] | 22.270 | 86.151 | 0 |
 | pause · stopped | 28,543 | 19.590 | 21.901 | 74.710 | 0 |
@@ -42,7 +42,7 @@ Trials used an H100 NVL serving Qwen3-4B BF16. The listener rows are earlier two
 **Dense** · 40 blocks of 25,000 · exponential waits with mean 50.0 µs after each reply.
 
 | Trial and interval | Replies | Median [block range] | p99 | Max | >100 µs |
-|---|---:|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: | ---: |
 | UDP listeners · witness | 1,000,000 | 17.630 [17.500–17.710] | 23.520 | 194.771 | 6 |
 | udp-dense · witness | 1,000,000 | 42.580 [42.420–42.721] | 75.031 | 682.274 | 4,317 |
 | udp-dense · verified | 1,000,000 | 48.170 [48.001–48.320] | 80.780 | 687.894 | 4,441 |
@@ -55,7 +55,7 @@ Trials used an H100 NVL serving Qwen3-4B BF16. The listener rows are earlier two
 **Sparse** · 4 blocks of 24 · exponential waits with mean 333,333.3 µs after each reply.
 
 | Trial and interval | Replies | Median [block range] | p99 | Max | >100 µs |
-|---|---:|---:|---:|---:|---:|
+| --- | ---: | ---: | ---: | ---: | ---: |
 | UDP listeners · witness | 96 | 54.730 [54.320–56.020] | — | 70.761 | 0 |
 | udp-sparse · witness | 96 | 135.231 [134.121–136.131] | — | 164.281 | 88 |
 | udp-sparse · verified | 96 | 192.101 [190.851–193.691] | — | 220.732 | 95 |
@@ -72,14 +72,13 @@ The witness sends 40 bytes. The GPU reads 32 bytes from a synthetic 1 GiB alloca
 The frame test verified 4,096 replies against libsodium and rejected 4,096 altered, replayed or wrong-key requests.
 
 | Check | Outcome |
-|---|---|
+| --- | ---: |
 | Two-host RoCE | The CPU witness found no usable RoCE v2 endpoint for the selected interface and exited with status 77 before launching the responder. |
 | Ethernet packet queue | The driver denied queue creation. |
 | NIC doorbell | Allocation succeeded. CUDA denied the GPU mapping. |
-| GPU DMA-BUF | Registration succeeded. An 8-byte read failed after two completed writes. A separate write test found different bytes on GPU readback. |
 | UDP startup | Two early launches timed out before the first reply. Later runs waited for Linux to consume the first receive submission. |
 
-<!-- end tables -->
+<!-- /direct -->
 
 ## What kept running
 
@@ -87,7 +86,7 @@ The frame test verified 4,096 replies against libsodium and rejected 4,096 alter
 
 In the split-process control and pause trials, the GPU process sets up a passive endpoint and waits for the CUDA kernel. The launcher sends `SIGSTOP` only to its own local responder child. It checks every thread's stopped state through procfs at both ends of a monotonic interval before sending `SIGCONT`. Only these local processes share the clock used to select the stopped sample. The chart bins replies by completion time and omits the final partial bin. The headline also checks each start time.
 
-In the loaded RC trials, a CPU witness and a passive endpoint use separate protection domains on the same NIC in the inference process. The application does no per-request work on the passive side. The host buffer holds messages only. The requested data stay in device memory. The failed direct-device-memory checks leave the cause unresolved.
+In the loaded RC trials, a CPU witness and a passive endpoint use separate protection domains on the same NIC in the inference process. The application does no per-request work on the passive side. The host buffer holds messages only. The requested data stay in device memory. The [device-memory integrity checks](../reports/roce.md#did-the-transfer-actually-change-memory) explain why the experiments used host buffers.
 
 **GPU-controlled UDP.** The host sets up a connected socket and predefines receives and sends in an `io_uring` queue. The GPU advances the submission tail and consumes completions. Linux polls the queue with `SQPOLL` and runs the socket stack. The application thread checks startup and waits for the GPU. A send completion is a local event and says nothing about when the witness receives the reply.
 

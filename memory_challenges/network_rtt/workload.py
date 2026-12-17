@@ -72,6 +72,9 @@ class Workload:
         self.event0, self.event1, self.event2 = (
             torch.cuda.Event(enable_timing=True) for _ in range(3)
         )
+        self.blocking_end = getattr(a, "blocking_end", False)
+        if self.blocking_end:
+            self.event2 = torch.cuda.Event(enable_timing=True, blocking=True)
         print("Preparing graph replay", flush=True)
         self.prefill()
         self.decode()
@@ -132,6 +135,8 @@ class Workload:
         for _ in range(self.a.steps):
             self.dg.replay()
         self.event2.record(self.stream)
+        if self.blocking_end:
+            self.event2.synchronize()
         # The responder uses another stream, which may contain a persistent kernel.
         self.stream.synchronize()
         t1 = CLOCK()

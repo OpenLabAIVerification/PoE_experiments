@@ -1,0 +1,35 @@
+job,plan,measured_script_sha256,model,power_limit_w,torch,hz,warm,skip
+nic-dense,nic dense,7a4dd4e64f2dc6c0b9334b134f3db66ae01041337c2138ff61abbec699e905ea,H100 NVL,400.00,2.13.0+cu130,20000,128,16
+nic-gpu-dense,nic-gpu dense,7a4dd4e64f2dc6c0b9334b134f3db66ae01041337c2138ff61abbec699e905ea,H100 NVL,400.00,2.13.0+cu130,20000,128,16
+nic-sparse,nic sparse,7a4dd4e64f2dc6c0b9334b134f3db66ae01041337c2138ff61abbec699e905ea,H100 NVL,400.00,2.13.0+cu130,3,128,16
+nic-gpu-sparse,nic-gpu sparse,7a4dd4e64f2dc6c0b9334b134f3db66ae01041337c2138ff61abbec699e905ea,H100 NVL,400.00,2.13.0+cu130,3,128,16
+send-wrap,send wrap,c9036adbcc8aee91f3c531732263bc5b03d58e410fe0a8059c5979cbb9bee9f3,H100 NVL,,,20000,128,0
+send-defer,send defer,c9036adbcc8aee91f3c531732263bc5b03d58e410fe0a8059c5979cbb9bee9f3,H100 NVL,,,20000,128,0
+send-dense,send dense,c9036adbcc8aee91f3c531732263bc5b03d58e410fe0a8059c5979cbb9bee9f3,H100 NVL,,2.13.0+cu130,20000,128,0
+send-sparse,send sparse,c9036adbcc8aee91f3c531732263bc5b03d58e410fe0a8059c5979cbb9bee9f3,H100 NVL,,2.13.0+cu130,3,128,0
+copy-full,pcie full,d646a07c4883a276d0f288a6727ae90f56ab073b6591e49ad66609972a46c3eb,H100 NVL,,2.13.0+cu130,20000,128,16
+copy-paced,pcie paced,d646a07c4883a276d0f288a6727ae90f56ab073b6591e49ad66609972a46c3eb,H100 NVL,,2.13.0+cu130,20000,128,16
+copy-sparse,pcie sparse,d646a07c4883a276d0f288a6727ae90f56ab073b6591e49ad66609972a46c3eb,H100 NVL,,2.13.0+cu130,3,128,16
+rc-observed,rc dense,bd6f10b5ca960ac3245021655268bb0960901af3b9cf98be0be20500f4e86689,H100 NVL,,2.13.0+cu130,20000,128,0
+rc-tapped,rc dense,bd6f10b5ca960ac3245021655268bb0960901af3b9cf98be0be20500f4e86689,H100 NVL,,2.13.0+cu130,20000,128,0
+rc-confirm,rc dense,bd6f10b5ca960ac3245021655268bb0960901af3b9cf98be0be20500f4e86689,H100 NVL,,2.13.0+cu130,20000,128,0
+settings-sparse,settings sparse,f119c4da0c7eacd811a6076ea64326fa4e5870ad964b1b45033ad2f2e7e0ec1e,H100 NVL,,2.13.0+cu130,250,128,0
+settings-sparse-b,settings sparse-b,78e471d31e7b9429ec9a6ea24f28c2900de2edc9cb3724626bc382773d0a36ac,H100 NVL,,2.13.0+cu130,250,128,0
+settings-polling,settings polling,78e471d31e7b9429ec9a6ea24f28c2900de2edc9cb3724626bc382773d0a36ac,H100 NVL,,,5000,128,0
+settings-stress,settings stress,78e471d31e7b9429ec9a6ea24f28c2900de2edc9cb3724626bc382773d0a36ac,H100 NVL,,2.13.0+cu130,20000,128,0
+chain-full,earlier full chain,197c40825f00df925441111f99d477bf282545e52f3f27b4aae12090c12fc05e,H100 NVL,,2.13.0+cu130,3,128,0
+chain-idle,one_round idle,5233027045963fd8ebeebd0aca8be9b617883f55eead52034f03c041dc0baca0,H100 NVL,,,3,128,0
+chain-qwen,one_round qwen,5233027045963fd8ebeebd0aca8be9b617883f55eead52034f03c041dc0baca0,H100 NVL,,2.13.0+cu130,3,128,0
+chain-prepared,one_round prepared,63febbcc98f84677871018e61b48f00c081f2755357d5e030a63c682435c81d4,H100 NVL,,2.13.0+cu130,3,128,0
+physical-standard,scan original,3a1216ee07fa4af9ac95822289594465b67029ce4da1a0cd7de9dffe878cd27b,H100 NVL,,2.13.0+cu130,20000,128,16
+physical-baseline,scan blocking,3a1216ee07fa4af9ac95822289594465b67029ce4da1a0cd7de9dffe878cd27b,H100 NVL,,2.13.0+cu130,20000,128,16
+loop-block,scan blocking,4376ccb64ec252ab361a0b7171d52d7ddd872a0abe93d08ce15b884935dd771a,H100 NVL,,2.13.0+cu130,20000,128,16
+loop-tap,scan blocking,4376ccb64ec252ab361a0b7171d52d7ddd872a0abe93d08ce15b884935dd771a,H100 NVL,,2.13.0+cu130,20000,128,16
+loop-normal,scan original,4376ccb64ec252ab361a0b7171d52d7ddd872a0abe93d08ce15b884935dd771a,H100 NVL,,2.13.0+cu130,20000,128,16
+loop-tap-original,scan original,4376ccb64ec252ab361a0b7171d52d7ddd872a0abe93d08ce15b884935dd771a,H100 NVL,,2.13.0+cu130,20000,128,16
+cpu-balanced-1,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0
+cpu-balanced-2,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0
+cpu-bind-1,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0
+cpu-bind-2,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0
+cpu-default-1,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0
+cpu-default-2,cpu control,dbb7ff422bdde54f2930f537229ba9dfa8d0aa9cc220a2c7c2300376803a83ca,CPU,,,20000,128,0

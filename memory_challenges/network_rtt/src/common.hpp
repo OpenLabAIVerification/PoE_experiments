@@ -1,5 +1,5 @@
 #pragma once
-// Common transport, reference data and Linux software timestamps.
+// Common transport, reference data and Linux socket timestamps.
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <linux/errqueue.h>
@@ -120,10 +120,17 @@ u64 timestamp(msghdr &m, uint32_t *id) {
     u64 stamp = 0;
     for (cmsghdr *c = CMSG_FIRSTHDR(&m); c; c = CMSG_NXTHDR(&m, c)) {
         if (c->cmsg_level == SOL_SOCKET && c->cmsg_type == SCM_TIMESTAMPING) {
+            require(c->cmsg_len >= CMSG_LEN(sizeof(scm_timestamping)), "short timestamp");
             auto t = (scm_timestamping *)CMSG_DATA(c);
-            stamp = u64(t->ts[0].tv_sec) * 1000000000 + t->ts[0].tv_nsec;
+#ifdef POE_NIC_STAMPS
+            constexpr int index = 2; // The raw hardware clock on this adapter.
+#else
+            constexpr int index = 0;
+#endif
+            stamp = u64(t->ts[index].tv_sec) * 1000000000 + t->ts[index].tv_nsec;
         }
         if (id && c->cmsg_level == SOL_IP && c->cmsg_type == IP_RECVERR) {
+            require(c->cmsg_len >= CMSG_LEN(sizeof(sock_extended_err)), "short TX metadata");
             auto e = (sock_extended_err *)CMSG_DATA(c);
             if (e->ee_origin == SO_EE_ORIGIN_TIMESTAMPING)
                 *id = e->ee_data;
@@ -164,8 +171,13 @@ struct Socket {
         syscheck(!setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &buf, sizeof buf), "receive buffer");
         if (busy)
             syscheck(!setsockopt(fd, SOL_SOCKET, SO_BUSY_POLL, &busy, sizeof busy), "busy poll");
+#ifdef POE_NIC_STAMPS
+        int f = SOF_TIMESTAMPING_TX_HARDWARE | SOF_TIMESTAMPING_RX_HARDWARE |
+                SOF_TIMESTAMPING_RAW_HARDWARE | SOF_TIMESTAMPING_OPT_ID;
+#else
         int f = SOF_TIMESTAMPING_TX_SOFTWARE | SOF_TIMESTAMPING_RX_SOFTWARE |
                 SOF_TIMESTAMPING_SOFTWARE | SOF_TIMESTAMPING_OPT_ID | SOF_TIMESTAMPING_OPT_TSONLY;
+#endif
         syscheck(!setsockopt(fd, SOL_SOCKET, SO_TIMESTAMPING, &f, sizeof f), "timestamping");
     }
     ~Socket() { close(fd); }
