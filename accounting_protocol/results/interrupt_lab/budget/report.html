@@ -1,0 +1,2423 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where inference can delay a challenge</title><style>
+*{box-sizing:border-box}
+:root{--ink:#172e37;--muted:#455e67;--teal:#086858;--rust:#964023;--line:#d5e0e1}
+body{margin:0;background:#f4f7f6;color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main,nav>div,header>div{max-width:1340px;margin:auto;padding:0 clamp(14px,3vw,40px)}
+header{background:#102e36;color:white;padding:2.1rem 0 1.6rem}
+header small,h2{letter-spacing:.11em;text-transform:uppercase;font-size:12px;font-weight:750}
+header small{color:#83ded2} h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.04em;margin:.4rem 0}
+p{max-width:108ch;margin:.5rem 0;color:var(--muted)}header p{color:#d9ebe9}
+nav{position:sticky;top:0;background:#fff;z-index:3;box-shadow:0 2px 6px #143d4915}
+nav>div{display:flex;gap:14px;overflow:auto;align-items:center}
+nav a{font-weight:650;display:block;padding:13px 5px;color:var(--teal);text-decoration:none;border-bottom:3px solid transparent}
+nav a:focus,nav a:hover{border-color:var(--teal)}
+button{cursor:pointer;background:white;color:var(--ink);font:inherit;font-weight:600;white-space:nowrap;display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:5px}
+nav button{margin-left:auto;font-size:13px}
+h2{scroll-margin:72px;margin:2.3rem 0 .7rem;color:var(--teal)}
+h3{font-size:21px;letter-spacing:-.025em;margin:.12rem 0}
+article,details{margin:0 auto 1.2rem;background:white;border-radius:10px;border:1px solid var(--line);overflow:hidden}
+article>div:first-child,details{padding:16px 21px}
+summary{font-weight:650;cursor:pointer}
+.wrap{overflow:auto}
+table{width:100%;border-collapse:separate;border-spacing:0;font:13px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+td,th{text-align:right;white-space:nowrap;vertical-align:middle;border-top:1px solid #e5eceb;padding:8px 13px}
+th{background:#e2eeed;color:#27474f;font-weight:700}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;z-index:1}
+td{background:#fff}td:first-child{font-weight:550}
+tr:nth-child(even) td{background:#f8faf9}tbody tr:hover td{background:#eff7ef}
+td.neg{color:var(--teal);font-weight:700}td.pos{color:var(--rust);font-weight:700}
+tr.total td{font-weight:750;background:#e5efee}
+td.bar{background-image:linear-gradient(to right,#bde7dc var(--v),transparent var(--v))!important}
+article p{font-size:14px}
+footer{padding:0 0 35px;color:var(--muted)}
+@media(max-width:720px){td,th{padding:7px 10px}td:first-child,th:first-child{max-width:137px;white-space:normal;overflow-wrap:anywhere}nav>div{gap:7px}article>div:first-child{padding:14px}}
+@media print{body{background:white}nav{display:none}.wrap{overflow:visible}td,th{font-size:8px;padding:3px;white-space:normal}tr{break-inside:avoid}h2{break-before:page}td:first-child,th:first-child{position:static}}
+</style><body><header><div>
+<small>Accounting protocol &nbsp; / &nbsp; Synthetic projections and serving traces</small>
+<h1>Where inference can delay a challenge</h1><p>Qwen3-32B · H100 NVL · 8,192-token prefill budget · batches of 1–27 in decode. Live includes the original pause gates. Projected substitutes the newer kernels only where measured. Negative time changes are faster. A launch duration describes work that could be in flight. Only a request-to-park observation directly measures how long a challenge waited.</p></div></header><nav><div>
+<a href="#Overview">Overview</a>
+<a href="#Prefill">Prefill</a>
+<a href="#Decode">Decode</a>
+<a href="#Replies">Replies</a>
+<a href="#Evidence">Evidence</a>
+<button id="mode" hidden>Only summary tables</button></div></nav><main>
+<h2 id="Overview">Overview</h2>
+<details><summary>How to read the projections</summary><p>A local change of h on a previously unchanged stage taking s percent of the trace changes total time by s × h percentage points, with h expressed as a fraction. If the demo already used a different kernel, the multiplier is the candidate-to-demo ratio. Projected share divides the resulting stage time by the revised total. All other operations, gaps, publication work, arrival rates and scheduling are held fixed. No saving is credited for the 4,831-row partial prefill step except for imports. Percentages for direct comparisons against stock use the matched operation as the reference. Time in the original protocol has no stock-vLLM counterpart. The quiet trace is a single diagnostic run per role. Instrumentation affects clocks and graph timing. The two roles ran separately. No end-to-end response deadline follows from these estimates.</p></details>
+<article><div><h3>Serving time and the proposed changes</h3><p>Qwen3-32B FP8 on a 400 W NVIDIA H100 NVL. Serving times are medians / min / max over two demo rounds. The separate quiet traces contained the first generation of pauses, resets and commitments. The last two columns model only the later changes on the quiet clock. Negative means less time. No serving job has run this entire set of replacements.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Stock vLLM s</th>
+<th scope="col">Live demo s</th>
+<th scope="col">Live time vs stock %</th>
+<th scope="col">Quiet trace s</th>
+<th scope="col">Est. change vs quiet %</th>
+<th scope="col">Est. change s</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>80.358 / 80.298 / 80.419</td>
+<td>75.612 / 75.581 / 75.643</td>
+<td class="neg">-5.907</td>
+<td>75.374</td>
+<td class="neg">-4.140</td>
+<td class="neg">-3.120</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>104.642 / 104.608 / 104.676</td>
+<td>112.752 / 112.574 / 112.931</td>
+<td class="pos">+7.751</td>
+<td>120.278</td>
+<td class="pos">+0.068</td>
+<td class="pos">+0.081</td>
+</tr>
+</tbody></table></div></article>
+<h2 id="Prefill">Prefill</h2>
+<article><div><h3>Delay and cost by operation</h3><p>All delays in µs. Run is the longest single quiet-trace launch. Group is the longest interval from first copy to gate. Reset excess is the median added wait behind 64 slots. Park is a measured request to acknowledgment. These clocks differ. Micro Δ uses installed inference kernels or the old protocol implementation where appropriate. Live and projected shares include attached gates. Change is the estimated difference versus live in percentage points of the original role time. A dash means no comparable test or no new swap. GEMM baselines show old first-park maximum / longest live resume. The new QKV and gate-up prioritize throughput. FA3 uses a separate 32,768-key example. Full-step swaps leave the partial step unchanged.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Operation</th>
+<th scope="col">Baseline µs</th>
+<th scope="col">Latest p99 / max µs</th>
+<th scope="col">Micro Δ %</th>
+<th scope="col">Live %</th>
+<th scope="col">Projected %</th>
+<th scope="col">Change pp</th>
+</tr></thead><tbody>
+<tr>
+<td>Reset metadata</td>
+<td>49.6 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.001</td>
+<td class="bar" style="--v:0.0%">0.001</td>
+<td>—</td>
+</tr>
+<tr>
+<td>KV reset</td>
+<td>191.8 host excess</td>
+<td>67.5 GPU excess</td>
+<td class="neg">-63.784 vs host</td>
+<td class="bar" style="--v:1.3%">0.632</td>
+<td class="bar" style="--v:1.3%">0.659</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>1339.1 group</td>
+<td>Same groups</td>
+<td>—</td>
+<td class="bar" style="--v:4.7%">2.359</td>
+<td class="bar" style="--v:4.9%">2.461</td>
+<td>—</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>20.8 park / 1083.6 resume</td>
+<td>126.4 / 164.8</td>
+<td class="pos">+0.132</td>
+<td class="bar" style="--v:10.7%">5.355</td>
+<td class="bar" style="--v:10.5%">5.228</td>
+<td class="neg">-0.344</td>
+</tr>
+<tr>
+<td>KV cache writes</td>
+<td>165.7 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:1.3%">0.629</td>
+<td class="bar" style="--v:1.3%">0.656</td>
+<td>—</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>16,053 stock median</td>
+<td>22.0 / 24.4</td>
+<td class="neg">-15.130 at 32k</td>
+<td class="bar" style="--v:68.1%">34.040</td>
+<td class="bar" style="--v:71.0%">35.510</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>19.3 park / 866.3 resume</td>
+<td>23.3 / 25.2</td>
+<td class="pos">+0.985</td>
+<td class="bar" style="--v:8.6%">4.281</td>
+<td class="bar" style="--v:9.0%">4.480</td>
+<td class="pos">+0.014</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>30.8 park / 5623.7 resume</td>
+<td>132.9 / 158.7</td>
+<td class="neg">-0.705</td>
+<td class="bar" style="--v:52.3%">26.159</td>
+<td class="bar" style="--v:51.1%">25.540</td>
+<td class="neg">-1.677</td>
+</tr>
+<tr>
+<td>SiLU × gate and FP8 quantization</td>
+<td>1419.3 run</td>
+<td>121.0 / 121.4</td>
+<td class="neg">-41.098</td>
+<td class="bar" style="--v:10.1%">5.060</td>
+<td class="bar" style="--v:6.3%">3.130</td>
+<td class="neg">-2.060</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>19.5 park / 2705.6 resume</td>
+<td>20.1 / 22.0</td>
+<td class="pos">+0.364</td>
+<td class="bar" style="--v:26.7%">13.350</td>
+<td class="bar" style="--v:27.9%">13.939</td>
+<td class="pos">+0.011</td>
+</tr>
+<tr>
+<td>Embedding, norms and other fused ops</td>
+<td>530.8 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:10.4%">5.206</td>
+<td class="bar" style="--v:10.9%">5.430</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>482.0 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.1%">0.036</td>
+<td class="bar" style="--v:0.1%">0.038</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Final commit gate</td>
+<td>5.1 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.000</td>
+<td class="bar" style="--v:0.0%">0.000</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Commit headers and copies</td>
+<td>30.5 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.003</td>
+<td class="bar" style="--v:0.0%">0.003</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>10898.9 run</td>
+<td>304.2 / 306.0</td>
+<td class="neg">-26.128</td>
+<td class="bar" style="--v:0.4%">0.220</td>
+<td class="bar" style="--v:0.3%">0.170</td>
+<td class="neg">-0.057</td>
+</tr>
+<tr>
+<td>Hash new records</td>
+<td>2507.5 run</td>
+<td>311.0 / 392.2</td>
+<td class="neg">-15.516</td>
+<td class="bar" style="--v:0.3%">0.174</td>
+<td class="bar" style="--v:0.3%">0.153</td>
+<td class="neg">-0.027</td>
+</tr>
+<tr>
+<td>Ledger hashing and reductions</td>
+<td>34.5 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.005</td>
+<td class="bar" style="--v:0.0%">0.005</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Other transfers and memsets</td>
+<td>8.6 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.3%">0.171</td>
+<td class="bar" style="--v:0.4%">0.179</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Other kernels incl. sampling and metadata</td>
+<td>24.7 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.006</td>
+<td class="bar" style="--v:0.0%">0.006</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Gaps inside forward</td>
+<td>6.3 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:2.8%">1.418</td>
+<td class="bar" style="--v:3.0%">1.480</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Gaps in commit</td>
+<td>15.8 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.005</td>
+<td class="bar" style="--v:0.0%">0.005</td>
+<td>—</td>
+</tr>
+<tr>
+<td>All other gaps</td>
+<td>9985.7 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:1.6%">0.800</td>
+<td class="bar" style="--v:1.7%">0.835</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Outside trace edges</td>
+<td>—</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.089</td>
+<td class="bar" style="--v:0.2%">0.093</td>
+<td>—</td>
+</tr>
+<tr class="total">
+<td>Total</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>100.000</td>
+<td>100.000</td>
+<td class="neg">-4.140</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>New kernels and their projected cost</h3><p>The first two times are whole-operation medians without a request. Waits are request to park among hits. The micro column is paired time change, median [quartiles]. The reference for records is the original accounting kernel. Stock vLLM has no protocol records. Covered share includes matched gates. The last columns express estimated time differences in percentage points of the traced role. The local baseline and the live demo coincide for previously unchanged operations. Full means the 8,192-row steps only. The partial step retains the current path.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Operation</th>
+<th scope="col">Reference ms</th>
+<th scope="col">Candidate ms</th>
+<th scope="col">Wait p99 / max µs</th>
+<th scope="col">Micro Δ %</th>
+<th scope="col">Covered %</th>
+<th scope="col">vs local ref pp</th>
+<th scope="col">vs live pp</th>
+</tr></thead><tbody>
+<tr>
+<td>QKV · full</td>
+<td>1.559</td>
+<td>1.562</td>
+<td>126.4 / 164.8</td>
+<td>0.132 [0.108, 0.156]</td>
+<td class="bar" style="--v:10.6%">5.302</td>
+<td class="pos">+0.007</td>
+<td class="neg">-0.344</td>
+</tr>
+<tr>
+<td>Attention output GEMM · full</td>
+<td>1.001</td>
+<td>1.012</td>
+<td>23.3 / 25.2</td>
+<td>0.985 [0.844, 1.173]</td>
+<td class="bar" style="--v:8.5%">4.236</td>
+<td class="pos">+0.041</td>
+<td class="pos">+0.014</td>
+</tr>
+<tr>
+<td>MLP gate-up · full</td>
+<td>7.690</td>
+<td>7.636</td>
+<td>132.9 / 158.7</td>
+<td class="neg">-0.705 [-0.718, -0.693]</td>
+<td class="bar" style="--v:51.8%">25.912</td>
+<td class="neg">-0.172</td>
+<td class="neg">-1.677</td>
+</tr>
+<tr>
+<td>MLP down · full</td>
+<td>3.046</td>
+<td>3.075</td>
+<td>20.1 / 22.0</td>
+<td>0.364 [0.310, 0.416]</td>
+<td class="bar" style="--v:26.4%">13.212</td>
+<td class="pos">+0.048</td>
+<td class="pos">+0.011</td>
+</tr>
+<tr>
+<td>SiLU × gate and FP8 quantization · full</td>
+<td>0.744</td>
+<td>0.440</td>
+<td>121.0 / 121.4</td>
+<td class="neg">-41.098 [-42.045, -40.094]</td>
+<td class="bar" style="--v:10.0%">5.012</td>
+<td class="neg">-2.060</td>
+<td class="neg">-2.060</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>4.953</td>
+<td>3.659</td>
+<td>304.2 / 306.0</td>
+<td class="neg">-26.128 [-26.799, -25.336]</td>
+<td class="bar" style="--v:0.4%">0.220</td>
+<td class="neg">-0.057</td>
+<td class="neg">-0.057</td>
+</tr>
+<tr>
+<td>Hash new records · full</td>
+<td>1.469</td>
+<td>1.240</td>
+<td>311.0 / 392.2</td>
+<td class="neg">-15.516 [-15.687, -15.373]</td>
+<td class="bar" style="--v:0.3%">0.172</td>
+<td class="neg">-0.027</td>
+<td class="neg">-0.027</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Where all the serving time goes</h3><p>Shares are fractions of elapsed time with no challenges. The gate column is already inside the measured share. Counts exclude those attached gates. Peak is one launch or one gap, including any interruptible work. A dash holds the time fixed. The projected column uses the revised total as its denominator. The trace attributed 0.000 ms of overlapping timestamps to the earlier operation only. Other gaps include scheduling and step boundaries when the responder may already be free.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Stage</th>
+<th scope="col">Count</th>
+<th scope="col">Peak µs</th>
+<th scope="col">Of which gates %</th>
+<th scope="col">Measured %</th>
+<th scope="col">Change pp</th>
+<th scope="col">Projected %</th>
+</tr></thead><tbody>
+<tr>
+<td>Reset metadata</td>
+<td>24</td>
+<td>49.6</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0014</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0015</td>
+</tr>
+<tr>
+<td>KV reset</td>
+<td>5,682</td>
+<td>101.8</td>
+<td>0.0182</td>
+<td class="bar" style="--v:1.3%">0.6321</td>
+<td>—</td>
+<td class="bar" style="--v:1.3%">0.6594</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>18,413</td>
+<td>640.5</td>
+<td>0.0067</td>
+<td class="bar" style="--v:4.7%">2.3587</td>
+<td>—</td>
+<td class="bar" style="--v:4.9%">2.4606</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>7,680</td>
+<td>1125.8</td>
+<td>0.0133</td>
+<td class="bar" style="--v:10.7%">5.3553</td>
+<td class="neg">-0.344</td>
+<td class="bar" style="--v:10.5%">5.2277</td>
+</tr>
+<tr>
+<td>KV cache writes</td>
+<td>3,840</td>
+<td>165.7</td>
+<td>0.0000</td>
+<td class="bar" style="--v:1.3%">0.6288</td>
+<td>—</td>
+<td class="bar" style="--v:1.3%">0.6559</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>250,112</td>
+<td>574.7</td>
+<td>0.4412</td>
+<td class="bar" style="--v:68.1%">34.0403</td>
+<td>—</td>
+<td class="bar" style="--v:71.0%">35.5103</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>7,680</td>
+<td>932.0</td>
+<td>0.0133</td>
+<td class="bar" style="--v:8.6%">4.2806</td>
+<td class="pos">+0.014</td>
+<td class="bar" style="--v:9.0%">4.4802</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>7,680</td>
+<td>5780.6</td>
+<td>0.0133</td>
+<td class="bar" style="--v:52.3%">26.1595</td>
+<td class="neg">-1.677</td>
+<td class="bar" style="--v:51.1%">25.5396</td>
+</tr>
+<tr>
+<td>SiLU × gate and FP8 quantization</td>
+<td>3,840</td>
+<td>1419.3</td>
+<td>0.0000</td>
+<td class="bar" style="--v:10.1%">5.0598</td>
+<td class="neg">-2.060</td>
+<td class="bar" style="--v:6.3%">3.1296</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>7,680</td>
+<td>2814.0</td>
+<td>0.0133</td>
+<td class="bar" style="--v:26.7%">13.3502</td>
+<td class="pos">+0.011</td>
+<td class="bar" style="--v:27.9%">13.9387</td>
+</tr>
+<tr>
+<td>Embedding, norms and other fused ops</td>
+<td>15,420</td>
+<td>530.8</td>
+<td>0.0000</td>
+<td class="bar" style="--v:10.4%">5.2055</td>
+<td>—</td>
+<td class="bar" style="--v:10.9%">5.4303</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>60</td>
+<td>482.0</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.1%">0.0362</td>
+<td>—</td>
+<td class="bar" style="--v:0.1%">0.0377</td>
+</tr>
+<tr>
+<td>Final commit gate</td>
+<td>60</td>
+<td>5.1</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0004</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0004</td>
+</tr>
+<tr>
+<td>Commit headers and copies</td>
+<td>535</td>
+<td>30.5</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0033</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0035</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>24</td>
+<td>10898.9</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.4%">0.2200</td>
+<td class="neg">-0.057</td>
+<td class="bar" style="--v:0.3%">0.1695</td>
+</tr>
+<tr>
+<td>Hash new records</td>
+<td>60</td>
+<td>2507.5</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.3%">0.1736</td>
+<td class="neg">-0.027</td>
+<td class="bar" style="--v:0.3%">0.1533</td>
+</tr>
+<tr>
+<td>Ledger hashing and reductions</td>
+<td>180</td>
+<td>34.5</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0048</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0050</td>
+</tr>
+<tr>
+<td>Other transfers and memsets</td>
+<td>125,980</td>
+<td>8.6</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.3%">0.1712</td>
+<td>—</td>
+<td class="bar" style="--v:0.4%">0.1786</td>
+</tr>
+<tr>
+<td>Other kernels incl. sampling and metadata</td>
+<td>960</td>
+<td>24.7</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0056</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0058</td>
+</tr>
+<tr>
+<td>Gaps inside forward</td>
+<td>573,484</td>
+<td>6.3</td>
+<td>—</td>
+<td class="bar" style="--v:2.8%">1.4183</td>
+<td>—</td>
+<td class="bar" style="--v:3.0%">1.4795</td>
+</tr>
+<tr>
+<td>Gaps in commit</td>
+<td>823</td>
+<td>15.8</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0052</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0054</td>
+</tr>
+<tr>
+<td>All other gaps</td>
+<td>33,732</td>
+<td>9985.7</td>
+<td>—</td>
+<td class="bar" style="--v:1.6%">0.8001</td>
+<td>—</td>
+<td class="bar" style="--v:1.7%">0.8346</td>
+</tr>
+<tr>
+<td>Outside first and last activity</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.0889</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.0927</td>
+</tr>
+<tr class="total">
+<td>Total</td>
+<td>—</td>
+<td>—</td>
+<td>0.5192</td>
+<td>100.0000</td>
+<td class="neg">-4.140</td>
+<td>100.0000</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Time between pause opportunities in the original demo trace</h3><p>Forward windows start at the previous gate’s end or at the first embedding, and end when the named operation’s gate launches. They include intervening work and submission gaps. The prefix ends at the start of the named operation. A cooperative kernel can cut a window short. A whole window is not a measured wait. Transfer and reset windows start at the first copy or fill of the group. No window crosses a step boundary.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Ends after</th>
+<th scope="col">Windows</th>
+<th scope="col">Median / p99 / max µs</th>
+<th scope="col">≥1 ms</th>
+<th scope="col">Prefix median / p99 / max µs</th>
+</tr></thead><tbody>
+<tr>
+<td>KV reset</td>
+<td>5,682</td>
+<td>78.2 / 102.7 / 103.7</td>
+<td>0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>2,192</td>
+<td>763.2 / 1264.9 / 1339.1</td>
+<td>873</td>
+<td>—</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>3,840</td>
+<td>1299.4 / 1355.1 / 1450.0</td>
+<td>3776</td>
+<td>244.2 / 279.3 / 325.2</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>128,896</td>
+<td>198.6 / 751.5 / 1188.5</td>
+<td>72</td>
+<td>9.2 / 539.5 / 713.9</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>3,840</td>
+<td>1048.6 / 1085.8 / 1180.9</td>
+<td>3519</td>
+<td>201.7 / 235.9 / 284.3</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>3,840</td>
+<td>5357.8 / 5812.0 / 5948.4</td>
+<td>3840</td>
+<td>216.3 / 253.6 / 303.6</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>3,840</td>
+<td>3649.9 / 3757.7 / 4036.2</td>
+<td>3840</td>
+<td>1009.4 / 1183.0 / 1432.4</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>60</td>
+<td>595.9 / 638.3 / 640.3</td>
+<td>0</td>
+<td>147.8 / 158.6 / 160.0</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>First interruption versus interrupting a resume</h3><p>The original cooperative first pass could stop quickly. Its continuation ran to completion. The old resume column is the longest actual continuation after a park in the 4 Hz serving trace. The other wait columns use separate native microbenchmarks. QKV and gate-up use the direct schedule, output and down the cooperative loop.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">GEMM</th>
+<th scope="col">Old first p99 / max µs</th>
+<th scope="col">Old resume max µs</th>
+<th scope="col">New all p99 / max µs</th>
+<th scope="col">New resume p99 / max µs</th>
+<th scope="col">Old vs stock %</th>
+<th scope="col">New vs stock %</th>
+</tr></thead><tbody>
+<tr>
+<td>QKV</td>
+<td>20.1 / 20.8</td>
+<td>1083.6</td>
+<td>126.4 / 164.8</td>
+<td>128.7 / 164.8</td>
+<td>9.849 [7.940, 10.507]</td>
+<td>0.132 [0.108, 0.156]</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>19.2 / 19.3</td>
+<td>866.3</td>
+<td>23.3 / 25.2</td>
+<td>22.9 / 23.7</td>
+<td>1.090 [0.757, 1.181]</td>
+<td>0.985 [0.844, 1.173]</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>21.8 / 30.8</td>
+<td>5623.7</td>
+<td>132.9 / 158.7</td>
+<td>138.6 / 158.7</td>
+<td>16.147 [10.704, 22.087]</td>
+<td class="neg">-0.705 [-0.718, -0.693]</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>19.4 / 19.5</td>
+<td>2705.6</td>
+<td>20.1 / 22.0</td>
+<td>19.5 / 20.2</td>
+<td>0.389 [0.273, 0.488]</td>
+<td>0.364 [0.310, 0.416]</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>An alternative when short stops matter most</h3><p>The cooperative loop can be used for all four projections. The main estimate infers the demo cost by dividing the cooperative loop’s stock-relative ratio by its ratio to the older cooperative kernel in the same experiment. Substituting the separate direct baseline for QKV and gate-up changes the estimated prefill time difference from -4.140% to -6.347%. These are sensitivity scenarios, not a confidence interval.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">GEMM</th>
+<th scope="col">Coop loop vs stock %</th>
+<th scope="col">Coop wait p99 / max µs</th>
+<th scope="col">Loop vs live %</th>
+<th scope="col">Implied live vs stock %</th>
+<th scope="col">Separate live vs stock %</th>
+</tr></thead><tbody>
+<tr>
+<td>QKV</td>
+<td>7.219 [1.529, 8.373]</td>
+<td>22.9 / 23.0</td>
+<td>0.13 [0.08, 0.17]</td>
+<td class="pos">+7.079</td>
+<td class="pos">+9.849</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>0.985 [0.844, 1.173]</td>
+<td>23.3 / 25.2</td>
+<td>0.33 [0.21, 0.40]</td>
+<td class="pos">+0.650</td>
+<td class="pos">+1.090</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>6.161 [4.515, 8.126]</td>
+<td>23.9 / 24.9</td>
+<td>-0.01 [-0.77, 0.71]</td>
+<td class="pos">+6.167</td>
+<td class="pos">+16.147</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>0.364 [0.310, 0.416]</td>
+<td>20.1 / 22.0</td>
+<td>0.09 [-0.00, 0.15]</td>
+<td class="pos">+0.277</td>
+<td class="pos">+0.389</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Attention already in the demo</h3><p>One-wave FA3 took 34.040% of the quiet trace including gates. The long contexts tested separately exceed the demo’s maximum of 30,721 tokens. The final column is a hypothetical scale only, if all traced attention had the measured ratio. It is excluded from the new changes. The longest FA3 continuation following a park ran for 582.4 µs in the 4 Hz trace.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Keys</th>
+<th scope="col">Uncut FA3 ms</th>
+<th scope="col">One wave ms</th>
+<th scope="col">vs uncut %</th>
+<th scope="col">Host p99 / max µs</th>
+<th scope="col">GPU p99 / max µs</th>
+<th scope="col">Illustrative pp</th>
+</tr></thead><tbody>
+<tr>
+<td>32,768</td>
+<td>16.053</td>
+<td>13.619</td>
+<td>-15.130 [-15.604, -14.643]</td>
+<td>22.0 / 24.4</td>
+<td>23.3 / 28.1</td>
+<td class="neg">-6.068</td>
+</tr>
+<tr>
+<td>40,960</td>
+<td>20.976</td>
+<td>17.567</td>
+<td>-16.947 [-17.230, -16.410]</td>
+<td>23.4 / 24.6</td>
+<td>26.2 / 29.7</td>
+<td class="neg">-6.946</td>
+</tr>
+<tr>
+<td>40,952</td>
+<td>20.976</td>
+<td>17.507</td>
+<td>-17.042 [-17.641, -16.483]</td>
+<td>21.9 / 26.6</td>
+<td>22.1 / 23.5</td>
+<td class="neg">-6.993</td>
+</tr>
+</tbody></table></div></article>
+<h2 id="Decode">Decode</h2>
+<article><div><h3>Delay and cost by operation</h3><p>All delays in µs. Run is the longest single quiet-trace launch. Group is the longest interval from first copy to gate. Reset excess is the median added wait behind 64 slots. Park is a measured request to acknowledgment. These clocks differ. Micro Δ uses installed inference kernels or the old protocol implementation where appropriate. Live and projected shares include attached gates. Change is the estimated difference versus live in percentage points of the original role time. A dash means no comparable test or no new swap. The projection uses sustained vocabulary timing. The earlier outlier remains visible. The live attention and four projection gates were compared jointly at layer scope.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Operation</th>
+<th scope="col">Baseline µs</th>
+<th scope="col">Latest p99 / max µs</th>
+<th scope="col">Micro Δ %</th>
+<th scope="col">Live %</th>
+<th scope="col">Projected %</th>
+<th scope="col">Change pp</th>
+</tr></thead><tbody>
+<tr>
+<td>Reset metadata</td>
+<td>58.8 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.001</td>
+<td class="bar" style="--v:0.0%">0.001</td>
+<td>—</td>
+</tr>
+<tr>
+<td>KV reset</td>
+<td>191.8 host excess</td>
+<td>67.5 GPU excess</td>
+<td class="neg">-77.103 vs host</td>
+<td class="bar" style="--v:0.6%">0.289</td>
+<td class="bar" style="--v:0.6%">0.288</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>1253.9 group</td>
+<td>Same groups</td>
+<td>—</td>
+<td class="bar" style="--v:3.5%">1.765</td>
+<td class="bar" style="--v:3.5%">1.764</td>
+<td>—</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>31.0 run</td>
+<td>Gates between calls</td>
+<td>Layer test</td>
+<td class="bar" style="--v:7.1%">3.560</td>
+<td class="bar" style="--v:7.1%">3.557</td>
+<td>—</td>
+</tr>
+<tr>
+<td>KV cache writes</td>
+<td>6.1 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:1.4%">0.701</td>
+<td class="bar" style="--v:1.4%">0.700</td>
+<td>—</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>94.5 run</td>
+<td>Gates between calls</td>
+<td>Layer test</td>
+<td class="bar" style="--v:91.5%">45.735</td>
+<td class="bar" style="--v:91.4%">45.705</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>23.5 run</td>
+<td>Gates between calls</td>
+<td>Layer test</td>
+<td class="bar" style="--v:6.2%">3.094</td>
+<td class="bar" style="--v:6.2%">3.092</td>
+<td>—</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>108.9 run</td>
+<td>Gates between calls</td>
+<td>Layer test</td>
+<td class="bar" style="--v:27.2%">13.624</td>
+<td class="bar" style="--v:27.2%">13.615</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SiLU × gate and FP8 quantization</td>
+<td>14.6 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:3.7%">1.874</td>
+<td class="bar" style="--v:3.7%">1.873</td>
+<td>—</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>63.2 run</td>
+<td>Gates between calls</td>
+<td>Layer test</td>
+<td class="bar" style="--v:15.2%">7.624</td>
+<td class="bar" style="--v:15.2%">7.619</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Embedding, norms and other fused ops</td>
+<td>8.6 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:6.1%">3.055</td>
+<td class="bar" style="--v:6.1%">3.053</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>456.4 run</td>
+<td>66.3 / 111.4 · 513.0 prior max</td>
+<td class="pos">+8.600</td>
+<td class="bar" style="--v:2.1%">1.046</td>
+<td class="bar" style="--v:2.3%">1.135</td>
+<td class="pos">+0.090</td>
+</tr>
+<tr>
+<td>Final commit gate</td>
+<td>4.8 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.009</td>
+<td class="bar" style="--v:0.0%">0.009</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Commit headers and copies</td>
+<td>18.7 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.024</td>
+<td class="bar" style="--v:0.0%">0.024</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>5067.9 run</td>
+<td>307.2 / 314.7</td>
+<td class="neg">-21.522</td>
+<td class="bar" style="--v:0.2%">0.104</td>
+<td class="bar" style="--v:0.2%">0.082</td>
+<td class="neg">-0.022</td>
+</tr>
+<tr>
+<td>Hash new records</td>
+<td>48.1 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.107</td>
+<td class="bar" style="--v:0.2%">0.107</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Ledger hashing and reductions</td>
+<td>25.2 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.100</td>
+<td class="bar" style="--v:0.2%">0.100</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Other transfers and memsets</td>
+<td>7.3 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.1%">0.063</td>
+<td class="bar" style="--v:0.1%">0.063</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Other kernels incl. sampling and metadata</td>
+<td>16.7 run</td>
+<td>Same path</td>
+<td>—</td>
+<td class="bar" style="--v:0.3%">0.166</td>
+<td class="bar" style="--v:0.3%">0.166</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Gaps inside forward</td>
+<td>2842.8 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:3.8%">1.878</td>
+<td class="bar" style="--v:3.8%">1.877</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Gaps in commit</td>
+<td>15.0 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.112</td>
+<td class="bar" style="--v:0.2%">0.112</td>
+<td>—</td>
+</tr>
+<tr>
+<td>All other gaps</td>
+<td>9142.9 gap</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:30.1%">15.066</td>
+<td class="bar" style="--v:30.1%">15.056</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Outside trace edges</td>
+<td>—</td>
+<td>Held fixed</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.003</td>
+<td class="bar" style="--v:0.0%">0.003</td>
+<td>—</td>
+</tr>
+<tr class="total">
+<td>Total</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>100.000</td>
+<td>100.000</td>
+<td class="pos">+0.068</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>New kernels and their projected cost</h3><p>The first two times are whole-operation medians without a request. Waits are request to park among hits. The micro column is paired time change, median [quartiles]. The reference for records is the original accounting kernel. Stock vLLM has no protocol records. Covered share includes matched gates. The last columns express estimated time differences in percentage points of the traced role. The local baseline and the live demo coincide for previously unchanged operations. Vocabulary uses the sustained, batch-weighted comparison. Its waits pool requests without weighting.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Operation</th>
+<th scope="col">Reference ms</th>
+<th scope="col">Candidate ms</th>
+<th scope="col">Wait p99 / max µs</th>
+<th scope="col">Micro Δ %</th>
+<th scope="col">Covered %</th>
+<th scope="col">vs local ref pp</th>
+<th scope="col">vs live pp</th>
+</tr></thead><tbody>
+<tr>
+<td>Output to vocabulary</td>
+<td>0.505</td>
+<td>0.547</td>
+<td>66.3 / 111.4</td>
+<td>8.600 [1.420, 10.357]</td>
+<td class="bar" style="--v:2.1%">1.046</td>
+<td class="pos">+0.090</td>
+<td class="pos">+0.090</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>2.351</td>
+<td>1.846</td>
+<td>307.2 / 314.7</td>
+<td class="neg">-21.522 [-23.719, -18.459]</td>
+<td class="bar" style="--v:0.2%">0.104</td>
+<td class="neg">-0.022</td>
+<td class="neg">-0.022</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Where all the serving time goes</h3><p>Shares are fractions of elapsed time with no challenges. The gate column is already inside the measured share. Counts exclude those attached gates. Peak is one launch or one gap, including any interruptible work. A dash holds the time fixed. The projected column uses the revised total as its denominator. The trace attributed 607.124 ms of overlapping timestamps to the earlier operation only. Other gaps include scheduling and step boundaries when the responder may already be free.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Stage</th>
+<th scope="col">Count</th>
+<th scope="col">Peak µs</th>
+<th scope="col">Of which gates %</th>
+<th scope="col">Measured %</th>
+<th scope="col">Change pp</th>
+<th scope="col">Projected %</th>
+</tr></thead><tbody>
+<tr>
+<td>Reset metadata</td>
+<td>27</td>
+<td>58.8</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0008</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0008</td>
+</tr>
+<tr>
+<td>KV reset</td>
+<td>5,453</td>
+<td>67.8</td>
+<td>0.0097</td>
+<td class="bar" style="--v:0.6%">0.2885</td>
+<td>—</td>
+<td class="bar" style="--v:0.6%">0.2883</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>24,548</td>
+<td>598.1</td>
+<td>0.0046</td>
+<td class="bar" style="--v:3.5%">1.7654</td>
+<td>—</td>
+<td class="bar" style="--v:3.5%">1.7642</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>179,904</td>
+<td>31.0</td>
+<td>0.2852</td>
+<td class="bar" style="--v:7.1%">3.5599</td>
+<td>—</td>
+<td class="bar" style="--v:7.1%">3.5575</td>
+</tr>
+<tr>
+<td>KV cache writes</td>
+<td>179,904</td>
+<td>6.1</td>
+<td>0.0000</td>
+<td class="bar" style="--v:1.4%">0.7009</td>
+<td>—</td>
+<td class="bar" style="--v:1.4%">0.7004</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>2,014,976</td>
+<td>94.5</td>
+<td>1.6454</td>
+<td class="bar" style="--v:91.5%">45.7354</td>
+<td>—</td>
+<td class="bar" style="--v:91.4%">45.7045</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>179,904</td>
+<td>23.5</td>
+<td>0.2837</td>
+<td class="bar" style="--v:6.2%">3.0937</td>
+<td>—</td>
+<td class="bar" style="--v:6.2%">3.0917</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>179,904</td>
+<td>108.9</td>
+<td>0.2932</td>
+<td class="bar" style="--v:27.2%">13.6238</td>
+<td>—</td>
+<td class="bar" style="--v:27.2%">13.6147</td>
+</tr>
+<tr>
+<td>SiLU × gate and FP8 quantization</td>
+<td>179,904</td>
+<td>14.6</td>
+<td>0.0000</td>
+<td class="bar" style="--v:3.7%">1.8739</td>
+<td>—</td>
+<td class="bar" style="--v:3.7%">1.8727</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>179,904</td>
+<td>63.2</td>
+<td>0.2909</td>
+<td class="bar" style="--v:15.2%">7.6242</td>
+<td>—</td>
+<td class="bar" style="--v:15.2%">7.6191</td>
+</tr>
+<tr>
+<td>Embedding, norms and other fused ops</td>
+<td>722,427</td>
+<td>8.6</td>
+<td>0.0000</td>
+<td class="bar" style="--v:6.1%">3.0551</td>
+<td>—</td>
+<td class="bar" style="--v:6.1%">3.0530</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>2,811</td>
+<td>456.4</td>
+<td>0.0000</td>
+<td class="bar" style="--v:2.1%">1.0456</td>
+<td class="pos">+0.090</td>
+<td class="bar" style="--v:2.3%">1.1347</td>
+</tr>
+<tr>
+<td>Final commit gate</td>
+<td>2,811</td>
+<td>4.8</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0092</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0092</td>
+</tr>
+<tr>
+<td>Commit headers and copies</td>
+<td>18,899</td>
+<td>18.7</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.0%">0.0237</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0237</td>
+</tr>
+<tr>
+<td>Hash imported records</td>
+<td>48</td>
+<td>5067.9</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.2%">0.1041</td>
+<td class="neg">-0.022</td>
+<td class="bar" style="--v:0.2%">0.0816</td>
+</tr>
+<tr>
+<td>Hash new records</td>
+<td>2,811</td>
+<td>48.1</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.2%">0.1067</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.1066</td>
+</tr>
+<tr>
+<td>Ledger hashing and reductions</td>
+<td>8,433</td>
+<td>25.2</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.2%">0.1001</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.1001</td>
+</tr>
+<tr>
+<td>Other transfers and memsets</td>
+<td>57,934</td>
+<td>7.3</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.1%">0.0631</td>
+<td>—</td>
+<td class="bar" style="--v:0.1%">0.0631</td>
+</tr>
+<tr>
+<td>Other kernels incl. sampling and metadata</td>
+<td>83,612</td>
+<td>16.7</td>
+<td>0.0000</td>
+<td class="bar" style="--v:0.3%">0.1659</td>
+<td>—</td>
+<td class="bar" style="--v:0.3%">0.1658</td>
+</tr>
+<tr>
+<td>Gaps inside forward</td>
+<td>4,668,765</td>
+<td>2842.8</td>
+<td>—</td>
+<td class="bar" style="--v:3.8%">1.8782</td>
+<td>—</td>
+<td class="bar" style="--v:3.8%">1.8769</td>
+</tr>
+<tr>
+<td>Gaps in commit</td>
+<td>30,218</td>
+<td>15.0</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.1119</td>
+<td>—</td>
+<td class="bar" style="--v:0.2%">0.1118</td>
+</tr>
+<tr>
+<td>All other gaps</td>
+<td>173,873</td>
+<td>9142.9</td>
+<td>—</td>
+<td class="bar" style="--v:30.1%">15.0664</td>
+<td>—</td>
+<td class="bar" style="--v:30.1%">15.0562</td>
+</tr>
+<tr>
+<td>Outside first and last activity</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0034</td>
+<td>—</td>
+<td class="bar" style="--v:0.0%">0.0034</td>
+</tr>
+<tr class="total">
+<td>Total</td>
+<td>—</td>
+<td>—</td>
+<td>2.8127</td>
+<td>100.0000</td>
+<td class="pos">+0.068</td>
+<td>100.0000</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Time between pause opportunities in the original demo trace</h3><p>Forward windows start at the previous gate’s end or at the first embedding, and end when the named operation’s gate launches. They include intervening work and submission gaps. The prefix ends at the start of the named operation. A cooperative kernel can cut a window short. A whole window is not a measured wait. Transfer and reset windows start at the first copy or fill of the group. No window crosses a step boundary.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Ends after</th>
+<th scope="col">Windows</th>
+<th scope="col">Median / p99 / max µs</th>
+<th scope="col">≥1 ms</th>
+<th scope="col">Prefix median / p99 / max µs</th>
+</tr></thead><tbody>
+<tr>
+<td>KV reset</td>
+<td>5,453</td>
+<td>63.1 / 65.3 / 69.2</td>
+<td>0</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Incoming KV transfer</td>
+<td>2,496</td>
+<td>1004.4 / 1145.4 / 1253.9</td>
+<td>1272</td>
+<td>—</td>
+</tr>
+<tr>
+<td>QKV</td>
+<td>179,904</td>
+<td>30.8 / 32.6 / 37.8</td>
+<td>0</td>
+<td>7.6 / 8.2 / 9.5</td>
+</tr>
+<tr>
+<td>FA3 attention</td>
+<td>1,007,488</td>
+<td>65.7 / 90.7 / 2898.3</td>
+<td>1</td>
+<td>0.4 / 11.5 / 13.4</td>
+</tr>
+<tr>
+<td>Attention output GEMM</td>
+<td>179,904</td>
+<td>24.9 / 27.6 / 2509.9</td>
+<td>1</td>
+<td>4.5 / 4.9 / 5.3</td>
+</tr>
+<tr>
+<td>MLP gate-up</td>
+<td>179,904</td>
+<td>100.6 / 113.1 / 116.2</td>
+<td>0</td>
+<td>6.6 / 7.1 / 8.0</td>
+</tr>
+<tr>
+<td>MLP down</td>
+<td>179,904</td>
+<td>66.4 / 70.8 / 76.5</td>
+<td>0</td>
+<td>13.7 / 14.8 / 16.7</td>
+</tr>
+<tr>
+<td>Output to vocabulary</td>
+<td>2,811</td>
+<td>467.0 / 472.2 / 474.9</td>
+<td>0</td>
+<td>16.0 / 18.0 / 18.8</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Grouped attention and four projection gates</h3><p>Each batch used 20 paired rounds on board b. The earlier baseline only gates after attention. Costs use uncut layers as reference. The live plan also gates the four FP8 GEMMs. Those kernels have no internal stop. The last columns map the probe to matching padded sizes on board c, omitting sizes 1 and 2. Applying those synthetic layer ratios gives +2.979 pp, a scenario already inside live. Actual accounting-disabled V1 controls took 106.339 s and 106.950 s (+0.575% for grouping and the cap together, one run each, without GEMM gates). The grouping changed generated sequences. Context mix, reference and software path matter.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Batch → padded</th>
+<th scope="col">Layer gate ms</th>
+<th scope="col">Old p99 / max µs</th>
+<th scope="col">Live plan p99 / max µs</th>
+<th scope="col">Gates only Δ %</th>
+<th scope="col">Groups only Δ %</th>
+<th scope="col">Both Δ %</th>
+<th scope="col">Layer share %</th>
+<th scope="col">Illustrative pp</th>
+</tr></thead><tbody>
+<tr>
+<td>3 → 4</td>
+<td>0.262</td>
+<td>258.5 / 259.6</td>
+<td>84.9 / 86.5</td>
+<td class="pos">+3.728</td>
+<td class="pos">+0.079</td>
+<td>3.67 [3.57, 3.73]</td>
+<td>0.720</td>
+<td class="pos">+0.025</td>
+</tr>
+<tr>
+<td>6 → 8</td>
+<td>0.354</td>
+<td>348.6 / 354.8</td>
+<td>94.5 / 96.5</td>
+<td class="pos">+2.675</td>
+<td class="neg">-6.955</td>
+<td class="neg">-4.27 [-4.35, -4.21]</td>
+<td>3.865</td>
+<td class="neg">-0.173</td>
+</tr>
+<tr>
+<td>12 → 16</td>
+<td>0.477</td>
+<td>467.6 / 475.4</td>
+<td>100.3 / 106.0</td>
+<td class="pos">+2.006</td>
+<td class="neg">-3.173</td>
+<td class="neg">-1.16 [-1.22, -1.06]</td>
+<td>11.807</td>
+<td class="neg">-0.139</td>
+</tr>
+<tr>
+<td>20 → 24</td>
+<td>0.679</td>
+<td>674.1 / 679.0</td>
+<td>113.9 / 117.3</td>
+<td class="pos">+1.551</td>
+<td class="pos">+4.069</td>
+<td>5.58 [5.46, 5.67]</td>
+<td>9.544</td>
+<td class="pos">+0.505</td>
+</tr>
+<tr>
+<td>28 → 32</td>
+<td>0.710</td>
+<td>694.7 / 734.8</td>
+<td>99.7 / 106.0</td>
+<td class="pos">+1.415</td>
+<td class="pos">+4.469</td>
+<td>5.94 [5.63, 6.24]</td>
+<td>49.224</td>
+<td class="pos">+2.760</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>The final vocabulary projection</h3><p>The sustained result drives the estimate. The short run’s outlier is retained. The weights come from the serving batch histogram. Only issued requests with a park have a measured wait. The projection produces all logits before sampling.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Coverage</th>
+<th scope="col">Stock µs</th>
+<th scope="col">Gated µs</th>
+<th scope="col">Micro Δ %</th>
+<th scope="col">Parks / issued</th>
+<th scope="col">p99 / max µs</th>
+<th scope="col">≥100 µs</th>
+</tr></thead><tbody>
+<tr>
+<td>31 rounds, all</td>
+<td>463.48</td>
+<td>462.99</td>
+<td class="neg">-0.033 [-0.153, 9.025]</td>
+<td>4,543 / 4,603</td>
+<td>79.6 / 513.0</td>
+<td>13</td>
+</tr>
+<tr>
+<td>241 rounds, all</td>
+<td>504.64</td>
+<td>547.42</td>
+<td>8.600 [1.420, 10.357]</td>
+<td>5,906 / 6,027</td>
+<td>66.3 / 111.4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>241 rounds, 1–16</td>
+<td>486.07</td>
+<td>489.25</td>
+<td>0.629 [-0.463, 1.448]</td>
+<td>3,636 / 3,716</td>
+<td>62.5 / 82.0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>241 rounds, 17–27</td>
+<td>517.87</td>
+<td>587.18</td>
+<td>13.046 [2.539, 16.140]</td>
+<td>2,270 / 2,311</td>
+<td>73.1 / 111.4</td>
+<td>2</td>
+</tr>
+</tbody></table></div></article>
+<h2 id="Replies">Replies</h2>
+<article><div><h3>Witness latency before and after host warmup and memory placement</h3><p>Milliseconds, median / p99 / maximum. The original demonstration pooled two runs per role. One confirmation per role used commit and batch warmup plus GPU-local host memory, with the original kernels and fresh arrivals at 4 Hz. Last column sums the confirmation intervals over serving time. They can overlap inference and are not additive overhead. Only pickup through shared uncertainty partition a reply. Explicit commit waits include zeros. The local witness has no network hop. Sending releases the worker without waiting for verifier replay.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Clock</th>
+<th scope="col">Original n</th>
+<th scope="col">Original ms</th>
+<th scope="col">Warm n</th>
+<th scope="col">Warm ms</th>
+<th scope="col">Warm time %</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>Total at witness</td>
+<td>569</td>
+<td>2.056 / 6.792 / 43.231</td>
+<td>279</td>
+<td>2.054 / 4.165 / 10.757</td>
+<td>0.8021</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Pickup, lower limit</td>
+<td>569</td>
+<td>0.026 / 0.046 / 14.732</td>
+<td>279</td>
+<td>0.027 / 0.043 / 0.048</td>
+<td>0.0095</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>State lock</td>
+<td>569</td>
+<td>0.000 / 0.001 / 0.001</td>
+<td>279</td>
+<td>0.000 / 0.001 / 0.001</td>
+<td>0.0001</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Launch, arm, park and retries</td>
+<td>569</td>
+<td>0.036 / 1.110 / 35.015</td>
+<td>279</td>
+<td>0.034 / 0.831 / 2.530</td>
+<td>0.0304</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Explicit commit wait</td>
+<td>569</td>
+<td>0.000 / 0.170 / 7.358</td>
+<td>279</td>
+<td>0.000 / 0.000 / 8.616</td>
+<td>0.0174</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Answer and completion poll</td>
+<td>569</td>
+<td>1.879 / 2.268 / 2.456</td>
+<td>279</td>
+<td>1.879 / 2.290 / 2.545</td>
+<td>0.7057</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Return, lower limit</td>
+<td>569</td>
+<td>0.048 / 0.134 / 0.163</td>
+<td>279</td>
+<td>0.053 / 0.142 / 0.157</td>
+<td>0.0248</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Shared endpoint uncertainty</td>
+<td>569</td>
+<td>0.043 / 0.046 / 0.046</td>
+<td>279</td>
+<td>0.039 / 0.039 / 0.039</td>
+<td>0.0143</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>GPU answer inside answer interval</td>
+<td>569</td>
+<td>1.872 / 2.261 / 2.449</td>
+<td>279</td>
+<td>1.871 / 2.283 / 2.538</td>
+<td>0.7030</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Final launch return to park, hits</td>
+<td>555</td>
+<td>0.019 / 1.022 / 5.066</td>
+<td>275</td>
+<td>0.019 / 0.820 / 2.528</td>
+<td>0.0248</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Total at witness</td>
+<td>911</td>
+<td>2.090 / 3.218 / 15.181</td>
+<td>449</td>
+<td>2.111 / 3.078 / 3.456</td>
+<td>0.8548</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Pickup, lower limit</td>
+<td>911</td>
+<td>0.012 / 0.028 / 13.006</td>
+<td>449</td>
+<td>0.016 / 0.033 / 0.044</td>
+<td>0.0062</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>State lock</td>
+<td>911</td>
+<td>0.000 / 0.001 / 0.021</td>
+<td>449</td>
+<td>0.001 / 0.001 / 0.001</td>
+<td>0.0002</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Launch, arm, park and retries</td>
+<td>911</td>
+<td>0.055 / 0.850 / 9.358</td>
+<td>449</td>
+<td>0.046 / 0.886 / 1.263</td>
+<td>0.0271</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Explicit commit wait</td>
+<td>911</td>
+<td>0.000 / 0.000 / 1.130</td>
+<td>449</td>
+<td>0.000 / 0.000 / 0.228</td>
+<td>0.0006</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Answer and completion poll</td>
+<td>911</td>
+<td>1.871 / 2.082 / 2.132</td>
+<td>449</td>
+<td>1.874 / 2.079 / 2.132</td>
+<td>0.7585</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Return, lower limit</td>
+<td>911</td>
+<td>0.091 / 0.120 / 0.174</td>
+<td>449</td>
+<td>0.119 / 0.180 / 0.240</td>
+<td>0.0448</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Shared endpoint uncertainty</td>
+<td>911</td>
+<td>0.049 / 0.056 / 0.056</td>
+<td>449</td>
+<td>0.044 / 0.044 / 0.044</td>
+<td>0.0174</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>GPU answer inside answer interval</td>
+<td>911</td>
+<td>1.864 / 2.075 / 2.126</td>
+<td>449</td>
+<td>1.867 / 2.070 / 2.126</td>
+<td>0.7554</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Final launch return to park, hits</td>
+<td>861</td>
+<td>0.034 / 0.816 / 1.230</td>
+<td>418</td>
+<td>0.033 / 0.873 / 1.249</td>
+<td>0.0214</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Commitment after the final gate</h3><p>Separate 4 Hz jobs with CUDA events, two rounds per role. Call statistics pool positive calls. The stream row includes the six preceding entries and excludes the final root readback, synchronization and CPU chain. Stock vLLM does not commit. The live responder still waits for the step after it passes the final gate. The staged record kernels need integration with publication and replay before their sub-millisecond stops can help that path.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Stage</th>
+<th scope="col">Calls</th>
+<th scope="col">Median / p99 / max ms</th>
+<th scope="col">Time % median / min / max</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>Reset metadata</td>
+<td>120</td>
+<td>0.003 / 0.103 / 0.106</td>
+<td>0.0024 / 0.0024 / 0.0024</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Headers and launch gaps</td>
+<td>120</td>
+<td>0.025 / 0.042 / 0.043</td>
+<td>0.0022 / 0.0022 / 0.0022</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Imported records</td>
+<td>48</td>
+<td>7.108 / 10.947 / 10.952</td>
+<td>0.2216 / 0.2213 / 0.2218</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Between record calls</td>
+<td>48</td>
+<td>0.003 / 0.003 / 0.003</td>
+<td>0.0001 / 0.0001 / 0.0001</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>New records</td>
+<td>120</td>
+<td>2.185 / 2.585 / 2.621</td>
+<td>0.1754 / 0.1746 / 0.1761</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Record copy and gaps</td>
+<td>120</td>
+<td>0.018 / 0.040 / 0.040</td>
+<td>0.0017 / 0.0017 / 0.0017</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Final ledger hash</td>
+<td>120</td>
+<td>0.074 / 0.085 / 0.085</td>
+<td>0.0059 / 0.0058 / 0.0059</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Entire measured stream</td>
+<td>120</td>
+<td>2.533 / 13.164 / 13.211</td>
+<td>0.4091 / 0.4087 / 0.4096</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>CPU commitment chain</td>
+<td>120</td>
+<td>0.333 / 0.506 / 0.518</td>
+<td>0.0256 / 0.0248 / 0.0265</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Reset metadata</td>
+<td>5622</td>
+<td>0.003 / 0.003 / 0.403</td>
+<td>0.0119 / 0.0118 / 0.0120</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Headers and launch gaps</td>
+<td>5622</td>
+<td>0.012 / 0.022 / 0.030</td>
+<td>0.0307 / 0.0306 / 0.0308</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Imported records</td>
+<td>96</td>
+<td>2.356 / 5.032 / 5.053</td>
+<td>0.1102 / 0.1095 / 0.1110</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Between record calls</td>
+<td>96</td>
+<td>0.003 / 0.003 / 0.003</td>
+<td>0.0001 / 0.0001 / 0.0001</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>New records</td>
+<td>5622</td>
+<td>0.051 / 0.055 / 0.058</td>
+<td>0.1256 / 0.1244 / 0.1268</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Record copy and gaps</td>
+<td>5622</td>
+<td>0.009 / 0.018 / 0.029</td>
+<td>0.0235 / 0.0235 / 0.0236</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Final ledger hash</td>
+<td>5622</td>
+<td>0.055 / 0.062 / 0.068</td>
+<td>0.1367 / 0.1356 / 0.1379</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Entire measured stream</td>
+<td>5622</td>
+<td>0.130 / 2.482 / 5.206</td>
+<td>0.4389 / 0.4357 / 0.4420</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>CPU commitment chain</td>
+<td>5622</td>
+<td>0.068 / 0.289 / 0.706</td>
+<td>0.1777 / 0.1550 / 0.2003</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>GPU work during a reply</h3><p>An idle-board comparison over 24 rounds measured the original challenge kernel at 2.156 [2.137, 2.188] ms and two lanes per warp at 1.976 [1.962, 2.015] ms (-8.355% by median). The idle comparison excludes hashing checkpoints into the root. The demo already uses the two-lane variant. The table measures actual responder launches in separate traced 4 Hz runs. Waiting can overlap a working GPU. These percentages must not be added to the quiet ledger. Hashing challenge checkpoints is distinct from hashing the step’s token records and ledger.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Responder kernel</th>
+<th scope="col">Launches</th>
+<th scope="col">Median / p99 / max µs</th>
+<th scope="col">Trace time %</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>Awaiting go</td>
+<td>315</td>
+<td>22.40 / 1008.80 / 2778.77</td>
+<td>0.0378</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Memory challenge</td>
+<td>315</td>
+<td>1785.32 / 2099.29 / 2202.54</td>
+<td>0.7497</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Hash checkpoints</td>
+<td>315</td>
+<td>46.59 / 50.62 / 52.90</td>
+<td>0.0191</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Reduce challenge root</td>
+<td>630</td>
+<td>12.75 / 23.06 / 25.06</td>
+<td>0.0121</td>
+</tr>
+<tr>
+<td>Prefill</td>
+<td>Publish and signal</td>
+<td>315</td>
+<td>7.33 / 8.42 / 8.64</td>
+<td>0.0031</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Awaiting go</td>
+<td>448</td>
+<td>34.45 / 4637.97 / 5500.13</td>
+<td>0.0649</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Memory challenge</td>
+<td>448</td>
+<td>1795.31 / 1959.00 / 1969.10</td>
+<td>0.6728</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Hash checkpoints</td>
+<td>448</td>
+<td>32.86 / 35.28 / 36.45</td>
+<td>0.0122</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Reduce challenge root</td>
+<td>896</td>
+<td>11.01 / 16.45 / 18.24</td>
+<td>0.0081</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>Publish and signal</td>
+<td>448</td>
+<td>6.27 / 7.14 / 7.36</td>
+<td>0.0023</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Reset generation versus host refill</h3><p>Six reset-lab rounds on two H100 NVL boards. One board was unlabeled. Fixed bytes divided by the median rates give a time comparison against the former pinned-host reset. Ordinary vLLM has no verifier filler. Delay is the round median excess of a queued reply behind one 64-slot reset, reported as median / minimum / maximum over rounds. The trace already uses this reset and gates.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Host GB/s</th>
+<th scope="col">bf512 GB/s</th>
+<th scope="col">Time Δ %</th>
+<th scope="col">Host excess µs</th>
+<th scope="col">bf512 excess µs</th>
+<th scope="col">Quiet reset %</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>55.54 [55.50, 55.63]</td>
+<td>153.36 [153.00, 153.58]</td>
+<td class="neg">-63.784</td>
+<td>191.8 / 184.2 / 201.5</td>
+<td>67.5 / 62.4 / 70.0</td>
+<td>0.632</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>34.07 [33.87, 34.20]</td>
+<td>148.82 [148.64, 149.10]</td>
+<td class="neg">-77.103</td>
+<td>191.8 / 184.2 / 201.5</td>
+<td>67.5 / 62.4 / 70.0</td>
+<td>0.289</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Delays outside an individual inference kernel</h3><p>Separate 48 Hz stress diagnostics varied the host memory policy, commit warmup and largest warmed batch. The last four columns classify replies above 10 ms. The listener’s long system calls are consistent with NUMA balancing. Launch stalls included contention during first use of a batch size. Early releases required another attempt. In the separate 4 Hz decode trace, 16 of 18 GPU waits of at least 1 ms included a gap of at least 1 ms ending at a graph node. The largest such gap was 4.533 ms. Profiling can affect graph timing. Idle intervals alone do not identify their cause. In separate prefill diagnostics, limiting submission to two checkpoints changed witness p95 from 7.258 to 2.804 ms and serving time from 75.393 to 75.608 s.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Role</th>
+<th scope="col">Replies</th>
+<th scope="col">Peak ms</th>
+<th scope="col">&gt;10 ms</th>
+<th scope="col">System CPU</th>
+<th scope="col">Commit</th>
+<th scope="col">Launch</th>
+<th scope="col">Early release</th>
+</tr></thead><tbody>
+<tr>
+<td>Prefill</td>
+<td>20,095</td>
+<td>43.774</td>
+<td>30</td>
+<td>17</td>
+<td>11</td>
+<td>0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Decode</td>
+<td>24,219</td>
+<td>49.127</td>
+<td>15</td>
+<td>9</td>
+<td>0</td>
+<td>5</td>
+<td>1</td>
+</tr>
+</tbody></table></div></article>
+<h2 id="Evidence">Evidence</h2>
+<article><div><h3>Microbenchmark coverage</h3><p>Time changes are medians [quartiles] over paired rounds. Record costs use the median change at each held-out placement and give each placement equal weight. Its count is placements × rounds. Native parks include terminal gates. The denominator counts issued requests, or scheduled attempts for the original cooperative and activation tests. A late request may miss the last gate and require the caller’s next gate. No measured maximum is a bound.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Experiment</th>
+<th scope="col">Rounds</th>
+<th scope="col">Reference µs</th>
+<th scope="col">Candidate µs</th>
+<th scope="col">Paired Δ %</th>
+<th scope="col">Parks</th>
+<th scope="col">Median / p99 / max µs</th>
+</tr></thead><tbody>
+<tr>
+<td>Original cooperative · QKV</td>
+<td>31</td>
+<td>1338.76</td>
+<td>1474.50</td>
+<td>9.849 [7.940, 10.507]</td>
+<td>88 / 128</td>
+<td>11.68 / 20.08 / 20.77</td>
+</tr>
+<tr>
+<td>Original cooperative · Attention output GEMM</td>
+<td>31</td>
+<td>976.22</td>
+<td>986.32</td>
+<td>1.090 [0.757, 1.181]</td>
+<td>102 / 128</td>
+<td>11.39 / 19.18 / 19.31</td>
+</tr>
+<tr>
+<td>Original cooperative · MLP gate-up</td>
+<td>31</td>
+<td>6494.31</td>
+<td>7752.26</td>
+<td>16.147 [10.704, 22.087]</td>
+<td>85 / 128</td>
+<td>12.28 / 21.77 / 30.81</td>
+</tr>
+<tr>
+<td>Original cooperative · MLP down</td>
+<td>31</td>
+<td>3104.42</td>
+<td>3050.32</td>
+<td>0.389 [0.273, 0.488]</td>
+<td>111 / 128</td>
+<td>11.11 / 19.38 / 19.49</td>
+</tr>
+<tr>
+<td>Cooperative loop · QKV</td>
+<td>31</td>
+<td>1219.73</td>
+<td>1296.08</td>
+<td>7.219 [1.529, 8.373]</td>
+<td>141 / 142</td>
+<td>15.02 / 22.90 / 22.98</td>
+</tr>
+<tr>
+<td>Cooperative loop · Attention output GEMM</td>
+<td>31</td>
+<td>1000.72</td>
+<td>1012.34</td>
+<td>0.985 [0.844, 1.173]</td>
+<td>146 / 146</td>
+<td>12.84 / 23.35 / 25.19</td>
+</tr>
+<tr>
+<td>Cooperative loop · MLP gate-up</td>
+<td>31</td>
+<td>6403.98</td>
+<td>6587.38</td>
+<td>6.161 [4.515, 8.126]</td>
+<td>162 / 162</td>
+<td>15.37 / 23.90 / 24.94</td>
+</tr>
+<tr>
+<td>Cooperative loop · MLP down</td>
+<td>31</td>
+<td>3046.37</td>
+<td>3074.69</td>
+<td>0.364 [0.310, 0.416]</td>
+<td>166 / 166</td>
+<td>14.47 / 20.09 / 22.04</td>
+</tr>
+<tr>
+<td>Direct mapping · QKV</td>
+<td>61</td>
+<td>1559.46</td>
+<td>1561.76</td>
+<td>0.132 [0.108, 0.156]</td>
+<td>888 / 896</td>
+<td>91.15 / 126.40 / 164.84</td>
+</tr>
+<tr>
+<td>Direct mapping · MLP gate-up</td>
+<td>61</td>
+<td>7689.70</td>
+<td>7635.61</td>
+<td class="neg">-0.705 [-0.718, -0.693]</td>
+<td>1,046 / 1,047</td>
+<td>95.47 / 132.86 / 158.70</td>
+</tr>
+<tr>
+<td>FA3 · 32,768 keys</td>
+<td>31</td>
+<td>16053.10</td>
+<td>13618.77</td>
+<td class="neg">-15.130 [-15.604, -14.643]</td>
+<td>371 / 371</td>
+<td>15.72 / 22.00 / 24.37</td>
+</tr>
+<tr>
+<td>FA3 · 40,960 keys</td>
+<td>31</td>
+<td>20975.65</td>
+<td>17566.51</td>
+<td class="neg">-16.947 [-17.230, -16.410]</td>
+<td>375 / 375</td>
+<td>15.85 / 23.36 / 24.57</td>
+</tr>
+<tr>
+<td>FA3 · 40,952 keys</td>
+<td>31</td>
+<td>20976.03</td>
+<td>17507.15</td>
+<td class="neg">-17.042 [-17.641, -16.483]</td>
+<td>370 / 371</td>
+<td>15.87 / 21.93 / 26.56</td>
+</tr>
+<tr>
+<td>Activation · 8,192 rows</td>
+<td>31</td>
+<td>744.17</td>
+<td>440.40</td>
+<td class="neg">-41.098 [-42.045, -40.094]</td>
+<td>47 / 49</td>
+<td>58.57 / 120.96 / 121.35</td>
+</tr>
+<tr>
+<td>Activation · 4,831 rows</td>
+<td>31</td>
+<td>436.42</td>
+<td>272.04</td>
+<td class="neg">-37.664 [-38.858, -36.090]</td>
+<td>47 / 49</td>
+<td>38.51 / 85.71 / 88.19</td>
+</tr>
+<tr>
+<td>Prefill imported</td>
+<td>21 × 9</td>
+<td>4953.42</td>
+<td>3658.53</td>
+<td class="neg">-26.128 [-26.799, -25.336]</td>
+<td>126 / 126</td>
+<td>137.46 / 304.24 / 305.96</td>
+</tr>
+<tr>
+<td>Prefill new</td>
+<td>58 × 9</td>
+<td>1469.09</td>
+<td>1240.13</td>
+<td class="neg">-15.516 [-15.687, -15.373]</td>
+<td>348 / 348</td>
+<td>171.21 / 311.02 / 392.15</td>
+</tr>
+<tr>
+<td>Decode imported</td>
+<td>44 × 9</td>
+<td>2350.61</td>
+<td>1845.77</td>
+<td class="neg">-21.522 [-23.719, -18.459]</td>
+<td>264 / 264</td>
+<td>169.03 / 307.17 / 314.65</td>
+</tr>
+<tr>
+<td>Vocabulary · short</td>
+<td>31</td>
+<td>463.48</td>
+<td>462.99</td>
+<td class="neg">-0.033 [-0.153, 9.025]</td>
+<td>4,543 / 4,603</td>
+<td>45.58 / 79.61 / 513.03</td>
+</tr>
+<tr>
+<td>Vocabulary · sustained</td>
+<td>241</td>
+<td>504.64</td>
+<td>547.42</td>
+<td>8.600 [1.420, 10.357]</td>
+<td>5,906 / 6,027</td>
+<td>44.64 / 66.35 / 111.36</td>
+</tr>
+</tbody></table></div></article>
+<article class="supplement"><div><h3>Input jobs</h3><p>Paths relative to accounting_protocol/results, with the .json extension omitted. Endpoint and detail files share the corresponding job ID. Hardware and library versions appear in the recorded metadata.</p></div>
+<div class="wrap" tabindex="0"><table><thead><tr>
+<th scope="col">Row</th>
+<th scope="col">Job</th>
+<th scope="col">Board</th>
+</tr></thead><tbody>
+<tr>
+<td>combined/reference/pc01</td>
+<td>local-20261217-042536-2756041</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/reference/pc02</td>
+<td>local-20261217-043452-2760240</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/db1</td>
+<td>local-20261217-045809-2770987</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/db2</td>
+<td>local-20261217-050133-2772030</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/dl1</td>
+<td>local-20261217-045421-2769534</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/dl2</td>
+<td>local-20261217-050458-2773065</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/pb1</td>
+<td>local-20261217-044157-2762923</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/pb2</td>
+<td>local-20261217-045119-2768356</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/pl1</td>
+<td>local-20261217-044458-2766099</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/rounds/pl2</td>
+<td>local-20261217-044809-2767586</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/validation/v1-grouped</td>
+<td>local-20261217-050846-2774567</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>combined/validation/v1-standard</td>
+<td>local-20261217-051217-2775514</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/d1</td>
+<td>local-20261217-120427-2858770</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/d2</td>
+<td>local-20261217-121332-2861807</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/dq2</td>
+<td>local-20261217-122114-2864906</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/dt1</td>
+<td>local-20261217-122844-2870955</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/p1</td>
+<td>local-20261217-120059-2857538</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/p2</td>
+<td>local-20261217-120935-2860070</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/pq2</td>
+<td>local-20261217-121753-2863567</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>commit_time/pt1</td>
+<td>local-20261217-122523-2866351</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>fa3_stop/q32d</td>
+<td>local-20261217-023449-2578879</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>gemm_schedules/timing01</td>
+<td>local-20261217-025700-2590724</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/aopt01</td>
+<td>local-20261217-125934-2888785</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/dh01</td>
+<td>local-20261217-125156-2881726</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/g01</td>
+<td>local-20261217-125046-2880638</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/interval/it02</td>
+<td>local-20261217-135253-2924708</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/nh01</td>
+<td>local-20261217-125223-2882541</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/ph01</td>
+<td>local-20261217-125208-2882153</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/vocab/vall01</td>
+<td>local-20261217-135821-2935446</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>interrupt_lab/vocab/vlong01</td>
+<td>local-20261217-140601-2948216</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>pause_lab/sweep_decode_cut_d12</td>
+<td>local-20261216-160602-2218828</td>
+<td>board b</td>
+</tr>
+<tr>
+<td>pause_lab/sweep_decode_cut_d20</td>
+<td>local-20261216-160524-2218537</td>
+<td>board b</td>
+</tr>
+<tr>
+<td>pause_lab/sweep_decode_cut_d28</td>
+<td>local-20261216-160407-2217825</td>
+<td>board b</td>
+</tr>
+<tr>
+<td>pause_lab/sweep_decode_cut_d3</td>
+<td>local-20261216-160702-2219294</td>
+<td>board b</td>
+</tr>
+<tr>
+<td>pause_lab/sweep_decode_cut_d6</td>
+<td>local-20261216-160634-2219051</td>
+<td>board b</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-134514-2141348</td>
+<td>local-20261216-134514-2141348</td>
+<td>—</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-134835-2143831</td>
+<td>local-20261216-134835-2143831</td>
+<td>—</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-135356-2152423</td>
+<td>local-20261216-135356-2152423</td>
+<td>—</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-135940-2154611</td>
+<td>local-20261216-135940-2154611</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-140300-2155275</td>
+<td>local-20261216-140300-2155275</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>reset_lab/bulk-local-20261216-140620-2156069</td>
+<td>local-20261216-140620-2156069</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>reset_lab/chunk-local-20261216-134359-2140654</td>
+<td>local-20261216-134359-2140654</td>
+<td>—</td>
+</tr>
+<tr>
+<td>reset_lab/chunk-local-20261216-135825-2154325</td>
+<td>local-20261216-135825-2154325</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>side_by_side/board</td>
+<td>local-20261217-010429-2528093</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/confirm/df1</td>
+<td>local-20261217-111433-2847245</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/confirm/pf1</td>
+<td>local-20261217-111108-2845938</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/da1</td>
+<td>local-20261217-105435-2838162</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/db1</td>
+<td>local-20261217-105839-2839966</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/dc1</td>
+<td>local-20261217-110257-2841588</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/dd1</td>
+<td>local-20261217-110701-2844182</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/pa1</td>
+<td>local-20261217-103707-2829087</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/pb1</td>
+<td>local-20261217-104035-2831241</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/pc1</td>
+<td>local-20261217-104408-2832720</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/pd1</td>
+<td>local-20261217-104737-2834420</td>
+<td>board c</td>
+</tr>
+<tr>
+<td>tails/runs/pe1</td>
+<td>local-20261217-105111-2836260</td>
+<td>board c</td>
+</tr>
+</tbody></table></div></article>
+<footer>Timings in ms or µs as labeled. Brackets give quartiles. pp means percentage points.</footer></main>
+<script>
+const mode = document.querySelector('#mode');
+mode.hidden = false;
+mode.addEventListener('click', () => {
+  const hide = mode.textContent === 'Only summary tables';
+  document.querySelectorAll('.supplement').forEach(t => t.hidden = hide);
+  mode.textContent = hide ? 'Show all tables' : 'Only summary tables';
+});
+</script></body></html>
