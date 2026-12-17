@@ -152,7 +152,11 @@ class Archive(unittest.TestCase):
                         self.assertTrue(r["gate_id"] == t["plan"]["gate_id"] or w["stopped_ctas"] == 0)
         for path, meta in metadata:
             for file, sha in meta["script_sha256"].items():
-                code = (ROOT.parents[1] / file).read_bytes()
+                source = ROOT.parents[1] / file
+                if file == "live/cut.py":
+                    # The live worker has evolved since these trials.
+                    source = Path(__file__).parent / "fixtures" / "cut.py.txt"
+                code = source.read_bytes()
                 if path.parent.name == "small" and file == "fast_start/stimuli.py":
                     # Retained application failure, before the metadata-only fix.
                     code = code.replace(b"info = dict(mode=mode, inputs=kwargs, tokens=",

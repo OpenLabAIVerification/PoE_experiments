@@ -73,14 +73,32 @@ def sha256_of(p):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def row_meta(d):
+def row_meta(d, rel=""):
     """A row's provenance with its script hashes (meta, harness_meta or the row itself), or None."""
     if not isinstance(d, dict):
         return None
-    for k in ("meta", "harness_meta"):
-        if isinstance(d.get(k), dict) and "script_sha256" in d[k]:
-            return d[k]
-    return d if "script_sha256" in d else None
+    for m in (d.get("meta"), d.get("harness_meta"), d):
+        if not isinstance(m, dict) or "script_sha256" not in m:
+            continue
+        h = m["script_sha256"]
+        if isinstance(h, dict):
+            return m
+        if not isinstance(h, str):
+            raise ValueError(f"Invalid script hash in {rel}")
+        # Some summaries record a single producing script. Use the known
+        # producer even if its contents have since changed in this checkout.
+        if re.fullmatch(r"(fa3_stop|gemm_schedules)/memcheck[0-9]+\.json", rel):
+            files = {"fa3_stop/memcheck.py": h}
+        elif rel == "fast_start/memcheck.json":
+            files = {"fast_start/memcheck.py": h}
+        elif rel == "interrupt_lab/decode_entry/historical.json":
+            files = {"interrupt_lab/decode_entry/history.py": h}
+        elif rel == "interrupt_lab/graph_gaps/decode.json":
+            files = {"interrupt_lab/graph_gaps/reduce.py": h, "commit_time/cpu/kernels.py": m["parser_sha256"]}
+        else:
+            raise ValueError(f"Unknown script hash format in {rel}")
+        return {**m, "script_sha256": files}
+    return None
 
 
 def code_check(m):
@@ -95,10 +113,11 @@ def code_vs_shipped(R):
     for root, lab in ((R, "results"), (os.path.join(HERE, "baseline", "results"), "baseline/results"),
                       (os.path.join(HERE, "anomalies", "results"), "anomalies/results")):
         for f in sorted(glob.glob(os.path.join(root, "**", "*.json"), recursive=True)):
-            m = row_meta(load(f))
+            relative = os.path.relpath(f, root)
+            m = row_meta(load(f), relative.replace(os.sep, "/"))
             if m is None:
                 continue
-            rel = os.path.relpath(f, root).split(os.sep)
+            rel = relative.split(os.sep)
             two = rel[0] in ("harness", "challenge_stall", "vllm_config", "tests") and len(rel) > 2
             groups.setdefault(lab if lab != "results" else "/".join([lab] + rel[:2 if two else 1]), []).append(m)
     print("Recorded code against the shipped code: every row file that records the SHA-256 of its script and modules, "

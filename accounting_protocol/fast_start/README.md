@@ -332,5 +332,7 @@ live/job.sh "$GPU" python fast_start/study.py "$out/run"
 
 The incomplete reduced run used the earlier `stimuli.py` that supplied `contexts` twice while building
 metadata. The correction nests the input arguments under `inputs`. The GPU sources are identical.
-The completed measurements use the committed harness. The table and chart generators read the
-measurements afterwards.
+The benchmark recorded an earlier version of `live/cut.py`. The [archived source](fixtures/cut.py.txt)
+matches its recorded SHA-256. The CPU test reads that file when checking the original trials.
+The live worker now uses [the updated module](../live/cut.py). The table and chart generators read
+the measurements afterwards.
