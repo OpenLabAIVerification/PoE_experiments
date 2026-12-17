@@ -1,0 +1,4 @@
+mode,seconds,windows,same_cpu_before,windows_over_1ms,max_gap_us,max_wait_us
+fixed,134.72,14,0,0,230.362,197.25
+fixed,52.8,6,5,5,2575.475,2552.813
+pair,81.92,8,5,5,2569.475,2542.363

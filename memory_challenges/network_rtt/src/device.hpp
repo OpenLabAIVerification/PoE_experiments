@@ -8,7 +8,13 @@ struct Device {
         if (mode == "cpu")
             return;
         require(mode == "tagged", "mode");
+#if defined(POE_WATCH)
+        lib = dlopen("./measurements/build/watch.so", RTLD_NOW | RTLD_LOCAL);
+#elif defined(POE_COPY_LOAD)
+        lib = dlopen("./measurements/build/copies.so", RTLD_NOW | RTLD_LOCAL);
+#else
         lib = dlopen("./build/probe.so", RTLD_NOW | RTLD_LOCAL);
+#endif
         if (!lib)
             throw runtime_error(dlerror());
         auto init = reinterpret_cast<int (*)(const char *, u64, u64)>(dlsym(lib, "probe_init"));

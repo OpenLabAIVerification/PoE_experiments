@@ -1,0 +1,13 @@
+job,phase,cycles,elapsed_ns
+chain-full,warm,21,4185927547
+chain-full,before,76,15195533194
+chain-full,overlap,253,51381133597
+chain-full,after,69,15077911865
+chain-qwen,warm,21,4159221414
+chain-qwen,before,76,15074690416
+chain-qwen,overlap,338,73553159294
+chain-qwen,after,69,15029270464
+chain-prepared,warm,21,4166058999
+chain-prepared,before,69,15004030059
+chain-prepared,overlap,462,100590822610
+chain-prepared,after,69,15039928195

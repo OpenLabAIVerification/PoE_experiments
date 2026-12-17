@@ -215,7 +215,19 @@ int witness(int argc, char **argv) {
     require(!state.stop, "witness stopped early");
     putchar('D');
     fflush(stdout);
+#ifdef POE_NIC_STAMPS
+    // Keep host clocks out of the hardware interval. Missing stamps fail in Socket::get.
+    vector<array<u64, 2>> pairs(plan.n);
+    for (int i = 1; i <= plan.n; ++i) {
+        const auto &r = rows[i];
+        require(r.tx > rows[i - 1].rx && r.rx > r.tx, "invalid NIC timestamp pair");
+        pairs[i - 1] = {r.tx, r.rx};
+    }
+    syscheck(fwrite(pairs.data(), sizeof(pairs[0]), pairs.size(), stdout) == pairs.size(),
+             "write hardware pairs");
+#else
     dump(stdout, rows, logs);
+#endif
     return 0;
 }
 } // namespace

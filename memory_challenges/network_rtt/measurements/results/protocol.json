@@ -1,0 +1,14 @@
+{
+  "loaded": {"batch": 4, "prefill": 256, "decode": 16, "model": "Qwen3-4B", "precision": "BF16"},
+  "probe": {"bytes": 32, "allocation_gib": 1, "request_bytes": 40, "reply_bytes": 72},
+  "send_delay_us": 2000,
+  "link_gbps": 100,
+  "copy_mib": 8,
+  "periods_us": {"4": 1000, "5": 500},
+  "scan_control_shift_ms": 100,
+  "min_gap_us": 80,
+  "worker_window_ms": 60,
+  "worker_min_ms": 1.75,
+  "worker_max_ms": 3.30,
+  "chain": {"mode": 15, "lanes": 4224, "blocks_per_lane": 16, "block_bytes": 128, "region_mib": 48000, "reference_rounds": 600}
+}

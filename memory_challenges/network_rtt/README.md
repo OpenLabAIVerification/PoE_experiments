@@ -10,6 +10,8 @@ The **witness** ran on CPU only. The **responder** fetched nonce-selected bytes 
 
 The [GPU-controlled responder study](direct/) uses the same challenge format. It tests whether replies continue while the responder process is stopped and measures the cost of letting the GPU drive UDP.
 
+The [follow-up measurements](measurements/README.md) compare hardware-timed round trips, PCIe traffic, CPU and NUMA stalls, socket settings, a short lane chain and same-adapter RoCE. The hardware timings include the response work and end at the witness NIC.
+
 ## Reproduce the results
 
 From this directory, the Python standard library is sufficient for the published tables.

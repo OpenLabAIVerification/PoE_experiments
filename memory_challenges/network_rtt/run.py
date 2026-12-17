@@ -180,7 +180,9 @@ def with_inference(path, cfg, witness, responder, measurement=measure):
         torch.cuda.stream(torch.cuda.Stream()),
         cf.ThreadPoolExecutor(1) as pool,
     ):
-        work = Workload(SimpleNamespace(batch=4, prefix=256, steps=16))
+        work = Workload(
+            SimpleNamespace(batch=4, prefix=256, steps=16, blocking_end=cfg.get("blocking_end", False))
+        )
         with (path / "cycles.csv").open("x", buffering=1) as cycles:
             print("window,start,end,prefill_ms,decode_ms", file=cycles)
             for phase in ("before", "overlap", "after"):
