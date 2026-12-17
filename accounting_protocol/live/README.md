@@ -6,7 +6,8 @@ selected challenges in plaintext. There is no HTTP transport, cross-machine KV p
 
 See the [combined experiment](COMBINED.md) for the later paired comparison with interruptible prefill, grouped
 decode, the native two-lane responder and pauses during KV resets and transfers. The [optional schedules](COMBINED.md#optional-schedules)
-add repeated prefill pauses and early decode replies. Measurements below describe earlier configurations.
+add repeated prefill pauses and early decode replies. The [full replay demo](../coverage_lab/DEMO.md) runs them
+with staged commitment and checks every reply. Measurements below describe earlier configurations.
 
 ## Sustained measurements
 

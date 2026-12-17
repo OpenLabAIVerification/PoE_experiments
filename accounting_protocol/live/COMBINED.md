@@ -8,7 +8,7 @@ How much throughput does a worker retain when it accounts for memory, commits ev
 
 This is a single-node simulation with separate prefill and decode runs. Both use a real GPU, real model weights and prompts, continuous batching and a local witness process. The decode side imports saved FP8 KV and the first token of each request from the [prepared bank](README.md#run-locally). There is no live network handoff or zero-knowledge proof. The verifier has plaintext access to the private replay data and the same incoming bank.
 
-The serving results below use the original `--combined` schedule. The [optional schedules](#optional-schedules) added later have separate microbenchmark results.
+The serving results below use the original `--combined` schedule. For the later `--combined --coverage` worker, see [inference and full witness replay](../coverage_lab/DEMO.md). The [optional schedules](#optional-schedules) also have separate microbenchmarks.
 
 ## Prefill results
 
@@ -182,11 +182,11 @@ The last two commands read the [shipped rows](../results/combined) on a CPU by d
 
 ## Optional schedules
 
-[Serving](serve.py) accepts one additional flag for each role. These paths have been exercised with isolated operations and CPU checks. Full inference, memory calibration and verifier replay with these options remain unmeasured.
+[Serving](serve.py) accepts a separate option for each role. The individual options have isolated operation and CPU checks. The [integrated follow-up](../coverage_lab/DEMO.md) includes each role's option alongside the other changes in the coverage schedule.
 
 The experimental [coverage schedule](../coverage_lab/README.md) uses `--combined --coverage` for either role.
 It includes the role's option below. A reduced FA3 graph experiment faulted during memcheck and was removed.
-The replacement uses eager retries and still needs GPU validation. The serving results above use the original schedule.
+The replacement uses eager retries. The serving results above use the original schedule.
 
 | Live worker flags | When it can answer | Remaining wait |
 |---|---|---|

@@ -4,7 +4,11 @@
 > It runs prefill and decode independently, accepts host KV over PCIe and checks selected challenges on
 > a fresh worker. The [combined experiment](live/COMBINED.md) adds interruptible prefill, grouped
 > decode, pause points during KV resets and transfers, and the two-lane responder.
-> [Serving kernel timings](commit_time/README.md) cover the forward, KV records, ledger root and response.
+> The [full replay demo](coverage_lab/DEMO.md) checks every observed response and step commitment.
+> See the [KV and ledger hashing times during serving](commit_time/README.md#timing-the-commitment-calls),
+> the [isolated BLAKE3 record benchmarks](interrupt_lab/README.md#imported-and-new-records)
+> and the [staged commitment benchmark](coverage_lab/README.md#commitment).
+> The [serving kernel timings](commit_time/README.md#every-serving-kernel) cover the forward and response.
 > The original emulation and tracing results below retain their original scope.
 
 ## Question

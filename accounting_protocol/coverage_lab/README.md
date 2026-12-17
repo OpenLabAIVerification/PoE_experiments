@@ -1,19 +1,19 @@
 # Pausing during KV transfers, commitment and inference
 
-[Explore commitment latency](../results/coverage_lab/report.html) in a browser. The standalone chart opens on the slow decode request. Select a run, arrival time and endpoint to compare the paired distributions.
+For the complete worker, see [inference and full witness replay](DEMO.md). For the isolated benchmarks, [explore commitment latency](../results/coverage_lab/report.html) in a browser. The standalone chart opens on the slow decode request. Select a run, arrival time and endpoint to compare the paired distributions.
 
 ## What works today
 
 The existing [combined demo](../live/COMBINED.md) already commits every step. This experiment asks how much of that work can pause and which bytes the verifier should see during a pause. The experimental worker uses `--combined --coverage` for prefill or decode. The ordinary combined path and [protocol specification](../SPEC.md) are unchanged.
 
-**GPU validation stopped during the first reduced test of a conditional FA3 graph.** Memcheck reported a misaligned address. The graph was removed. Its replacement, the integrated projection and fused hooks, a new full-worker memory calibration, and end-to-end inference and verification remain unmeasured. None of the microbenchmark timings below is a full-worker latency guarantee.
+**The first reduced test of a conditional FA3 graph failed under memcheck.** The graph was removed. The [subsequent validation](DEMO.md) uses eager FA3 retries and covers the integrated worker, fresh memory calibration and replay. The isolated timings below describe individual operations. They cannot establish a full-worker latency guarantee.
 
-| Area | Evidence | What remains |
+| Area | Evidence in this study | Integrated check in the follow-up |
 |---|---|---|
-| Imported KV and commitment | Archived CPU replay, isolated GPU correctness, interleaved timing and forced arrivals | Verify the final worker dispatch under live contention |
-| Fused prefill and vocabulary | Static checks on the archived worker, offline compilation, CPU dispatch tests and earlier kernel measurements | Exercise the integrated wrappers under memcheck and measure repeated arrivals |
-| FA3 retries | CPU simulations with the existing one-wave entry point | Validate eager replay and quantify its stream synchronization cost. Graph capture retains the earlier single resume |
-| Replay boundaries | CPU schedule replay, synthetic marker images and malformed transcripts | Verify real challenge replies from a fresh worker, including rare boundaries |
+| Imported KV and commitment | Archived CPU replay, isolated GPU correctness, interleaved timing and forced arrivals | Worker dispatch and a fresh computation of every committed record |
+| Fused prefill and vocabulary | Static checks on the archived worker, offline compilation, CPU dispatch tests and earlier kernel measurements | Reduced memcheck, dispatch counts and output verification |
+| FA3 retries | CPU simulations with the existing one-wave entry point | Forced pauses, eager retries and workload throughput. The individual cost of stream synchronization remains open |
+| Replay boundaries | CPU schedule replay, synthetic marker images and malformed transcripts | Fresh worker verification at the observed pauses |
 
 ## Can an imported prefix reuse a commitment?
 
@@ -81,7 +81,7 @@ For the forced pairs, staged readiness was 34.7 / 103.4 / 164.1 µs in prefill a
 * [FA3](../live/prefill_stop.py) retains the previous one-wave kernel. In the new eager path, a [host loop](../live/fa3_replay.py) checks completion after a layer and reruns groups with negative active cursors. It can pause again during those passes. Reading status introduces a stream synchronization. During graph capture, the previous single-resume path can still leave an uninterrupted tail.
 * [The worker](../live/serve.py) reports post-warmup observations under `dispatch_check`. Look for missing hooks, interpreter fallbacks, captured attention and missing announcements. Python counters cannot observe CUDA graph replays. A clean report alone cannot establish time coverage.
 
-[Static inspection](../results/coverage_lab/sites.json) found 319 replacement sites across 65 generated segments. All five fused binaries matched the earlier selections. Ten vocabulary specializations compiled offline. Both first and retry binary hashes matched the [earlier isolated run](../results/interrupt_lab/vocab/vlong01.json) for all 27 observed decode batch sizes. The last two specializations cover a larger batch. Stock agreement and interruption costs for the integrated calls remain open.
+[Static inspection](../results/coverage_lab/sites.json) found 319 replacement sites across 65 generated segments. All five fused binaries matched the earlier selections. Ten vocabulary specializations compiled offline. Both first and retry binary hashes matched the [earlier isolated run](../results/interrupt_lab/vocab/vlong01.json) for all 27 observed decode batch sizes. The last two specializations cover a larger batch. The [worker comparison](DEMO.md) checks output agreement across the system. Isolating each wrapper's cost remains open.
 
 The [binding simulation](bindings.py) used each archived call's sizes, strides, data types and allocation aliases at 257, 4,831 and 8,192 rows. It exercised both source lookup paths and the real host argument packers with synthetic addresses. All 1,914 dispatches produced the expected pointer offsets and 4,340 matching gate calls. The [embedding and final normalization](../interrupt_lab/fused/README.md) remain unsplit. This test assumes disjoint, aligned inputs and does not execute the generated files or any device instructions.
 
@@ -89,7 +89,7 @@ The [binding simulation](bindings.py) used each archived call's sizes, strides, 
 
 ### Failure record
 
-Job `local-20261217-185638-3097680` stopped at the first quiet comparison of a separate conditional FA3 graph under memcheck. The earlier single-resume path had matched the reference on those inputs. The [diagnostic](../results/coverage_lab/fa/aborted.json) records CUDA error 716 at stream synchronization and again on error retrieval. The log does not identify a faulting instruction. The aborted graph was removed and no further GPU job was run. The environment reference comes from the preceding successful job. The failure record contains post-failure source hashes.
+Job `local-20261217-185638-3097680` stopped at the first quiet comparison of a separate conditional FA3 graph under memcheck. The earlier single-resume path had matched the reference on those inputs. The [diagnostic](../results/coverage_lab/fa/aborted.json) records CUDA error 716 at stream synchronization and again on error retrieval. The log does not identify a faulting instruction. That test series stopped and the graph was removed. The environment reference comes from the preceding successful job. The failure record contains post-failure source hashes. The subsequent [device checks](DEMO.md#reduced-device-checks) used the eager replacement.
 
 ### Explicit memory estimate
 
@@ -126,7 +126,7 @@ python coverage_lab/failure_record.py "$LOGS/fa" "$OUT/aborted.json"
 python coverage_lab/inspection.py "$LOGS" "$OUT/inspection.json"
 ```
 
-For the isolated GPU tests the original commands and versions are in each row's `meta`. They used [job.sh](../live/job.sh) with the archived placements in `CT` and a fresh output path. The following table identifies the successful runs and the two failures. The new [operator harness](operators.py) is pending validation. Its separate attention, vocabulary and fused modes compare output bytes, exercise deterministic cutoffs or prefixes, and support interleaved timing with a native pause probe. Start with reduced memcheck only once GPU work may resume. No combined benchmark has been scheduled.
+For the isolated GPU tests the original commands and versions are in each row's `meta`. They used [job.sh](../live/job.sh) with the archived placements in `CT` and a fresh output path. The following table identifies the successful runs and the two failures. The [operator harness](operators.py) compares output bytes, exercises deterministic cutoffs or prefixes, and supports interleaved timing with a native pause probe. Its reduced checks and the combined benchmark have [separate reproduction commands](DEMO.md#reproducing-the-results).
 
 | Study | Run | Job |
 |---|---|---|
@@ -151,4 +151,4 @@ For the isolated GPU tests the original commands and versions are in each row's 
 * The first full run gathered headers and checked uniqueness in NumPy. Its staged maximum ready waits were 1,816.7 µs for prefill and 1,986.8 µs for decode. The second full run used the host C++ gather and averaged the same paired call pattern, with maxima of 436.6 µs and 315.9 µs. Both used groups of 1,056 records and did preparation inside the tested interval.
 * The prepared runs explicitly selected 528 records, which became the worker default for the experimental schedule. They moved CPU preparation ahead of announcement and charged that time in the quiet comparison. The first prepared run predates the optional garbage collection recorder. All timing rows predate the worker's automatic collection deferral.
 * The transfer jobs predate extra consistency checks on the connector and the final dispatch bookkeeping. The first-gate test used prevalidated lists. The paired transfer test included validation. Neither tested the final integrated runner.
-* The shared schedule module subsequently gained the final inference options and stricter replay checks. The archived jobs keep their original hashes. The failed graph is absent from both the serving code and the pending isolated harness.
+* The shared schedule module subsequently gained the final inference options and stricter replay checks. The archived jobs keep their original hashes. The failed graph is absent from both the serving code and the isolated harness.
