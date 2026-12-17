@@ -235,7 +235,7 @@ def run(schedule, path):
     from summarize import summarize
 
     summarize(path, path / "summary")
-    from tables import check_rows
+    from reports.listeners import check_rows
 
     check_rows(path / "summary")
     print(f"{schedule}: verified {cfg['n']:,} measured replies and checked the summary")

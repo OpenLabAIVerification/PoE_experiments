@@ -1,136 +1,75 @@
-# CPU-to-GPU round trips with concurrent UDP listeners
+# How long is a round trip to a busy GPU on another server?
 
-**Can an extra CPU reader prevent millisecond delays when a listener loses its CPU?** Under deliberate CPU contention, a second reader on the responder covered every measured request that arrived well inside a long primary polling gap. A second reader on the witness covered the same situation for replies. The distinction matters for a proof-of-exhaustion deadline.
+**Concurrent CPU listeners feeding a persistent GPU kernel gave the shortest measured round trips**, both for occasional challenges and for a rapid sequence. The alternative let the GPU drive the UDP queue. Both paths fetched the requested bytes on the GPU while it ran inference.
 
-- **For network RTT**, the witness uses Linux software timestamps. A late pickup on the responder extends the measured round trip.
-- **For a verified answer**, the witness must also collect, authenticate and check the reply. A reply can sit in the receive queue long after the timestamp that ends RTT.
-- **After dequeue**, the other reader cannot recover the packet. One pilot transaction took over a millisecond to verify even though both backups were active.
+## What the witness NIC measured
 
-The **witness** ran on CPU only. The **responder** fetched nonce-selected bytes from a GPU while the same GPU ran continuous inference. The synthetic read measures transport, dispatch and scheduling with a small GPU operation. A full memory challenge would add different computational costs. These timings alone cannot establish that a prover holds the model in memory.
+The witness CPU sent one authenticated challenge at a time and verified the reply. Its NIC used the same hardware clock for request transmission and reply arrival. **RTT includes both network traversals and all responder work**, including the GPU read. It excludes witness preparation, reply pickup and verification. The servers needed no clock synchronization.
 
-The [GPU-controlled responder study](direct/) uses the same challenge format. It tests whether replies continue while the responder process is stopped and measures the cost of letting the GPU drive UDP.
+- **Listeners** used two CPU readers on one UDP socket at each end. Either responder reader could submit the read and send the reply.
+- **GPU queue** used a persistent GPU warp to submit and collect socket operations. A Linux kernel thread still handled network I/O.
 
-The [follow-up measurements](measurements/README.md) compare hardware-timed round trips, PCIe traffic, CPU and NUMA stalls, socket settings, a short lane chain and same-adapter RoCE. The hardware timings include the response work and end at the witness NIC.
+Times are **µs**. Brackets give the range of block medians. Median and p99 use pooled nearest ranks. Each row links to its duration histogram.
+
+<!-- nic -->
+
+The witness sent a 40-byte request over 100 GbE and verified a 72-byte reply. Each challenge selected 32 bytes from a synthetic 1 GiB GPU allocation. The H100 NVL ran Qwen3-4B BF16 inference with 4 sequences, 256 prefill positions and 16 decode steps. The power limit recorded for these NIC runs was 400 W.
+
+The dense schedule waited an average of 50 µs after a verified reply. Sparse runs targeted 3 challenges/s. Both excluded 128 initial exchanges and 16 transitions per block.
+
+| Responder · schedule | Measured | Blocks | Median [range] | p99 | Maximum | >100 µs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Listeners · dense](measurements/results/nic-dense.csv) | 1,000,000 | 40 | 14.210 [14.186–14.298] | 19.646 | 124.258 | 5 |
+| [GPU queue · dense](measurements/results/nic-gpu-dense.csv) | 1,000,000 | 40 | 38.850 [38.566–39.046] | 70.094 | 880.386 | 3,677 |
+| [Listeners · sparse](measurements/results/nic-sparse.csv) | 96 | 4 | 43.642 [41.262–44.582] | — | 56.738 | 0 |
+| [GPU queue · sparse](measurements/results/nic-gpu-sparse.csv) | 96 | 4 | 118.590 [116.614–119.218] | — | 148.618 | 84 |
+
+<!-- /nic -->
+
+For occasional challenges, the **sparse** rows give the more relevant medians. Those samples are too small to estimate p99. Dense runs give more chances to encounter interruptions and keep the system busier between challenges. The two paths ran in separate jobs. The largest warmed-up listener RTT remains unexplained. A witness CPU pause after reception cannot extend this interval.
+
+### If the first challenge counts
+
+<!-- starts -->
+
+| Responder · schedule | Excluded | First request | Max excluded | Max including startup |
+| --- | ---: | ---: | ---: | ---: |
+| Listeners · dense | 768 | 2,842.842 | 2,842.842 | 2,842.842 |
+| GPU queue · dense | 768 | 163.674 | 163.674 | 880.386 |
+| Listeners · sparse | 192 | 2,165.126 | 2,165.126 | 2,165.126 |
+| GPU queue · sparse | 192 | 158.758 | 158.758 | 158.758 |
+
+<!-- /starts -->
+
+The first listener request was slower than every warmed-up request in its run. A warmup policy changes the answer to “how slow was the worst reply?” None of these maxima bounds a future run.
+
+The sparse listener launcher reported termination after recording completion. Independent checks confirmed all timestamp pairs, including warmup, and overlap with inference. The final process status remains unexplained.
+
+## Which delay matters?
+
+| Question | What the measurements show |
+|---|---|
+| [Can another listener cover a pause?](reports/listeners.md) | Under contention, a backup picked up queued packets while the primary lost its CPU. A pause after dequeue can still delay verification. |
+| [Why did the responder stall?](reports/stalls.md) | Some recurring gaps coincided with kernel work or NUMA scans. The report separates these from socket tuning and unresolved cases. |
+| [What if the PCIe link is busy?](reports/pcie.md) | Continuous copies raised typical latency. The slowest requests waited at different stages. |
+| [What does a short lane chain cost?](reports/chain.md) | A single round without the final hash adds GPU work. Returning selected lane states cannot establish model residency. |
+| [Can a GPU reply while its process is stopped?](direct/README.md) | Yes, using a local RoCE adapter and pinned host memory. The two-server GPU-controlled UDP path still needed the kernel. |
+| [Can the NIC time a local RoCE exchange?](reports/roce.md) | The NIC timed SEND completions with a CPU helper. Separate checks found device-memory transfers that completed without changing the destination. |
+
+The supporting UDP studies use **software timestamps** or application intervals. The RoCE studies used **one adapter**. Their times answer different questions. A two-server RoCE result remains open.
 
 ## Reproduce the results
 
-From this directory, the Python standard library is sufficient for the published tables.
+From this directory, check every published RTT table with the Python standard library. Omit `--check` to print the tables.
 
 ```sh
-python3 tables.py
 python3 tables.py --check
 ```
 
-[Running the experiment](RUNNING.md) covers the local CPU check, the two-host protocol and the GPU workload. All source and data dependencies specific to this experiment are in this folder.
-
-## Reading the measurements
-
-Times are in **µs**. Counts in the final columns are strict exceedances. The first listener count is on the witness and the second on the responder. The median is pooled across all requests in a configuration. Brackets give the minimum and maximum of its individual block medians. Quantiles use nearest ranks. A dash marks an omitted quantile for the small sparse sample.
-
-| Metric | Interval |
-|---|---|
-| RTT | Request software TX to reply software RX, both on the witness |
-| Verified | Before request encryption through successful authentication, nonce and byte checks on the witness |
-| Adjusted RTT | RTT minus the entire responder GPU call, packet by packet |
-| Adjusted responder time | Request software RX to reply software TX on the responder, minus that same call |
-| Pickup | From the local software RX stamp to the first clock reading after the socket read |
-
-The GPU call includes submission, waiting for the bytes and any host preemption during that interval. Subtracting it can remove scheduling delays as well as GPU work. A different packet can have the largest adjusted RTT. All durations use same-host differences.
-
-## Results
-
-<!-- tables -->
-
-The Qwen3-4B BF16 workload ran batches of 4 sequences, each with a 256-token prefill and 16 greedy decode steps. The probe returned 32 bytes from a 1 GiB allocation.
-
-Each run discarded 128 initial warmups and 16 more pings per block. The socket busy-poll budget was 25 µs.
-
-### Ordinary placement
-
-40 rounds × 25,000 pings per configuration (1,000,000 total per configuration), 50 µs mean wait.
-
-| Witness / responder | Median RTT [range] | p99 RTT | Max RTT | Max RTT minus call | Max verified | RTT >1 ms | Verified >1 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 / 1 | 18.410 [18.330–18.500] | 26.670 | 316.262 | 314.472 | 324.282 | 0 | 0 |
-| 1 / 2 | 17.950 [17.900–18.000] | 23.861 | 273.971 | 271.432 | 2,507.709 | 0 | 1 |
-| 2 / 1 | 18.230 [18.150–18.361] | 26.441 | 319.962 | 290.391 | 326.102 | 0 | 0 |
-| 2 / 2 | 17.630 [17.500–17.710] | 23.520 | 194.771 | 118.801 | 234.811 | 0 | 0 |
-
-Subtracting the complete GPU call separately from each observation gives the following times.
-
-| Witness / responder | Median adjusted RTT [range] | p99 adjusted RTT | Max adjusted RTT | Max adjusted responder time |
-|---|---:|---:|---:|---:|
-| 1 / 1 | 15.861 [15.790–15.941] | 23.230 | 314.472 | 298.592 |
-| 1 / 2 | 15.300 [15.230–15.390] | 20.250 | 271.432 | 260.912 |
-| 2 / 1 | 15.600 [15.540–15.721] | 23.050 | 290.391 | 276.492 |
-| 2 / 2 | 15.030 [14.901–15.110] | 19.980 | 118.801 | 107.731 |
-
-The slowest verification here included 2,486.379 µs from the start of encryption until the send call returned. Its RTT was 19.460 µs. The send interval overlaps RTT.
-
-### Deliberate CPU contention
-
-40 rounds × 25,000 pings per configuration (1,000,000 total per configuration), 50 µs mean wait.
-
-| Witness / responder | Median RTT [range] | p99 RTT | Max RTT | Max RTT minus call | Max verified | RTT >1 ms | Verified >1 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 / 1 | 22.391 [22.220–22.560] | 31.121 | 2,863.386 | 2,860.486 | 2,871.596 | 12 | 24 |
-| 1 / 2 | 23.700 [23.650–23.840] | 33.111 | 230.001 | 227.501 | 2,578.335 | 0 | 9 |
-| 2 / 1 | 22.741 [22.500–22.910] | 33.510 | 2,609.775 | 2,607.125 | 2,617.615 | 8 | 8 |
-| 2 / 2 | 23.881 [23.810–24.040] | 35.000 | 648.563 | 645.943 | 656.613 | 0 | 0 |
-
-The middle columns count packets arriving inside long primary polling gaps with both readers enabled. The last column counts late pickups across all configurations.
-
-| Endpoint | Long gaps | Packets inside | Taken by backup | Pickup >1 ms |
-|---|---:|---:|---:|---:|
-| responder | 48 | 402 | 402 | 20 |
-| witness | 47 | 375 | 375 | 21 |
-
-### Infrequent challenges
-
-4 rounds × 24 pings per configuration (96 total per configuration), about 3 pings/s.
-
-| Witness / responder | Median RTT [range] | p99 RTT | Max RTT | Max RTT minus call | Max verified | RTT >1 ms | Verified >1 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 / 1 | 58.821 [57.821–60.450] | — | 70.111 | 66.491 | 153.341 | 0 | 0 |
-| 1 / 2 | 55.300 [51.930–56.260] | — | 67.590 | 65.050 | 159.521 | 0 | 0 |
-| 2 / 1 | 60.130 [57.861–61.770] | — | 108.560 | 103.320 | 180.391 | 0 | 0 |
-| 2 / 2 | 54.730 [54.320–56.020] | — | 70.761 | 65.761 | 162.301 | 0 | 0 |
-
-The sparse sample is too small to characterize the tail. No measured packets arrived clearly inside a long primary gap.
-
-### Separate pilot under contention
-
-2 rounds × 40,000 pings per configuration (80,000 total per configuration), 50 µs mean wait.
-
-| Witness / responder | Median RTT [range] | p99 RTT | Max RTT | Max RTT minus call | Max verified | RTT >1 ms | Verified >1 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 1 / 1 | 23.020 [23.000–23.040] | 31.090 | 1,950.850 | 1,944.390 | 2,531.153 | 1 | 2 |
-| 1 / 2 | 23.700 [23.671–23.730] | 33.450 | 159.780 | 157.770 | 167.400 | 0 | 0 |
-| 2 / 1 | 22.980 [22.861–23.090] | 33.760 | 1,872.599 | 1,870.479 | 1,880.829 | 1 | 1 |
-| 2 / 2 | 23.940 [23.930–23.960] | 35.041 | 156.711 | 151.821 | 1,323.976 | 0 | 1 |
-
-With both backups active in the pilot, one reply took 1,323.976 µs to verify despite a 23.740 µs RTT. The witness spent 1,293.236 µs after pickup.
-
-<!-- end tables -->
-
-## How to interpret the comparison
-
-Each round shuffled all listener configurations on the same connected UDP flow. The witness kept a single challenge outstanding, with no retries. After checking the reply and collecting timestamps it waited for an exponentially distributed interval before the next measured request. The accelerated schedule gives more chances to encounter a stall. Sparse requests can see different latency.
-
-For ordinary placement the listeners ran on separate cores with local memory placement. In the contention run we chose primary CPUs that had recently seen recurring kernel work on each host. We left the backup on another CPU. The observed exposure and memory locality varied between runs. Compare listener configurations within a run. The observed maxima give no guarantee about future delays.
-
-Each extra reader occupies a polling CPU. For consistent CPU occupancy a disabled reader kept spinning without reading the socket. Either active reader could handle the whole transaction on its side. A separate witness thread sent requests. The responder serialized access to a single GPU mailbox through the request sequence. Concurrent outstanding requests would need different coordination.
-
-A long gap spans more than half a millisecond between checks of the primary loop. We exclude arrivals within five microseconds of either edge. A gap can contain application work, and multiple gaps can occur in one stall. A blocked single reader limits the arrival count because the witness is waiting for its reply. The coverage counts describe the packets that arrived during this schedule. They do not estimate a future failure probability or identify a particular kernel callback.
-
-## Files
-
-- [run.py](run.py), [workload.py](workload.py) and [src/](src/) implement the controller, offline inference, UDP endpoints and CUDA probe.
-- [summarize.py](summarize.py) checks the timing records and writes the portable rows. [tables.py](tables.py) reconstructs the statistics and checks the published tables.
-- [results/](results/) contains the workload parameters and separate records for [ordinary placement](results/baseline/), [contention](results/contention/), [sparse requests](results/sparse/) and the [pilot](results/pilot/). Each directory includes the plan, exact integer-nanosecond histograms, round medians, primary gaps and timing components for late answers. The histograms preserve marginal distributions. They omit the order and pairing of ordinary packets.
+- [Run a CPU loopback check or the listener experiment](RUNNING.md)
+- [Run the hardware-timed comparison and diagnostics](measurements/RUNNING.md) · [Job index](measurements/results/jobs.csv) · [RTT and startup summaries](measurements/results/pairs.csv)
+- [Run the GPU-controlled experiments](direct/README.md#running-it)
 
 ## Differences from the measured code
 
-The portable launcher takes host-specific choices at runtime and uses a prebuilt witness. The measured launcher staged its CPU executable and selected primary CPUs with a separate worker observer. The release leaves CPU placement to the operator and omits that observer. The controller's startup affinity, library paths and CPU-only check have been adapted for portability. The CUDA probe source is unchanged.
-
-The release counts all qualifying primary gaps across each trial. The original diagnostic additionally filtered for predicted worker activity. The two approaches gave identical backup pickup counts in the contention run. The published rows contain elapsed times and aggregate counts. Raw traces, absolute times, deployment details and machine identifiers stay outside the release. The tables describe the original measurements. The portable launcher was checked on CPU loopback and the CUDA probe was compiled separately.
+These are historical measurements of a synthetic probe. The public launchers take placement and device choices at runtime. The published rows omit absolute clocks and deployment identifiers. See the [listener](reports/listeners.md#differences-from-the-measured-code), [hardware timing and diagnostics](measurements/README.md#differences-from-the-measured-code) and [GPU-controlled](direct/README.md#differences-from-the-measured-code) notes for changes by experiment.

@@ -208,7 +208,6 @@ def send(path, cfg, witness, responder):
                 c.c_char_p,
                 c.c_char_p,
                 c.c_int,
-                c.c_int,
                 c.c_char_p,
             ]
             lib.respond.restype = c.c_int
@@ -218,7 +217,6 @@ def send(path, cfg, witness, responder):
                 responder.encode(),
                 witness.encode(),
                 cfg["n"] + cfg["warm"],
-                0,
                 os.fsencode(path / "pairs.bin"),
             )
             w.stdin.close()

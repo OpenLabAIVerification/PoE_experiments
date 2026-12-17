@@ -1,6 +1,5 @@
 #include "ud.hpp"
 #include "queue.hpp"
-#include <cuda.h>
 #include <set>
 
 namespace push {
@@ -27,7 +26,6 @@ static void ck(cudaError_t rc) {
 static constexpr uintptr_t page = 4096;
 struct Mappings {
     set<uintptr_t> pages;
-    void *uar = nullptr;
     void map(void *buf, size_t bytes) {
         const auto start = uintptr_t(buf);
         require(start && bytes, "queue buffer");
@@ -41,24 +39,7 @@ struct Mappings {
             require(uintptr_t(ptr) == p, "requires unified addresses");
         }
     }
-    U *map_doorbell(void *reg, unsigned stride) {
-        uintptr_t base = uintptr_t(reg) & ~(page - 1), offset = uintptr_t(reg) - base;
-        require(base && offset + stride + 8 <= page && !(offset % 8), "doorbell page layout");
-        CUresult rc = cuMemHostRegister((void *)base, page,
-                                        CU_MEMHOSTREGISTER_DEVICEMAP | CU_MEMHOSTREGISTER_IOMEMORY);
-        if (rc != CUDA_SUCCESS) {
-            const char *why = "unknown";
-            cuGetErrorName(rc, &why);
-            throw runtime_error(string("GPU doorbell mapping failed: ") + why);
-        }
-        uar = (void *)base;
-        CUdeviceptr ptr{};
-        require(cuMemHostGetDevicePointer(&ptr, uar, 0) == CUDA_SUCCESS, "doorbell device pointer");
-        return reinterpret_cast<U *>(ptr + offset);
-    }
     ~Mappings() {
-        if (uar)
-            cuMemHostUnregister(uar);
         for (auto p : pages)
             cudaHostUnregister((void *)p);
     }
@@ -75,8 +56,7 @@ static Cq map_cq(ibv_cq *cq, Mappings &m) {
     m.map(c.dbrec, 8);
     return Cq{(W *)c.buf, (W *)c.dbrec, c.cqe_cnt};
 }
-static Queues prepare(Endpoint &ep, Peer peer, Storage &buffers, Mappings &m, mlx5dv_qp &qp,
-                      bool direct) {
+static Queues prepare(Endpoint &ep, Peer peer, Storage &buffers, Mappings &m, mlx5dv_qp &qp) {
     mlx5dv_obj obj{};
     mlx5dv_ah ah{};
     obj.qp.in = ep.qp;
@@ -87,14 +67,9 @@ static Queues prepare(Endpoint &ep, Peer peer, Storage &buffers, Mappings &m, ml
     require(qp.sq.stride == 64 && power2(qp.sq.wqe_cnt) && qp.sq.wqe_cnt >= 2 &&
                 qp.rq.wqe_cnt == depth && qp.bf.reg && !(qp.bf.size % 8) && ah.av,
             "unsupported queue layout");
-    if (!direct)
-        fprintf(stderr, "Explicit CPU doorbell helper. GPU handles both queues.\n");
+    fprintf(stderr, "Explicit CPU doorbell helper. GPU handles both queues.\n");
     Queues q{};
-    if (direct)
-        q.doorbell = m.map_doorbell(qp.bf.reg, qp.bf.size);
-    else
-        q.helper = &buffers.signal;
-    q.doorbell_stride = qp.bf.size / 8;
+    q.helper = &buffers.signal;
     m.map(&buffers, sizeof(buffers));
     for (unsigned i = 0; i < depth; i++)
         ep.recv(&buffers.in[i], 80, i);
@@ -123,7 +98,7 @@ static Queues prepare(Endpoint &ep, Peer peer, Storage &buffers, Mappings &m, ml
             q.send_blocks / 2, q.rx.entries, q.tx.entries);
     return q;
 }
-// Explicitly selected control. The helper does one MMIO write per GPU request.
+// The helper does one MMIO write per GPU request.
 // It never sees a packet, an authentication key, a CQE or a timing value here.
 static int assist(Signal *signal, mlx5dv_qp &qp, W n, cudaEvent_t done) {
     W count = 0;
@@ -156,7 +131,7 @@ static void transfer(int fd, void *buf, size_t bytes, bool output) {
     }
 }
 extern "C" int respond(int input, int output, const char *local, const char *remote, int n,
-                       int direct, const char *trace) {
+                       const char *trace) {
     try {
         setup();
         require(n > WARM && n <= 1000000 + WARM && sysconf(_SC_PAGESIZE) == page, "arguments");
@@ -171,7 +146,7 @@ extern "C" int respond(int input, int output, const char *local, const char *rem
         ck(cudaSetDevice(0));
         Mappings m;
         mlx5dv_qp qp{};
-        Queues q = prepare(ep, peer, *storage, m, qp, direct);
+        Queues q = prepare(ep, peer, *storage, m, qp);
         Challenge cfg{};
         cfg.responder = ep.me;
         randombytes_buf(cfg.keys, sizeof(cfg.keys));
@@ -184,8 +159,7 @@ extern "C" int respond(int input, int output, const char *local, const char *rem
         int helped = 0;
         try {
             transfer(output, &cfg, sizeof(cfg), true);
-            if (!direct)
-                helped = assist(q.helper, qp, n, gpu.done);
+            helped = assist(q.helper, qp, n, gpu.done);
         } catch (...) {
             cudaEventSynchronize(gpu.done);
             gpu.release();
@@ -197,7 +171,7 @@ extern "C" int respond(int input, int output, const char *local, const char *rem
         gpu.release();
         fprintf(stderr, "GPU received and sent %u, error %d, helper writes %d\n", result.count,
                 result.code, helped);
-        require(!result.code && result.count == unsigned(n) && helped == (direct ? 0 : n),
+        require(!result.code && result.count == unsigned(n) && helped == n,
                 "GPU queue failure");
         char marker;
         transfer(input, &marker, 1, false);

@@ -16,11 +16,10 @@ struct Queues {
     Cq rx, tx;
     W *sq, *db;
     W send_blocks, received_slots;
-    W peer, local, ctrl_hi, doorbell_stride;
+    W peer, local, ctrl_hi;
     Datagram *in;
     W *reply;
     Signal *helper;
-    U *doorbell;
 };
 void start(Device &gpu, Queues q, W n);
 } // namespace push

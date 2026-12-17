@@ -1,4 +1,4 @@
-# Reproducing the RTT follow-ups
+# Running hardware timing and latency diagnostics
 
 ## Check the archived measurements
 
@@ -100,11 +100,11 @@ These use only a local, approved RoCE device. The UDP studies require no RDMA ac
 
 - **send** takes one local CPU in `POE_WITNESS_CPUS` and the local RoCE IPv4 address in `POE_RESPONDER_IP`. Use `python3 launch.py send tiny send_check`. Other schedules are wrap, defer, dense and sparse. The first three use no inference. The driver preconditions are checked at setup. The launcher uses the CPU doorbell helper throughout.
 - **rc** takes `POE_RDMA_DEVICE` and `POE_GID_INDEX` for an authorized RoCE v2 GID on port 1. Run `python3 launch.py rc pilot rc_check` or use dense. Set `POE_TAP_CPU` to observe publication. The release captures the per-call scheduler counters directly. The original external scheduler trace remains represented by its measured wait durations.
-- **Integrity.** The [probe](src/probe.cpp) uses the same local GID selection and scratch memory in one process. Run the pinned-host control with `build/probe host write default ptr` in the allocated job. The operations are write, read, recv and send. The device variant selects gpu, sync or default, and zero or ptr address mode. Only use direct device mappings on a supported configuration. Stop on a GPU fault or a data mismatch. The independent perftest comparison is recorded as outcomes only.
+- **Integrity.** The [probe](src/roce/probe.cpp) uses the same local GID selection and scratch memory in one process. Run the pinned-host control with `build/probe host write default ptr` in the allocated job. The operations are write, read, recv and send. The device variant selects gpu, sync or default, and zero or ptr address mode. Only use direct device mappings on a supported configuration. Stop on a GPU fault or a data mismatch. The independent perftest comparison is recorded as outcomes only.
 
 ## Packaging
 
-The offline tables are self-contained here. For the live implementations, keep the parent directory and sibling kernel header together. From the repository root a source-only archive can be made with the following command.
+Keep the whole [RTT directory](../README.md) together for the reports and shared table checks. The live lane-chain probe also needs the sibling kernel header. From the repository root a source-only archive can be made with the following command.
 
 ```sh
 git archive --format=tar.gz --output="$POE_SCRATCH/rtt.tar.gz" HEAD -- \

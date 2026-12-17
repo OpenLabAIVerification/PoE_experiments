@@ -41,14 +41,14 @@ __global__ void fill_e4m3(u64 *dest, u64 n, u64 seed) {
     }
 }
 
-template <bool trace> int run(uint64_t nonce, uint8_t *reply, float *gpu_ms) {
+int run(uint64_t nonce, uint8_t *reply, float *gpu_ms) {
     if (!s.ready || !reply)
         return -1;
     auto &a = s.a;
     a.key = cc_mix64(u64(nonce) + CC_GOLD);
     if (gpu_ms)
         CHECK(cudaEventRecord(s.start, s.stream));
-    cc_chain<width, 15, trace, 4, 8><<<lanes / 8, 256, 0, s.stream>>>(a);
+    cc_chain<width, 15, false, 4, 8><<<lanes / 8, 256, 0, s.stream>>>(a);
     CHECK(cudaGetLastError());
     if (gpu_ms)
         CHECK(cudaEventRecord(s.stop, s.stream));
@@ -132,52 +132,10 @@ extern "C" int probe_init(const char *mode, uint64_t bytes, uint64_t seed) {
 }
 
 extern "C" int probe_run(uint64_t nonce, uint8_t *reply) {
-    return run<false>(nonce, reply, nullptr);
+    return run(nonce, reply, nullptr);
 }
 
 // Optional single CUDA event interval in milliseconds. probe_run deliberately skips events.
 extern "C" int chain_timed(uint64_t nonce, uint8_t *reply, float *gpu_ms) {
-    return run<false>(nonce, reply, gpu_ms);
-}
-extern "C" int chain_records(uint64_t *records) {
-    if (!s.ready || !records)
-        return -1;
-    CHECK(cudaMemcpy(records, s.a.dig64, record_bytes, cudaMemcpyDeviceToHost));
-    return 0;
-}
-
-// Untimed audit. Keep the full set of lane records and export the address and
-// tensor operation traces of the requested lanes. Caller provides storage.
-extern "C" int chain_trace(uint64_t nonce, uint8_t *reply, u32 n, const u32 *sel, u32 *addresses,
-                           u32 *ops) {
-    if (!s.ready || !n || n > lanes || !sel || !addresses || !ops)
-        return -1;
-    auto &a = s.a;
-    int map[lanes], *dmap = nullptr;
-    for (int &v : map)
-        v = -1;
-    for (u32 i = 0; i < n; ++i) {
-        if (sel[i] >= lanes || map[sel[i]] != -1)
-            return -1;
-        map[sel[i]] = int(i);
-    }
-    size_t stride = size_t(a.S) * width;
-    CHECK(cudaMalloc(&dmap, sizeof(map)));
-    CHECK(cudaMemcpy(dmap, map, sizeof(map), cudaMemcpyHostToDevice));
-    a.smap = dmap;
-    CHECK(cudaMalloc(&a.trace, lanes * stride * 4));
-    CHECK(cudaMalloc(&a.optrace, size_t(n) * a.S * 128 * 4));
-    int err = run<true>(nonce, reply, nullptr);
-    if (err)
-        return err;
-    CHECK(cudaMemcpy(ops, a.optrace, size_t(n) * a.S * 128 * 4, cudaMemcpyDeviceToHost));
-    for (u32 i = 0; i < n; ++i)
-        CHECK(cudaMemcpy(addresses + i * stride, a.trace + sel[i] * stride, stride * 4,
-                         cudaMemcpyDeviceToHost));
-    CHECK(cudaFree(dmap));
-    CHECK(cudaFree(a.trace));
-    CHECK(cudaFree(a.optrace));
-    a.smap = nullptr;
-    a.trace = a.optrace = nullptr;
-    return 0;
+    return run(nonce, reply, gpu_ms);
 }

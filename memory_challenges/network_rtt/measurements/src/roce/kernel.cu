@@ -1,5 +1,5 @@
 // GPU owns the receive and send queues. Templates for the fixed peer and length
-// are prepared once by the host. A helper, if selected, only rings the doorbell.
+// are prepared once by the host. A CPU helper rings the doorbell.
 #include "queue.hpp"
 #include "frame.cuh"
 #include <stdexcept>
@@ -59,13 +59,8 @@ __device__ void submit(Queues q, W i) {
     store(q.db + 1, reverse((pi + 2) & 65535));
     __threadfence_system();
     U word = U(first) | (U(q.ctrl_hi) << 32);
-    if (q.doorbell) {
-        auto reg = q.doorbell + (i & 1) * q.doorbell_stride;
-        asm volatile("st.mmio.relaxed.sys.global.u64 [%0], %1;" ::"l"(reg), "l"(word) : "memory");
-    } else {
-        q.helper->word = word;
-        store(&q.helper->count, i + 1);
-    }
+    q.helper->word = word;
+    store(&q.helper->count, i + 1);
 }
 __global__ void answer_loop(Queues q, const auth::Keys *keys, const auth::Block *coeff,
                             const W *data, Status *status, W n) {

@@ -14,9 +14,10 @@ PYTHON ?= python3
 COMMON = ../src/common.hpp
 DUAL = ../src/dual.cpp $(COMMON) ../src/device.hpp
 SINGLE = src/single.cpp src/settings.hpp $(COMMON)
-.PHONY: check cpu udp chain rdma all
-check:
+.PHONY: check test cpu udp chain rdma all
+check: test
 	$(PYTHON) tables.py --check
+test:
 	$(PYTHON) -m unittest -q test_rows
 cpu: build/nic_witness build/single_witness build/single.so build/spin build/load.so
 udp: cpu build/copies.so build/watch.so build/observer.so
@@ -41,17 +42,17 @@ build/copies.so: src/copies.cpp ../src/dispatch.h | build
 	$(CXX) $(CXXFLAGS) -I$(CUDA)/include -shared $< $(GPU) -ldl -o $@
 build/one_round.so: src/one_round.cu ../../lane_chain/lane_chain_kernels.cuh | build
 	$(NVCC) -std=c++20 -arch=$(CHAIN_ARCH) -O3 --shared -Xcompiler -fPIC --cudart shared $< -o $@
-build/ud_witness: src/witness.cpp src/ud.hpp $(COMMON) | build
+build/ud_witness: src/roce/witness.cpp src/roce/ud.hpp $(COMMON) | build
 	$(CXX) $(CXXFLAGS) -DCPU_ONLY $< $(IBV) $(SODIUM) -o $@
-build/%.o: src/%.cu src/queue.hpp ../direct/gpu.hpp ../direct/frame.cuh | build
+build/kernel.o: src/roce/kernel.cu src/roce/queue.hpp ../direct/gpu.hpp ../direct/frame.cuh | build
 	$(NVCC) -std=c++17 -arch=$(ARCH) -O3 -I../direct -Xcompiler -fPIC -c $< -o $@
 build/base.o: ../direct/gpu.cu ../direct/gpu.hpp ../direct/frame.cuh | build
 	$(NVCC) -std=c++17 -arch=$(ARCH) -O3 -Xcompiler -fPIC -c $< -o $@
-build/ud.so: src/responder.cpp src/queue.hpp src/ud.hpp $(COMMON) build/kernel.o build/base.o
+build/ud.so: src/roce/responder.cpp src/roce/queue.hpp src/roce/ud.hpp $(COMMON) build/kernel.o build/base.o
 	$(CXX) $(CXXFLAGS) -I$(CUDA)/include -shared $< build/kernel.o build/base.o $(GPU) $(MLX) $(IBV) $(SODIUM) -o $@
-build/detail.so: src/detail.cpp src/detail.hpp src/base.hpp $(COMMON) build/base.o
+build/detail.so: src/roce/detail.cpp src/roce/detail.hpp src/roce/base.hpp $(COMMON) build/base.o
 	$(CXX) $(CXXFLAGS) -I$(CUDA)/include -shared $< build/base.o $(GPU) $(IBV) $(SODIUM) -o $@
-build/probe: src/probe.cpp src/base.hpp $(COMMON) ../direct/gpu.hpp | build
+build/probe: src/roce/probe.cpp src/roce/base.hpp $(COMMON) ../direct/gpu.hpp | build
 	$(CXX) $(CXXFLAGS) -I$(CUDA)/include $< $(GPU) $(IBV) $(SODIUM) -o $@
 
 build/watch.so: src/watch.cu ../src/fast.cu ../src/dispatch.h | build

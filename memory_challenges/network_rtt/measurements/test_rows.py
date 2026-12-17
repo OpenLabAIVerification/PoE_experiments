@@ -47,6 +47,12 @@ class Tables(unittest.TestCase):
             self.assertEqual(cfg["warm"], int(job["warm"]))
             if mode == "settings":
                 self.assertEqual(cfg["n"], len(cfg["order"]) * cfg["block"])
+                masks = {
+                    int(row["mask"])
+                    for row in tables.read("settings")
+                    if row["job"] == job["job"]
+                }
+                self.assertEqual(set(cfg["order"]), masks)
             if mode == "pcie":
                 arms = launch.COPIES[name][-1]
                 for a in range(0, len(cfg["loads"]), len(arms)):
@@ -55,8 +61,19 @@ class Tables(unittest.TestCase):
                     )
 
     def test_table_round_trip(self):
-        doc = (tables.ROOT / "README.md").read_text()
-        self.assertEqual(tables.render(doc, tables.sections()), doc)
+        tables.verify(tables.sections())
+
+    def test_incomplete_or_stale_reports(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "report.md"
+            body = "<!-- test -->\n\noriginal\n\n<!-- /test -->"
+            for doc in ("", body * 2, body.replace("original", "stale"), body[:-5]):
+                with self.subTest(doc=doc), self.assertRaises(ValueError):
+                    report.write_text(doc)
+                    tables.check_reports({"test": "original"}, [report])
+            report.write_text(body)
+            with self.assertRaises(ValueError):
+                tables.check_reports({"test": "original", "missing": "other"}, [report])
 
 
 @unittest.skipUnless(importlib.util.find_spec("numpy"), "binary reducer requires NumPy")

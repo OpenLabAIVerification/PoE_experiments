@@ -3,7 +3,7 @@
 // Initial warmups run without busy polling to identify the CPU handling this flow.
 struct Tuning {
     bool witness;
-    int count, block, quiet;
+    int block, nearby;
     vector<int> masks;
     int votes[CPU_SETSIZE]{}, irq = -1, active = -1, base = -1, napi = 0, last_min = 0;
     int sample_cpu = -1;
@@ -16,7 +16,7 @@ struct Tuning {
         uint32_t min, max;
     };
     static_assert(sizeof(Attr) == 56);
-    Tuning(bool w, const char *spec, int n) : witness(w), count(n) {
+    Tuning(bool w, const char *spec, int n) : witness(w) {
         require(spec != nullptr, "configuration missing");
         string a(spec);
         size_t end = 0;
@@ -27,9 +27,12 @@ struct Tuning {
         };
         active = base = take();
         block = take();
-        quiet = take();
-        while (!a.empty())
-            masks.push_back(take());
+        nearby = take();
+        while (!a.empty()) {
+            int mask = take();
+            require(!(mask & ~(1 | 8 | 64 | 512 | 1024 | 2048)), "unsupported settings mask");
+            masks.push_back(mask);
+        }
         require(block > 128 && int(masks.size()) * block == n, "block plan");
     }
     void sample(TrialSocket &s, bool train) {
@@ -49,13 +52,11 @@ struct Tuning {
             fprintf(stderr, "FLOW %c incoming=%d votes=%d napi=%d\n", witness ? 'W' : 'R', irq, *p,
                     napi);
         }
-        int busy = (mask & 2) ? 1 : (mask & 4) ? 50 : 25;
+        int busy = 25;
         if (!witness) {
             s.blocking = (mask & (512 | 1024 | 2048));
             if (mask & 512)
                 busy = 2000;
-            if (mask & 1024)
-                busy = 25;
             if (mask & 2048)
                 busy = 20000;
             timeval tv{0, s.blocking ? 30000 : 0};
@@ -63,14 +64,8 @@ struct Tuning {
                      "responder timeout");
         }
         syscheck(!setsockopt(s.fd, SOL_SOCKET, SO_BUSY_POLL, &busy, sizeof busy), "busy");
-        int cpu = base;
-        if (mask & 32)
-            cpu = quiet;
-        if ((mask & 16) || ((mask & 128) && !witness) || ((mask & 256) && witness))
-            cpu = irq;
         // The operator supplies a separate allocated CPU sharing the flow's L3.
-        if (mask & 64)
-            cpu = quiet;
+        int cpu = (mask & 64) ? nearby : base;
         require(cpu >= 0 && cpu < CPU_SETSIZE, "affinity could not be established");
         if (cpu != active) {
             cpu_set_t c;

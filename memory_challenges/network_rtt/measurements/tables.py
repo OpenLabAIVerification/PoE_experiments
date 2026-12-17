@@ -1,49 +1,24 @@
-"""Reproduce the README from portable rows with the Python standard library."""
+"""Reproduce the NIC and diagnostic reports from portable rows with the Python standard library."""
 
 import argparse
-import csv
 import itertools
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
+
+if not __package__:
+    sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
+
+from reports.common import check_reports, quantile, read_rows, require, table, us
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "results"
 
 
 def read(name):
-    with (DATA / (name + ".csv")).open(newline="") as stream:
-        return list(csv.DictReader(stream))
-
-
-def require(ok, what):
-    if not ok:
-        raise ValueError(what)
-
-
-def table(header, rows):
-    fields = header.split("|")
-    lines = [header, "|".join(["---"] + ["---:"] * (len(fields) - 1))]
-    for row in rows:
-        require(len(row) == len(fields), "table column count")
-        lines.append("|".join(map(str, row)))
-    return "\n".join(
-        "| " + " | ".join(x.strip() for x in line.split("|")) + " |" for line in lines
-    )
-
-
-def us(ns):
-    return "—" if ns == "" else f"{int(ns) / 1000:,.3f}"
-
-
-def quantile(counts, percent):
-    rank = (sum(counts.values()) * percent + 99) // 100
-    for value, num in sorted(counts.items()):
-        rank -= num
-        if rank <= 0:
-            return value
-    raise ValueError("empty distribution")
+    return read_rows(DATA / (name + ".csv"))
 
 
 def check_histogram(row):
@@ -101,13 +76,17 @@ def paired(p, jobs):
             med,
             us(x["p99_ns"]),
             us(x["max_ns"]),
-            x["above100"],
+            f"{int(x['above100']):,}",
         ]
         if key.startswith("nic-"):
+            mode, schedule = j["plan"].split()
+            path = {"nic": "Listeners", "nic-gpu": "GPU queue"}[mode]
+            label = f"{path} · {schedule}"
+            row[0] = f"[{label}](measurements/results/{key}.csv)"
             nic.append(row)
             starts.append(
                 [
-                    key,
+                    label,
                     x["excluded"],
                     us(x["first_ns"]),
                     us(x["excluded_max_ns"]),
@@ -117,7 +96,7 @@ def paired(p, jobs):
         else:
             send.append(row + [us(x["min_gap_ns"])])
     require(len(nic) == 4 and len(send) == 4, "expected NIC and SEND studies")
-    header = "Job|Measured|Blocks|Median [range]|p99|Maximum|>100 µs"
+    header = "|Measured|Blocks|Median [range]|p99|Maximum|>100 µs"
     n = jobs["nic-dense"]
     l = p["loaded"]
     b = p["probe"]
@@ -127,14 +106,15 @@ def paired(p, jobs):
 The dense schedule waited an average of {1000000 / int(n["hz"]):g} µs after a verified reply. Sparse runs targeted {jobs["nic-sparse"]["hz"]} challenges/s. Both excluded {n["warm"]} initial exchanges and {n["skip"]} transitions per block.
 
 """
-        + table(header, nic),
+        + table("Responder · schedule" + header, nic),
         "starts": table(
-            "Job|Excluded|First request|Max excluded|Max including startup", starts
+            "Responder · schedule|Excluded|First request|Max excluded|Max including startup",
+            starts,
         ),
         "send": f"""The delayed-poll control slept for {p["send_delay_us"] / 1000:g} ms before collecting completions. All jobs used a CPU helper for the outgoing doorbell.
 
 """
-        + table(header + "|Shortest gap to next send", send),
+        + table("Job" + header + "|Shortest gap to next send", send),
     }
 
 
@@ -385,12 +365,14 @@ def settings(jobs):
     return table("Job|Target/s|Setting|Measured|Blocks|Median [range]|p99|Max", rows)
 
 
-def chain(p):
+def chain(p, jobs):
+    rate = jobs["chain-idle"]["hz"]
     rows = []
     samples = read("chain")
     work = read("chain_work")
     rates = []
     for job in ("chain-idle", "chain-qwen", "chain-prepared", "chain-full"):
+        require(jobs[job]["hz"] == rate, "inconsistent lane-chain rates")
         data = [x for x in samples if x["job"] == job]
         for event in ("0", "1"):
             obs = [x for x in data if x["event"] == event]
@@ -435,7 +417,7 @@ def chain(p):
             )
     c = p["chain"]
     return (
-        f"""Mode {c["mode"]} used {c["lanes"]:,} lanes, each requesting {c["blocks_per_lane"]} blocks of {c["block_bytes"]} bytes. That is {c["lanes"] * c["blocks_per_lane"] * c["block_bytes"]:,} requested bytes per round in a synthetic {c["region_mib"]:,} MiB region. The earlier full trial used {c["reference_rounds"]} rounds and BLAKE3.
+        f"""The open-loop schedule targeted {rate} challenges/s. Mode {c["mode"]} used {c["lanes"]:,} lanes, each requesting {c["blocks_per_lane"]} blocks of {c["block_bytes"]} bytes. That is {c["lanes"] * c["blocks_per_lane"] * c["block_bytes"]:,} requested bytes per round in a synthetic {c["region_mib"]:,} MiB region. The earlier full trial used {c["reference_rounds"]} rounds and BLAKE3.
 
 """
         + table(
@@ -466,7 +448,7 @@ def sections():
         "rc": scheduling(),
         "scan": scans(protocol),
         "settings": settings(jobs),
-        "chain": chain(protocol),
+        "chain": chain(protocol, jobs),
         "integrity": table(
             "Test|Board|Exit|Observed",
             [
@@ -477,13 +459,18 @@ def sections():
     }
 
 
-def render(doc, parts):
-    for key, value in parts.items():
-        start, end = f"<!-- {key} -->", f"<!-- /{key} -->"
-        require(doc.count(start) == doc.count(end) == 1, "missing section " + key)
-        left, right = doc.split(start)
-        doc = left + start + "\n\n" + value + "\n\n" + end + right.split(end, 1)[1]
-    return doc
+def verify(parts):
+    reports = ROOT.parent / "reports"
+    check_reports(
+        parts,
+        [
+            ROOT.parent / "README.md",
+            reports / "pcie.md",
+            reports / "stalls.md",
+            reports / "chain.md",
+            reports / "roce.md",
+        ],
+    )
 
 
 def main():
@@ -494,9 +481,8 @@ def main():
     args = parser.parse_args()
     parts = sections()
     if args.check:
-        doc = (ROOT / "README.md").read_text()
-        require(render(doc, parts) == doc, "README diverged from measured rows")
-        print("Verified distributions, block totals and README tables.")
+        verify(parts)
+        print("Verified distributions, block totals and reports.")
     else:
         for name, value in parts.items():
             print("##", name, "\n\n" + value + "\n")

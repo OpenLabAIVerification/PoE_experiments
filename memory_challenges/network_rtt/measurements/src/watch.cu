@@ -1,4 +1,4 @@
-// Add a read-only host monitor to the existing probe. Keep the CUDA source verbatim.
+// Read-only host monitor on the shared persistent probe.
 #define probe_init base_probe_init
 #define probe_close base_probe_close
 #include "../../src/fast.cu"
