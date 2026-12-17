@@ -1,0 +1,330 @@
+{
+  "meta": {
+    "date_utc": "2026-12-16T13:29:59Z",
+    "command": "reset_lab/bulk.py --rounds 1 --first 0",
+    "script_sha256": {
+      "reset_lab/bulk.py": "5165b9187d541f4837d72f45abc091a006d671aac48a15c4b7bd7e4b3b71e171",
+      "reset_lab/record.py": "5bc4836c4a12089d5be2ac1eaafd9e67bc98d7c9bc54d189f871400a844b9837",
+      "reset_lab/traces.py": "50ec7d186bc96efce74494636834a0e2c47354602d984ad5955259bc223922b3",
+      "reset_lab/filler.py": "8ecf05358def4e516bf925dc5762aadeb49ebe7dc4a5ff0a59dcc9477c12e27c",
+      "reset_lab/fill.cu": "f0c17791ee1858c9ddf0ecd92f5d026f660cfdde6c0aa22980acc57609d3e761",
+      "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+      "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32",
+      "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+      "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+      "../incompressible_encodings/demo/decoder/kernels/s2w.cu": "477e2b8463b6aaa2a922f45b63db3892d450047b9afc2d26e49e863510a35860",
+      "results/live/matched/1/prefill-b-live.json": "c117b8a9aac743a996a9268b9df718ba196add2f93fcd40b81547edf380b4154",
+      "results/live/matched/1/decode-b-live.json": "39260313c13db98b42ec74233eaa36ee25dc5a765a61fe255658f414d0313e66",
+      "results/reset_lab/prefill.npz": "9b1d7f956c6cb330255541e7894f3b67ec5e44a1de419f77f1db434bbd0e899b",
+      "results/reset_lab/decode.npz": "4788129ed78fac3537c8558b3ec4aed42606120eb8973f25ad142967de94a9d3",
+      "live/image.py": "1e016d0b7fa3055f5a01b2c2af96235da1c32d3b176cdeea9c5e5459763b8643"
+    },
+    "job_id": "local-20261216-132958-2131802",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "nvcc": "Build cuda_13.4.r13.4/compiler.38855100_0",
+    "date_end_utc": "2026-12-16T13:33:10Z",
+    "files_changed_during_run": []
+  },
+  "setup": {
+    "descriptor": "4bdee38536262c212b220f647c6b8d16c90a33b9414af5e4f9a8aca5290d1aee",
+    "commitments": {
+      "xof": "21d24802d101639a92e2ad92f28b1d19f5db7c426ef2144743452511623ca263",
+      "bf32": "15cb623bf501d222edd155cf248c14bd4aaebc14b458c0dd392eb23d47ced98d",
+      "bf128": "b635a7c27962d37628f1a0b7d533cabeb4ef1e307f99496f8ffe1593ac5a802d",
+      "bf512": "afb0eeb54c08ecf5ba0bc5752ead976a910bfdaa5f6febce65275a48dfd95d81",
+      "sbf32": "1b3633af8842e784347436d5ade5bd6751f8ea6dabcaa8e9508a4a64617eaba1",
+      "sbf512": "d85aa5f51063824d1c0c8583312af8efce52cd27340f41c3cd15993f103b5037",
+      "s2bf32": "f3e421607892dea30b9f8dfc63ef157bd2e0bf90300aacee3a9a36de7b6c5a02"
+    },
+    "public_coin": "8ec095306194590cb6b40e388ef5042e40c8749e2dc10dcbc6fe56c2fce66da0"
+  },
+  "pool_bytes": 51539607552,
+  "workloads": {
+    "prefill": {
+      "source_job": "local-20261216-031209-1985981",
+      "all_steps": 1591,
+      "live_seconds": 2215.774634365,
+      "reset_steps": 676,
+      "runs": 66793,
+      "slots": 10250752,
+      "slot_bytes": 131072,
+      "bytes": 1343586566144
+    },
+    "decode": {
+      "source_job": "local-20261216-031209-1985986",
+      "all_steps": 48000,
+      "live_seconds": 2301.446768685,
+      "reset_steps": 203,
+      "runs": 33311,
+      "slots": 659439,
+      "slot_bytes": 131072,
+      "bytes": 86433988608
+    }
+  },
+  "rounds": 1,
+  "first_round": 0,
+  "methods": [
+    "pcie",
+    "bf128",
+    "xof",
+    "bf512",
+    "sbf32",
+    "s2bf32",
+    "bf32",
+    "sbf512"
+  ],
+  "measurements": [
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "pcie",
+      "seconds": 24.216337437,
+      "GBps": 55.48264966324519,
+      "clocks": {
+        "samples": 2383,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 104.791,
+        "power_w_max": 142.395
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "pcie",
+      "seconds": 2.532598821,
+      "GBps": 34.12857492126267,
+      "clocks": {
+        "samples": 249,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 101.481,
+        "power_w_max": 104.769
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf128",
+      "seconds": 6.988260819,
+      "GBps": 192.26336866119766,
+      "clocks": {
+        "samples": 687,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 349.085,
+        "power_w_max": 351.824
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf128",
+      "seconds": 0.451997997,
+      "GBps": 191.22648591737013,
+      "clocks": {
+        "samples": 44,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 347.021,
+        "power_w_max": 351.43
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "xof",
+      "seconds": 0.944335282,
+      "GBps": 1422.7855209417028,
+      "clocks": {
+        "samples": 92,
+        "sm_mhz_median": 1470.0,
+        "sm_mhz_min": 1365,
+        "sm_mhz_max": 1785,
+        "power_w_median": 385.239,
+        "power_w_max": 402.315
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "xof",
+      "seconds": 0.062454842,
+      "GBps": 1383.943755842021,
+      "clocks": {
+        "samples": 6,
+        "sm_mhz_median": 1575.0,
+        "sm_mhz_min": 1365,
+        "sm_mhz_max": 1575,
+        "power_w_median": 402.148,
+        "power_w_max": 402.315
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf512",
+      "seconds": 8.685899353,
+      "GBps": 154.6859469054223,
+      "clocks": {
+        "samples": 854,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1650,
+        "sm_mhz_max": 1785,
+        "power_w_median": 346.24,
+        "power_w_max": 397.626
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf512",
+      "seconds": 0.579273674,
+      "GBps": 149.21097313322753,
+      "clocks": {
+        "samples": 57,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 346.868,
+        "power_w_max": 349.681
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "sbf32",
+      "seconds": 9.348748157,
+      "GBps": 143.71833999378535,
+      "clocks": {
+        "samples": 919,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 354.247,
+        "power_w_max": 356.993
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "sbf32",
+      "seconds": 0.611461215,
+      "GBps": 141.35645317749223,
+      "clocks": {
+        "samples": 60,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 355.06,
+        "power_w_max": 357.058
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "s2bf32",
+      "seconds": 72.833841835,
+      "GBps": 18.447284013766595,
+      "clocks": {
+        "samples": 7163,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 299.263,
+        "power_w_max": 329.586
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "s2bf32",
+      "seconds": 4.701001796,
+      "GBps": 18.38629133933647,
+      "clocks": {
+        "samples": 462,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 300.135,
+        "power_w_max": 300.931
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf32",
+      "seconds": 5.184963611,
+      "GBps": 259.1313395707455,
+      "clocks": {
+        "samples": 510,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 370.438,
+        "power_w_max": 373.661
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf32",
+      "seconds": 0.335663116,
+      "GBps": 257.5021933836782,
+      "clocks": {
+        "samples": 33,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 369.299,
+        "power_w_max": 370.384
+      }
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "sbf512",
+      "seconds": 16.372963758,
+      "GBps": 82.0612923843742,
+      "clocks": {
+        "samples": 1611,
+        "sm_mhz_median": 1785,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 350.596,
+        "power_w_max": 363.972
+      }
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "sbf512",
+      "seconds": 1.066266628,
+      "GBps": 81.06226560811017,
+      "clocks": {
+        "samples": 104,
+        "sm_mhz_median": 1785.0,
+        "sm_mhz_min": 1785,
+        "sm_mhz_max": 1785,
+        "power_w_median": 347.389,
+        "power_w_max": 350.927
+      }
+    }
+  ]
+}

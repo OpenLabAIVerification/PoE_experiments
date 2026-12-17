@@ -28,6 +28,13 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
+## CUTLASS sm90 GEMM kernels: NVIDIA
+`accounting_protocol/pause_lab/igemm.py` contains short fragments of CUTLASS 4.2.1's
+`cutlass/gemm/kernel/sm90_gemm_tma_warpspecialized_pingpong.hpp` and `..._cooperative.hpp` (as installed with vLLM,
+`vllm/third_party/deep_gemm/include`) as patch anchors, and writes patched copies of those two files at build time;
+`accounting_protocol/pause_lab/igemm_cutlass.diff` is the patch with CUTLASS context lines. The headers themselves are
+not included. Licence: BSD-3-Clause, as in the next section.
+
 ## CUTLASS example 67: NVIDIA
 `honest_cost/transform_overhead/hidden_kernels/bfp8_gemm_cutlass.cu` is adapted from CUTLASS 4.8.1,
 `examples/67_hopper_fp8_warp_specialized_gemm_with_blockwise_scaling`. The CUTLASS headers themselves are not included
@@ -144,3 +151,48 @@ The serving study runs vLLM 0.34.0 (Apache License 2.0) from its own venv (`POE_
 time (`memory_challenges/serving/serve_vllm_hooks.py`, `pause_vllm.py`); no vLLM code is copied, apart from the
 DeepGEMM files above.
 
+
+## FlashAttention 3 prefill headers
+
+The generators in `accounting_protocol/fa3_stop/` use short patch anchors from
+`hopper/flash_fwd_launch_template.h`, `hopper/flash_fwd_kernel_sm90.h`,
+`hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp` and `hopper/utils.h` in
+[vllm-flash-attn](https://github.com/vllm-project/flash-attention/tree/506341a143fcabd4bb79052a7605ada727d6b3f5/hopper).
+The build generates private copies at run time. The upstream headers and binaries
+are external dependencies. The header notices and licence follow.
+
+```
+Copyright (c) 2024, Jay Shah, Ganesh Bikshandi, Ying Zhang, Vijay Thakkar, Pradeep Ramani, Tri Dao.
+Copyright (c) 2024, Tri Dao.
+
+BSD 3-Clause License
+
+Copyright (c) 2022, the respective contributors, as shown by the AUTHORS file.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+```

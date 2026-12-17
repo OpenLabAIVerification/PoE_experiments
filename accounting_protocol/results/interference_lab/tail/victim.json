@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "job_id": "local-20261216-185419-2413774",
+    "board": "board a",
+    "command": "live/job.sh \"$GPU_A\" python interference_lab/victim.py",
+    "script_sha256": {
+      "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+      "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+      "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+      "interference_lab/victim.py": "5d979648c14e4e4b44179e87456eddaeadc97620c9d773923b304723b8c9a80a",
+      "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+      "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+      "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+    },
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+    "cuda_runtime": "12.9.79",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785
+  },
+  "threshold_ns": 1000000,
+  "copy_bytes": 4096,
+  "work_bytes": 33554432,
+  "warmup": 1000,
+  "iterations": 1940255,
+  "slow": [
+    {
+      "i": 18706,
+      "start_ns": 578367586992780,
+      "wall_ns": 1797447262695136126,
+      "cpu_ns": 5045896,
+      "host": 1460,
+      "pinned": 3580,
+      "pageable": 4955138,
+      "launch": 60991,
+      "sync": 24500
+    },
+    {
+      "i": 81847,
+      "start_ns": 578370117965518,
+      "wall_ns": 1797447265226139504,
+      "cpu_ns": 2086002,
+      "host": 1510,
+      "pinned": 3780,
+      "pageable": 3190,
+      "launch": 3820,
+      "sync": 2066721
+    },
+    {
+      "i": 160571,
+      "start_ns": 578373273998724,
+      "wall_ns": 1797447268382134160,
+      "cpu_ns": 1263831,
+      "host": 1014050,
+      "pinned": 99341,
+      "pageable": 28030,
+      "launch": 59211,
+      "sync": 61581
+    },
+    {
+      "i": 1727950,
+      "start_ns": 578436079964270,
+      "wall_ns": 1797447331188117797,
+      "cpu_ns": 48530,
+      "host": 1471,
+      "pinned": 3600,
+      "pageable": 3270,
+      "launch": 3810,
+      "sync": 1299042
+    }
+  ],
+  "wall_ns": 1797447261946645116,
+  "start_ns": 578366838517040,
+  "end_ns": 578444598366330,
+  "end_wall_ns": 1797447339706780729
+}
