@@ -29,12 +29,10 @@ honest prover is in [`../honest_cost/transform_overhead/`](../honest_cost/transf
    [`network_rtt/`](network_rtt/): CPU-to-GPU round trips with concurrent UDP listeners: whether an extra CPU reader
    prevents millisecond delays when a listener loses its CPU (a CPU-only witness; a responder on a GPU that serves
    inference).
-7. **All of memory, while serving.** [`../accounting_protocol/`](../accounting_protocol/), at the repository's top
-   level: an accounting protocol for every byte of a serving GPU (weights, active and inactive KV, headroom,
-   activation workspace, the rest), emulated in a harness that replays vLLM's steps; per-step commitments, an age
-   limit that resets stale KV to the verifier's filler, a challenge that parks the forward pass, offline checks by
-   replaying the committed inference behind each challenge, the account of what is not challenged, and the online
-   cost against vLLM.
+7. **All of memory, while serving.** The [accounting study](../accounting_protocol/) starts with an emulation
+   of recorded vLLM steps. The [live demo](../accounting_protocol/coverage_lab/DEMO.md) measures Qwen3 prefill
+   and decode with challenges during inference, KV resets, transfers and commitments. A fresh worker replays
+   each timed run and checks every observed response against the memory visible at its pause point.
 
 Both challenge families are kept on purpose: the tile designs came out of the iterative red-blue exercise, the
 lane chain out of optimising for a different target (cache hardness).

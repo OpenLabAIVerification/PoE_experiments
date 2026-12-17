@@ -1,7 +1,12 @@
 # Requirements and how each one is checked
 
-Status: 2026-12-16. Section numbers in the Mechanism columns refer to `SPEC.md`; in the Status columns, to
-`tables.py` unless named otherwise.
+The tables below record the emulation as of 2026-12-16. The later [live vLLM study](coverage_lab/DEMO.md)
+exercises engine integration (D) for separate prefill and decode workers. Its
+[verification procedure](coverage_lab/DEMO.md#how-verification-works) checks every observed reply and commitment
+in plaintext. The proof system and network handoff remain open.
+
+Section numbers in the Mechanism columns refer to `SPEC.md`. The Status columns refer to `tables.py` unless
+named otherwise.
 
 **Two versions of the protocol are recorded.**
 - **The current protocol** is the revision of 2026-12-15 (night) (`SPEC.md` section 13, amendments 11–17): no draw;

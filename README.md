@@ -4,10 +4,10 @@ Proof-of-Exhaustion (PoE) asks an accelerator to show, with timed memory challen
 declared model weights, so that no undeclared workload can hide in it. This repository holds the research behind the rotation-based design: what a
 function-preserving rotation of the weights costs in model quality, whether a prover that skips the rotated weights is
 detectable in its outputs, and how timed memory challenges on the rotated weights hold up against a cheater.
-Two later lines of work widen it: an accounting protocol for all of a serving GPU's memory (weights, KV cache,
-activations and the rest), emulated on an H100 NVL with schedules recorded from vLLM
-([`accounting_protocol/`](accounting_protocol/)); and encodings of weights and KV that a cheater can't keep compressed
-([`incompressible_encodings/`](incompressible_encodings/)).
+The [serving accounting study](accounting_protocol/) covers weights, KV cache, activations and the rest of GPU
+memory. Its [Qwen3-32B demo](accounting_protocol/coverage_lab/DEMO.md) runs live vLLM inference and checks each
+observed challenge and commitment by replay on a fresh worker. The [encoding study](incompressible_encodings/)
+asks whether a prover can keep weights or KV compressed and rebuild them in time to answer.
 
 Every number was measured on one H100 SXM 80 GB (700 W cap) unless marked otherwise. Each study folder has a README
 (question, answer, tables, how to rerun) and, where there is one, an analysis notebook that reads the saved rows and
@@ -58,14 +58,12 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 8. **Incompressible encodings in decode.** At the H100 NVL's 400 W cap no costed encoding meets 1.2× in decode, even
    in the best case; prefill meets it from about 512–2,048 tokens per pass. How much memory a cheater may free
    undetected is not decided. [`incompressible_encodings/`](incompressible_encodings/)
-9. **The serving accounting protocol is an emulation** (added 2026-12-14, updated 2026-12-16). Its harness replays
-   vLLM's recorded steps with stand-in KV bytes and a stand-in forward pass; no proof system is built (the proof's
-   statement and the replay are checked in the clear); the verifier's replay on the real model is estimated from the
-   traces, not run; its shares of serving time are estimates against vLLM's step times, not a run inside vLLM; the
-   pause gates and, on a busy prefill unit, the age limit's resets are its largest online costs; how much KV can
-   leave the GPU unseen and whether reply deadlines transfer across boards are parked; and a GPU's NVLink domain is
-   not yet challenged as a whole.
-   [`accounting_protocol/`](accounting_protocol/)
+9. **How far do the serving results transfer?** The [live runs](accounting_protocol/coverage_lab/DEMO.md)
+   used one H100 NVL and a local witness. Prefill and decode ran separately with prepared KV. The independent
+   worker reproduced the live outputs in plaintext. Decode sequences differed from stock vLLM. The
+   [controls](accounting_protocol/coverage_lab/DEMO.md#decode-controls) investigate attention grouping.
+   Open questions include output quality, rare response delays, deadlines across boards, how much KV can
+   leave undetected, challenging a whole NVLink domain and implementing a zero-knowledge proof.
 
 ## Decisions
 | Date | Decision |
@@ -121,7 +119,7 @@ all of a serving GPU's memory, with the memory challenge as one part.
 **All of memory**
 | Folder | Question |
 |---|---|
-| [`accounting_protocol/`](accounting_protocol/) | An accounting protocol for all of a GPU's memory while serving, emulated in a harness that replays vLLM's steps (Qwen3-32B, one H100 NVL): every class of memory answered, no choice for the prover, an age limit on inactive KV, claims checkable offline by replaying the committed inference; its online cost estimated against vLLM's step time |
+| [`accounting_protocol/`](accounting_protocol/) | How much does memory accounting cost during live prefill and decode, how long does the witness wait, and can another worker reproduce each reply and step commitment? [Live results](accounting_protocol/coverage_lab/DEMO.md) and [earlier emulation](accounting_protocol/README.md#question) |
 
 **Incompressible encodings**
 | Folder | Question |
@@ -196,7 +194,9 @@ paths specific to the original server are replaced by placeholders (`<venv>`, `<
 - **Identifiers replaced.** In every row, log, README and release asset, the original host names are replaced by
   `sxm-node` (the H100 SXM server of almost every run), `nvl-node` (an H100 NVL) and `rtx-node` (an RTX server), the
   node IP by `<node-ip>`, and the GPU UUIDs by `GPU-01` to `GPU-09` (one label per physical GPU, the same in every
-  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before. The accounting protocol's rows (2026-12-14/16) name no host and label their two H100 NVL boards `board a` and `board b` (`accounting_protocol/README.md`, Setup).
+  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before. The accounting studies
+  use board labels. The [emulation](accounting_protocol/README.md#setup) uses `board a` and `board b`.
+  The [full replay runs](accounting_protocol/coverage_lab/DEMO.md#runs-and-source-records) use `board c`.
 - **Labels kept from the original runs:** "M1" = quality (M1a FP8, M1b INT4, M1c gpt-oss MXFP4), "M2" = detectability;
   in the memory-challenge files "red" = the attacker, "blue" = the defender, "referee" = the exercise's judge; `rt_*`
   module names in the challenge rows; `cr_*` (lane chain, comparison, serving) and `ri_*` (inference red team) in
