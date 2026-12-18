@@ -37,9 +37,9 @@ for name in "$@"; do
             --selection "$ref" --bank "$bank" --blocks "$blocks" --seed "${SEED:-701}" "${extra[@]}"
         continue
     fi
-    [[ $name =~ ^[pd][mkubv][1-9]$ || $name =~ ^p[fxyz][1-9]$ ]]
+    [[ $name =~ ^[pd][mkubv][1-9]$ || $name =~ ^p[fxyz][1-9]$ || $name =~ ^p[eh][1-4]$ ]]
     rate=4
-    if [[ $name == pf[2-9] || $name == p[xy]* ]]; then rate=16; fi
+    if [[ $name == pf[2-9] || $name == p[xyeh]* ]]; then rate=16; fi
     if [[ $name == p* ]]; then
         unit=prefill
         args=(--requests 64 --submission-window 2)
@@ -63,6 +63,11 @@ for name in "$@"; do
             px*) entry=(answer_time/relay_live.py last) ;;
             py*) entry=(answer_time/relay_live.py first) ;;
             pz*) entry=(answer_time/candidate.py) ;;
+            p[eh]*)
+                entry=(answer_time/entry.py)
+                if [[ $name == ph* ]]; then entry+=(--open); fi
+                if [[ $name == p[eh][23] ]]; then entry+=(--hold-us 18000); fi
+                ;;
         esac
         run_job "$name" "${entry[@]}" "$bank" "$root/$name" --unit "$unit" "${args[0]}" "${args[1]}" \
             --rate "$rate" --mode live --combined --coverage "${args[@]:2}" \
