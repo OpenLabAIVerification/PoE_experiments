@@ -2,6 +2,8 @@
 
 [Inspect the individual replies](../results/answer_time/report.html) · [Published demo](../coverage_lab/DEMO.md) · [Public rows](../results/answer_time) · [Job IDs](JOBS.md) · [Rebuild the tables](tables.py)
 
+The [combined validation](../validation/README.md) runs the balanced challenge, first-block relay and allocator warmup together. Its [deadline calculator](../results/combined_validation/report.html) compares late replies with an illustrative memory budget.
+
 **The longest published prefill replies spent the extra time inside the GPU challenge.** Fresh timing inside the memory kernel reproduced a similar tail. A low clock on the GPU's streaming multiprocessors (SMs) after prefill and occasionally uneven block placement both matter. Decode showed a mix of device work, readiness and delays at the local endpoints.
 
 **There is a second, separate tail.** A response already waiting on the GPU can delay the block that relays a pause in a prefill matrix multiplication. Moving that check to the first block removed the millisecond waits in our controlled test. [Compare the first-pass timelines](../results/answer_time/report.html#admission) or [inspect the live cases](#direct-timestamps-in-the-prefill-worker).
