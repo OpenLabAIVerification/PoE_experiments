@@ -37,9 +37,10 @@ for name in "$@"; do
             --selection "$ref" --bank "$bank" --blocks "$blocks" --seed "${SEED:-701}" "${extra[@]}"
         continue
     fi
-    [[ $name =~ ^[pd][mkubv][1-9]$ || $name =~ ^p[fxyz][1-9]$ || $name =~ ^p[eh][1-4]$ ]]
+    [[ $name =~ ^[pd][mkubv][1-9]$ || $name =~ ^p[fwxyz][1-9]$ || $name =~ ^p[eh][1-4]$ ]]
     rate=4
     if [[ $name == pf[2-9] || $name == p[xyeh]* ]]; then rate=16; fi
+    if [[ $name == pw* ]]; then rate=48; fi
     if [[ $name == p* ]]; then
         unit=prefill
         args=(--requests 64 --submission-window 2)
@@ -63,6 +64,7 @@ for name in "$@"; do
             px*) entry=(answer_time/relay_live.py last) ;;
             py*) entry=(answer_time/relay_live.py first) ;;
             pz*) entry=(answer_time/candidate.py) ;;
+            pw*) entry=(answer_time/launch_live.py) ;;
             p[eh]*)
                 entry=(answer_time/entry.py)
                 if [[ $name == ph* ]]; then entry+=(--open); fi
