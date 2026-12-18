@@ -34,6 +34,7 @@ CUDA_VISIBLE_DEVICES='' PYTHONPATH=live:src python coverage_lab/demo_tables.py
 
 | To investigate | Start here |
 |---|---|
+| Why some replies took longer | [Challenge timing and pause delays](answer_time/README.md) and [interactive reply and block timelines](results/answer_time/report.html) |
 | Serving costs and the time spent hashing KV | [Measured intervals](coverage_lab/DEMO.md#where-the-time-went), [commitment timings](commit_time/README.md#timing-the-commitment-calls) and [record microbenchmarks](interrupt_lab/README.md#imported-and-new-records) |
 | Where inference can pause | [Kernel trace](commit_time/README.md#every-serving-kernel), [interruption benchmarks](interrupt_lab/README.md) and [integrated schedule](coverage_lab/README.md) |
 | How the worker evolved | [First live runs](live/README.md), [combined experiment](live/COMBINED.md) and [rare delays](tails/README.md) |
