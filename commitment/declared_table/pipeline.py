@@ -24,7 +24,7 @@ import os, sys, json, time, math, random, argparse, subprocess, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 # the cheater-cost study's reference quantiser (diff_mxfp4.fp8_block) and E4M3 helpers (diff_fp8), checked against below
-for p in (HERE, os.path.join(REPO, "cheating", "overhead", "storage")):
+for p in (HERE, os.path.join(REPO, "transforms", "cheater_overhead", "storage")):
     if p not in sys.path: sys.path.insert(0, p)
 import torch
 import torch.nn.functional as F

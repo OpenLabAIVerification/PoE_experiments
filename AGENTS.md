@@ -50,6 +50,7 @@ python incompressible_encodings/nvl_constants/tables.py
 python incompressible_encodings/demo/decoder/tables.py
 python incompressible_encodings/demo/vllm/tables.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms
+CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python commitment/declared_table/pipeline.py test
 ```
 The analysis notebooks (`*/analysis.ipynb`, `transforms/quality_residual_rotation/*.ipynb`) rerun on a CPU from the
 rows. GPU commands are in each study's README ("Running it").
