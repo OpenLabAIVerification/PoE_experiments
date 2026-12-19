@@ -23,12 +23,12 @@ tensor source run_v2_full.synth is rebound at run time to the checked provider),
 inspect_v1/v2/v3, merkle, calib_v2/v3. Copied (run_v2_full.run is wired to its own generator and to v2): phases 1-3
 of run_v2_full.run, with l_record and the zero count added, and the verdict loop of calib_v3.verify_full.
 
-  GPU:  python cheating/inspection/run_v3_commit.py   (200 GB RAM)
+  GPU:  python commitment/inspection/run_v3_commit.py   (200 GB RAM)
                        inspect <provider.py|gaussian> [--sha256 HEX] [--layers N] \
           [--device-arg torch|str] --out <json>
-  CPU:  python cheating/inspection/run_v3_commit.py eval <raw.json> [--out <json>]   verdict from saved statistics
-        python cheating/inspection/run_v3_commit.py compare <a.json> <b.json>        statistic differences
-        CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python cheating/inspection/run_v3_commit.py test
+  CPU:  python commitment/inspection/run_v3_commit.py eval <raw.json> [--out <json>]   verdict from saved statistics
+        python commitment/inspection/run_v3_commit.py compare <a.json> <b.json>        statistic differences
+        CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python commitment/inspection/run_v3_commit.py test
 """
 import argparse
 import hashlib
@@ -42,7 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "memory_challenges", "declared_table")   # merkle.py, pipeline.py, results/pipeline.jsonl
+DT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "commitment", "declared_table")   # merkle.py, pipeline.py, results/pipeline.jsonl
 REPO = os.path.dirname(os.path.dirname(HERE))
 for _p in (DT, HERE):
     if _p not in sys.path:
@@ -52,7 +52,7 @@ import run_v2_full as R2F  # noqa: E402
 MATS, N_, D_, LAYERS = R2F.MATS, R2F.N_, R2F.D_, 128
 TH_PATH = os.path.join(HERE, "v3_thresholds.json")
 PIPE = os.path.join(DT, "results", "pipeline.jsonl")
-_I, _D = "cheating/inspection/", "memory_challenges/declared_table/"     # repository-relative; their sha256 go into the output
+_I, _D = "commitment/inspection/", "commitment/declared_table/"     # repository-relative; their sha256 go into the output
 SOURCES = [_I + f for f in ("inspect_v1.py", "inspect_v2.py", "inspect_v3.py", "run_v2.py", "run_v2_full.py", "calib_v1.py",
                              "calib_v2.py", "calib_v3.py", "v3_thresholds.json", "v2_thresholds.json", "run_v3_commit.py",
                              "model.py", "designs/v1_sparse.json", "designs/v1_bulk.json")] + [_D + "merkle.py", _D + "pipeline.py"]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Blue v2 inspection at full scale, timed on one H100: the whole v2 catalog (README.md, built in
 inspect_v2.py and run_v2.py, thresholds from calib_v2.py) on the reference pipeline's synthetic originals:
-128 layers x (gate, up, down) = 384 tensors, 50.33 G BF16 weights (memory_challenges/declared_table/README.md).
+128 layers x (gate, up, down) = 384 tensors, 50.33 G BF16 weights (commitment/declared_table/README.md).
 
 Originals: pipeline.synthetic_original, copied below (pipeline.py imports hidden_kernels, i.e. Triton modules, so it is
 not imported here); every generated tensor is hashed with merkle.py and checked against the roots of
@@ -21,9 +21,9 @@ The X ledger is inspect_v2.x_ledger restructured for originals that are not resi
 checks it against x_ledger on 8 resident layers). R3x tile and R4x query chunk are 256 (x_ledger: 512) so that no
 intermediate exceeds the 2.52e9 elements job 4683 ran (512 x 9.83 M would be 5.0e9).
 
-  GPU (torch only):  python cheating/inspection/run_v2_full.py   (200 GB RAM)
+  GPU (torch only):  python commitment/inspection/run_v2_full.py   (200 GB RAM)
                        full        (smoke: 8 layers, 1 group)
-  CPU verdict:       CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python cheating/inspection/run_v2_full.py eval [raw]
+  CPU verdict:       CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=2 python commitment/inspection/run_v2_full.py eval [raw]
 """
 import json
 import math
@@ -38,7 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "memory_challenges", "declared_table")   # merkle.py, pipeline.py, results/pipeline.jsonl
+DT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "commitment", "declared_table")   # merkle.py, pipeline.py, results/pipeline.jsonl
 sys.path.insert(0, HERE)
 sys.path.insert(0, DT)
 
@@ -315,7 +315,7 @@ def run(mode):
     import inspect_v1 as I
     import inspect_v2 as V2
     import run_v2 as RV          # g1_bytes, g1_stats, cross_group (torch only)
-    import merkle as MK          # plain torch BLAKE2s (memory_challenges/declared_table/merkle.py)
+    import merkle as MK          # plain torch BLAKE2s (commitment/declared_table/merkle.py)
     DEV = torch.device("cuda")
     assert torch.cuda.is_available()
     L = 128 if mode == "full" else 8

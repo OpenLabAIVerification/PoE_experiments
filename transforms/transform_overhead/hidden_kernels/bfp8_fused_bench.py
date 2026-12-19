@@ -1,5 +1,5 @@
 """Shared same-job benchmark for the fused block-FP8 decode module (gate/up block-scaled FP8 GEMM + hidden transform +
-1 x 128 dynamic quantisation of h, see README.md). Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+1 x 128 dynamic quantisation of h, see README.md). Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
   python -m hidden_kernels.bfp8_fused_bench MODULE [--variants a,b|all] [--models 32B]
       [--Ms 1,8,16,64] [--check-Ms 1,3,8,37,64,129,256] [--check-only | --no-check] [--tag TAG]
 

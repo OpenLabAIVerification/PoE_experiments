@@ -1,7 +1,7 @@
 # The README's lane-chain tables from the saved rows (CPU only, seconds): reads results/lane_chain/*.json (and, for the
 # second-GPU check of follow-up 5, compares the determinism records of jobs 9100 and 9103). Every number in README.md's
 # lane-chain tables is printed here or read directly from a row. The cache-hard tables come from report_cache_hard.py.
-#   python memory_challenges/lane_chain/report_lane_chain.py
+#   python challenges/lane_chain/report_lane_chain.py
 import json, os
 import numpy as np
 

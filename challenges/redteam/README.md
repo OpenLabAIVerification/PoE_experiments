@@ -9,9 +9,9 @@ code is in the sibling folders.
 | Folder | What it holds |
 |---|---|
 | [`../tile_challenge/`](../tile_challenge/) | the challenge itself: honest kernels of the T2 and T3 designs, the CPU reference of the digest, the honest timings |
-| [`../../cheating/inspection/`](../../cheating/inspection/) | inspection v3, which rejects committed weights with cheap structure |
-| [`../declared_table/`](../declared_table/) | the reference pipeline (commit, transform, quantise, mask) and the generator of the declared table |
-| [`../committed_formats/`](../committed_formats/) | the committed formats that close lossless repacking (section 5.5) |
+| [`../../commitment/inspection/`](../../commitment/inspection/) | inspection v3, which rejects committed weights with cheap structure |
+| [`../../commitment/declared_table/`](../../commitment/declared_table/) | the reference pipeline (commit, transform, quantise, mask) and the generator of the declared table |
+| [`../../commitment/committed_formats/`](../../commitment/committed_formats/) | the committed formats that close lossless repacking (section 5.5) |
 
 Numbers are measured on one H100 SXM 80 GB at its 700 W power cap unless marked as bounds.
 
@@ -31,7 +31,7 @@ can a cheater free without being caught, and which challenge design makes that s
 ## 2. The testbed and the rules
 - **Tensors.** 128 layers of Qwen3-32B's MLP shapes: gate and up are 25600 × 5120, down is 5120 × 25600. That is
   50.33 G weights, 50.33 GB as 8-bit codes. The defender's reference table uses synthetic Gaussian originals in
-  these shapes (`../declared_table/`; honest times agree within 0.4% across the six transform types).
+  these shapes (`../../commitment/declared_table/`; honest times agree within 0.4% across the six transform types).
 - **Protocol** (fixed):
   1. **Commit.** The prover commits original BF16 tensors. In the exercise their contents were the attacker's free
      choice: they need not be real weights and may hide any structure.
@@ -71,7 +71,7 @@ expensive while leaving the model's function exactly intact.
     product with random signs, 132), `block32/128/256` (block-diagonal Haar blocks, b), `resid` (identity, reference).
 - **Function preserved:** Q cancels against the residual stream, U is undone before SiLU, and SiLU acts element-wise in
   the shared P basis. Measured in float64: relative error ≤ 4e-15. The serving cost is the neuron-side mixing
-  (`../../honest_cost/transform_overhead/`).
+  (`../../transforms/transform_overhead/`).
 - **What survives it** (the theory's starting point): a change of basis keeps each tensor's singular spectrum, the
   cross-spectra between tensors (Q is shared), and the coefficients of every residual-side factorisation W = A·D (only
   D is rotated, once, as D·Q). Element statistics do not survive: the codes look Gaussian for every type. Relations
@@ -93,7 +93,7 @@ A code the cheater does not hold must come from one of four **routes** (principl
   unit in 40 per row makes φ = 40: the cheater pays for 40 codes to answer one.
 - **P3, the residual.** Approximate structure leaves a residual; Q turns it into Gaussian noise, so the stored
   correction costs about H(code) − ½ log₂(1/ν) bits per code. With exact arithmetic it is at least 1.94 bits per code
-  for an FP8 rebuild, 1.17 for BF16 (measured; `../../cheating/overhead/storage/`).
+  for an FP8 rebuild, 1.17 for BF16 (measured; `../../transforms/cheater_overhead/storage/`).
 - **P4, relations.** A derived code reads φ_X held codes (1 for `resid`, b for blocks, about n for dense types), so in
   a memory-bound response only a share μ/(φ_X − 1) of codes can be derived.
 - **P0′, two payment schedules** (after the memory rule changed): a freed byte is paid either per challenge (every
@@ -153,7 +153,7 @@ committed format can (section 5.5).
 
 ### 5.3 Transform application
 `kron` and `hadamard`, each with an independent U for gate and up (removes exact gate–up relations) and P shared (so
-gate and up meet SiLU in the same basis). Q is one dense Haar matrix for all tensors (`../declared_table/pipeline_v1.py`).
+gate and up meet SiLU in the same basis). Q is one dense Haar matrix for all tensors (`../../commitment/declared_table/pipeline_v1.py`).
 
 ### 5.4 Inspection v3
 Inspection removes the cheap structures, above all those the transform preserves (spectra, exact relations). Version 3
@@ -162,13 +162,13 @@ over (tensor, rank) options computes the largest saving a cheater could buy with
 exceeds the target. Every threshold carries an explicit false-alarm budget (about 1e-3), so real Qwen3-32B weights
 pass. The T3 short chain uses v3's spectrum check. What inspection cannot see (originals 8-sparse in a secret
 dictionary) is priced by the theory instead: the bounds below assume such originals (k = 8). Code and calibration:
-`../../cheating/inspection/`.
+`../../commitment/inspection/`.
 
 ### 5.5 The committed format (since 14 November)
 Lossless repacking was the one route no challenge could price: E4M3 codes carry only 6.48 bits of (order-0) entropy per byte, so
 a cheater could store them 19% smaller and decode challenged units at almost no cost. Only the committed format can
 close that. With disaggregated serving (separate prefill and decode GPUs), each GPU commits its own format
-(`../committed_formats/`):
+(`../../commitment/committed_formats/`):
 
 | GPUs | Committed format (MLP weights) | Bits per weight | Left to a lossless cheater | Quality vs E4M3 | Serving cost |
 |---|---|---|---|---|---|
@@ -197,7 +197,7 @@ close that. With disaggregated serving (separate prefill and decode GPUs), each 
 
 - **Bounds** come from the defender's final linear program (version 7, with the new formats). Rebuild bound: zero
   overlap between resources. All routes: perfect overlap, an upper bound given its inputs, in particular a repacking
-  saving no larger than the order-0 estimates of `../committed_formats/` (0.71% prefill, 0.37% decode). Those are
+  saving no larger than the order-0 estimates of `../../commitment/committed_formats/` (0.71% prefill, 0.37% decode). Those are
   estimates, not proven limits: a coder that models dependencies between bytes could save more, and the all-routes
   figures would rise with it. Rebuild bounds in brackets are for the
   prefill GPUs' packed format (one byte holds 1.23 codes); on decode GPUs they equal the E4M3 values, a deliberately

@@ -1,5 +1,5 @@
 # Every table of README.md, from the shipped rows (CPU, a few seconds, standard library only).
-#   python cheating/overhead/speed/tables.py [section ...]
+#   python transforms/cheater_overhead/speed/tables.py [section ...]
 # Sections: data, torch, honest, scores, memory, progress, breakdown, diagnostics, theory, checks (default: all).
 # Rows: results/harness.jsonl (every scored run), results/hard_limits.json (the blind hard-limit model),
 # results/data_manifests/ (the data sets), results/dev/ri_lowrank9_dev.jsonl (arm A's timing probes),

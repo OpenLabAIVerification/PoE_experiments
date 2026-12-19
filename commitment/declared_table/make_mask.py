@@ -1,17 +1,17 @@
 # Builds mask.json, the GPTQ stand-in mask of the declared table (protocol step 4), from the measured block-FP8
-# correction diff of real GPTQ (cheating/overhead/storage/diff_fp8.py, job 4658): Qwen3-8B, MLP matrices, honest
+# correction diff of real GPTQ (transforms/cheater_overhead/storage/diff_fp8.py, job 4658): Qwen3-8B, MLP matrices, honest
 # GPTQ against honest round-to-nearest of the same rotated weights ("gptq vs exact").
 # The mask moves each round-to-nearest E4M3 code by a random number of ordinal steps, drawn independently per weight
 # from P(step | the value's rounding interval, the bin of its position inside the interval), exactly the conditional
 # distribution measured. Definitions as diff_fp8.py: E4M3 grid, `cells` (with 8 position bins here), `ordinal`, and
 # step = sign(x) * (ordinal(declared) - ordinal(rtn(x))), so a positive step is towards larger magnitude.
-# CPU only: OMP_NUM_THREADS=4 python memory_challenges/declared_table/make_mask.py   (mask.json is in git; this rebuilds it
+# CPU only: OMP_NUM_THREADS=4 python commitment/declared_table/make_mask.py   (mask.json is in git; this rebuilds it
 # from the 251 MB histogram that diff_fp8.py writes)
 import json, os
 import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = f"{HERE}/../../cheating/overhead/storage/results/fp8/hist/Qwen3-8B.pt"
+SRC = f"{HERE}/../../transforms/cheater_overhead/storage/results/fp8/hist/Qwen3-8B.pt"
 KEY = ("gptq", "exact", "mlp")
 POS = 8                 # position bins in the mask (the histogram has 64)
 MIN_N = 1000            # cells with fewer samples fall back to their interval's pooled distribution

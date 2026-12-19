@@ -1,7 +1,7 @@
 # deepgemm_vllm_compare (cr_pause_bench_dgcmp in the private tree): CPU only. Interruptible DeepGEMM in vLLM (pause_vllm.py
 # pause --dgpatch 1) vs job 9647 (unpatched), armwait rows:
 # pause latency by serving phase and by kernel class at arrival, challenge main time vs vLLM idle, throughput and
-# output identity (child leg = unpatched in the same job).  python memory_challenges/serving/deepgemm_vllm_compare.py NEWJOB [BASEJOB]
+# output identity (child leg = unpatched in the same job).  python challenges/serving/deepgemm_vllm_compare.py NEWJOB [BASEJOB]
 import json, sys, os
 HERE = os.path.dirname(os.path.abspath(__file__)); R = f"{HERE}/results/pause"
 new = json.load(open(f"{R}/{sys.argv[1]}_vllm_pause.json")); base = json.load(open(f"{R}/{sys.argv[2] if len(sys.argv) > 2 else '9647'}_vllm_pause.json"))

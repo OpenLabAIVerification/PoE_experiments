@@ -1,5 +1,5 @@
 # Check and time one transform-kernel module (see README.md) against the exact reference, the frozen baseline kernel
-# (common.baseline_v0) and the floor model. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# (common.baseline_v0) and the floor model. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m hidden_kernels.bench MODULE [--variants a,b] [--models 8B,32B]
 #                                [--Ms 1,16,64,256,2048,8192] [--check-only | --no-check] [--tag TAG]
 # Results are appended to hidden_kernels/results/MODULE.jsonl, one row per (variant, model, M).

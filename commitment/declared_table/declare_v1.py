@@ -6,7 +6,7 @@
 # Checks: layer 0's gate recomputed under v1 equals the saved v0 gate byte for byte (same seeds, same mask stream);
 # up differs from v0's up; every up root recomputed from the written file.
 # Usage (torch only, 64 GB RAM; after pipeline.py run block256 --save):
-#   RT_MASK_SEED=<seed> POE_DECLARED_DIR=<POE_DECLARED_DIR> python memory_challenges/declared_table/declare_v1.py
+#   RT_MASK_SEED=<seed> POE_DECLARED_DIR=<POE_DECLARED_DIR> python commitment/declared_table/declare_v1.py
 import json, os, sys, time
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__))

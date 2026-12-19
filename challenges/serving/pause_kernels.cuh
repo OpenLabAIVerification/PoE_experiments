@@ -2,7 +2,7 @@
 // Microbenchmarks of the lowest-latency ways to pause ongoing inference on an H100 and launch the memory challenge.
 //
 // The challenge is the lane chain's frozen mode 15 `nomix_ii` (source 5f6bbcf5343c): lane_chain_kernels.cuh of
-// memory_challenges/lane_chain (the measured build compiled cr_pause_chain.cuh, a byte-identical copy of it), included
+// challenges/lane_chain (the measured build compiled cr_pause_chain.cuh, a byte-identical copy of it), included
 // here with __global__ mapped to __device__ __forceinline__, so that its three kernels (cc_chain, cc_b3_leaf,
 // cc_b3_tree) become device functions that the wrappers below call unchanged. The wrappers only add: a %globaltimer
 // stamp and %smid at each CTA's start and end, the nonce read once from host-mapped memory by the first CTA of a graph
@@ -30,7 +30,7 @@
 #define __global__ __device__ __forceinline__
 #undef __launch_bounds__
 #define __launch_bounds__(...)
-#include "lane_chain_kernels.cuh"     // memory_challenges/lane_chain (on the include path)
+#include "lane_chain_kernels.cuh"     // challenges/lane_chain (on the include path)
 #pragma pop_macro("__launch_bounds__")
 #pragma pop_macro("__global__")
 

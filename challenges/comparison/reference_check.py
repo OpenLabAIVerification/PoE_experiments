@@ -4,8 +4,8 @@
 #   VARENA_SRC  a clone of github.com/sg-ai-safety-hub/verification-arena at commit 9dfbc91
 # Run with an isolated interpreter (-I: no PYTHONPATH, no user site, the script's folder not prepended), from the
 # repository root, never from inside the cloned trees:
-#   AMODO_SRC=... VARENA_SRC=... python -I memory_challenges/comparison/reference_check.py \
-#       [memory_challenges/comparison/results/9481_xva_probes.npz ...]
+#   AMODO_SRC=... VARENA_SRC=... python -I challenges/comparison/reference_check.py \
+#       [challenges/comparison/results/9481_xva_probes.npz ...]
 #   (a) Amodo: memory_accounting/core/reference.py + params.py (pure Python, imported from AMODO_SRC) versus
 #       amodo_accounting.Ref / pack_params: primitives, the matrix at the experiment shape (k 1024, r 2048), images,
 #       pack_params at the experiment geometry, and whole chains at three small shapes (image on).

@@ -12,32 +12,32 @@
 # final design). Stage 2's response is the standard keyed BLAKE3 of the concatenated lane digests (two or three small
 # kernels after the main one).
 # From the repository root (PYTHONPATH=.; one H100 80GB):
-#   python memory_challenges/lane_chain/lane_chain.py check               bring-up (optionally first under
+#   python challenges/lane_chain/lane_chain.py check               bring-up (optionally first under
 #                                                          compute-sanitizer --tool memcheck): numpy BLAKE3
 #                                                          against the official vectors, the final-hash kernels on
 #                                                          buffers of 32 B .. 1.5 MiB, then every mode x B x
 #                                                          occupancy x trace on a 4.5 GiB region with a full host
 #                                                          replay, then the measure() geometries at small S
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 1   counter and chain, interleaved
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 2   all six modes, interleaved
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 3   follow-ups 1-2: counter, chain, prefetch (two
+#   python challenges/lane_chain/lane_chain.py measure --stage 1   counter and chain, interleaved
+#   python challenges/lane_chain/lane_chain.py measure --stage 2   all six modes, interleaved
+#   python challenges/lane_chain/lane_chain.py measure --stage 3   follow-ups 1-2: counter, chain, prefetch (two
 #                                                          steps in flight), Stage 1 grid plus counter and chain at
 #                                                          B = 32, 32 warps/SM
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 4   follow-up 3: digest and digest_tc with the
+#   python challenges/lane_chain/lane_chain.py measure --stage 4   follow-up 3: digest and digest_tc with the
 #                                                          separate hash kernels vs fused into the main kernel's tail
 #                                                          (modes 7, 8)
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 5 [--verify-only]   task 5: FP16 tensor op +
+#   python challenges/lane_chain/lane_chain.py measure --stage 5 [--verify-only]   task 5: FP16 tensor op +
 #                                                          BLAKE3 per round (modes 9, 10) against the read-only chain;
 #                                                          --verify-only repeats the verification launches (second-GPU check)
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 6   task 5 diagnostic: the op without the hash (mode 11)
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 7   task 4: digest_tc with one Horner multiplier per column
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 8   request 6: fmix32 mixer + keyed fold (modes 13,
+#   python challenges/lane_chain/lane_chain.py measure --stage 6   task 5 diagnostic: the op without the hash (mode 11)
+#   python challenges/lane_chain/lane_chain.py measure --stage 7   task 4: digest_tc with one Horner multiplier per column
+#   python challenges/lane_chain/lane_chain.py measure --stage 8   request 6: fmix32 mixer + keyed fold (modes 13,
 #                                                          14) vs top_op and the chain; exact-sum shares of the FP32 outputs
-#   python memory_challenges/lane_chain/lane_chain.py measure --stage 9 [--verify-only]   request 7: no-mixer one-row fold
+#   python challenges/lane_chain/lane_chain.py measure --stage 9 [--verify-only]   request 7: no-mixer one-row fold
 #                                                          (mode 15, TN = 8) as a challenge with S = 600 rounds vs the
 #                                                          chain; --verify-only (second GPU) recomputes the same challenges
-#   python memory_challenges/lane_chain/lane_chain.py compare7 TAG_P TAG_V   request 7: prover vs verifier GPU records (CPU only)
-#   python memory_challenges/lane_chain/lane_chain.py replot S1TAG S2TAG  summary figure from saved JSON (CPU only)
+#   python challenges/lane_chain/lane_chain.py compare7 TAG_P TAG_V   request 7: prover vs verifier GPU records (CPU only)
+#   python challenges/lane_chain/lane_chain.py replot S1TAG S2TAG  summary figure from saved JSON (CPU only)
 # Outputs: results/lane_chain/<job>_s<stage>.csv (one row per timed launch), .json (summary), .png. Rows keep the field
 # name cr_chain_hash (the sha256 of this module's sources, as the measured rows record it).
 import os, sys, json, time, glob, hashlib, subprocess, threading

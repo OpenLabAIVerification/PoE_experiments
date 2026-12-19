@@ -30,13 +30,13 @@
 #   - ours: readonly_floor_kernels.cuh (B2 and bulk), the B2 and Bulk launchers, the timing and verification harness.
 #
 # From the repository root (PYTHONPATH=.; one H100 80GB, about 50 GB of HBM):
-#   python memory_challenges/comparison/amodo_accounting.py check     bring-up: every kernel against the host replays
-#   python memory_challenges/comparison/amodo_accounting.py measure   the interleaved measurement
+#   python challenges/comparison/amodo_accounting.py check     bring-up: every kernel against the host replays
+#   python challenges/comparison/amodo_accounting.py measure   the interleaved measurement
 # Outputs: results/<job>_xam.csv (one row per timed launch), .json (points).
 import os, sys, json, time, glob, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
-LC = os.path.join(os.path.dirname(HERE), "lane_chain")          # memory_challenges/lane_chain
-RP = os.path.join(os.path.dirname(HERE), "read_physics")        # memory_challenges/read_physics (core_b3)
+LC = os.path.join(os.path.dirname(HERE), "lane_chain")          # challenges/lane_chain
+RP = os.path.join(os.path.dirname(HERE), "read_physics")        # challenges/read_physics (core_b3)
 sys.path.insert(0, RP); sys.path.insert(0, LC); sys.path.insert(0, HERE)
 import numpy as np
 import torch

@@ -9,9 +9,9 @@
 #       (hex of the 32 output bytes, as core_b3.words_hex), error() (int, 0 = no flag), info() (dict)
 #   bulk modules ignore S.
 # From the repository root (PYTHONPATH=., POE_MODEL_CACHE set; one H100 80GB):
-#   python memory_challenges/read_physics/bench_b3.py MODULE --bringup [--variants a,b]   synthetic tables, every S,
+#   python challenges/read_physics/bench_b3.py MODULE --bringup [--variants a,b]   synthetic tables, every S,
 #                     both check modes (optionally under compute-sanitizer with HK_SANITIZE=1)
-#   python memory_challenges/read_physics/bench_b3.py MODULE [--variants a,b] [--tag T]   real Qwen3-32B weights:
+#   python challenges/read_physics/bench_b3.py MODULE [--variants a,b] [--tag T]   real Qwen3-32B weights:
 #                     verify, then time, interleaved with NH and the current BLAKE3
 import os, sys, json, time, glob, hashlib, argparse, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

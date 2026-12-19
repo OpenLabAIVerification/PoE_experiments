@@ -1,6 +1,6 @@
 # Slow CPU reference of v1_sparse (the challenge's specification, README.md), written from the design alone, and its
 # property tests. CPU only, no kernels, nothing compiled. Run from the repository root:
-#   OMP_NUM_THREADS=2 python memory_challenges/tile_challenge/reference.py [--quick]
+#   OMP_NUM_THREADS=2 python challenges/tile_challenge/reference.py [--quick]
 # Writes reference.json next to this file. Where the design left a choice open, the resolution is marked "AMBIG-n" in
 # the code (README.md lists them).
 #

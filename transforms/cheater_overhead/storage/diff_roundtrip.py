@@ -10,7 +10,7 @@
 #   C       one bit for the weights in boundary cells (diff_formats.boundary_cells, from the saved histograms): take the
 #           neighbour RTN did not pick; escapes wherever that is still wrong
 # Variable-length streams (per-weight bits of B and C, escapes) carry the two-level index of diff_formats.py; zeros get
-# the sign of the cheater's value unless an escape says otherwise. Usage: python cheating/overhead/storage/diff_roundtrip.py <master repo>
+# the sign of the cheater's value unless an escape says otherwise. Usage: python transforms/cheater_overhead/storage/diff_roundtrip.py <master repo>
 import os, sys, math, time
 import torch
 from common.master_rotation import DEVICE, JOB, short, free, log, tiny_check

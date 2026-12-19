@@ -1,6 +1,6 @@
 # pause_table (cr_pause_bench_table in the private tree): CPU-only summary of pause_bench result JSONs as a markdown
-# table (mechanism x workload). Paths are relative to memory_challenges/serving/:
-#   python memory_challenges/serving/pause_table.py results/pause/<job>_bench_B8.json[:label] [coop / twoproc / green / vllm JSONs ...]
+# table (mechanism x workload). Paths are relative to challenges/serving/:
+#   python challenges/serving/pause_table.py results/pause/<job>_bench_B8.json[:label] [coop / twoproc / green / vllm JSONs ...]
 import json, sys, os
 def g(c, k, q="median"):
     v = c.get(k) or {}

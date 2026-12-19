@@ -1,19 +1,19 @@
 # serve_challenge (serving study; cr_serve in the result rows): the lane chain's mode-15 memory challenge
-# (memory_challenges/lane_chain, frozen source 5f6bbcf5343c) answered over the network by a prover-side responder inside
+# (challenges/lane_chain, frozen source 5f6bbcf5343c) answered over the network by a prover-side responder inside
 # a busy vLLM serving process on one H100 (README.md). Runs under the vLLM 0.34.0 venv <POE_VLLM_VENV> (re-execs itself
 # there; the environment, and with it compute-sanitizer's injection, is kept for every child process).
 # From the repository root (PYTHONPATH=.):
-#   python memory_challenges/serving/serve_challenge.py check     bring-up (run it first, optionally under
+#   python challenges/serving/serve_challenge.py check     bring-up (run it first, optionally under
 #                                                compute-sanitizer with HK_SANITIZE=1): challenge kernel, graph and UDP
 #                                                path (uncached allocator), then small vLLM runs (Qwen3-1.7B-FP8 and the
 #                                                32B architecture with 2 layers, the measurement's flags) with the
 #                                                responder inside the engine core
-#   python memory_challenges/serving/serve_challenge.py idle --remote HOST:PORT     responder without vLLM (GPU idle),
+#   python challenges/serving/serve_challenge.py idle --remote HOST:PORT     responder without vLLM (GPU idle),
 #                                                verifier phases
-#   python memory_challenges/serving/serve_challenge.py serve --remote HOST:PORT    vLLM serving Qwen3-32B-FP8 +
+#   python challenges/serving/serve_challenge.py serve --remote HOST:PORT    vLLM serving Qwen3-32B-FP8 +
 #                                                responder in the engine core; idle phases, then busy phases under a
 #                                                steady corpus load
-#   python memory_challenges/serving/serve_challenge.py verify RUN [RUN ...]       recompute every logged challenge on
+#   python challenges/serving/serve_challenge.py verify RUN [RUN ...]       recompute every logged challenge on
 #                                                this GPU, compare the saved lane records bit for bit, host-replay lanes
 # CPU-only helpers (no GPU code, not part of module_hash): serve_verifier.py (UDP verifier / agent), serve_load.py
 # (load client), serve_analyze.py, serve_ab.py, serve_tables.py (tables).

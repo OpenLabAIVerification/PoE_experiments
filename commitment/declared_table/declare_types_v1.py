@@ -7,7 +7,7 @@
 # output against the rotated original's, the negative control) on the exact float64 values; every codes root
 # recomputed from the written file.
 # Usage (torch only, 96 GB RAM; after declare_v1.py):
-#   RT_MASK_SEED=<seed> POE_DECLARED_DIR=<POE_DECLARED_DIR> python memory_challenges/declared_table/declare_types_v1.py <kind>
+#   RT_MASK_SEED=<seed> POE_DECLARED_DIR=<POE_DECLARED_DIR> python commitment/declared_table/declare_types_v1.py <kind>
 import json, os, sys, time
 import torch
 HERE = os.path.dirname(os.path.abspath(__file__))

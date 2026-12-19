@@ -1,7 +1,7 @@
 # Independent robustness check of hadamard_b with VALID inputs only (no fault-provoking tests): fresh random inputs at
 # several scales across every dispatch boundary (cluster sizes 16/8/4/2, persistent), repeat determinism, mixed-M order,
 # side stream, CUDA-graph replay with new inputs and new s, capture at an unseen M, token independence, device error flag.
-# Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>).
+# Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>).
 import torch
 from hidden_kernels import common as C, bench as BN, hadamard_b as B
 

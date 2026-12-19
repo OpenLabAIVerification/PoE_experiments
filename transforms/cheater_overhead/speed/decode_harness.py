@@ -6,8 +6,8 @@
 # clock sampled every 10 ms over a 2 s window of back-to-back replays, then the checks (outputs against ref.f64; emit_codes
 # of every compact row against codes.u8). One row per cell goes to results/harness.jsonl.
 # Usage (from the repository root, PYTHONPATH=., POE_SCRATCH set; one H100):
-#   torch baselines (no custom kernel):  python cheating/overhead/speed/decode_harness.py base [--Ms 1,8,64]
-#   a kernel module:                     python cheating/overhead/speed/decode_harness.py score <module>
+#   torch baselines (no custom kernel):  python transforms/cheater_overhead/speed/decode_harness.py base [--Ms 1,8,64]
+#   a kernel module:                     python transforms/cheater_overhead/speed/decode_harness.py score <module>
 #                                          --set <set> [--fs 0,0.125,0.25,0.5,1] [--Ms 1,8,64] [--cls ReadOnly]
 #                                          [--vs honest_decode,honest_decode.ReadOnly]   (comparators timed
 #                                          interleaved in the same job, round-robin x3; ratios against the first)

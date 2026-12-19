@@ -2,11 +2,11 @@
 # the vLLM venv <POE_VLLM_VENV> with vLLM in-process (VLLM_ENABLE_V1_MULTIPROCESSING=0), so that the model runner and
 # the challenge share one CUDA context, as in serve_challenge's responder. No kernels of its own: it uses pause_bench's.
 # From the repository root (PYTHONPATH=.):
-#   <POE_VLLM_VENV>/bin/python memory_challenges/serving/pause_vllm.py profile [--model ..]
+#   <POE_VLLM_VENV>/bin/python challenges/serving/pause_vllm.py profile [--model ..]
 #       torch.profiler (CUPTI) over busy serving (mixed prefill + decode, CUDA graphs): every kernel's duration, grid,
 #       block, registers, shared memory -> occupancy, waves, CTA-duration estimate, persistent (single-wave) kernels,
 #       how many challenge CTAs fit beside it, and the drain time model for mechanism 1
-#   <POE_VLLM_VENV>/bin/python memory_challenges/serving/pause_vllm.py pause [--mechs ..] [--dgpatch 1]
+#   <POE_VLLM_VENV>/bin/python challenges/serving/pause_vllm.py pause [--mechs ..] [--dgpatch 1]
 #       challenges triggered at random times from a second thread while vLLM generates (mechanisms interleaved);
 #       idle reference with vLLM loaded but not running; generation throughput with and without triggers; and the
 #       cost of staying armed (pre-armed mechanisms armed for a whole generate call, watchdog-bounded: a device-wide
@@ -20,7 +20,7 @@
 #   and end of every Worker.execute_model / sample_tokens, the step's composition from the SchedulerOutput, and, for
 #   the traced wave, the vLLM kernels running at arrival (torch.profiler / CUPTI; CUPTI <-> %globaltimer anchored on
 #   the challenge's own cp_chal kernels in the same trace).
-#   <POE_VLLM_VENV>/bin/python memory_challenges/serving/pause_vllm.py check
+#   <POE_VLLM_VENV>/bin/python challenges/serving/pause_vllm.py check
 #       bring-up leg for these paths (run by `pause_bench.py check`): Qwen3-32B-FP8 with 2 layers and dummy weights,
 #       corpus prompts, model sampling, step tracer, triggers of every mechanism, responses recomputed on the idle GPU;
 #       kernel trace (full-speed pass only: CUPTI and compute-sanitizer exclude each other); CUDA graphs with

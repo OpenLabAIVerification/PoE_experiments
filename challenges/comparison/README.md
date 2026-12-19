@@ -209,13 +209,13 @@ sources (`cr_chain` then); variants `A1_chase`, `A2_chain`, `A3_nomix`, `B1_posm
 From the repository root, with `PYTHONPATH=.`, on one H100 80 GB (the region takes 48,000 MiB of HBM; nvcc and ninja on
 `PATH`; `pynvml` for the power windows):
 ```bash
-python memory_challenges/comparison/tables.py                       # CPU, seconds: Tables 1 and 2 from the rows
-python memory_challenges/comparison/verification_arena.py check     # bring-up: every kernel against the host replays
-python memory_challenges/comparison/verification_arena.py measure   # shape A (writes results/<job>_xva.*)
-python memory_challenges/comparison/amodo_accounting.py check
-python memory_challenges/comparison/amodo_accounting.py measure     # shape B (writes results/<job>_xam.*)
+python challenges/comparison/tables.py                       # CPU, seconds: Tables 1 and 2 from the rows
+python challenges/comparison/verification_arena.py check     # bring-up: every kernel against the host replays
+python challenges/comparison/verification_arena.py measure   # shape A (writes results/<job>_xva.*)
+python challenges/comparison/amodo_accounting.py check
+python challenges/comparison/amodo_accounting.py measure     # shape B (writes results/<job>_xam.*)
 AMODO_SRC=<clone of Memory-Accounting at c2c06a2> VARENA_SRC=<clone of verification-arena at 9dfbc91> \
-  python -I memory_challenges/comparison/reference_check.py memory_challenges/comparison/results/9481_xva_probes.npz
+  python -I challenges/comparison/reference_check.py challenges/comparison/results/9481_xva_probes.npz
 ```
 - `measure --no-power` skips the power windows. `<job>` is `SLURM_JOB_ID` if set, else `local`.
 - Kernels are compiled on first use with `torch.utils.cpp_extension.load_inline` into `build/` next to the sources

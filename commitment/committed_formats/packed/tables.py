@@ -1,5 +1,5 @@
 # Rebuild the round-1 packed tables (README.md) from results/*.jsonl (CPU only).
-#   python memory_challenges/committed_formats/packed/tables.py [--gtags a,b] [--ptags a] [--dtags a]
+#   python commitment/committed_formats/packed/tables.py [--gtags a,b] [--ptags a] [--dtags a]
 import os, json, argparse, statistics
 from collections import defaultdict
 

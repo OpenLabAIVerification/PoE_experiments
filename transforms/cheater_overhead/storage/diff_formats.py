@@ -10,7 +10,7 @@
 # plus the replacement (4-bit code, 8-bit scale exponent). Variable-length streams get a two-level index: a 32-bit
 # offset per superblock of 4096 weights and a 13-bit offset per chunk of G weights (G = 64: one 32-byte sector of codes,
 # for random access; G = 4096: tiles decoded in sequence, as an inference-time rebuild streams through the weights).
-# Usage (CPU; needs the histograms from the release asset): python cheating/overhead/storage/diff_formats.py [model, default Qwen3-8B]
+# Usage (CPU; needs the histograms from the release asset): python transforms/cheater_overhead/storage/diff_formats.py [model, default Qwen3-8B]
 import sys, math, torch
 from diff_mxfp4 import OUT_DIR, TBINS, DMAX, SMAX
 

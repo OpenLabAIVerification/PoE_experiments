@@ -5,7 +5,7 @@
 # ROOT in warp 0, 1024 / 1025 groups, S > N), extreme seeds, both check modes, in-place data changes between launches
 # (no caching), repeated launches (races), and on the real Qwen3-32B table: S = None and many S, plus a GPU cross-check
 # u3 == s9k8 == core_b3 over many seeds.
-#   python memory_challenges/read_physics/tests/verify_b3_u32_break.py
+#   python challenges/read_physics/tests/verify_b3_u32_break.py
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # read_physics/
 import numpy as np

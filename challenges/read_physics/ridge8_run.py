@@ -1,10 +1,10 @@
 # Job driver of the ridge8 module (A8: FP8-deployed Qwen3-32B, 128 B units, FP8 wgmma response). Run from the
 # repository root (PYTHONPATH=.):
-#   python memory_challenges/read_physics/ridge8_run.py quant_anchor           anchor (a): our quantiser vs Qwen/Qwen3-8B-FP8, bit-exact
-#   python memory_challenges/read_physics/ridge8_run.py check_small [VARIANTS]  bring-up on small synthetic FP8 tensors (check only)
-#   python memory_challenges/read_physics/ridge8_run.py sweep VARIANTS MS [FLAGS]  real FP8 model: anchors, per-m config scan, interleaved
+#   python challenges/read_physics/ridge8_run.py quant_anchor           anchor (a): our quantiser vs Qwen/Qwen3-8B-FP8, bit-exact
+#   python challenges/read_physics/ridge8_run.py check_small [VARIANTS]  bring-up on small synthetic FP8 tensors (check only)
+#   python challenges/read_physics/ridge8_run.py sweep VARIANTS MS [FLAGS]  real FP8 model: anchors, per-m config scan, interleaved
 #                                                                  a/b, compute-only, yardsticks, power windows
-#   python memory_challenges/read_physics/ridge8_run.py report JOB              tables of a sweep job (login node, no GPU)
+#   python challenges/read_physics/ridge8_run.py report JOB              tables of a sweep job (login node, no GPU)
 import sys, os, time, json, subprocess, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))

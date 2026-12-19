@@ -2,7 +2,7 @@
 
 ## Check the archived measurements
 
-Run from `memory_challenges/network_rtt/measurements` with Python 3.10 or later.
+Run from `challenges/network_rtt/measurements` with Python 3.10 or later.
 
 ```sh
 python3 tables.py
@@ -108,6 +108,6 @@ Keep the whole [RTT directory](../README.md) together for the reports and shared
 
 ```sh
 git archive --format=tar.gz --output="$POE_SCRATCH/rtt.tar.gz" HEAD -- \
-    LICENSE LICENSE-CC-BY-4.0.md memory_challenges/network_rtt \
-    memory_challenges/lane_chain/lane_chain_kernels.cuh
+    LICENSE LICENSE-CC-BY-4.0.md challenges/network_rtt \
+    challenges/lane_chain/lane_chain_kernels.cuh
 ```

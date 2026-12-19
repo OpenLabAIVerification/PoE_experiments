@@ -5,11 +5,11 @@
 # (QGMMA, 128-row CTAs). Class Literal is the literal-row path (rows [rlo, R) of every layer from declared codes),
 # reused by the cheating kernels.
 # Modes (from the repository root, PYTHONPATH=., POE_SCRATCH set; one H100):
-#   python cheating/overhead/speed/honest_decode.py check   bring-up: small (3 layers x 256 rows, every compiled variant),
+#   python transforms/cheater_overhead/speed/honest_decode.py check   bring-up: small (3 layers x 256 rows, every compiled variant),
 #                                               then full size (all 36 layers, M = 1, 8, 64, eager and CUDA graph)
 #                                               against ref.f64; then (unless HK_SANITIZE=1) times honest vs read-only
 #                                               (A-B-A) and appends a row to results/dev/honest_decode_dev.jsonl
-#   python cheating/overhead/speed/honest_decode.py bench [--Ms 1,8,64] [--paths v8,g64,s]   timing sweep of variants
+#   python transforms/cheater_overhead/speed/honest_decode.py bench [--Ms 1,8,64] [--paths v8,g64,s]   timing sweep of variants
 import os, sys, json, time, math, hashlib, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 import numpy as np

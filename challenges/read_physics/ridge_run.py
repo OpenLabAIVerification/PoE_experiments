@@ -1,6 +1,6 @@
 # Job driver of the ridge module (from the repository root, PYTHONPATH=.):
-#   python memory_challenges/read_physics/ridge_run.py check_small        check-only bring-up on small synthetic tensors + DCGM/NVML probes
-#   python memory_challenges/read_physics/ridge_run.py measure m1         real weights: anchors, config scan, m sweep, telemetry A/B
+#   python challenges/read_physics/ridge_run.py check_small        check-only bring-up on small synthetic tensors + DCGM/NVML probes
+#   python challenges/read_physics/ridge_run.py measure m1         real weights: anchors, config scan, m sweep, telemetry A/B
 import sys, os, time, json, subprocess, glob
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))

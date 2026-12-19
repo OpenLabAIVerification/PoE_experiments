@@ -8,8 +8,8 @@
 #   B  single challenge: challenge launched first on a high-priority stream, GEMM stream released at the same moment;
 #      challenge time vs full-GPU read-only (interleaved), GEMM FLOPs inside the challenge window (event timeline)
 #   C  2 s back to back: challenges (high priority) + continuous GEMMs; per-challenge time, GEMM TFLOP/s, power
-#   python memory_challenges/read_physics/proxy.py gate        small synthetic tables: the new read configs, check only, + a co-run check
-#   python memory_challenges/read_physics/proxy.py run UNIT    UNIT in {64, 128}
+#   python challenges/read_physics/proxy.py gate        small synthetic tables: the new read configs, check only, + a co-run check
+#   python challenges/read_physics/proxy.py run UNIT    UNIT in {64, 128}
 import sys, os, time, math
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

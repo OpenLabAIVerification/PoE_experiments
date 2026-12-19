@@ -95,7 +95,7 @@ def make_gu(M, n, seed=0):
 def static_scale(y):
     return (y.float().abs().amax() / 448).clamp(min=1e-12).reshape(1)
 
-# the constructors live in common/transforms.py (shared with honest_cost/quality_neuron_side and the declared table)
+# the constructors live in common/transforms.py (shared with transforms/quality_neuron_side and the declared table)
 from common.transforms import haar, sylvester, paley1  # noqa: E402,F401
 
 # ---------------- timing ----------------

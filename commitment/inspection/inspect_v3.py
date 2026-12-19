@@ -9,7 +9,7 @@ else is inspect_v2 / inspect_v1, unchanged; thresholds and the ledger's aggregat
                    (sound, looser) class bound.
   e2_zero_count()  E2 as an exact integer count; calib_v3 tests it against a quasi-Poisson bound (v2's share is kept).
 
-  python cheating/inspection/inspect_v3.py test      CPU self-test (small shapes) and calib_v3's knapsack against an LP solver
+  python commitment/inspection/inspect_v3.py test      CPU self-test (small shapes) and calib_v3's knapsack against an LP solver
 """
 import math
 import os

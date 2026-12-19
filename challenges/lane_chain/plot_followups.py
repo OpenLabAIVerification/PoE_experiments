@@ -1,7 +1,7 @@
 # Follow-up figure (CPU only, reads saved JSON in results/lane_chain/): (left) follow-ups 1-2, bandwidth against bytes
 # in flight at 4 GiB for chain, counter and the prefetching counter (two steps in flight: plotted at 2 x lanes x B x 128);
 # (right) task 5, total time / read-only chain against the op width TN at 4 GiB, rule (i), rule (ii) and the op alone.
-#   python memory_challenges/lane_chain/plot_followups.py        (was results/cr_chain/plot_followups.py)
+#   python challenges/lane_chain/plot_followups.py        (was results/cr_chain/plot_followups.py)
 import json, os, sys
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "lane_chain")

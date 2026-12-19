@@ -3,8 +3,8 @@
 # deepgemm_interruptible_1d2d.cuh / deepgemm_interruptible_sched.cuh (patch r5, part of pause_bench.module_hash); the
 # rest of DeepGEMM's headers are read from the vLLM venv <POE_VLLM_VENV> (read-only). The venv is never modified.
 # From the repository root (PYTHONPATH=.):
-#   CPU:  <POE_VLLM_VENV>/bin/python memory_challenges/serving/deepgemm_interruptible.py build   (patched cubins, parallel)
-#   GPU:  <POE_VLLM_VENV>/bin/python memory_challenges/serving/pause_bench.py dg                  (the suite; = check --suite dg)
+#   CPU:  <POE_VLLM_VENV>/bin/python challenges/serving/deepgemm_interruptible.py build   (patched cubins, parallel)
+#   GPU:  <POE_VLLM_VENV>/bin/python challenges/serving/pause_bench.py dg                  (the suite; = check --suite dg)
 #   Every GPU process pins the patch first (freeze(): per-process snapshot of the two headers, cubins compiled from
 #   it); the CPU build is only a compile check.
 # Standalone suite (Qwen3-32B-FP8 GEMMs, every DeepGEMM instance chosen for M = 32..8192):

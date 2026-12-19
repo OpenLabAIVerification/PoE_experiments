@@ -1,11 +1,11 @@
 # verify_b3_u64_break: independent check of b3_u64 (valid inputs only). Compares make(...).response against
 # core_b3.reference (numpy; passes the official BLAKE3 keyed vectors) and core_b3.Challenge (independent GPU kernel).
-#   python memory_challenges/read_physics/tests/verify_b3_u64_break.py synth   synthetic tables: tiny / mixed widths / many matrices (chunks
+#   python challenges/read_physics/tests/verify_b3_u64_break.py synth   synthetic tables: tiny / mixed widths / many matrices (chunks
 #        straddling matrices, general path), multi-group non-subset tables up to 2048 groups = 256 super groups (the
 #        fused hierarchical reduce, partial last group / super group of one group), large rows (fastmod with big
 #        divisors, a ~2 GB row), S at chunk / half-group / group / super-group boundaries, S > N, extreme seeds, both
 #        check modes, both variants, repeated and interleaved launches (counter resets), in-place data changes
-#   python memory_challenges/read_physics/tests/verify_b3_u64_break.py real    the real Qwen3-32B table: S = None and many S (up to the
+#   python challenges/read_physics/tests/verify_b3_u64_break.py real    the real Qwen3-32B table: S = None and many S (up to the
 #        module's maximum of 256 super groups), plus a GPU cross-check against core_b3.Challenge over many seeds
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # read_physics/

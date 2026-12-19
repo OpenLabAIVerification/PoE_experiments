@@ -1,4 +1,4 @@
-# Follow-up 4 ("task 4") CPU experiment (was results/cr_chain/task4_exp.py; python memory_challenges/lane_chain/
+# Follow-up 4 ("task 4") CPU experiment (was results/cr_chain/task4_exp.py; python challenges/lane_chain/
 # digest_strength.py): probability that a structured data difference leaves the lane digest unchanged, over fresh
 # keys, for (a) the u32 x u32 mod 2^64 digest (4 rows, one shared odd Horner multiplier M) and (b) the u8 x s8 IMMA
 # digest (s32 mod 2^32, 8 output columns, one shared odd Horner multiplier Mt, odd row weights R).

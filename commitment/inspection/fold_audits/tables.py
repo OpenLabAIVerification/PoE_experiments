@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The README's tables from the shipped rows (CPU, standard library only, under a second).
 
-  python cheating/inspection/fold_audits/tables.py            # all tables
-  python cheating/inspection/fold_audits/tables.py first  # one of first, numpy, strong, jacobi, cheap, energy, matched
+  python commitment/inspection/fold_audits/tables.py            # all tables
+  python commitment/inspection/fold_audits/tables.py first  # one of first, numpy, strong, jacobi, cheap, energy, matched
 
 Rows: results/audit_search.jsonl (sections rows, energy: jobs 6572 and 6562; energy-strong: jobs 6627-6629),
 results/jacobi.jsonl (jobs 6817-6823, 6827), results/cheap_mixer.jsonl (job 6824) and the numpy reference

@@ -4,7 +4,7 @@
 #      grid, trivial math); timed with common.bench_graphs exactly as bench.py does, side by side with v2, v2_l1na, base_v0
 #   B. L2-neutral timing: each graph cycles through K buffer sets (> 150 MB) so nothing survives in L2 between calls
 #   C. timing does not depend on input values (random vs zeros vs inf/NaN-laden inputs)
-# The CUDA build goes to a temporary directory on the compute node (removed at the end). Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# The CUDA build goes to a temporary directory on the compute node (removed at the end). Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_baseline_timing
 import os, shutil, sys, tempfile, time
 import torch, triton, triton.language as tl

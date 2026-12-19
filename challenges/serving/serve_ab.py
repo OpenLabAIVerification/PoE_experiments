@@ -1,6 +1,6 @@
 # serve_ab (cr_serve_bench_ab in the private tree): A/B table of two analyzed serve runs (CPU only; reads
 # results/serve/<run>/summary.json and breakdown.csv).
-# Usage: python memory_challenges/serving/serve_ab.py 9603_serve 9648_serve     (output: results/serve/ab_9603_vs_9648.txt)
+# Usage: python challenges/serving/serve_ab.py 9603_serve 9648_serve     (output: results/serve/ab_9603_vs_9648.txt)
 # A/B: 9603 (no carveout) vs 9648 (carveout 100 on all challenge kernels); reads summary.json + breakdown.csv
 import json, sys, os, pandas as pd, numpy as np
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "serve") + "/"

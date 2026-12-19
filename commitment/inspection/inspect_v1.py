@@ -5,7 +5,7 @@ Tensors are the originals as committed: gate, up (n, d), down (d, n), BF16. "Neu
 up as they are, down transposed, so every neuron vector is one row in R^d. All functions take torch tensors on any
 device. Every statistic is a float; v1_thresholds.json records which direction is suspicious ("dir").
 
-  python cheating/inspection/inspect_v1.py test      CPU self-test (small shapes, a few seconds)
+  python commitment/inspection/inspect_v1.py test      CPU self-test (small shapes, a few seconds)
 """
 import lzma
 import math

@@ -4,7 +4,7 @@
 # 2049, 2050, 4097 units), many tiny matrices (one 16-chunk unit spanning up to 16 matrices), mixed row widths, extreme
 # seeds, constant data, in-place data changes between launches (no caching), interleaved launchers, and a ~600 MB table
 # against the reference and core_b3.Bulk. Every table runs with check=True first; check=False only if that was clean.
-#   python memory_challenges/read_physics/tests/verify_b3_bulk_edge.py
+#   python challenges/read_physics/tests/verify_b3_bulk_edge.py
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # read_physics/
 import numpy as np

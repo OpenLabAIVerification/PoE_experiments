@@ -5,7 +5,7 @@ Rule (v1_inspection.md section 2): tau = T_null + 2 (T_real - T_null), oriented 
 T_real = most suspicious value over the real fit layers (0, 9, 18, 27), T_null = mean over the synthetic originals.
 Deviation: a noise floor, tau >= T_null + 4 sd_null (per-tensor and per-layer stats), so that the null itself passes
 when real weights sit on the null's side. Counts: tau = 2 x real max + 1e-4 of the units.
-  python cheating/inspection/calib_v1.py [raw.json]  -> v1_thresholds.json, v1_verdicts.json and a printed summary
+  python commitment/inspection/calib_v1.py [raw.json]  -> v1_thresholds.json, v1_verdicts.json and a printed summary
 """
 import json
 import math

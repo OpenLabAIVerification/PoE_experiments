@@ -1,6 +1,6 @@
 # deepgemm_suite_table (cr_pause_bench_dgtable in the private tree): CPU only. Pass / fail table of the interruptible
 # DeepGEMM suite (pause_bench.py dg): one row per instance and tested M; columns = the suite's checks 1-7. Reads the
-# full-speed and the sanitizer JSON of one job.  python memory_challenges/serving/deepgemm_suite_table.py JOB
+# full-speed and the sanitizer JSON of one job.  python challenges/serving/deepgemm_suite_table.py JOB
 import json, sys, os
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); R = f"{HERE}/results/pause"

@@ -5,7 +5,7 @@
 # elements (NaN prefill), a second call on the same output buffer with a new input and a saturating scale (no caching),
 # CUDA-graph replay with new inputs and a new scale written into the captured buffers, determinism over many repeated
 # and alternating calls, a side stream, M*n > 2^31 elements, special values on both code paths, misaligned pointers.
-# Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_baseline_stress
 import subprocess, sys, time
 import torch

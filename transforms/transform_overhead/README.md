@@ -1,12 +1,12 @@
 # Transform overhead: what hidden-side transforms cost the honest prover
 
 The memory challenges rely on a transform of the MLP's hidden (neuron) side, on top of the residual rotation: it makes
-a cheater's rebuild of challenged weights expensive (`../../memory_challenges/redteam/README.md`, section 3). The honest prover pays for it
+a cheater's rebuild of challenged weights expensive (`../../challenges/redteam/README.md`, section 3). The honest prover pays for it
 online, on every token. Per SwiGLU MLP and token: the gate/up GEMM; un-mixing of gate and up (g = gate·U, u = up·U);
 h = SiLU(g)·u; re-mixing (y = h·V); y quantised to FP8; the down GEMM. U and V are folded into the stored weights, so the
 only extra work is the online un-mix and re-mix: c multiply-adds per hidden element per transform. The kernels of the
 tables below apply **one U to gate and up**, the defender's version 0. Version 1 of the declared table
-(`../../memory_challenges/declared_table/`) draws an independent U for up: the same operation count with a second set of
+(`../../commitment/declared_table/`) draws an independent U for up: the same operation count with a second set of
 transform factors; its kernels and costs are in "Version 1" below. The Hadamard kernels of the version 0 tables apply
 H without the random signs (U = V = H); the quality rows use H·D, and the signed kernels are measured in "Version 1".
 
@@ -122,7 +122,7 @@ times it with CUDA graphs (calls back to back inside the graph, interleaved roun
 | `fusedblock_a.py`, `fusedblock_b.py`, `fusedblock_p.py` (+ kernels), `fusedblock_bench.py`, `fusedblock_best.py` | fused gate/up GEMM + transform: persistent; clusters with distributed shared memory; PDL chain |
 | `fusedref_base.py`, `fusedref_base_tma.py` | the reference fused baseline (`codex_base` in the rows), an independently written fused GEMM without a transform |
 | `e2e_decode.py`, `e2e_decode_bfp8.py` | the whole Qwen3-32B decode step (real weights; prompt text from four public-domain novels) |
-| `common_bfp8.py`, `bench_bfp8.py`, `bfp8_*.py`, `bfp8_gemm.py` (+ `bfp8_gemm_cutlass.cu`) | the block-FP8 format, its benches, the ported kernels, the block-FP8 GEMM comparison (also used by `../../memory_challenges/committed_formats/`) |
+| `common_bfp8.py`, `bench_bfp8.py`, `bfp8_*.py`, `bfp8_gemm.py` (+ `bfp8_gemm_cutlass.cu`) | the block-FP8 format, its benches, the ported kernels, the block-FP8 GEMM comparison (also used by `../../commitment/committed_formats/`) |
 | `hidden_speed.py`, `hidden_speed_results/honest.jsonl` | the baseline MLP denominators (cuBLAS FP8 GEMMs plus the SiLU kernel; job 2296) |
 | `tests/verify_*.py`, `tools/*_sass.py` | independent stress and robustness checks of the modules; offline SASS hazard scans |
 | `bfp8v1_hadamard_b.py` (+ `_kernel.cu`) | Hadamard with random sign stages, decode (M ≤ 64): v0 = one D_U on gate and up plus D_V; v1 = D_gate, D_up, D_V |
@@ -149,7 +149,7 @@ Some final modules load earlier kernel versions by name (`bfp8_baseline_r1`–`_
 superseded versions, scratch and diagnostics) are not.
 
 ## Running it
-From `honest_cost/transform_overhead/`, with `PYTHONPATH=<repository root>:.`, one H100:
+From `transforms/transform_overhead/`, with `PYTHONPATH=<repository root>:.`, one H100:
 ```bash
 python -m hidden_kernels.bench baseline --tag final
 python -m hidden_kernels.bench blockhaar_b --models 8B,32B --tag ex2final            # any transform module

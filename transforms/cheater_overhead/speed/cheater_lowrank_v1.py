@@ -6,12 +6,12 @@
 # exceptions (32-bit entries, per chunk lists padded to 16 B, per chunk offsets). The stream is computed once, at
 # construction, from the kernel's own uncorrected emitted codes against codes.u8.
 # Modes (from the repository root, PYTHONPATH=., POE_SCRATCH set; one H100):
-#   python cheating/overhead/speed/cheater_lowrank_v1.py check   bring-up: small (2 layers x 256 rows, rc = 128 and 256,
+#   python transforms/cheater_overhead/speed/cheater_lowrank_v1.py check   bring-up: small (2 layers x 256 rows, rc = 128 and 256,
 #                                                every compiled variant), then full size (every f, M = 1, 8, 64;
 #                                                emit_codes against codes.u8, outputs against ref.f64, eager and
 #                                                graph); then (unless HK_SANITIZE=1) times cheater vs honest_decode
 #                                                (A-B-A); --small-only stops after the small runs
-#   python cheating/overhead/speed/cheater_lowrank_v1.py bench   timing probes of the compact kernel at f = 1 (outputs not used)
+#   python transforms/cheater_overhead/speed/cheater_lowrank_v1.py bench   timing probes of the compact kernel at f = 1 (outputs not used)
 import os, sys, json, time, math, hashlib, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 if HERE not in sys.path: sys.path.insert(0, HERE)

@@ -12,7 +12,7 @@ The *offset* is the relative L2 distance of a prover's output from the verifier'
 honest offset. GEMMs: `q_proj` (reads the residual stream) and `down_proj` (writes it) of the first, middle and last
 layer, on 256 WikiText tokens. FP8 runs block-FP8 GEMMs on the FP8 tensor cores; INT4 (and gpt-oss's MXFP4) runs BF16
 tensor cores on dequantised weights with FP32 accumulators. The honest models are the quality study's
-(`../../honest_cost/quality_residual_rotation/`); the rows come from the same jobs. Tables and figures: `analysis.ipynb` (CPU, seconds).
+(`../../transforms/quality_residual_rotation/`); the rows come from the same jobs. Tables and figures: `analysis.ipynb` (CPU, seconds).
 
 ## Answer
 **Honest model from the master weights** (high precision: the rotated BF16 master quantised once, GPTQ at the full
@@ -60,10 +60,10 @@ on the low-precision honest models only); one Haar draw.
 
 The experiment code is shared with the quality study: the high-precision rows come from `common/master_rotation.py`
 (its section "M2: honest vs bypass, per GEMM"; units `rtn`, `haar_gptq` and `pin`), the low-precision rows from cells
-40–46 of `honest_cost/quality_residual_rotation/low_precision.ipynb`. Running them is described in
-`../../honest_cost/quality_residual_rotation/README.md`; detectability rows go to `MASTER_M2_OUT_DIR/m2/` (default
-`cheating/detectability/results/high_precision/m2/`). The emulator check:
-`CUTLASS=<CUTLASS_DIR> WORK=<empty dir> EMU_REPO=<EMULATOR_SRC> CUDA_HOME=<cuda> bash cheating/detectability/emulator_check/qwen3_4b_ffn_check.sh`
+40–46 of `transforms/quality_residual_rotation/low_precision.ipynb`. Running them is described in
+`../../transforms/quality_residual_rotation/README.md`; detectability rows go to `MASTER_M2_OUT_DIR/m2/` (default
+`transforms/detectability/results/high_precision/m2/`). The emulator check:
+`CUTLASS=<CUTLASS_DIR> WORK=<empty dir> EMU_REPO=<EMULATOR_SRC> CUDA_HOME=<cuda> bash transforms/detectability/emulator_check/qwen3_4b_ffn_check.sh`
 (one H100; the emulator repository at commit 3f7cdf7).
 
 Row labels: "M2" = this study; `honest` names the honest model's quality row (`haar_gptq_full`, `haar_rtn`, `pin_*`).

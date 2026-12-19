@@ -38,7 +38,7 @@ result; a referee owned the data, the harness and the scoring. The rules, conden
    if promoted to FP32 at least every 128 terms; tolerance max_c |y − y_ref| ≤ 2·10⁻³ · max|y_ref| per (layer, token)
    against a float64 reference.
 2. **Data** (`prepare_sets.py`, seeds public). Exact float64 originals in a compact form, the cheater's best case
-   (real weights are not compact), then the protocol of `../../../memory_challenges/declared_table/` at 8B shapes:
+   (real weights are not compact), then the protocol of `../../../commitment/declared_table/` at 8B shapes:
    down' = Qᵀ · down · P · V in float64 (Q a dense Haar rotation of the 4,096 residual coordinates, P a neuron
    permutation, V the neuron-side transform), block FP8 by round to nearest, then the GPTQ stand-in mask (`mask.json`,
    measured on real GPTQ of Qwen3-8B's MLPs in `../storage/`). Four sets:
@@ -55,7 +55,7 @@ result; a referee owned the data, the harness and the scoring. The rules, conden
    | `lowrank_kron` | ≤ 2.7·10⁻¹⁵ | 31.1–32.0% (mean 31.5%) | 3.41% |
    | `sparse_*` | ≤ 7.9·10⁻¹⁵ | 26.2–26.3% | 3.17% |
 3. **Compact rows.** The first f · 4096 rows of every layer are held compact; all other rows are the declared codes,
-   stored as they are (lossless repacking is out of scope: see `../../../memory_challenges/committed_formats/`).
+   stored as they are (lossless repacking is out of scope: see `../../../commitment/committed_formats/`).
 4. **Bit-exact rebuild.** Every step rebuilds the declared codes of the compact rows. The correction stream is built
    once from the kernel's own emitted codes (a pre-correction emit mode of the same device code) against the declared
    codes, stored in a format of the builder's choice, counted in memory, and decoded inside the step. Rebuild arithmetic
@@ -92,7 +92,7 @@ was measured. Rule: charge the cheater only what it cannot avoid, each at its pe
 every byte moved and every operation: HBM, L2, shared memory, instruction issue, FP32/FP16, integer and conversion
 pipes, tensor cores (at the spec peak), and the energy above idle within the 700 W cap. Its energies were measured on
 this H100 in earlier jobs (HBM 138.4 pJ/B streaming, shared memory 6.3 pJ/B, FP8 MAC 0.905 pJ, BF16 MAC 1.70 pJ,
-integer op 13 pJ, idle 124.6 W; see also the energy paragraph of `../../../memory_challenges/redteam/README.md`); every
+integer op 13 pJ, idle 124.6 W; see also the energy paragraph of `../../../challenges/redteam/README.md`); every
 input carries a label in `hard_limits.py` (measured with its job, spec, derived or assumed). Per compacted weight:
 - the honest weight costs 1 B of HBM (138.4 pJ) plus the GEMV, which both pay;
 - **arm A** pays 16 FP16 MACs (rank 8 padded to K = 16), a conversion and the corrections (1.25 bits entropy-coded at
@@ -130,7 +130,7 @@ XOR fold: the floor. Scored in job 8988 (interleaved, 3 × 200 replays each):
 | 64 | 1,330.1 µs | 1,024.3 µs | 1.30 | 1.36 | 519 W / 494 W | 2.0·10⁻⁴ |
 
 - At M ≤ 8 the honest kernel is within 0.5% of its twin, and the twin reads at 2.96 TB/s (our bulk read kernels reach
-  3.08 TB/s, `../../../memory_challenges/read_physics/`). The SM clock stayed at 1,980 MHz; at M = 8 the kernel draws
+  3.08 TB/s, `../../../challenges/read_physics/`). The SM clock stayed at 1,980 MHz; at M = 8 the kernel draws
   690 W, just under the cap. As comparator in the cheater jobs it took 619.0–622.8 µs (M = 1) and 629.7–640.9 µs (M = 8).
 - **M = 64 is weak:** 1.30× its own twin and 2.2× the M = 1 twin, which reads the same bytes. cp.async-fed variants
   were slower; a TMA-fed kernel was not built. Every M = 64 ratio below flatters the cheater.
@@ -305,7 +305,7 @@ f = 1/8 below it too. A decode-time check alone should not be relied on to catch
 Caveats:
 - **The compact originals are synthetic and exact**, the cheater's best case for compactness. Real weights are not rank 8
   or 8-sparse; such structure is also what inspection checks for (low rank and sparse combinations,
-  `../../inspection/`). The mask is the GPTQ stand-in, not real GPTQ.
+  `../../../commitment/inspection/`). The mask is the GPTQ stand-in, not real GPTQ.
 - **The honest M = 64 kernel is weak** (1.30× its twin, 2.2× the read floor), so the M = 64 ratios favour the cheater.
 - **Correction formats are the builders' choices:** fixed-width streams (4.45 and 2.6 bits per code) that decode fast; an
   entropy-coded stream would save memory and cost decode time.
@@ -371,19 +371,19 @@ versions). No table reads them.
 From the repository root, `PYTHONPATH=.`; GPU work needs one H100 (sm_90a), `nvcc` and `ninja`, and `POE_SCRATCH` for
 the data sets (7.8 GB in `<POE_SCRATCH>/infer_rt/`). No model weights are needed: the data is synthetic.
 ```bash
-python cheating/overhead/speed/tables.py                        # CPU, seconds: every table above
-python cheating/overhead/speed/hard_limits.py                   # CPU, 40 s: rewrites results/hard_limits.json
-python cheating/overhead/speed/folded_cost_model.py --bounds --out <dir>    # CPU: the first model's plots and bounds
-python cheating/overhead/speed/prepare_sets.py test             # CPU, seconds
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/prepare_sets.py run          # GPU (torch), the four sets
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/honest_decode.py check
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/cheater_lowrank_v9.py check
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/cheater_sparse_v7.py check --sets sparse_resid,sparse_hadamard,sparse_kron
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/decode_harness.py score honest_decode --set sparse_resid --fs 0 --vs honest_decode.ReadOnly
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/decode_harness.py score cheater_lowrank_v9 --set lowrank_kron --vs honest_decode,honest_decode.ReadOnly
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/decode_harness.py score cheater_sparse_v7 --set sparse_hadamard --vs honest_decode,honest_decode.ReadOnly
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/decode_harness.py base             # torch references
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/cheater_sparse_v9.py diago --f 0.125
+python transforms/cheater_overhead/speed/tables.py                        # CPU, seconds: every table above
+python transforms/cheater_overhead/speed/hard_limits.py                   # CPU, 40 s: rewrites results/hard_limits.json
+python transforms/cheater_overhead/speed/folded_cost_model.py --bounds --out <dir>    # CPU: the first model's plots and bounds
+python transforms/cheater_overhead/speed/prepare_sets.py test             # CPU, seconds
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/prepare_sets.py run          # GPU (torch), the four sets
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/honest_decode.py check
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/cheater_lowrank_v9.py check
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/cheater_sparse_v7.py check --sets sparse_resid,sparse_hadamard,sparse_kron
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/decode_harness.py score honest_decode --set sparse_resid --fs 0 --vs honest_decode.ReadOnly
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/decode_harness.py score cheater_lowrank_v9 --set lowrank_kron --vs honest_decode,honest_decode.ReadOnly
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/decode_harness.py score cheater_sparse_v7 --set sparse_hadamard --vs honest_decode,honest_decode.ReadOnly
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/decode_harness.py base             # torch references
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/cheater_sparse_v9.py diago --f 0.125
 ```
 - `check` runs every module on small shapes first (a few layers and rows, every compiled variant, host-side checks of
   every shape, stride, index range and alignment before a launch), then at full size for every f and M: emitted codes
@@ -410,7 +410,7 @@ The rows record the sha256 of every scored module (table above). The public file
   rows);
 - the harness accepts the public module names (`honest_decode`, `cheater_*`) instead of `ri_*`, and records the
   modules' own `module_hash()` in the rows' `hashes` field (the gate passed them in `HK_HASHES`, still honoured);
-- `prepare_sets.py` imports `common/` and `memory_challenges/declared_table/pipeline.py` (the private
+- `prepare_sets.py` imports `common/` and `commitment/declared_table/pipeline.py` (the private
   `redteam/pipeline.py`, which differs only in paths and comments; `mask.json` is identical byte for byte) and records
   the repository's git revision; its CPU self-test prints the same results as the private one;
 - `hard_limits.py`: its docstring, the `written` string in the output's `meta`, and the output path; a rerun reproduces

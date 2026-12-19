@@ -1,6 +1,6 @@
 # Independent robustness check of blockhaar_a with VALID inputs only (no fault-provoking tests):
 # fresh random inputs at several scales, repeated calls, determinism, mixed-M order, side stream, CUDA-graph replay with
-# new inputs and a new scale, and capture at an M never seen before. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>).
+# new inputs and a new scale, and capture at an M never seen before. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>).
 import torch
 from hidden_kernels import common as C, bench as BN, blockhaar_a as A
 

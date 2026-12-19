@@ -1,4 +1,4 @@
-# Verifier's stress test of bfp8_blockhaar_a (valid inputs only; never modifies the module). Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# Verifier's stress test of bfp8_blockhaar_a (valid inputs only; never modifies the module). Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_bfp8_blockhaar_a_stress --models 8B
 # Checks, per default variant (b32 .. b1024) and model:
 #   1. sweep of M over every dispatch boundary (fresh random inputs per call; three input kinds: randn, per-token scaled,

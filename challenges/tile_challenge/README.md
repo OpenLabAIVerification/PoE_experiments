@@ -20,7 +20,7 @@ The kernels also import the read kernels of `../read_physics/` (`core.py`, `core
 ## The specification
 
 **Table.** 384 code tensors in table order, t = 3ℓ + j (layer ℓ = 0..127; gate j = 0, up 1, down 2), each the row-major
-uint8 array of its committed codes (`../declared_table/`): gate and up 25600 × 5120, down 5120 × 25600, 50.33 GB in
+uint8 array of its committed codes (`../../commitment/declared_table/`): gate and up 25600 × 5120, down 5120 × 25600, 50.33 GB in
 all. Scales are not read. Notation: B3(K, m) is the standard keyed BLAKE3 hash, first 32 bytes; integers are little
 endian; mix64 is murmur3's fmix64; GOLD and PICK are the constants of `../read_physics/core.py`.
 
@@ -87,15 +87,15 @@ main scenarios. A wrong digest rejects at once; 3 late digests in any 20 consecu
 
 From the repository root, with `PYTHONPATH=.`, on one H100 80 GB (the table takes 50.33 GB of HBM):
 ```bash
-python memory_challenges/tile_challenge/reference.py              # CPU only, about 40 s: rewrites reference.json
-python memory_challenges/tile_challenge/sparse.py check           # every kernel on small tables against the CPU reference
-python memory_challenges/tile_challenge/sparse.py measure --stage g --codes <POE_DECLARED_DIR>/block256_v1 --tag T
-python memory_challenges/tile_challenge/sparse.py measure --stage p --codes <POE_DECLARED_DIR>/block256_v1 --tag T
-python memory_challenges/tile_challenge/sparse.py measure --stage g --filler --tag T      # without a declared table
-python memory_challenges/tile_challenge/chain.py check
-python memory_challenges/tile_challenge/chain.py measure --codes <POE_DECLARED_DIR>/kron_v1 --rounds 3 --tag T
+python challenges/tile_challenge/reference.py              # CPU only, about 40 s: rewrites reference.json
+python challenges/tile_challenge/sparse.py check           # every kernel on small tables against the CPU reference
+python challenges/tile_challenge/sparse.py measure --stage g --codes <POE_DECLARED_DIR>/block256_v1 --tag T
+python challenges/tile_challenge/sparse.py measure --stage p --codes <POE_DECLARED_DIR>/block256_v1 --tag T
+python challenges/tile_challenge/sparse.py measure --stage g --filler --tag T      # without a declared table
+python challenges/tile_challenge/chain.py check
+python challenges/tile_challenge/chain.py measure --codes <POE_DECLARED_DIR>/kron_v1 --rounds 3 --tag T
 ```
-- `--codes` is a declared table written by `../declared_table/` (see there; about 47 GB per table); `--filler` uses
+- `--codes` is a declared table written by `../../commitment/declared_table/` (see there; about 47 GB per table); `--filler` uses
   seeded random bytes of the same shapes. The timings do not depend on the contents.
 - New kernels: run `check` first, optionally under `compute-sanitizer --tool memcheck` with `HK_SANITIZE=1` (it
   shrinks the largest cases). The kernels compute addresses from key-derived data; `check` compares every output with

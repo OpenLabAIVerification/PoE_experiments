@@ -4,7 +4,7 @@
 # in the step, the interruptible-DeepGEMM suite per shape). The other tables come from the measured scripts unchanged:
 # serve_ab.py, pause_table.py, pause_phase.py, deepgemm_suite_table.py, deepgemm_vllm_compare.py (README.md, "How to
 # rerun").
-#   python memory_challenges/serving/serving_tables.py [section ...]     sections: analysis, serve, profile, suite, r3
+#   python challenges/serving/serving_tables.py [section ...]     sections: analysis, serve, profile, suite, r3
 import csv, json, os, sys
 import numpy as np
 

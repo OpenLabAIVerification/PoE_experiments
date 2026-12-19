@@ -3,22 +3,22 @@
 #   sparse_resid     arm B: every neuron 8-sparse in one shared Haar basis; neuron side P only (c = 0)
 #   sparse_hadamard  arm B, Hadamard H12 (x) H4 (x) H16 (x) H16 with random signs (c = 48)
 #   sparse_kron      arm B, Kronecker Haar 96 x 128 (c = 224)
-# Protocol steps as memory_challenges/declared_table/pipeline.py (its quantise, mask and transform functions), at 8B
+# Protocol steps as commitment/declared_table/pipeline.py (its quantise, mask and transform functions), at 8B
 # shapes: exact float64 originals, down' = Q^T down P V in float64 (neuron_quality.draw: the transform_overhead
-# factorisations), block FP8 by RTN, then the GPTQ stand-in mask (memory_challenges/declared_table/mask.json). Writes raw
+# factorisations), block FP8 by RTN, then the GPTQ stand-in mask (commitment/declared_table/mask.json). Writes raw
 # files plus manifest.json per set to <POE_SCRATCH>/infer_rt/<set>/ (README.md).
 # Usage (from the repository root, PYTHONPATH=.):
-#   CPU test, small shapes:  CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python cheating/overhead/speed/prepare_sets.py test
+#   CPU test, small shapes:  CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python transforms/cheater_overhead/speed/prepare_sets.py test
 #   full (torch only, one GPU, 128 GB RAM, about 30 s on an H100; 7.8 GB written):
-#                            POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/prepare_sets.py run [set ...]
+#                            POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/prepare_sets.py run [set ...]
 import os, sys, json, math, time, hashlib, subprocess, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-for p in (REPO, os.path.join(REPO, "memory_challenges", "declared_table")):
+for p in (REPO, os.path.join(REPO, "commitment", "declared_table")):
     if p not in sys.path: sys.path.insert(0, p)
 import torch
 from common import neuron_quality as NQ
 from common import paths
-import pipeline as PL                          # memory_challenges/declared_table/pipeline.py
+import pipeline as PL                          # commitment/declared_table/pipeline.py
 from common import master_rotation as MR
 
 SEED = 20261118

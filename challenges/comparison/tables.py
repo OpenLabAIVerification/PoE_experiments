@@ -2,7 +2,7 @@
 # Recomputes the summary points from the per-launch rows (results/9481_xva.csv, 9482_xam.csv) and the job summaries
 # (results/9481_xva.json, 9482_xam.json: power windows, verification, GPU), checks them against the summary of record
 # (results/cr_xcmp_points.csv and .json), and prints the tables of README.md.
-#   python memory_challenges/comparison/tables.py
+#   python challenges/comparison/tables.py
 # Conventions (as in the summary of record):
 #   - time = median over the 21 timed launches of the main kernel; for the two variants with a response hash (lane_chain
 #     mode 15: A3_nomix, B3_nomix_S32) the median of main kernel + hash. The per-launch rows' time_hash_us of the other

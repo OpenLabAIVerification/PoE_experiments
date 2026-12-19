@@ -351,7 +351,7 @@ search for.
 Rows carry the job id (`job`: Slurm job numbers of the original cluster, `local` outside Slurm), the GPU name, the
 torch version and `script_sha256`, the first 16 hex digits of the private revision's sha256.
 
-**Release asset** (`inspection`, unpacked into `cheating/inspection/`): `fold_audits/logs/`, the console logs of every
+**Release asset** (`inspection`, unpacked into `commitment/inspection/`): `fold_audits/logs/`, the console logs of every
 job above (self-tests, per-step and per-sweep progress, the partial log of the cancelled job 6821, whose form was rerun
 as 6827; for result 5 `energy_spread.log`, job 9739, and `energy_match_<run>.log`, jobs 9713–9718), 145 KB. One venv
 path in them is replaced by `<venv>`.
@@ -359,28 +359,28 @@ path in them is replaced by `<venv>`.
 ## Running it
 From the repository root, `PYTHONPATH=.`:
 ```bash
-python cheating/inspection/fold_audits/tables.py                  # CPU, < 1 s: every table above
-python cheating/inspection/fold_audits/audit_cpu_check.py 256     # CPU (numpy), about 12 min: results/audit_cpu_check_d256.log
-python cheating/inspection/fold_audits/folding_experiments.py     # CPU (numpy), about 3 min (--quick: half size)
-python cheating/inspection/fold_audits/audit_search_gpu.py --selftest      # any device, seconds
+python commitment/inspection/fold_audits/tables.py                  # CPU, < 1 s: every table above
+python commitment/inspection/fold_audits/audit_cpu_check.py 256     # CPU (numpy), about 12 min: results/audit_cpu_check_d256.log
+python commitment/inspection/fold_audits/folding_experiments.py     # CPU (numpy), about 3 min (--quick: half size)
+python commitment/inspection/fold_audits/audit_search_gpu.py --selftest      # any device, seconds
 # result 1 (job 6562): one H100, about 17 min; the matrices take 39 GB of GPU memory at d = 2048
-python cheating/inspection/fold_audits/audit_search_gpu.py 256 512 1024 2048 --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 256 512 1024 2048 --out <rows.jsonl>
 # result 2 (jobs 6627, 6628, 6629): about 32 min at d = 1024, 2 h per two forms at d = 2048 (the C_e take 52 GB)
-python cheating/inspection/fold_audits/audit_search_gpu.py 1024 --strong --require-cuda --out <rows.jsonl>
-python cheating/inspection/fold_audits/audit_search_gpu.py 2048 --strong --forms dense,per-row --require-cuda --out <rows.jsonl>
-python cheating/inspection/fold_audits/audit_search_gpu.py 2048 --strong --forms groups-shared,groups-per-matrix --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 1024 --strong --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 2048 --strong --forms dense,per-row --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 2048 --strong --forms groups-shared,groups-per-matrix --require-cuda --out <rows.jsonl>
 # result 3 (jobs 6817, 6818-6823, 6827): replays the strong runs' matrices and checks them against their rows
-python cheating/inspection/fold_audits/audit_search_gpu.py 1024 --jacobi --replay-job 6627 --out <rows.jsonl>     # 70 min
-python cheating/inspection/fold_audits/audit_search_gpu.py 2048 --jacobi --replay-job 6628 --replay-forms dense,per-row \
+python commitment/inspection/fold_audits/audit_search_gpu.py 1024 --jacobi --replay-job 6627 --out <rows.jsonl>     # 70 min
+python commitment/inspection/fold_audits/audit_search_gpu.py 2048 --jacobi --replay-job 6628 --replay-forms dense,per-row \
     --forms per-row --picks seeded0 --out <rows.jsonl>     # job 6820: 2.3 h; C_e in 52 GB of host memory
 # result 4 (job 6824): about 3.4 h
-python cheating/inspection/fold_audits/audit_search_gpu.py 512 1024 2048 --cheap --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 512 1024 2048 --cheap --out <rows.jsonl>
 # result 5, energy statistic (job 9739): about 2 min
-python cheating/inspection/fold_audits/audit_search_gpu.py 256 512 1024 2048 --energy --blocks none,8,32,dense --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 256 512 1024 2048 --energy --blocks none,8,32,dense --require-cuda --out <rows.jsonl>
 # result 5, energy-matched reruns: the commands of results 2 and 4 with --energy-match, one d per job (jobs 9713-9718:
 # 25 min at d = 1024 and 1.5 h per two forms at d = 2048 for --strong; 11 min, 34 min and 2.6 h for --cheap)
-python cheating/inspection/fold_audits/audit_search_gpu.py 1024 --strong --energy-match --require-cuda --out <rows.jsonl>
-python cheating/inspection/fold_audits/audit_search_gpu.py 2048 --cheap --energy-match --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 1024 --strong --energy-match --require-cuda --out <rows.jsonl>
+python commitment/inspection/fold_audits/audit_search_gpu.py 2048 --cheap --energy-match --require-cuda --out <rows.jsonl>
 ```
 - Every run of `audit_search_gpu.py` starts with the self-test (each step against the numpy formulas, the mixer
   invariance, the Jacobi and block-mixer checks) and stops if it fails. Without `--out` new rows are appended to

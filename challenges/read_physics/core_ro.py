@@ -4,10 +4,10 @@
 # (w = the vector's four little-endian 32-bit words). It is order independent and is checked against a torch reference.
 # Not a protocol response (it leaks plaintext); it measures the read alone.
 # From the repository root (PYTHONPATH=., POE_MODEL_CACHE set; one H100 80GB):
-#   python memory_challenges/read_physics/core_ro.py check               bring-up: synthetic tables (every S, grid
+#   python challenges/read_physics/core_ro.py check               bring-up: synthetic tables (every S, grid
 #                         mode, flavour, check mode) plus every timed configuration once on the real table (optionally
 #                         under compute-sanitizer first, with HK_SANITIZE=1)
-#   python memory_challenges/read_physics/core_ro.py measure [--tag T]   real Qwen3-32B weights: verify, sweep, then two
+#   python challenges/read_physics/core_ro.py measure [--tag T]   real Qwen3-32B weights: verify, sweep, then two
 #                         interleaved rounds of the best read-only next to core.py's NH defaults
 import os, sys, json, time, hashlib, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

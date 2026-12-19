@@ -5,7 +5,7 @@
 # only). Every scale and code that differs from the honest ones must be in storage. Per decoder linear: the share of
 # differing scales and codes, and the entropy of the corrections given what the attacker knows at rebuild time (its
 # own values before rounding), in bits per weight. Rows and histograms in results/.
-# Usage (from the repository root, PYTHONPATH=.): python cheating/overhead/storage/diff_mxfp4.py <master repo>
+# Usage (from the repository root, PYTHONPATH=.): python transforms/cheater_overhead/storage/diff_mxfp4.py <master repo>
 import os, sys, time
 import torch
 from transformers import AutoTokenizer
@@ -18,7 +18,7 @@ MODELS = ("Qwen/Qwen3-1.7B", "Qwen/Qwen3-8B")
 STUDY = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.environ.get("DIFF_OUT_DIR", f"{STUDY}/results")
 # the KL of the same honest models (from BF16 rotated masters), from the quality study's rows
-FP4A8_ROWS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(STUDY))), "honest_cost", "quality_residual_rotation", "results",
+FP4A8_ROWS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(STUDY))), "transforms", "quality_residual_rotation", "results",
                           "high_precision", "fp4a8", "rows")
 VARIANTS = {   # the attacker's operand formats (weight, rotation), both quantised along the reduction dimension
     "fp32": ("fp32", "fp32"), "bf16": ("bf16", "bf16"), "fp8": ("fp8", "fp8"), "mxfp8": ("mxfp8", "mxfp8"),

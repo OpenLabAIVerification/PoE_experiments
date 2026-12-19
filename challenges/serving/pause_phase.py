@@ -1,10 +1,10 @@
 # pause_phase (cr_pause_bench_phase in the private tree): CPU-only. Pause latency conditioned on where the trigger
-# landed (serving phase at arrival). Paths are relative to memory_challenges/serving/:
-#   synthetic: python memory_challenges/serving/pause_phase.py results/pause/<job>_bench_B8.csv [...]
+# landed (serving phase at arrival). Paths are relative to challenges/serving/:
+#   synthetic: python challenges/serving/pause_phase.py results/pause/<job>_bench_B8.csv [...]
 #       per mechanism x workload: latency by position in the step (quartiles of frac_step) and, for op-marked kinds
 #       (fp8_prefill, attn_prefill, pgemm), by the running op's remaining time; slope / correlation of last-SM latency
 #       on the op's remaining time (a drain bound by the running kernel gives last SM ~ op_remaining)
-#   vLLM: python memory_challenges/serving/pause_phase.py results/pause/<job>_vllm_pause.csv
+#   vLLM: python challenges/serving/pause_phase.py results/pause/<job>_vllm_pause.csv
 #       per mechanism: by phase (between / decode_only / prefill_only / mixed), by kernel class at arrival, and last SM
 #       vs the remaining time of the longest-running kernel at arrival (traced wave)
 import csv, sys, math, os

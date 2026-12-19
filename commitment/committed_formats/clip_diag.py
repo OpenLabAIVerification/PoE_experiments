@@ -3,7 +3,7 @@
 # declared residual-only codebook (results/codebooks/Qwen3-8B__resid.json). Per tensor: rel. MSE of EQ8 RTN, the share
 # of weights beyond the outermost level and their share of the squared error, the kurtosis of the tile-normalised
 # weights (Gaussian 3), and the median over tiles of max / median RMS of the 128 row segments in a tile.
-# Usage (from the repository root): PYTHONPATH=. python memory_challenges/committed_formats/clip_diag.py > memory_challenges/committed_formats/results/clip_diag.txt
+# Usage (from the repository root): PYTHONPATH=. python commitment/committed_formats/clip_diag.py > commitment/committed_formats/results/clip_diag.txt
 import os, sys, json
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import torch

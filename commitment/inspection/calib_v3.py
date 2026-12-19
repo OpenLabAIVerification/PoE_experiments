@@ -28,7 +28,7 @@ Fix 2, insurance thresholds with an explicit false-alarm budget:
                 quantile; for E2_zero_share a quasi-Poisson count bound (zero counts are overdispersed, measured).
     The odd layers and groups 8-15 of the full-scale run are the null's hold-out.
 
-  python cheating/inspection/calib_v3.py          -> v3_thresholds.json, logs/blue3_verify.json, printed report
+  python commitment/inspection/calib_v3.py          -> v3_thresholds.json, logs/blue3_verify.json, printed report
 """
 import json
 import math

@@ -30,14 +30,14 @@
 # at the start of the next launch, overlapping the next round's first loads; the final step in the last CTA to finish.
 #
 # From the repository root (PYTHONPATH=.; one H100 80GB):
-#   python memory_challenges/tile_challenge/chain.py check               every configuration on small tables against the CPU
+#   python challenges/tile_challenge/chain.py check               every configuration on small tables against the CPU
 #                                                                   reference (optionally first under compute-sanitizer,
 #                                                                   with HK_SANITIZE=1)
-#   python memory_challenges/tile_challenge/chain.py measure --codes <POE_DECLARED_DIR>/block256_v1 --tag T [--n 500] [--rounds 3]
+#   python challenges/tile_challenge/chain.py measure --codes <POE_DECLARED_DIR>/block256_v1 --tag T [--n 500] [--rounds 3]
 import os, sys, json, time, hashlib, argparse, fcntl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROT = os.path.dirname(HERE)                         # memory_challenges/
+ROT = os.path.dirname(HERE)                         # challenges/
 CR = os.path.join(ROT, "read_physics")
 
 def _sha256(path):

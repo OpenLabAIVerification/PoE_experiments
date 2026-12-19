@@ -1,7 +1,7 @@
 # bench_v1.py: bring-up, checks and same-job interleaved timing of the protocol-v1 kernel modules (2026-12-07)
 # next to the v0 modules they were copied from. bench_bfp8.py / bfp8_fused_bench.py know only
 # common.reference (one U, no sign stage); this file adds the v1 reference (module.reference(st, gu), v1_reference.py) and
-# otherwise follows their rules. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>:.):
+# otherwise follows their rules. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>:.):
 #   python -m hidden_kernels.bench_v1 MODULE --bringup [--variants a,b] [--models 8B,32B]
 #       recommended first run of a v1 module: staged M (separate setting 1, 2, 3, 4, 8, 16, 37, 64; fused 1, 2, 3, 4, 8, 13,
 #       16, 29, 32; each capped at the module's MMAX), one launch each with CUDA_LAUNCH_BLOCKING=1, sync, error check

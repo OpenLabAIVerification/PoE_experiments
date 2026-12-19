@@ -10,11 +10,11 @@
 #   configs    one unit per row over all rows, U = 64 and U = 128; subsets of 1e4, 1e5, 1e6 rows, U = 128; bulk read of
 #              all 50.33 GB; the sparse ones also on the first 64 layers (3,604,480 rows) as an anchor
 # Modes (from the repository root, PYTHONPATH=.):
-#   python memory_challenges/tile_challenge/verifier.py check                every configuration on small tables against core's
+#   python challenges/tile_challenge/verifier.py check                every configuration on small tables against core's
 #                                                                       references (optionally first under compute-sanitizer)
-#   python memory_challenges/tile_challenge/verifier.py measure --filler --tag filler
-#   python memory_challenges/tile_challenge/verifier.py measure --codes DIR [--index F] --tag T
-#   python memory_challenges/tile_challenge/verifier.py inspect --codes DIR [--index F]   CPU only: parse the manifest, check files
+#   python challenges/tile_challenge/verifier.py measure --filler --tag filler
+#   python challenges/tile_challenge/verifier.py measure --codes DIR [--index F] --tag T
+#   python challenges/tile_challenge/verifier.py inspect --codes DIR [--index F]   CPU only: parse the manifest, check files
 # --index F: optional JSON list of the 384 code files (paths relative to DIR) in table order (layer 0 gate, up, down,
 # layer 1 ...), for a manifest this parser cannot read; manifest.json must still exist (it is written last).
 import os, sys, re, json, time, hashlib, zlib, argparse

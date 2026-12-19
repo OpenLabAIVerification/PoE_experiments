@@ -131,19 +131,19 @@ must one launch keep in flight to reach peak, which is what a chained challenge 
 From the repository root, `PYTHONPATH=.`, `POE_MODEL_CACHE` pointing at a Hugging Face cache with `Qwen/Qwen3-32B` (and
 `Qwen/Qwen3-8B`, `Qwen/Qwen3-8B-FP8` for the quantiser anchor); one H100 80 GB:
 ```bash
-python memory_challenges/read_physics/core_run.py check_small              # bring-up on small synthetic tensors
-python memory_challenges/read_physics/core_run.py measure final
-python memory_challenges/read_physics/core_ro.py check && python memory_challenges/read_physics/core_ro.py measure --tag final
-python memory_challenges/read_physics/ridge_run.py final 10 {} 5:1024:4,5:512:8
-python memory_challenges/read_physics/ridge8_run.py check_small 1
-python memory_challenges/read_physics/ridge8_run.py sweep 1 0,16,32,48,64,96,128,192,256,384,512 cublas,windows,tele_ab
-python memory_challenges/read_physics/fmt_iso.py run
-python memory_challenges/read_physics/proxy.py run 128
-python memory_challenges/read_physics/bench_b3.py b3_u64 --bringup && python memory_challenges/read_physics/bench_b3.py b3_u64 --tag final
-python memory_challenges/read_physics/ridge_run.py report 3505            # reprint a job's tables (no GPU)
-python memory_challenges/read_physics/volume_sweep.py check               # result 5 (filler: no model cache needed)
-python memory_challenges/read_physics/volume_sweep.py measure
-python memory_challenges/read_physics/plot_volume_sweep.py 8965           # result 5's numbers and figure (no GPU)
+python challenges/read_physics/core_run.py check_small              # bring-up on small synthetic tensors
+python challenges/read_physics/core_run.py measure final
+python challenges/read_physics/core_ro.py check && python challenges/read_physics/core_ro.py measure --tag final
+python challenges/read_physics/ridge_run.py final 10 {} 5:1024:4,5:512:8
+python challenges/read_physics/ridge8_run.py check_small 1
+python challenges/read_physics/ridge8_run.py sweep 1 0,16,32,48,64,96,128,192,256,384,512 cublas,windows,tele_ab
+python challenges/read_physics/fmt_iso.py run
+python challenges/read_physics/proxy.py run 128
+python challenges/read_physics/bench_b3.py b3_u64 --bringup && python challenges/read_physics/bench_b3.py b3_u64 --tag final
+python challenges/read_physics/ridge_run.py report 3505            # reprint a job's tables (no GPU)
+python challenges/read_physics/volume_sweep.py check               # result 5 (filler: no model cache needed)
+python challenges/read_physics/volume_sweep.py measure
+python challenges/read_physics/plot_volume_sweep.py 8965           # result 5's numbers and figure (no GPU)
 ```
 - Kernels are compiled on first use with `torch.utils.cpp_extension.load_inline` into `build/` next to the sources
   (about 40 s each; `TORCH_CUDA_ARCH_LIST=9.0a`, nvcc and ninja on `PATH`). Run each kernel's check or bring-up first,

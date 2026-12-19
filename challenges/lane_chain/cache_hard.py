@@ -6,9 +6,9 @@
 # 22 / 23 one global table in L2 (digest only / address chain); eviction targets EV 1 (1 GiB HBM table) and EV 2 (L2
 # copy of the per-SM tables) for 20 / 21.
 # From the repository root (PYTHONPATH=.; one H100 80GB):
-#   python memory_challenges/lane_chain/cache_hard.py check             bring-up (optionally first under compute-sanitizer)
-#   python memory_challenges/lane_chain/cache_hard.py measure --step 13 steps 0, 1 and 3 (shared-memory tables, eviction)
-#   python memory_challenges/lane_chain/cache_hard.py measure --step 2  step 2 (global table in L2, pinned and not)
+#   python challenges/lane_chain/cache_hard.py check             bring-up (optionally first under compute-sanitizer)
+#   python challenges/lane_chain/cache_hard.py measure --step 13 steps 0, 1 and 3 (shared-memory tables, eviction)
+#   python challenges/lane_chain/cache_hard.py measure --step 2  step 2 (global table in L2, pinned and not)
 # Analysis (CPU only, outside the source hash): report_cache_hard.py
 # Outputs: results/cache_hard/<job>_step<k>.csv (one row per timed launch), .json (summary). Rows keep the field name
 # cr_table_hash (the sha256 of this module's sources, as the measured rows record it).

@@ -2,7 +2,7 @@
 
 **The problem.** The committed block-FP8 (E4M3) codes carry only about 6.48 bits of information per byte. A cheating
 prover can store them losslessly in about 19% less memory and decode the few challenged units at almost no cost: no
-challenge geometry can price that (`../redteam/README.md`, section 4). Only the committed format can.
+challenge geometry can price that (`../../challenges/redteam/README.md`, section 4). Only the committed format can.
 
 **The answer, with disaggregated serving** (separate prefill and decode GPUs, each committing its own format):
 
@@ -20,7 +20,7 @@ everywhere.
 
 ## 1. The codebook (decode GPUs)
 Scripts: `quality.py` (EQ8 vs E4M3), `tradeoff.py` (level densities f^a), `clip_diag.py` (where the error comes from).
-Qwen3-8B, the residual Haar rotation plus a neuron-side transform (Hadamard or FlatQuant; one U for gate and up, as in `../../honest_cost/quality_neuron_side/`), per-token FP8 activations,
+Qwen3-8B, the residual Haar rotation plus a neuron-side transform (Hadamard or FlatQuant; one U for gate and up, as in `../../transforms/quality_neuron_side/`), per-token FP8 activations,
 KL to the BF16 master over 146 WikiText-2 windows of 2048 tokens with paired bootstrap CIs.
 
 - **Equal-mass levels (EQ8, f¹) close the hole but cost quality.** EQ8 codes carry 7.95–7.995 bits (0.1–0.6% left to
@@ -56,7 +56,7 @@ KL to the BF16 master over 146 WikiText-2 windows of 2048 tokens with paired boo
   | down 5120 × 25600 | 1 | 59.8 | 53.9 | 47.8 | 1.110 | 1.251 |
   | | 64 | 98.9 | 81.2 | 50.4 | 1.218 | 1.962 |
 
-  Per Qwen3-32B decode step at batch 1 (16.04 ms, `../../honest_cost/transform_overhead/`): +8.0% with this kernel, +4.9% for the
+  Per Qwen3-32B decode step at batch 1 (16.04 ms, `../../transforms/transform_overhead/`): +8.0% with this kernel, +4.9% for the
   lookup alone. Prefill has no FP8 tensor-core path for codebook codes: dequantise to BF16 plus a BF16 GEMM costs
   1.7–2.1× the FP8 GEMM, which is why prefill GPUs commit PK4 instead.
 
@@ -108,22 +108,22 @@ Earlier kernel versions (cb8 v1–v5, pk1, pk2, pk5, pk6) are not included; thei
 From the repository root, `PYTHONPATH=.`:
 ```bash
 # CPU: rebuild every table from the rows
-python memory_challenges/committed_formats/quality.py table Qwen3-8B
-python memory_challenges/committed_formats/tradeoff.py table Qwen3-8B
-python memory_challenges/committed_formats/mixed.py table Qwen3-8B
-python memory_challenges/committed_formats/kernels/tables.py
-python memory_challenges/committed_formats/packed/tables.py
-python memory_challenges/committed_formats/packed/tables4.py --mod pk8 --stag s4 --dtags d8,d8r --ptags p8,p8r --otags o8,o8r
-python memory_challenges/committed_formats/packed/tables4.py --mod pk4 --stag s4          # the PK4 size table
+python commitment/committed_formats/quality.py table Qwen3-8B
+python commitment/committed_formats/tradeoff.py table Qwen3-8B
+python commitment/committed_formats/mixed.py table Qwen3-8B
+python commitment/committed_formats/kernels/tables.py
+python commitment/committed_formats/packed/tables.py
+python commitment/committed_formats/packed/tables4.py --mod pk8 --stag s4 --dtags d8,d8r --ptags p8,p8r --otags o8,o8r
+python commitment/committed_formats/packed/tables4.py --mod pk4 --stag s4          # the PK4 size table
 # GPU (one H100): quality rows need POE_SCRATCH and 200-250 GB RAM; see each script's header for its arguments
-python memory_challenges/committed_formats/quality.py rows Qwen/Qwen3-8B hadamard e4m3,eq8pooled rtn full
+python commitment/committed_formats/quality.py rows Qwen/Qwen3-8B hadamard e4m3,eq8pooled rtn full
 # kernels: bring-up first (optionally under compute-sanitizer), then measure; packed scripts need POE_DECLARED_DIR
-python memory_challenges/committed_formats/kernels/cb8f.py bringup
-python memory_challenges/committed_formats/kernels/cb8f.py measure --part decode --tag T
-POE_DECLARED_DIR=<POE_DECLARED_DIR> python memory_challenges/committed_formats/packed/pk8.py measure --part prefill --tag T
-POE_DECLARED_DIR=<POE_DECLARED_DIR> python memory_challenges/committed_formats/packed/pk4.py measure --part size --layers 0,63,127 --tag T   # CPU only
+python commitment/committed_formats/kernels/cb8f.py bringup
+python commitment/committed_formats/kernels/cb8f.py measure --part decode --tag T
+POE_DECLARED_DIR=<POE_DECLARED_DIR> python commitment/committed_formats/packed/pk8.py measure --part prefill --tag T
+POE_DECLARED_DIR=<POE_DECLARED_DIR> python commitment/committed_formats/packed/pk4.py measure --part size --layers 0,63,127 --tag T   # CPU only
 ```
-- The codebook GEMM compares against `../../honest_cost/transform_overhead/hidden_kernels/bfp8_gemm.py` (cuBLAS block-scaled and
+- The codebook GEMM compares against `../../transforms/transform_overhead/hidden_kernels/bfp8_gemm.py` (cuBLAS block-scaled and
   CUTLASS example 67), which needs `CUTLASS_DIR`. The kernels are built on first use with `load_inline` (sm_90a).
 - The 8B job logs (GPTQ refactorisation counts, llm-compressor logs) are in the release asset `committed_formats`.
 - All six table commands reproduce the private record's output line for line.

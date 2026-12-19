@@ -1,7 +1,7 @@
 # Neuron-side transforms: what they cost in model quality
 
 The memory challenges need a transform of the MLP's hidden (neuron) side on top of the residual rotation
-(`../../memory_challenges/redteam/README.md`, section 3): U un-mixes the gate and up outputs online before SiLU, V
+(`../../challenges/redteam/README.md`, section 3): U un-mixes the gate and up outputs online before SiLU, V
 re-mixes h, and down_proj absorbs it. Both are folded into the BF16 master in float64, then the model is quantised once.
 **How far is the result from the unrotated BF16 master, and does a low KL mean maintained benchmark accuracy?**
 
@@ -48,7 +48,7 @@ otherwise):
 | FlatQuant | +9.7% resolved | +13.2% resolved | +4.1% resolved | −2.9% resolved |
 
 ### Version 1 with the kernels' activation format (FP8 W8A8)
-The declared table's version 1 (`../../memory_challenges/declared_table/pipeline_v1.py`) draws an independent U_up for
+The declared table's version 1 (`../../commitment/declared_table/pipeline_v1.py`) draws an independent U_up for
 up, of the same type as U (block: its own Haar block; FlatQuant: its own factors; Hadamard: the same H with its own
 signs); gate, V, the permutation and Q are version 0's. The block-FP8 kernels of `../transform_overhead/` quantise
 activations per token and group of 128 channels, Qwen's FP8 format. These rows measure that deployment:
@@ -114,7 +114,7 @@ activations and uses 16 windows: with BF16 activations residual-only FP8 GPTQ gi
 | `../../common/neuron_quality_tables.py` | row selection, bootstrap CIs and the tables (`python common/neuron_quality_tables.py Qwen3-8B`) |
 | `neuron_bench.py` | the benchmark runs (lm-evaluation-harness 0.4.13 on the in-memory model) |
 | `results/rows/`, `results/anchors/`, `results/bench/`, `results/tables/` | KL rows (all 146 windows per row), anchors, benchmark rows and per-question samples, the tables as text |
-| `results_v1/rows/`, `results_v1/anchors/` | version 1 with 1 × 128 activations (rows carry `version` and `act`; `NQ_OUT_DIR=honest_cost/quality_neuron_side/results_v1 python common/neuron_quality_tables.py Qwen3-8B --draws`) |
+| `results_v1/rows/`, `results_v1/anchors/` | version 1 with 1 × 128 activations (rows carry `version` and `act`; `NQ_OUT_DIR=transforms/quality_neuron_side/results_v1 python common/neuron_quality_tables.py Qwen3-8B --draws`) |
 
 From the repository root, `PYTHONPATH=.`, `POE_SCRATCH` set; GPU runs need one H100 and 200–250 GB of CPU RAM at 8B:
 ```bash
@@ -122,7 +122,7 @@ python common/neuron_quality.py selftest                                   # CPU
 python common/neuron_quality.py anchors Qwen/Qwen3-8B
 NQ_ALL_WINDOWS=1 python common/neuron_quality.py rows Qwen/Qwen3-8B mxfp4 rtn,gptq hadamard,kron full deployed
 NQ_ALL_WINDOWS=1 NQ_NSEED=6000 python common/neuron_quality.py rows ...    # draw 2 (7000: draw 3); NQ_REPEAT=k tags a repeat
-python honest_cost/quality_neuron_side/neuron_bench.py run Qwen/Qwen3-8B hadamard:1000:5000
+python transforms/quality_neuron_side/neuron_bench.py run Qwen/Qwen3-8B hadamard:1000:5000
 python common/neuron_quality_tables.py Qwen3-8B                            # CPU: the tables
 # version 1 with the kernels' activation format, into a fresh folder (draws and repeats as above)
 NQ_VERSION=v1 NQ_ACT=fp8g128 NQ_OUT_DIR=<folder> NQ_ALL_WINDOWS=1 python common/neuron_quality.py rows Qwen/Qwen3-8B fp8 rtn,gptq hadamard full deployed

@@ -18,9 +18,9 @@
 # kl_a16 is the same model with BF16 activations.
 #
 # Usage (from the repository root, PYTHONPATH=.; GPU runs need POE_SCRATCH, one H100 and 200-250 GB RAM):
-#   python memory_challenges/committed_formats/quality.py rows <master> <kinds> <formats> <quants> <tiny|small|full> [tag]
-#   python memory_challenges/committed_formats/quality.py selftest                  CPU: EQ8 quantiser, GPTQ on the grid, entropy estimators
-#   python memory_challenges/committed_formats/quality.py table <model short>       CPU: tables with bootstrap CIs from the rows
+#   python commitment/committed_formats/quality.py rows <master> <kinds> <formats> <quants> <tiny|small|full> [tag]
+#   python commitment/committed_formats/quality.py selftest                  CPU: EQ8 quantiser, GPTQ on the grid, entropy estimators
+#   python commitment/committed_formats/quality.py table <model short>       CPU: tables with bootstrap CIs from the rows
 import os, sys, json, time, math, glob, hashlib, subprocess, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 sys.path.insert(0, ROT)
@@ -176,7 +176,7 @@ def provenance():
     st = subprocess.run(["git", "-C", ROT, "status", "--porcelain", "committed_formats/quality.py"], capture_output=True, text=True).stdout.strip()
     sha = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
     p = torch.cuda.get_device_properties(0)
-    return dict(commit=commit, script="memory_challenges/committed_formats/quality.py", script_status=st or "committed", script_sha256=sha,
+    return dict(commit=commit, script="commitment/committed_formats/quality.py", script_status=st or "committed", script_sha256=sha,
                 job=MR.JOB, gpu=f"{p.name} {getattr(p, 'uuid', '')}", host=os.uname().nodename, torch=torch.__version__)
 
 def short_type(name): return name.rsplit(".", 1)[-1]

@@ -7,7 +7,7 @@
 # Every tensor is checked on export: diff_decode.ref_decode (torch, from the saved arrays only) must give back the
 # declared codes and exponents bit for bit.
 # Usage (from the repository root, PYTHONPATH=., 200 GB RAM, writes 7.2 GB to <POE_SCRATCH>/diff_decode):
-#   python cheating/overhead/storage/diff_export.py Qwen/Qwen3-8B
+#   python transforms/cheater_overhead/storage/diff_export.py Qwen/Qwen3-8B
 import os, sys, time
 import torch
 from common.master_rotation import DEVICE, JOB, short, free

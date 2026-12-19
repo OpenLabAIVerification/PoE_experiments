@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The exercise's cost model (README.md of memory_challenges/redteam). Standard library only.
+"""The exercise's cost model (README.md of challenges/redteam). Standard library only.
 
 It turns counts of work per challenge into a time on one H100, with the measured rates of primitives.json, and scores
 an attack card against a blue design.
@@ -24,9 +24,9 @@ The honest kernels measured so far sit close to lo (overlap 0.96-0.98 for a read
 The model ignores the 700 W power cap, which a read alone nearly fills (624 W); that also favours the attacker.
 
 Usage:
-  python cheating/inspection/model.py <card.json> [<design.json>]     score a card (default design: blue/v0.json)
-  python cheating/inspection/model.py --mix <mix.json> <card per type>...   score one stored state against a mixed design
-  python cheating/inspection/model.py --work '{"req128": 7208960}'     time for a bag of work
+  python commitment/inspection/model.py <card.json> [<design.json>]     score a card (default design: blue/v0.json)
+  python commitment/inspection/model.py --mix <mix.json> <card per type>...   score one stored state against a mixed design
+  python commitment/inspection/model.py --work '{"req128": 7208960}'     time for a bag of work
 Card JSON:   {"name", "design", "transform", "hbm_bits": {component: bits per declared weight}, "work": {...},
               "fixed": {...}, "fixed_hbm_bytes": bytes}
   hbm_bits: what red keeps per cheated weight (scales with f). work: counts at f = 1 (everything cheated).

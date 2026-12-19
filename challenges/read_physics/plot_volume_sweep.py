@@ -2,7 +2,7 @@
 # per-thread unrolling R added almost no concurrency in this kernel (bandwidth at equal warps barely changes with R), so
 # the nominal bytes in flight overstate what is outstanding. Also prints the numbers of README.md's section "Sparse
 # 128-B reads: volume per launch and concurrency within a launch" (the printing is new in the public copy).
-# Usage: python memory_challenges/read_physics/plot_volume_sweep.py 8965      (writes results/volume_sweep/8965_v2.png)
+# Usage: python challenges/read_physics/plot_volume_sweep.py 8965      (writes results/volume_sweep/8965_v2.png)
 import os, sys, json, numpy as np
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 job = sys.argv[1] if len(sys.argv) > 1 else "8965"

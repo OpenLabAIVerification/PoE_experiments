@@ -53,7 +53,7 @@ honest llm-compressor GPTQ against a cheater that rounds to nearest with the hon
 GPTQ alone forces about 1.2 bits per weight (15% of the declared 8 bits). An FP8-arithmetic rebuild gets half the codes
 wrong, so a cheater targeting FP8 codes must rebuild in BF16 or better. The steps have a heavy tail (7.8% of weights
 move two or more steps, 1.6% eight or more): GPTQ's corrections are absolute and E4M3's grid is relative. This
-measurement is also the source of the declared table's GPTQ stand-in mask (`../../../memory_challenges/declared_table/mask.json`).
+measurement is also the source of the declared table's GPTQ stand-in mask (`../../../commitment/declared_table/mask.json`).
 
 **Decoding is not free** (`diff_export.py`, `diff_reference.py`, `diff_decode.py`; job 4226). A first CUDA decoder of
 format B over all 108 Qwen3-8B MLP tensors, against the honest read of the declared MXFP4 weights on an H100:
@@ -100,12 +100,12 @@ it into this folder for section 2 of the notebook and for `diff_formats.py` / `d
 
 From the repository root, `PYTHONPATH=.`:
 ```bash
-python cheating/overhead/storage/diff_formats.py Qwen3-8B                    # CPU, needs the histograms
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/storage/diff_mxfp4.py Qwen/Qwen3-8B    # one H100, 200 GB RAM, ~15 min
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/storage/diff_roundtrip.py Qwen/Qwen3-8B
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/storage/diff_fp8.py Qwen/Qwen3-8B      # needs the haar_gptq_full FP8 checkpoint
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/storage/diff_export.py Qwen/Qwen3-8B   # writes 7.2 GB to <POE_SCRATCH>/diff_decode
-POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/storage/diff_decode.py check            # then: measure
+python transforms/cheater_overhead/storage/diff_formats.py Qwen3-8B                    # CPU, needs the histograms
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/storage/diff_mxfp4.py Qwen/Qwen3-8B    # one H100, 200 GB RAM, ~15 min
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/storage/diff_roundtrip.py Qwen/Qwen3-8B
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/storage/diff_fp8.py Qwen/Qwen3-8B      # needs the haar_gptq_full FP8 checkpoint
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/storage/diff_export.py Qwen/Qwen3-8B   # writes 7.2 GB to <POE_SCRATCH>/diff_decode
+POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/storage/diff_decode.py check            # then: measure
 ```
 `diff_fp8.py` reads the honest FP8 GPTQ checkpoints that `common/master_rotation.py haar_gptq Qwen/Qwen3-8B-FP8` keeps
-in `honest_cost/quality_residual_rotation/results/high_precision/checkpoints/` (not in git).
+in `transforms/quality_residual_rotation/results/high_precision/checkpoints/` (not in git).

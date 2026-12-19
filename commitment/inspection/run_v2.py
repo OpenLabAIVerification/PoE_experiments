@@ -6,7 +6,7 @@ over all tensors, S6' (pooled and per family), the global shared-subspace spectr
 R3, R3p, R3x, R3c, R4, R4p, R6, R7) on groups of 8 layers: 32B fit = 4 random groups of even layers, hold-out = 4 of
 odd layers; 14B and 8B hold-out only. Torch only. Writes v2_calib_raw.json.
 
-python cheating/inspection/run_v2.py [32B 14B 8B]
+python commitment/inspection/run_v2.py [32B 14B 8B]
 """
 import glob
 import json

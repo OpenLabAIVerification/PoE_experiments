@@ -1,4 +1,4 @@
-"""Verifier stress test for bfp8_fused (independent review, 2026-11-04). VALID inputs only. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+"""Verifier stress test for bfp8_fused (independent review, 2026-11-04). VALID inputs only. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
   python -m tests.verify_bfp8_fused_stress
 Parts:
   A  weights with widely varying 128 x 128 block scales and activations with varying per-token / per-group magnitudes

@@ -23,14 +23,14 @@
 #   - everything else (the launchers, the bulk kernel, the timing and verification harness) is ours.
 #
 # From the repository root (PYTHONPATH=.; one H100 80GB, about 50 GB of HBM):
-#   python memory_challenges/comparison/verification_arena.py check     bring-up: every kernel against the host replay
-#   python memory_challenges/comparison/verification_arena.py measure   the interleaved measurement
+#   python challenges/comparison/verification_arena.py check     bring-up: every kernel against the host replay
+#   python challenges/comparison/verification_arena.py measure   the interleaved measurement
 # Outputs: results/<job>_xva.csv (one row per timed launch), .json (points), _probes.npz (offline check of two chains
 # against verification-arena's own ref.py, reference_check.py).
 import os, sys, json, time, glob, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
-LC = os.path.join(os.path.dirname(HERE), "lane_chain")          # memory_challenges/lane_chain
-RP = os.path.join(os.path.dirname(HERE), "read_physics")        # memory_challenges/read_physics (core_b3)
+LC = os.path.join(os.path.dirname(HERE), "lane_chain")          # challenges/lane_chain
+RP = os.path.join(os.path.dirname(HERE), "read_physics")        # challenges/read_physics (core_b3)
 sys.path.insert(0, RP); sys.path.insert(0, LC); sys.path.insert(0, HERE)
 import numpy as np
 import torch

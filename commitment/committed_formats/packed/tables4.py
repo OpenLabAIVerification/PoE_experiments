@@ -1,5 +1,5 @@
 # Rebuild the round-2 packed tables (README.md) from results/pk4_*.jsonl and pk3's prefill rows (CPU only).
-#   python memory_challenges/committed_formats/packed/tables4.py --mod pk6 [--stag s4] [--dtags a,b] [--ptags a,b] [--otags a]   (mod: pk4..pk7)
+#   python commitment/committed_formats/packed/tables4.py --mod pk6 [--stag s4] [--dtags a,b] [--ptags a,b] [--otags a]   (mod: pk4..pk7)
 import os, json, argparse, statistics
 from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, "results"); MOD = "pk4"

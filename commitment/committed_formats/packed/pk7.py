@@ -2,8 +2,8 @@
 # pk7_kernels.cu (p7_decode: pk6's shared-memory ring with branch-free refills and a warp-uniform prefetch once per 16
 # codes; pk6 executed its divergent refill + chunk-switch body after nearly every second code). Notes: README.md.
 #
-#   python memory_challenges/committed_formats/packed/pk7.py bringup
-#   python memory_challenges/committed_formats/packed/pk7.py measure --part lossless|decode|prefill|overlap --tag T
+#   python commitment/committed_formats/packed/pk7.py bringup
+#   python commitment/committed_formats/packed/pk7.py measure --part lossless|decode|prefill|overlap --tag T
 import os, sys, json, time, argparse, subprocess, re
 import numpy as np
 

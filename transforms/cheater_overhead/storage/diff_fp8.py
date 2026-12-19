@@ -1,6 +1,6 @@
 # Correction diff for block-FP8 weights (E4M3 codes, one BF16 scale per 128 x 128 tile: Qwen's FP8 format), the FP8
 # counterpart of diff_mxfp4.py. Honest, offline (master_rotation.run, unit haar_gptq; checkpoints kept in
-# honest_cost/quality_residual_rotation/results/high_precision/checkpoints, not in git): the BF16 master, norm gains folded and Haar-rotated (SEED0) in float64 and stored in
+# transforms/quality_residual_rotation/results/high_precision/checkpoints, not in git): the BF16 master, norm gains folded and Haar-rotated (SEED0) in float64 and stored in
 # BF16, then llm-compressor GPTQ (1024 x 8192, damping 0.01, static act order) into FP8_BLOCK_SCHEME. The tile scales are
 # llm-compressor's observer on the BF16 rotated weights: amax / 448 in BF16; GPTQ divides by them in FP32, clamps to
 # +-448 and casts to E4M3. Cheater, online: the folded master rotated in low precision (diff_mxfp4.rebuild: fp32, bf16,
@@ -10,7 +10,7 @@
 # its histogram given the cheater's position in its rounding interval, the signs and zeros, the spatial structure of
 # the "differs" flag (lag-1 correlation, spread over tiles and layers) and format B's size (diff_formats.py, adapted to
 # 8-bit codes). Rows and histograms in results/fp8/.
-# Usage (from the repository root, PYTHONPATH=.): python cheating/overhead/storage/diff_fp8.py <master repo>
+# Usage (from the repository root, PYTHONPATH=.): python transforms/cheater_overhead/storage/diff_fp8.py <master repo>
 import os, sys, math, time, shutil
 import torch
 from common.master_rotation import (SEED0, DEVICE, HERE, OUT_DIR as MASTER_OUT, JOB, SCRATCH, need_scratch, short, free, log, read_jsonl, load_master, prepare,

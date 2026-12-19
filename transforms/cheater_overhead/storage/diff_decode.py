@@ -13,9 +13,9 @@
 # escapes of the 4 chunks through a per-warp shared buffer. Correctness: decode2 with stores must give the declared codes
 # and exponents bit for bit on every tensor, and its folded sum must equal the honest read's.
 # From the repository root (PYTHONPATH=.; one H100; after diff_export.py):
-#   python cheating/overhead/storage/diff_decode.py check      bring-up (optionally under compute-sanitizer first):
+#   python transforms/cheater_overhead/storage/diff_decode.py check      bring-up (optionally under compute-sanitizer first):
 #                                     synthetic tensors and the first two exported tensors, every kernel and grid mode
-#   python cheating/overhead/storage/diff_decode.py measure [--tag T]   every exported tensor: verify, then time the
+#   python transforms/cheater_overhead/storage/diff_decode.py measure [--tag T]   every exported tensor: verify, then time the
 #                                     three kernels interleaved
 import os, sys, json, time, glob, hashlib
 import torch

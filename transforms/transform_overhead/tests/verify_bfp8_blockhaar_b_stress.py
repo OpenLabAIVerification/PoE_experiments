@@ -1,5 +1,5 @@
 # Independent verifier's stress test of bfp8_blockhaar_b (default dispatch variants only, VALID inputs only).
-# Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_bfp8_blockhaar_b_stress [--models 8B,32B] [--variants ..]
 #       [--Ms ..] [--reps R]
 # Per (model, variant, M), with one st per (model, variant) shared by every M (so H scratch buffers of several M coexist):

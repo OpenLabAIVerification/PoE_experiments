@@ -1,7 +1,7 @@
 # variants4 (2026-11-14): host-only size of PK4-style format variants (CPU, no GPU).
 # Byte Huffman with code length cap LMAX; tile = 128 x 128 codes split into S streams of 16384 / S codes (two chains per
 # stream, forward + backward, as PK4); header per tile = u16 base + S u8 deltas; u32 offset per tile; 256-byte table.
-#   python memory_challenges/committed_formats/packed/variants4.py LAYER NAME
+#   python commitment/committed_formats/packed/variants4.py LAYER NAME
 import sys, os, json, time
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

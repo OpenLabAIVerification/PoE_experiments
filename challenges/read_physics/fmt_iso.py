@@ -9,8 +9,8 @@
 # In every phase: core.Challenge(U=128, defaults) verified against core.reference, ridge8 v1 m = 0 at stages 3/4/6
 # (sink-off bring-up 1/5/50 launches + byte-exact check on every 1024th row), then ROUNDS interleaved rounds of timeit
 # (30 fresh seeds each, kernel order rotated per round). Rows -> results/fmt_iso.jsonl.
-#   python memory_challenges/read_physics/fmt_iso.py gate      small synthetic BF16-shaped table (rows 10,240 / 51,200 B), check only
-#   python memory_challenges/read_physics/fmt_iso.py run       the A-B-A job on the real model
+#   python challenges/read_physics/fmt_iso.py gate      small synthetic BF16-shaped table (rows 10,240 / 51,200 B), check only
+#   python challenges/read_physics/fmt_iso.py run       the A-B-A job on the real model
 import sys, os, gc, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

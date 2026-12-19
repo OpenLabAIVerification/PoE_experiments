@@ -19,9 +19,9 @@
 #     tile offsets, table.
 # Kernel (pk4_kernels.cu): p4_decode (packed -> row-major E4M3 codes [N, K]; sink mode: XOR-reduce, no stores).
 #
-#   python memory_challenges/committed_formats/packed/pk4.py bringup     (compute-sanitizer pass, then full speed)
-#   python memory_challenges/committed_formats/packed/pk4.py measure --part lossless|decode|prefill|overlap --tag T
-#   python memory_challenges/committed_formats/packed/pk4.py measure --part size --layers 0,63,127 --tag T          (CPU only)
+#   python commitment/committed_formats/packed/pk4.py bringup     (compute-sanitizer pass, then full speed)
+#   python commitment/committed_formats/packed/pk4.py measure --part lossless|decode|prefill|overlap --tag T
+#   python commitment/committed_formats/packed/pk4.py measure --part size --layers 0,63,127 --tag T          (CPU only)
 import os, sys, json, time, argparse, subprocess, re
 import numpy as np
 

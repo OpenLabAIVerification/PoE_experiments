@@ -3,14 +3,17 @@
 A timed memory challenge checks that the declared, rotated weights are resident in HBM: the verifier sends a fresh key,
 the key selects bytes of the committed weight table, and the prover must return a keyed hash of exactly those bytes
 within the honest time plus a margin. A cheater that freed memory must fetch, decompress or rebuild the challenged
-bytes inside the deadline. What such a rebuild costs the cheater is measured in [`../cheating/`](../cheating/)
-(storage and speed of the correction diff, inspection); what the transforms that make rebuilding expensive cost the
-honest prover is in [`../honest_cost/transform_overhead/`](../honest_cost/transform_overhead/). Reading order:
+bytes inside the deadline. What such a rebuild costs the cheater is measured in
+[`../transforms/cheater_overhead/`](../transforms/cheater_overhead/) (storage and speed of the correction diff) and
+[`../commitment/inspection/`](../commitment/inspection/) (inspection); what the transforms that make rebuilding
+expensive cost the honest prover is in [`../transforms/transform_overhead/`](../transforms/transform_overhead/).
+Reading order:
 
-1. **What is challenged.** [`declared_table/`](declared_table/): the reference pipeline (commit, transform, quantise,
-   mask) and the generator of the declared table that every challenge here reads.
-   [`committed_formats/`](committed_formats/): committed formats that leave a cheater nothing to repack (packed E4M3
-   for prefill, an 8-bit codebook for decode).
+1. **What is challenged** (in [`../commitment/`](../commitment/)).
+   [`../commitment/declared_table/`](../commitment/declared_table/): the reference pipeline (commit, transform,
+   quantise, mask) and the generator of the declared table that every challenge here reads.
+   [`../commitment/committed_formats/`](../commitment/committed_formats/): committed formats that leave a cheater
+   nothing to repack (packed E4M3 for prefill, an 8-bit codebook for decode).
 2. **How fast an honest H100 reads.** [`read_physics/`](read_physics/): sparse and bulk read speed on real weights,
    keyed BLAKE3 at read speed, near-ridge tensor-core responses, and how the read rate depends on the volume per
    launch and the concurrency within a launch.

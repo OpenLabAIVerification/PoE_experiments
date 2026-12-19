@@ -12,7 +12,7 @@ Every R^2 is null-adjusted, a = (R^2 - null) / (1 - null), and turned into bits 
 -1/2 log2(1 - a) (an ideal coder, decode not charged: assumptions, red-favourable). Neuron orientation as in v1: gate and
 up (n, d) rows, down transposed.
 
-  python cheating/inspection/inspect_v2.py test      CPU self-test (small shapes)
+  python commitment/inspection/inspect_v2.py test      CPU self-test (small shapes)
 """
 import math
 import os

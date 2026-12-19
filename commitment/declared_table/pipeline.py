@@ -16,9 +16,9 @@
 # The full-scale run (run()) uses exactly these functions; it writes one row per type to results/pipeline.jsonl.
 #
 # Usage (from the repository root, PYTHONPATH=.):
-#   CPU tests, small shapes:  CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python memory_challenges/declared_table/pipeline.py test
+#   CPU tests, small shapes:  CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python commitment/declared_table/pipeline.py test
 #   full scale, one type:     RT_MASK_SEED=<seed> POE_DECLARED_DIR=<POE_DECLARED_DIR> \
-#                               python memory_challenges/declared_table/pipeline.py run <type> [--save]     (64 GB RAM)
+#                               python commitment/declared_table/pipeline.py run <type> [--save]     (64 GB RAM)
 #   (--save: the declared codes, scales and manifest.json go to <POE_DECLARED_DIR>/<type>/)
 import os, sys, json, time, math, random, argparse, subprocess, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__))

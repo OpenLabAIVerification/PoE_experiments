@@ -370,24 +370,24 @@ come with it). `serve_challenge.py` re-executes itself with that venv's python. 
 sources (nvcc and ninja on `PATH` for `pause_bench.py`; the serving study uses the venv's own nvcc).
 ```bash
 # serving: bring-up first (challenge kernels, graphs, UDP path, then vLLM 1.7B and the 2-layer 32B with the responder)
-python memory_challenges/serving/serve_challenge.py check
+python challenges/serving/serve_challenge.py check
 # remote verifier, on another node (Python >= 3.8, no packages): note its host and port
-python3 memory_challenges/serving/serve_verifier.py agent --bind 0.0.0.0 --port 47813 --max-seconds 18000
-python memory_challenges/serving/serve_challenge.py idle --remote HOST:47813            # as job 9562
-CRS_CARVEOUT=-1 python memory_challenges/serving/serve_challenge.py serve --remote HOST:47813   # as 9603 (~25 min)
-python memory_challenges/serving/serve_challenge.py serve --remote HOST:47813           # as job 9648 (carveout 100)
-python memory_challenges/serving/serve_challenge.py verify <JOB>_serve                  # on another H100
+python3 challenges/serving/serve_verifier.py agent --bind 0.0.0.0 --port 47813 --max-seconds 18000
+python challenges/serving/serve_challenge.py idle --remote HOST:47813            # as job 9562
+CRS_CARVEOUT=-1 python challenges/serving/serve_challenge.py serve --remote HOST:47813   # as 9603 (~25 min)
+python challenges/serving/serve_challenge.py serve --remote HOST:47813           # as job 9648 (carveout 100)
+python challenges/serving/serve_challenge.py verify <JOB>_serve                  # on another H100
 # pause mechanisms (main venv; the vLLM leg of check runs under <POE_VLLM_VENV>)
-python memory_challenges/serving/pause_bench.py check
-python memory_challenges/serving/pause_bench.py bench --n 120                            # as 9556 / 9641
-python memory_challenges/serving/pause_bench.py coop --n 120 --carveout 100              # as 9643
-python memory_challenges/serving/pause_bench.py twoproc --n 100                          # as 9559
-python memory_challenges/serving/pause_bench.py green --n 100                            # as 9558
-$POE_VLLM_VENV/bin/python memory_challenges/serving/pause_vllm.py pause --mechs armwait,graph,plain \
+python challenges/serving/pause_bench.py check
+python challenges/serving/pause_bench.py bench --n 120                            # as 9556 / 9641
+python challenges/serving/pause_bench.py coop --n 120 --carveout 100              # as 9643
+python challenges/serving/pause_bench.py twoproc --n 100                          # as 9559
+python challenges/serving/pause_bench.py green --n 100                            # as 9558
+$POE_VLLM_VENV/bin/python challenges/serving/pause_vllm.py pause --mechs armwait,graph,plain \
     --carveout 100                                                                        # as 9647
 # interruptible DeepGEMM: the suite, then vLLM with the patch (unpatched child leg first)
-$POE_VLLM_VENV/bin/python memory_challenges/serving/pause_bench.py dg                    # as 9676 (= check --suite dg)
-$POE_VLLM_VENV/bin/python memory_challenges/serving/pause_vllm.py pause --mechs armwait --carveout 100 \
+$POE_VLLM_VENV/bin/python challenges/serving/pause_bench.py dg                    # as 9676 (= check --suite dg)
+$POE_VLLM_VENV/bin/python challenges/serving/pause_vllm.py pause --mechs armwait --carveout 100 \
     --dgpatch 1 --skip_hold 1                                                             # as 9677
 ```
 - Keep `pause_vllm.py pause` at its default request counts (`--n_untraced 288 --n_traced 160`). In the release's smoke
@@ -406,20 +406,20 @@ $POE_VLLM_VENV/bin/python memory_challenges/serving/pause_vllm.py pause --mechs 
 
 Tables, on the CPU from the rows in git (seconds; numpy, and pandas for `serve_ab.py`):
 ```bash
-python memory_challenges/serving/serving_tables.py           # step mix, pooled pauses, position, profile, suite
-python memory_challenges/serving/serving_tables.py analysis  # serve_analyze's tables of 9562 / 9563 / 9603 / 9648
-python memory_challenges/serving/serve_ab.py 9603_serve 9648_serve
-python memory_challenges/serving/pause_table.py results/pause/9556_bench_B8.json results/pause/9641_bench_B8.json \
+python challenges/serving/serving_tables.py           # step mix, pooled pauses, position, profile, suite
+python challenges/serving/serving_tables.py analysis  # serve_analyze's tables of 9562 / 9563 / 9603 / 9648
+python challenges/serving/serve_ab.py 9603_serve 9648_serve
+python challenges/serving/pause_table.py results/pause/9556_bench_B8.json results/pause/9641_bench_B8.json \
     results/pause/9643_coop_B8.json results/pause/9569_coop_B8.json results/pause/9585_coop_B8.json \
     results/pause/9559_twoproc_B8.json results/pause/9558_green_B8.json results/pause/9647_vllm_pause.json
-python memory_challenges/serving/pause_phase.py results/pause/9641_bench_B8.csv results/pause/9647_vllm_pause.csv \
+python challenges/serving/pause_phase.py results/pause/9641_bench_B8.csv results/pause/9647_vllm_pause.csv \
     results/pause/9677_vllm_pause.csv
-python memory_challenges/serving/deepgemm_suite_table.py 9676
-python memory_challenges/serving/deepgemm_vllm_compare.py 9677 9647
-# with the release asset unpacked (tar -xzf serving.tar.gz -C memory_challenges/serving): the full analysis from the
+python challenges/serving/deepgemm_suite_table.py 9676
+python challenges/serving/deepgemm_vllm_compare.py 9677 9647
+# with the release asset unpacked (tar -xzf serving.tar.gz -C challenges/serving): the full analysis from the
 # raw records (rewrites summary.json, breakdown.csv; identical with numpy 2.3.5), and r3's stalls
-$POE_VLLM_VENV/bin/python memory_challenges/serving/serve_analyze.py 9562_idle 9563_serve 9603_serve 9648_serve
-python memory_challenges/serving/serving_tables.py r3
+$POE_VLLM_VENV/bin/python challenges/serving/serve_analyze.py 9562_idle 9563_serve 9603_serve 9648_serve
+python challenges/serving/serving_tables.py r3
 ```
 
 ## Files
@@ -498,7 +498,7 @@ files here are the bold revisions:
   comments and message strings).
 
 ## Release asset `serving`
-`serving.tar.gz` (~39 MB; 253 MB unpacked; `tar -xzf serving.tar.gz -C memory_challenges/serving`) adds under
+`serving.tar.gz` (~39 MB; 253 MB unpacked; `tar -xzf serving.tar.gz -C challenges/serving`) adds under
 `results/`:
 - `serve/9562_idle`, `9563_serve`, `9603_serve`, `9648_serve`: the verifier rows (`phase_*.jsonl`), the responder's
   dumps (`resp_*_log.u64`, `_cal.u64` calibration stamps, `_cta.u64` per-CTA start stamps), the step timelines

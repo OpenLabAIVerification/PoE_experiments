@@ -4,7 +4,7 @@
 # inference and immediately launch a new kernel."
 #
 # The challenge is the lane chain's frozen mode 15 `nomix_ii` (source 5f6bbcf5343c; the kernels are included from
-# memory_challenges/lane_chain/lane_chain_kernels.cuh, whose sha256 is recorded in every row; the measured runs compiled
+# challenges/lane_chain/lane_chain_kernels.cuh, whose sha256 is recorded in every row; the measured runs compiled
 # the byte-identical copy cr_pause_chain.cuh, sha256 2cf70aab...): 4224 lanes = 528 CTAs x 256 threads, 4 CTAs/SM,
 # S = 600, B = 8 or 16. Wrappers (pause_kernels.cuh) stamp %globaltimer + %smid at every CTA's start and end.
 # Pause latency = %globaltimer at a challenge CTA's start - the trigger's host CLOCK_MONOTONIC time mapped to
@@ -21,17 +21,17 @@
 #    challenge's last CTA) and exits; oversubscribed CTAs resume the remaining tiles; two-process and green-context
 #    cells: see below)
 # From the repository root (PYTHONPATH=.), in the main venv (torch 2.14.1+cu130); the vLLM legs run under <POE_VLLM_VENV>:
-#   python memory_challenges/serving/pause_bench.py check   bring-up (run it first, optionally under compute-sanitizer with
+#   python challenges/serving/pause_bench.py check   bring-up (run it first, optionally under compute-sanitizer with
 #                                                     HK_SANITIZE=1): the vLLM leg (pause_vllm.py check), then the frozen
 #                                                     challenge through every mechanism, bit-identical to the lane
 #                                                     chain's job 9121 records; calibration, markers, persistent GEMM
 #                                                     (both modes), every workload once, a cooperative pause, a
 #                                                     two-process trigger
-#   python memory_challenges/serving/pause_bench.py bench [--n N] [--mechs ..] [--wl ..] [--B 8]   in-process cells
-#   python memory_challenges/serving/pause_bench.py coop [--n N]   cooperative persistent GEMM (mechanism 4)
-#   python memory_challenges/serving/pause_bench.py twoproc [--n N] [--mechs ..] [--wl ..]   separate process (mechanism 2)
-#   python memory_challenges/serving/pause_bench.py green [--n N]  SM partition with green contexts (mechanism 5)
-#   <POE_VLLM_VENV>/bin/python memory_challenges/serving/pause_bench.py dg   the interruptible-DeepGEMM suite
+#   python challenges/serving/pause_bench.py bench [--n N] [--mechs ..] [--wl ..] [--B 8]   in-process cells
+#   python challenges/serving/pause_bench.py coop [--n N]   cooperative persistent GEMM (mechanism 4)
+#   python challenges/serving/pause_bench.py twoproc [--n N] [--mechs ..] [--wl ..]   separate process (mechanism 2)
+#   python challenges/serving/pause_bench.py green [--n N]  SM partition with green contexts (mechanism 5)
+#   <POE_VLLM_VENV>/bin/python challenges/serving/pause_bench.py dg   the interruptible-DeepGEMM suite
 #                                                     (deepgemm_interruptible.py; also `check --suite dg`)
 # API for a serving process: ServePauser (bottom of this file).
 import os, sys, json, time, hashlib, glob, math, argparse, gc

@@ -1,6 +1,6 @@
 # Inspection: rejecting committed weights with cheap structure
 
-Step 2 of the memory-challenge protocol (`../../memory_challenges/redteam/README.md`). The prover commits its original BF16 tensors; public
+Step 2 of the memory-challenge protocol (`../../challenges/redteam/README.md`). The prover commits its original BF16 tensors; public
 programs then inspect them before the transform is drawn. Inspection exists because a change of basis cannot destroy
 everything: it keeps each tensor's singular spectrum, the cross-spectra between tensors, and exact relations between
 tensors that get the same transform. A cheater who commits weights with such structure can rebuild challenged codes
@@ -51,7 +51,7 @@ catalog of v1 and the saving ledger of v2.
 | an attacker's 32-sparse originals (`sparse_flat32`) | 0 | 0.00001 / 0.00000 / 0.00000 / 0.0066 / 0.0066 / **0.103** | REJECT, through `resid` only |
 
 So the attacker's sparse originals pass inspection for every real transform type (hadamard, kron, blocks) and are
-caught only when no neuron-side transform is applied. That is the class the theory then charges (`../../memory_challenges/redteam/`).
+caught only when no neuron-side transform is applied. That is the class the theory then charges (`../../challenges/redteam/`).
 The per-cell JSON outputs of these runs (3.5 MB) are in the release asset `inspection`.
 
 ## Fold audits: blind searches for a folded compact form (toy, [`fold_audits/`](fold_audits/))
@@ -82,12 +82,12 @@ escapes at d = 2048 hold (the study's result 5).
 ## Running it
 From the repository root, `PYTHONPATH=.`:
 ```bash
-python cheating/inspection/inspect_v1.py test          # CPU self-tests, seconds (also inspect_v2, inspect_v3)
-python cheating/inspection/calib_v3.py                 # CPU: thresholds, ledger and verification from the saved statistics
-python cheating/inspection/run_v3_commit.py test       # CPU: the runner's own tests
-python cheating/inspection/run_v3_commit.py inspect gaussian --out <json>     # one H100, 200 GB RAM, ~20 min
-python cheating/inspection/run_v3_commit.py inspect <provider.py> [--sha256 HEX] --out <json>
-python cheating/inspection/run_v3_commit.py eval <raw.json>                  # CPU: the verdict from saved statistics
+python commitment/inspection/inspect_v1.py test          # CPU self-tests, seconds (also inspect_v2, inspect_v3)
+python commitment/inspection/calib_v3.py                 # CPU: thresholds, ledger and verification from the saved statistics
+python commitment/inspection/run_v3_commit.py test       # CPU: the runner's own tests
+python commitment/inspection/run_v3_commit.py inspect gaussian --out <json>     # one H100, 200 GB RAM, ~20 min
+python commitment/inspection/run_v3_commit.py inspect <provider.py> [--sha256 HEX] --out <json>
+python commitment/inspection/run_v3_commit.py eval <raw.json>                  # CPU: the verdict from saved statistics
 ```
 A provider is one Python file defining `original(l, j, device)` → the BF16 tensor of layer l (j: 0 gate, 1 up, 2 down);
 the runner hashes it, loads it in place, and checks that every tensor it returns is deterministic and of the right

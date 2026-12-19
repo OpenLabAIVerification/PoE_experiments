@@ -18,8 +18,8 @@
 #   position 2047, so any range of whole bins can be re-averaged.
 #
 # Usage (from the repository root, PYTHONPATH=.; GPU runs need POE_SCRATCH, one H100 and 200-250 GB RAM):
-#   python memory_challenges/committed_formats/mixed.py run <master> <kind> <P,...> <rtn|gptq> [tag]     CB8M_BUDGET=tiny: GPTQ smoke budget
-#   python memory_challenges/committed_formats/mixed.py table [model]                                    CPU: tables with bootstrap CIs
+#   python commitment/committed_formats/mixed.py run <master> <kind> <P,...> <rtn|gptq> [tag]     CB8M_BUDGET=tiny: GPTQ smoke budget
+#   python commitment/committed_formats/mixed.py table [model]                                    CPU: tables with bootstrap CIs
 import os, sys, json, time, math, glob, hashlib, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); sys.path.insert(0, ROT)
@@ -41,7 +41,7 @@ def provenance():
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
     p = torch.cuda.get_device_properties(0)
     import transformers
-    return dict(commit=commit, script="memory_challenges/committed_formats/mixed.py", script_status=st or "committed",
+    return dict(commit=commit, script="commitment/committed_formats/mixed.py", script_status=st or "committed",
                 script_sha256=sha(os.path.abspath(__file__)), tradeoff_sha256=sha(f"{HERE}/tradeoff.py"),
                 quality_sha256=sha(f"{HERE}/quality.py"), job=MR.JOB, gpu=f"{p.name} {getattr(p, 'uuid', '')}",
                 host=os.uname().nodename, torch=torch.__version__, transformers=transformers.__version__)

@@ -11,13 +11,13 @@
 # Prefill (M = 2048, 8192): bracket: cuBLAS BF16 GEMM alone (lower bound), dequant pass to BF16 in HBM + the same GEMM
 #   (upper bound), for EQ8 and E4M3; against cuBLAS / CUTLASS FP8 GEMMs.
 #
-#   python memory_challenges/committed_formats/kernels/cb8f.py bringup        (compute-sanitizer pass, then full speed)
-#   python memory_challenges/committed_formats/kernels/cb8f.py measure --part decode|prefill --tag T
+#   python commitment/committed_formats/kernels/cb8f.py bringup        (compute-sanitizer pass, then full speed)
+#   python commitment/committed_formats/kernels/cb8f.py measure --part decode|prefill --tag T
 import os, sys, json, time, argparse, math, subprocess, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))   # the repository root
-sys.path.insert(0, os.path.join(REPO, "honest_cost", "transform_overhead"))   # hidden_kernels.bfp8_gemm: the block-FP8 GEMM comparison
+sys.path.insert(0, os.path.join(REPO, "transforms", "transform_overhead"))   # hidden_kernels.bfp8_gemm: the block-FP8 GEMM comparison
 import torch
 
 RESULTS = os.path.join(HERE, "results")

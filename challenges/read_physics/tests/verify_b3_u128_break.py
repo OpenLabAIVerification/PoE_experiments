@@ -5,7 +5,7 @@
 # tree configurations (rblock 128 / 256 / 32 with final_n 1024 / 1024 / 32: n = 1023..1025, 4096/4097, 16384/16385,
 # 524288/524289 = three tree levels), reduce4 group tails cnt = 1..4, extreme seeds, both check modes, in-place data
 # changes between launches (no caching), repeated launches, and the real Qwen3-32B table with S = None and many S.
-#   python memory_challenges/read_physics/tests/verify_b3_u128_break.py
+#   python challenges/read_physics/tests/verify_b3_u128_break.py
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))   # read_physics/
 import numpy as np

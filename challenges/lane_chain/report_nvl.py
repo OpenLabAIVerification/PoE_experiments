@@ -1,6 +1,6 @@
 """Every number of the README section "H100 NVL update" from the JSON rows (CPU, instant).
 
-  python memory_challenges/lane_chain/report_nvl.py
+  python challenges/lane_chain/report_nvl.py
 
 Rows: results/lane_chain/nvl87_s9.json (the published design, `measure --stage 9`, unchanged code), nvl_slices.json
 (`nvl_slices.py sweep`), nvl_lean.json (`nvl_lean.py sweep`). Percentages are of the H100 NVL's advertised 3.9 TB/s.

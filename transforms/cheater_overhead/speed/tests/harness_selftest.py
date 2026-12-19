@@ -1,5 +1,5 @@
 # Harness self-test of the interleaved path (run_cell with two resident kernels), torch kernels only.
-# From the repository root: PYTHONPATH=. POE_SCRATCH=<POE_SCRATCH> python cheating/overhead/speed/tests/harness_selftest.py
+# From the repository root: PYTHONPATH=. POE_SCRATCH=<POE_SCRATCH> python transforms/cheater_overhead/speed/tests/harness_selftest.py
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import decode_harness as H

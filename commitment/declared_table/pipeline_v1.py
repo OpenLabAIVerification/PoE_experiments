@@ -12,9 +12,9 @@ Online: g = online((x Q) gate'^T, U_gate), u = online((x Q) up'^T, U_up), h = si
 Plain torch only.
 
 Usage (from the repository root, PYTHONPATH=.):
-  CPU, small shapes:  OMP_NUM_THREADS=2 python memory_challenges/declared_table/pipeline_v1.py cpu
+  CPU, small shapes:  OMP_NUM_THREADS=2 python commitment/declared_table/pipeline_v1.py cpu
   GPU, full size, layer 0 per type (torch only, 64 GB RAM):
-    python memory_challenges/declared_table/pipeline_v1.py gpu
+    python commitment/declared_table/pipeline_v1.py gpu
 """
 import os, sys, json, math, time, argparse
 HERE = os.path.dirname(os.path.abspath(__file__))

@@ -59,7 +59,7 @@ analysis notebook also covers the other sizes, gpt-oss with pinned routing, and 
 high-precision setting is the one that answers the question; the low-precision one is the earlier, harder variant.
 
 **Caveats:** one Haar draw per row (three for 0.6B and 1.7B in the diagnosis); KL on 16 × 2048 tokens; FP8 GPTQ uses
-dampening 0.01 (Qwen publishes no GPTQ recipe). Detectability of the same honest models: `../../cheating/detectability/`.
+dampening 0.01 (Qwen publishes no GPTQ recipe). Detectability of the same honest models: `../../transforms/detectability/`.
 
 ## Files
 | Path | What |
@@ -79,7 +79,7 @@ datasets are downloaded on first use; then `HF_HUB_OFFLINE=1`). One H100 80 GB p
 python common/master_rotation.py rtn Qwen/Qwen3-8B-FP8              # units: rtn, gptq, haar_gptq, pin
 python common/master_rotation.py haar_gptq RedHatAI/Qwen3-8B-quantized.w4a16
 python common/fp4a8.py haar_gptq Qwen/Qwen3-8B                      # units: rtn, gptq, haar_gptq
-python honest_cost/quality_residual_rotation/master_diagnose.py RedHatAI/Qwen3-1.7B-quantized.w4a16
+python transforms/quality_residual_rotation/master_diagnose.py RedHatAI/Qwen3-1.7B-quantized.w4a16
 ```
 | Model | CPU RAM per job | Minutes for units rtn / gptq / haar_gptq |
 |---|---|---|
@@ -89,8 +89,8 @@ python honest_cost/quality_residual_rotation/master_diagnose.py RedHatAI/Qwen3-1
 | Qwen3-32B | 400 GB | 35 / 45 / 55 |
 
 - Rows already in a results file are skipped, so a job can simply be rerun.
-- Environment: `MASTER_OUT_DIR` (default `honest_cost/quality_residual_rotation/results/high_precision`), `MASTER_M2_OUT_DIR`
-  (default `cheating/detectability/results/high_precision`), `MASTER_SAVE=0` keeps no checkpoints, `MASTER_ROPE_AB=1` also logs
+- Environment: `MASTER_OUT_DIR` (default `transforms/quality_residual_rotation/results/high_precision`), `MASTER_M2_OUT_DIR`
+  (default `transforms/detectability/results/high_precision`), `MASTER_SAVE=0` keeps no checkpoints, `MASTER_ROPE_AB=1` also logs
   each row's KL under the first run's GPU-computed RoPE (the RoPE-fix rerun ran with `MASTER_SAVE=0 MASTER_ROPE_AB=1`
   into `results/high_precision/rope_rerun`).
 - The `haar_gptq` unit keeps its quantised checkpoints in `results/high_precision/checkpoints/` (not in git): the honest

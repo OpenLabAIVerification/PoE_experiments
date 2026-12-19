@@ -1,8 +1,8 @@
 # pk8 (2026-11-14 17:45 CET): format PK4 unchanged (description in pk4.py), decoder
 # pk8_kernels.cu = pk8's p7_decode with CTAs of 16 warps (2 CTAs = 32 warps per SM; pk8: 3 x 8 = 24). Notes: README.md.
 #
-#   python memory_challenges/committed_formats/packed/pk8.py bringup
-#   python memory_challenges/committed_formats/packed/pk8.py measure --part lossless|decode|prefill|overlap --tag T
+#   python commitment/committed_formats/packed/pk8.py bringup
+#   python commitment/committed_formats/packed/pk8.py measure --part lossless|decode|prefill|overlap --tag T
 import os, sys, json, time, argparse, subprocess, re
 import numpy as np
 

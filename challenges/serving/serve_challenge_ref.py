@@ -1,5 +1,5 @@
 # serve_challenge_ref (cr_serve_ref in the result rows): host reference of the mode-15 challenge, copied VERBATIM from the
-# lane chain's cr_chain.py (frozen, sha256 a7bf2dd20c34...; public as memory_challenges/lane_chain/lane_chain.py) on
+# lane chain's cr_chain.py (frozen, sha256 a7bf2dd20c34...; public as challenges/lane_chain/lane_chain.py) on
 # 2026-12-06 (lines 47-64 constants, 327-366 mix64/umulhi/keys, 367-395 blake3_many, 455-464 response_ref and
 # sample_lanes, 493-629 e4m3 tables, fp16/mix keys, stream_compressions, replay_top and TOP_TOL). Nothing below the
 # marker line is edited; only this header and the imports are new.

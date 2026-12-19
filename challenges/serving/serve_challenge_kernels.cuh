@@ -1,10 +1,10 @@
 // serve_challenge copy of the lane chain's kernels (cr_chain_kernels.cuh of the frozen source 5f6bbcf5343c, file sha256
-// 2cf70aabfb8d; public as memory_challenges/lane_chain/lane_chain_kernels.cuh), verbatim except three
+// 2cf70aabfb8d; public as challenges/lane_chain/lane_chain_kernels.cuh), verbatim except three
 // qualifier lines: cc_chain, cc_b3_leaf and cc_b3_tree are __device__ __forceinline__ functions here instead of
 // __global__ kernels, so that serve_challenge's wrapper kernels (same launch bounds) can read the challenge key from
 // device memory (one CUDA graph per B, relaunched with a fresh nonce) and stamp %globaltimer per CTA (diff: README.md),
 // and comments.
-// lane chain kernels: a lane-chained memory challenge (design: memory_challenges/lane_chain/README.md). Every warp is an
+// lane chain kernels: a lane-chained memory challenge (design: challenges/lane_chain/README.md). Every warp is an
 // independent lane; there is no barrier across warps (a CTA syncs once at the start to fill its digest-key table in shared memory).
 // The region is NBLK blocks of 128 B; a step reads B blocks (8 threads per block, one 16-B load each, so B/4 loads per
 // thread), and the block index is the multiply-high of a 64-bit hash with NBLK (in range by construction; still checked,

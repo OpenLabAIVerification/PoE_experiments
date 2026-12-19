@@ -13,10 +13,10 @@
 #            per thread (R) are reduced step by step; bandwidth against active warps and bytes in flight
 #            (active warps x 128 B x units in flight per warp, units per warp = R x 32 / T).
 # From the repository root (PYTHONPATH=.; one H100 80GB; no model needed, the region is filler):
-#   python memory_challenges/read_physics/volume_sweep.py check     bring-up (optionally first under compute-sanitizer):
+#   python challenges/read_physics/volume_sweep.py check     bring-up (optionally first under compute-sanitizer):
 #                                                 a 256 MiB table, every configuration of both sweeps at small S,
 #                                                 responses against core_ro.reference, error flags
-#   python memory_challenges/read_physics/volume_sweep.py measure   both sweeps on the full region:
+#   python challenges/read_physics/volume_sweep.py measure   both sweeps on the full region:
 #                                                 results/volume_sweep/<job>.csv (one row per launch), <job>.json
 #                                                 (summary), <job>.png (the two curves); plot_volume_sweep.py redraws
 #                                                 sweep 2 against warps per SM and prints the README's numbers

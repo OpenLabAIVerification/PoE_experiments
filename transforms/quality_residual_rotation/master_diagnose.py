@@ -11,7 +11,7 @@
 # and the master's outlier map per layer (2 chunks): residual stream max |h| and its dimension, the share of the
 # down_proj input's energy in its top channel (the Hessian's top diagonal entry over its trace), norm-gain spread.
 # Results: results/high_precision/diag/. Needs the haar_gptq_full checkpoints of common/master_rotation.py (unit haar_gptq).
-# Usage (from the repository root, PYTHONPATH=., POE_SCRATCH set): python honest_cost/quality_residual_rotation/master_diagnose.py <published repo>
+# Usage (from the repository root, PYTHONPATH=., POE_SCRATCH set): python transforms/quality_residual_rotation/master_diagnose.py <published repo>
 import os, sys, json, time, shutil
 import torch, torch.nn as nn
 from common import master_rotation as mr

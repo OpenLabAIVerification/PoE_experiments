@@ -1,5 +1,5 @@
 # Independent verifier's test of bfp8_blockhaar_b code v9 (hash 3f1836ff6865): the SiLU-rule fix in kernels R and RC2.
-# VALID inputs only; no module edits. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# VALID inputs only; no module edits. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_bfp8_blockhaar_b_v9 --models 8B [--part main|controls]
 # part main (b256 default dispatch and b256@path=r, many M around the D / SCB / R / RC2 boundaries), per (variant, M):
 #  1. three fresh inputs A (randn), B (randn), C (structured: up scaled per (token, block) by 2^k, k in [-8, 4], ~5 % zero

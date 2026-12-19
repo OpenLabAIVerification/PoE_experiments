@@ -13,8 +13,8 @@
 # used verbatim on plain register arrays. The numpy reference is checked against every official BLAKE3 test vector
 # (keyed_hash, 0 ... 102400-byte inputs, multi-chunk trees included; common/blake3_test_vectors.json).
 # From the repository root (PYTHONPATH=., POE_MODEL_CACHE set; one H100 80GB):
-#   python memory_challenges/read_physics/core_b3.py check     bring-up: test vectors, synthetic tables, every kernel
-#   python memory_challenges/read_physics/core_b3.py measure   real Qwen3-32B weights: verify, explore, final (with NH)
+#   python challenges/read_physics/core_b3.py check     bring-up: test vectors, synthetic tables, every kernel
+#   python challenges/read_physics/core_b3.py measure   real Qwen3-32B weights: verify, explore, final (with NH)
 import os, sys, json, time, hashlib, glob
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np

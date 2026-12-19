@@ -1,6 +1,6 @@
 #!/bin/bash
 # Double-check of the hardware_rounding_error_predictor emulator on this software stack (see the M2 validation section
-# of honest_cost/quality_residual_rotation/low_precision.ipynb): Qwen3-4B's layer-20 FFN block on 256 WikiText tokens, on one H100.
+# of transforms/quality_residual_rotation/low_precision.ipynb): Qwen3-4B's layer-20 FFN block on 256 WikiText tokens, on one H100.
 #   1. the repo's ffn_chain_test.py: capture with HF transformers -> CUTLASS ground truth -> CPU emulator (CUTLASS target)
 #   2. naive_cublas.py: the emulator against cuBLAS as HF and M2 call it, no dispatch catalog, with the kernels cuBLAS picks
 #   3. splitk_search.py: which split-K structure reproduces cuBLAS's split-K kernels

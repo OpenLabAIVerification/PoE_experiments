@@ -10,7 +10,7 @@ Qwen3-8B are hold-outs. A check that fails a hold-out is widened to the envelope
 Ledger (v2_inspection.md section 4): S_K = (1/N) sum of the top ceil(f_K N) per-tensor savings / 8 (per neuron under
 resid), f_K from model.py for the type, challenge and margin; pass iff S_L + S_W + S_X + S_D <= 0.1% at 5%.
 
-  python cheating/inspection/calib_v2.py    -> v2_thresholds.json, v2_verdicts.json, v2_ledger.json and printed tables
+  python commitment/inspection/calib_v2.py    -> v2_thresholds.json, v2_verdicts.json, v2_ledger.json and printed tables
 """
 import json
 import math

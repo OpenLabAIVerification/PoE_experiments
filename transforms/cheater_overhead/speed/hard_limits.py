@@ -5,7 +5,7 @@ Written 2026-11-18, 21:10-22:00 CET, before any kernel was measured. CPU only, n
 Rule: charge the cheater only what it cannot avoid, each at peak rate with perfect overlap; count every byte and op.
 Labels in comments: [M] measured (limits.json / PRINCIPLES_v7), [S] H100 SXM spec at 1.98 GHz, [D] derived, [A] assumed.
 
-Usage: python cheating/overhead/speed/hard_limits.py   -> writes results/hard_limits.json and prints a table.
+Usage: python transforms/cheater_overhead/speed/hard_limits.py   -> writes results/hard_limits.json and prints a table.
 """
 import json
 import os

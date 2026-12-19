@@ -1,7 +1,7 @@
 # serve_analyze (cr_serve_bench_analyze in the private tree): tables from serve_challenge runs (CPU only). Joins every
 # verifier row (phase_XX_<where>.jsonl) with the responder's log row (same phase and seq) and the GPU stamps; host and GPU clocks are tied by the responder's
 # calibration stamps (offset = host - %globaltimer, bounded by [A - G, C - G] per stamp, linear fit over the run).
-#   python memory_challenges/serving/serve_analyze.py RUN [RUN ...]   writes results/serve/<RUN>/breakdown.csv and
+#   python challenges/serving/serve_analyze.py RUN [RUN ...]   writes results/serve/<RUN>/breakdown.csv and
 #   summary.json and prints the tables (analysis.txt); needs the raw records of the release asset `serving`. The kernel
 #   trace may be the full Kineto export (trace_<pid>.json) or the kernel events only, gzipped (trace_<pid>.json.gz, as
 #   in the asset).

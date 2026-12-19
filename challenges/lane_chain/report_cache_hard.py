@@ -1,7 +1,7 @@
 # cache_hard analysis (CPU only; reads the saved JSON of cache_hard.py measure in results/cache_hard/): tables of time
 # relative to Stage 2a, the load time, w per eviction target, and the summary figure; writes report_<jobs>.txt and
 # summary_<jobs>.png next to the rows. Kept outside the module's source hash on purpose (was results/cr_table/report.py).
-#   python memory_challenges/lane_chain/report_cache_hard.py TAG [TAG ...]      (e.g. 9114_step13 9115_step2)
+#   python challenges/lane_chain/report_cache_hard.py TAG [TAG ...]      (e.g. 9114_step13 9115_step2)
 import os, sys, json
 import numpy as np
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results", "cache_hard")

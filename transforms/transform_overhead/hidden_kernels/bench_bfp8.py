@@ -1,6 +1,6 @@
 # Check and time one block-FP8 transform-kernel module (separate-kernel setting, see README.md) against the exact
 # reference, every RELEASED baseline (timed in the same job, interleaved) and the floor model. Run from
-# honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m hidden_kernels.bench_bfp8 MODULE [--variants a,b] [--models 8B,32B]
 #       [--Ms 1,8,16,64,256,2048,8192] [--check-Ms ...] [--check-only | --no-check] [--tag TAG] [--no-released]
 #   ... bench_bfp8 MODULE --bringup [--variants ..] [--models ..]   recommended first run of new or changed code: staged

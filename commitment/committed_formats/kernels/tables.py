@@ -1,5 +1,5 @@
 # Tables of the codebook kernels (README.md) from results/decode.jsonl and results/prefill.jsonl (CPU only, standard library).
-#   python memory_challenges/committed_formats/kernels/tables.py [--dtags v4,v4r,v5] [--ptags v4,v1]
+#   python commitment/committed_formats/kernels/tables.py [--dtags v4,v4r,v5] [--ptags v4,v1]
 # Decode: per (shape, M, kernel) the median over the runs (tags); per family the variant with the lowest median.
 import json, os, argparse, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__))

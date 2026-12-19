@@ -1,6 +1,6 @@
 # Job driver of the core module (from the repository root, PYTHONPATH=.):
-#   python memory_challenges/read_physics/core_run.py check_small            check-only on small synthetic tensors (few rows)
-#   python memory_challenges/read_physics/core_run.py measure [plan]         real weights: all-row checks, then the timed variants
+#   python challenges/read_physics/core_run.py check_small            check-only on small synthetic tensors (few rows)
+#   python challenges/read_physics/core_run.py measure [plan]         real weights: all-row checks, then the timed variants
 import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np

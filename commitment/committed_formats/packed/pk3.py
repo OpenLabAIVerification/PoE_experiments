@@ -24,16 +24,16 @@
 # Kernels (pk3_kernels.cu): pk_gemv (MODE 0 packed: decode in registers + mma.sync BF16; MODE 1 u8 twin: the same kernel
 # reading plain E4M3 bytes in the same lane order), pk_decode (packed -> row-major E4M3 codes in HBM).
 #
-#   python memory_challenges/committed_formats/packed/pk3.py bringup     (compute-sanitizer pass, then full speed)
-#   python memory_challenges/committed_formats/packed/pk3.py measure --part size|lossless|decode|gemv|prefill --tag T
+#   python commitment/committed_formats/packed/pk3.py bringup     (compute-sanitizer pass, then full speed)
+#   python commitment/committed_formats/packed/pk3.py measure --part size|lossless|decode|gemv|prefill --tag T
 import os, sys, json, time, argparse, math, subprocess, re, heapq
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", "..", ".."))   # the repository root
-sys.path.insert(0, os.path.join(REPO, "honest_cost", "transform_overhead"))   # hidden_kernels.bfp8_gemm: the block-FP8 GEMM comparison
+sys.path.insert(0, os.path.join(REPO, "transforms", "transform_overhead"))   # hidden_kernels.bfp8_gemm: the block-FP8 GEMM comparison
 
-# the declared table block256_v1 (memory_challenges/declared_table): <POE_DECLARED_DIR>/block256_v1
+# the declared table block256_v1 (commitment/declared_table): <POE_DECLARED_DIR>/block256_v1
 DATA = os.path.join(os.environ["POE_DECLARED_DIR"], "block256_v1") if os.environ.get("POE_DECLARED_DIR") else None
 RESULTS = os.path.join(HERE, "results")
 JOB = os.environ.get("SLURM_JOB_ID", "local")

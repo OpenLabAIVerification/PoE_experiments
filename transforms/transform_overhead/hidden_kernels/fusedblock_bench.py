@@ -1,6 +1,6 @@
 """Shared same-job benchmark for the fused decode modules (gate/up FP8 GEMM + hidden transform, see README.md).
 
-GPU entry point (from honest_cost/transform_overhead/, PYTHONPATH=<repo root>):
+GPU entry point (from transforms/transform_overhead/, PYTHONPATH=<repo root>):
   python -m hidden_kernels.fusedblock_bench MODULE [--variants a,b|all] [--models 32B]
       [--Ms 1,8,16,64] [--check-Ms 1,3,8,37,64,129,256] [--check-only | --no-check] [--tag TAG]
 

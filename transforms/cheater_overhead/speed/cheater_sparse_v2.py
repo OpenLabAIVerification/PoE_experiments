@@ -14,8 +14,8 @@
 #   esc     uint8 per-lane streams of the declared bytes of ESC codes (u32 words, each stream padded to 4 bytes)
 #   escoff  int32 [L][R/16][512]: word offset of each (logical warp, lane) stream
 # Usage (from the repository root, PYTHONPATH=., POE_SCRATCH set; one H100):
-#   python cheating/overhead/speed/cheater_sparse_v2.py check [--sets sparse_resid]   bring-up: small, then full size
-#   python cheating/overhead/speed/cheater_sparse_v2.py bench --set S [--fs ..] [--Ms ..]   development timing (CUDA graph, events)
+#   python transforms/cheater_overhead/speed/cheater_sparse_v2.py check [--sets sparse_resid]   bring-up: small, then full size
+#   python transforms/cheater_overhead/speed/cheater_sparse_v2.py bench --set S [--fs ..] [--Ms ..]   development timing (CUDA graph, events)
 import os, sys, json, math, time, hashlib, argparse
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 import numpy as np

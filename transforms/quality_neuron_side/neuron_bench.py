@@ -7,7 +7,7 @@
 # Per-question correctness is saved for paired comparisons between configurations.
 #
 # Usage (from the repository root, PYTHONPATH=., POE_SCRATCH set; one configuration per run):
-#   python honest_cost/quality_neuron_side/neuron_bench.py run <master repo> <config> [--limit N] [--budget full|small|tiny] [--tag T]
+#   python transforms/quality_neuron_side/neuron_bench.py run <master repo> <config> [--limit N] [--budget full|small|tiny] [--tag T]
 #     config: master | unrot | resid:<residual seed> | <kind>:<residual seed>:<neuron seed>, kind one of NEURON_KINDS
 #             (hadamard; kron, labelled FlatQuant in the figures; block32, block128, block256)
 #     --limit: lm-eval's per-task document limit (smoke runs); the full run uses every document
@@ -58,7 +58,7 @@ def run(master, config, limit, budget_name, tag):
     if any(r["config"] == config for r in (MR.read_jsonl(rows_path) if os.path.exists(rows_path) else [])):
         print(f"{config} already logged in {rows_path}; nothing to do"); return
     os.makedirs(f"{OUT}/rows", exist_ok=True); os.makedirs(f"{OUT}/samples", exist_ok=True); MR.need_scratch()
-    prov = NQ.provenance(); prov["script"] = "honest_cost/quality_neuron_side/neuron_bench.py (model code: common/neuron_quality.py)"
+    prov = NQ.provenance(); prov["script"] = "transforms/quality_neuron_side/neuron_bench.py (model code: common/neuron_quality.py)"
     prov["bench_dirty"] = bool(subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "status", "--porcelain", "neuron_bench.py"],
                                               capture_output=True, text=True).stdout.strip())
     budget = NQ.BUDGETS[budget_name]

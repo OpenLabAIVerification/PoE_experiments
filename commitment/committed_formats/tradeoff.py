@@ -28,10 +28,10 @@
 # 1 - (H_codes + H_scales) / (8 + scale bits), H_codes the best context except "tile" (uncharged), per weight.
 #
 # Usage (from the repository root, PYTHONPATH=.; GPU runs need POE_SCRATCH, one H100 and 200-250 GB RAM):
-#   python memory_challenges/committed_formats/tradeoff.py rows <master> <kind> <scopes> <grans> <alphas> [e4m3] [tag]
-#   python memory_challenges/committed_formats/tradeoff.py gptq <master> <kind> <scope:gran:a>,... [e4m3] [tag]
-#   python memory_challenges/committed_formats/tradeoff.py selftest            CPU
-#   python memory_challenges/committed_formats/tradeoff.py table [model]       CPU: tables with bootstrap CIs, results/tradeoff.json
+#   python commitment/committed_formats/tradeoff.py rows <master> <kind> <scopes> <grans> <alphas> [e4m3] [tag]
+#   python commitment/committed_formats/tradeoff.py gptq <master> <kind> <scope:gran:a>,... [e4m3] [tag]
+#   python commitment/committed_formats/tradeoff.py selftest            CPU
+#   python commitment/committed_formats/tradeoff.py table [model]       CPU: tables with bootstrap CIs, results/tradeoff.json
 import os, sys, json, time, math, glob, hashlib, subprocess, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROT = os.path.dirname(HERE)
 sys.path.insert(0, HERE); sys.path.insert(0, ROT)
@@ -185,7 +185,7 @@ def provenance():
                         capture_output=True, text=True).stdout.strip()
     sha = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
     p = torch.cuda.get_device_properties(0)
-    return dict(commit=commit, script="memory_challenges/committed_formats/tradeoff.py", script_status=st or "committed",
+    return dict(commit=commit, script="commitment/committed_formats/tradeoff.py", script_status=st or "committed",
                 script_sha256=sha(os.path.abspath(__file__)), quality_sha256=sha(f"{HERE}/quality.py"), job=MR.JOB,
                 gpu=f"{p.name} {getattr(p, 'uuid', '')}", host=os.uname().nodename, torch=torch.__version__)
 
@@ -618,7 +618,7 @@ if __name__ == "__main__":
     if cmd == "selftest": selftest()
     elif cmd == "table": table(*sys.argv[2:3])
     elif cmd == "gptq":
-        # python memory_challenges/committed_formats/tradeoff.py gptq <master> <kind> <scope:gran:a>,... [e4m3] [tag]
+        # python commitment/committed_formats/tradeoff.py gptq <master> <kind> <scope:gran:a>,... [e4m3] [tag]
         master, kind, pts = sys.argv[2:5]; rest = sys.argv[5:]
         e4 = "e4m3" in rest; rest = [x for x in rest if x != "e4m3"]; tag = rest[0] if rest else ""
         P = []

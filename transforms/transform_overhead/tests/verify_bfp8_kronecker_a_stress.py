@@ -1,5 +1,5 @@
 # Independent verifier's stress test of bfp8_kronecker_a (default variant "kron" only, VALID inputs only).
-# Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_bfp8_kronecker_a_stress [--models 8B,32B] [--Ms ..] [--reps R]
 # Per (model, M), one st per model shared by every M:
 #  1. fresh structured random inputs A, B, C (randn; every token scaled by 2^k, k in [-10, 6]; one all-zero token and

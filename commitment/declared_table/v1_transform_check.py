@@ -9,7 +9,7 @@ Per type, at the pipeline's small CPU shapes, in float64:
      declared up codes and the RTN codes predicted from the declared gate codes, through M (v1) or directly (v0, shared
      U). An estimate for that predictor (an entropy, not a codec), not a bound on any predictor.
 Imports only the pipeline's step functions (plain torch, no kernel is compiled or run). Demo seeds only.
-Run from the repository root:  PYTHONPATH=. OMP_NUM_THREADS=2 python memory_challenges/declared_table/v1_transform_check.py
+Run from the repository root:  PYTHONPATH=. OMP_NUM_THREADS=2 python commitment/declared_table/v1_transform_check.py
 """
 import os, sys, json, math
 os.environ["CUDA_VISIBLE_DEVICES"] = ""

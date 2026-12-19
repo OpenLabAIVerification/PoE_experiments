@@ -1,5 +1,5 @@
 # Verifier's stress test of bfp8_baseline (released set + auto), VALID inputs only (independent review, 2026-11-04).
-# Never edits the module. Run from honest_cost/transform_overhead/ (PYTHONPATH=<repo root>):
+# Never edits the module. Run from transforms/transform_overhead/ (PYTHONPATH=<repo root>):
 #   python -m tests.verify_bfp8_baseline_stress [--models 8B,32B] [--quick]
 # Every call gets fresh random inputs; outputs are compared with common_bfp8.reference + common_bfp8.quant_groups:
 #   - no NaN left in h8 / hs (everything written);

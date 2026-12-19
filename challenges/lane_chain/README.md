@@ -39,7 +39,7 @@ cheater has been run against the lane chain yet; the honest side and the verifie
 - **Scope: finite-E4M3 regions only.** Every number above was measured on filler that holds only finite E4M3 bytes.
   The op reads each byte as an E4M3 value, and bytes 0x7F and 0xFF are NaN: on a region containing them the GPU's
   outputs turn NaN and the host check fails. Committed E4M3 weights never contain them, but the 8-bit decode codebook
-  (`../committed_formats/`) and packed streams use all 256 byte values. Running mode 15 on such a table needs a mapping
+  (`../../commitment/committed_formats/`) and packed streams use all 256 byte values. Running mode 15 on such a table needs a mapping
   of all 256 bytes to finite operands, checked against the host reference, and the replay and timing measurements
   repeated on that format; not done.
 
@@ -505,27 +505,27 @@ round and permutation in both kernel files are Pearl Research Labs' CUDA code (I
 From the repository root with `PYTHONPATH=.`, on one H100 80 GB (the measurements allocate the 50.3 GB region; the
 checks a 4.5 GiB one). No model or declared table is needed: the region is seeded filler.
 ```bash
-python memory_challenges/lane_chain/lane_chain.py check                       # every mode against the host replay
-python memory_challenges/lane_chain/lane_chain.py measure --stage 9           # the final design, S = 600, B = 8 and 16
-python memory_challenges/lane_chain/lane_chain.py measure --stage 9 --verify-only   # the same challenges, on a second GPU
-python memory_challenges/lane_chain/lane_chain.py compare7 <job>_s9 <job2>_s9_verify # prover vs verifier records (CPU)
-python memory_challenges/lane_chain/lane_chain.py measure --stage 1           # ... --stage 8: the earlier steps
-python memory_challenges/lane_chain/cache_hard.py check
-python memory_challenges/lane_chain/cache_hard.py measure --step 13           # steps 0, 1, 3
-python memory_challenges/lane_chain/cache_hard.py measure --step 2
+python challenges/lane_chain/lane_chain.py check                       # every mode against the host replay
+python challenges/lane_chain/lane_chain.py measure --stage 9           # the final design, S = 600, B = 8 and 16
+python challenges/lane_chain/lane_chain.py measure --stage 9 --verify-only   # the same challenges, on a second GPU
+python challenges/lane_chain/lane_chain.py compare7 <job>_s9 <job2>_s9_verify # prover vs verifier records (CPU)
+python challenges/lane_chain/lane_chain.py measure --stage 1           # ... --stage 8: the earlier steps
+python challenges/lane_chain/cache_hard.py check
+python challenges/lane_chain/cache_hard.py measure --step 13           # steps 0, 1, 3
+python challenges/lane_chain/cache_hard.py measure --step 2
 # CPU only, from the shipped rows:
-python memory_challenges/lane_chain/report_lane_chain.py
-python memory_challenges/lane_chain/report_cache_hard.py 9114_step13 9115_step2
-python memory_challenges/lane_chain/lane_chain.py compare7 9121_s9 9122_s9_verify
-python memory_challenges/lane_chain/lane_chain.py replot 9020_s1 9042_s2
-python memory_challenges/lane_chain/plot_followups.py
-python memory_challenges/lane_chain/digest_strength.py; python memory_challenges/lane_chain/digest_strength_percol.py
-python memory_challenges/lane_chain/report_nvl.py                            # the H100 NVL section
+python challenges/lane_chain/report_lane_chain.py
+python challenges/lane_chain/report_cache_hard.py 9114_step13 9115_step2
+python challenges/lane_chain/lane_chain.py compare7 9121_s9 9122_s9_verify
+python challenges/lane_chain/lane_chain.py replot 9020_s1 9042_s2
+python challenges/lane_chain/plot_followups.py
+python challenges/lane_chain/digest_strength.py; python challenges/lane_chain/digest_strength_percol.py
+python challenges/lane_chain/report_nvl.py                            # the H100 NVL section
 # H100 NVL update (the sweeps allocate 82.125 GiB: an H100 NVL 94 GB; the checks a 4.5 GiB region):
-python memory_challenges/lane_chain/nvl_slices.py check                      # option G, modes 1 and 15
-python memory_challenges/lane_chain/nvl_slices.py sweep <out>.json
-python memory_challenges/lane_chain/nvl_lean.py check                        # modes 20, 21 bit for bit vs 1, 15
-python memory_challenges/lane_chain/nvl_lean.py sweep <out>.json
+python challenges/lane_chain/nvl_slices.py check                      # option G, modes 1 and 15
+python challenges/lane_chain/nvl_slices.py sweep <out>.json
+python challenges/lane_chain/nvl_lean.py check                        # modes 20, 21 bit for bit vs 1, 15
+python challenges/lane_chain/nvl_lean.py sweep <out>.json
 ```
 - Output files are tagged with `SLURM_JOB_ID` if set, else `local` (`results/lane_chain/local_s9.json` and so on);
   `--no-power` skips the power windows. `measure --stage 9` takes about 10 s after the build, `check` about 20 s.
@@ -588,7 +588,7 @@ The rows record the sha256 of the sources each job ran (`cr_chain_hash`, `cr_tab
   `e10.py` of a working copy and differ only in the module import, the docstrings and usage strings. In the three rows
   the GPU's UUID is replaced by `GPU-10`; nothing else changed.
 ## Release asset `lane_chain`
-`lane_chain.tar.gz`, unpacked with `tar -xzf lane_chain.tar.gz -C memory_challenges/lane_chain` (4.9 MB, 58 files):
+`lane_chain.tar.gz`, unpacked with `tar -xzf lane_chain.tar.gz -C challenges/lane_chain` (4.9 MB, 58 files):
 `results/lane_chain/*.csv` (one row per timed launch, every job), the per-job figures (`9020_s1.png` … `9109_s7.png`),
 the bring-up and measurement logs (`check1.txt` … `check11.txt`, `measure_*.txt`); `results/cache_hard/*.csv`, its logs
 and the summary figures of the first source and the repeats. The logs are the jobs' output without the cluster
