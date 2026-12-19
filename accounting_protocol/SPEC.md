@@ -298,7 +298,7 @@ pending. The emulation places one after every GEMM piece and every KV write; the
 attention. Effective nonce: the witness's nonce when no gate is stated, else `nonce ‖ "|parked-at-gate|" ‖ le64(gate)`.
 Resets and restores done before the forward (section 5, example) are complete at every gate.
 
-**Example (the chain).** The lane chain (`memory_challenges/lane_chain/`): kinds `lane128` and `kb`; `lane128` runs
+**Example (the chain).** The lane chain (`challenges/lane_chain/`): kinds `lane128` and `kb`; `lane128` runs
 4,224 lanes of 600 rounds, 16 reads of 128 bytes per round, with addresses from a keyed fold of the data just read and
 a checkpoint after every C rounds. The response root is the keyed BLAKE3 root over all checkpoints. On an idle H100
 NVL it takes about 1.9 ms.

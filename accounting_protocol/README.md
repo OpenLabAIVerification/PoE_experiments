@@ -887,8 +887,9 @@ results/vllm_trace` and their own options.
 - **Moved.** Until commit b6af0d8 this folder was `memory_challenges/serving_accounting_protocol/`. Earlier designs
   (keyed workspace fill at each challenge, a challenge beside the forward on a high-priority stream, the ledger root
   committed only at the challenge) were measured and dropped with their code; none of their numbers appear here.
-- **Old folder names in two files.** `SPEC.md` (the chain example) and `live/responder.py` (one comment) name
-  `memory_challenges/lane_chain/` and `memory_challenges/serving/pause_kernels.cuh`. Since 19 December 2026 these are
-  [`../challenges/lane_chain/`](../challenges/lane_chain/) and
-  [`../challenges/serving/pause_kernels.cuh`](../challenges/serving/pause_kernels.cuh). The two files are left as
-  they are: row files record their SHA-256, and `tables.py` (section 0) compares it with the shipped code.
+- **Two files changed after their rows, in a folder name only.** `SPEC.md` (the chain example) and
+  `live/responder.py` (one comment) named `memory_challenges/lane_chain/` and
+  `memory_challenges/serving/pause_kernels.cuh`; since the folders moved on 19 December 2026 they name
+  `challenges/lane_chain/` and `challenges/serving/pause_kernels.cuh`. Row files that recorded the two files' SHA-256
+  before that therefore list them as differing in `tables.py` (section 0), which counts any change. The versions
+  those rows recorded are the ones before that change in the git history.

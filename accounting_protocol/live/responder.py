@@ -724,7 +724,7 @@ def source(p2=False):
     if p2:
         import responder_p2
         kernel, body = responder_p2.specialize(SRC)
-    # As in memory_challenges/serving/pause_kernels.cuh: the frozen kernel becomes a device function.
+    # As in challenges/serving/pause_kernels.cuh: the frozen kernel becomes a device function.
     wrapped = ("#pragma push_macro(\"__global__\")\n#pragma push_macro(\"__launch_bounds__\")\n#undef __global__\n"
                "#define __global__ __device__ __forceinline__\n#undef __launch_bounds__\n#define __launch_bounds__(...)\n"
                + kernel + "#pragma pop_macro(\"__launch_bounds__\")\n#pragma pop_macro(\"__global__\")\n")
