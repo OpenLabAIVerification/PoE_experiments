@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Challenge latency during commitment · PoE</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--text:#142f3e;--muted:#4e6770;--grid:#d8e1de;--old:#a43d22;--new:#00725e}
+body{margin:0;color:var(--text);background:#f4f6f3;font:15px/1.5 system-ui,sans-serif}
+main{width:min(1060px,94%);margin:30px auto 48px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,3.8vw,40px);line-height:1.2;letter-spacing:-.04em;margin:4px 0 7px}
+h2{font-size:18px;line-height:1.25;letter-spacing:-.02em}
+.small,sub,footer{font-size:13px;color:var(--muted)}
+.kicker{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:bold;color:var(--new)}
+.filters{display:grid;grid-template-columns:1.5fr .8fr 1.1fr 1fr;gap:14px;margin:20px 0}
+label{color:var(--muted);font-size:13px;font-weight:600;min-width:0}
+select{appearance:auto;width:100%;border:1px solid #afbfbc;border-radius:6px;display:block;margin-top:3px;
+  padding:10px 6px;font:500 14px system-ui;color:var(--text);background:white}
+section{padding:21px 24px;border:1px solid var(--grid);border-radius:11px;background:white;margin:14px 0}
+.chartHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.key{display:flex;align-items:center;gap:18px;font-size:14px}
+.old,.new{font-weight:650;white-space:nowrap}
+.old{color:var(--old)}.new{color:var(--new)}
+.key span:before{content:"";display:inline-block;width:23px;border-top:3px solid;margin:0 6px 4px 0}
+.key .old:before{border-top-style:dashed}
+svg{display:block;width:100%;margin:12px 0 0;overflow:visible}
+svg text{font:12px system-ui;fill:var(--muted);font-variant-numeric:tabular-nums}
+svg path{stroke-linejoin:round;stroke-linecap:round;fill:none;stroke-width:2.5}
+line{stroke:var(--grid)}
+.threshold{stroke:#5f777c;stroke-dasharray:3 3}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 0 8px 10px;border-bottom:1px solid var(--grid)}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;font-weight:600;color:var(--muted)}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td{font-size:16px}
+.summary{margin:12px 0 0;background:#ebf6f1;border-radius:6px;padding:12px 14px}
+#event{font-variant-numeric:tabular-nums}
+#event b{color:var(--new)}
+#meta{margin-top:7px;overflow-wrap:anywhere}
+footer{padding:0 3px}
+@media(max-width:720px){
+ main{margin:16px auto;width:95%}
+ section{padding:15px 12px}
+ .filters{grid-template-columns:1.5fr 1fr;gap:8px}
+ select{font-size:13px}
+ th,td{font-size:12px;padding:7px 0 7px 3px}
+ h2{font-size:16px}
+ svg text{font-size:11px}
+ .small,footer{font-size:12px}
+ .summary{font-size:14px}
+}
+@media(max-width:410px){
+ .filters{grid-template-columns:1fr 1fr}
+ .filters label:first-child,.filters label:last-child{grid-column:span 2}
+ table{width:100%;table-layout:fixed}
+ th,td{font-size:11px}
+ th:nth-child(1){width:19%}
+ th:nth-child(2){width:13%}
+ th:nth-child(6){width:11%}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">Proof of Exhaustion &nbsp; / &nbsp; GPU microbenchmark</p>
+<h1>Challenge latency during commitment</h1>
+<p>How long after a local request can the responder read the correct image or finish sending a reply?</p>
+</header>
+<div class="filters">
+<label>Run
+<select id="run">
+<option value="trace528b">trace528b · Largest repeat</option>
+<option value="trace528">trace528 · Collection trace</option>
+<option value="ready528" selected>ready528 · Observed outlier</option>
+<option value="full02">full02 · C++ preparation</option>
+<option value="full01">full01 · NumPy preparation</option>
+</select></label>
+<label>Stage
+<select id="role"><option>Prefill</option><option selected>Decode</option></select></label>
+<label>Target arrival
+<select id="phase">
+<option value="-1">All paired trials</option>
+<option value="0">Sampled offsets</option>
+<option value="1">Near final gate</option>
+<option value="2">After final gate</option>
+</select></label>
+<label>Endpoint
+<select id="metric"><option value="0">Image ready</option><option value="1">Reply sent</option></select></label>
+</div>
+<section aria-live="polite">
+<div class="chartHead">
+<h2 id="heading"></h2>
+<div class="key"><span class="old">Previous</span><span class="new">Staged</span></div>
+</div>
+<svg id="chart" role="img" aria-labelledby="heading" aria-describedby="hint"></svg>
+<p id="hint" class="small">Both axes use log scales. A point at 10% means one in ten measured delays reached at least that duration. Each dot marks the slowest observation.</p>
+<table aria-label="Measured delays in microseconds">
+<thead><tr><th>Path</th><th>Trials</th><th>p50 µs</th><th>p99 µs</th><th>Max µs</th><th>≥ 1 ms</th></tr></thead>
+<tbody id="stats"></tbody>
+</table>
+<div id="event" class="summary"></div>
+<p class="small" id="meta"></p>
+</section>
+<footer>
+<p><strong>Reading the results.</strong> The previous worker commits in one stretch. The staged version can pause before publishing the new state. Both paths were tested with synthetic data at archived placements. Reply times include the challenge computation and the local send. These isolated timings leave out network round trips and model execution.</p>
+<p style="margin-top:7px">Offsets use the typical staged duration. The forced late arrival follows each path’s own final gate. This chart excludes the additional staged-only double requests. The long delay in ready528 was observed before the commit handoff. Its cause is still open.</p>
+</footer>
+</main>
+<script>
+"use strict";
+const runs=/*DATA*/;
+const el=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat("en-US",{minimumFractionDigits:1,maximumFractionDigits:1});
+const us=ns=>fmt.format(Number((ns/1000).toFixed(1)));
+const phaseNames=["sampled offset","near final gate","after final gate"];
+function plot(series) {
+  const svg=el("chart"), w=Math.max(260,svg.clientWidth), h=w<550?240:260;
+  svg.setAttribute("viewBox","0 0 "+w+" "+h);
+  const L=45,R=w-13,T=14,B=h-38;
+  const largest=Math.max(...series.map(a=>a[a.length-1]));
+  const smallest=Math.min(...series.map(a=>a[0]));
+  const lo=10**Math.floor(Math.log10(smallest/1000));
+  const hi=Math.max(1500,Math.ceil(largest/1000000)*1100);
+  const floor=Math.min(1,65/series[0].length);
+  const X=t=>L+(R-L)*Math.log(t/lo)/Math.log(hi/lo);
+  const Y=p=>T+(B-T)*Math.log(100/p)/Math.log(100/floor);
+  const line=(x,y,x2,y2,c="")=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" class="'+c+'"/>';
+  const label=(x,y,s,a)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'">'+s+'</text>';
+  let marks="";
+  for (const p of [100,30,10,3,1,.3,.1,.03]) {
+    if(p>=floor) marks+=line(L,Y(p),R,Y(p))+label(L-6,Y(p)+4,p+"%","end");
+  }
+  let ticks=[1,3,10,30,100,300,1000,3000,10000,30000].filter(t=>t>=lo&&t<=hi);
+  if(w<540) ticks=ticks.filter(t=>[1,10,100,1000,10000].includes(t));
+  for (const t of ticks) {
+    marks+=line(X(t),T,X(t),B,t===1000?"threshold":"");
+    marks+=label(X(t),B+21,t>=1000?(t/1000)+" ms":t+" µs",X(t)>R-20?"end":"middle");
+  }
+  for(const [arm,a] of series.entries()) {
+    const color=arm?"var(--new)":"var(--old)";
+    let path="M"+L+" "+T;
+    for(let i=0;i<a.length;i++) {
+      const x=X(a[i]/1000).toFixed(2);
+      path+="H"+x;
+      if(i+1<a.length) path+="V"+Y(100*(a.length-i-1)/a.length).toFixed(2);
+    }
+    marks+='<path d="'+path+'" stroke="'+color+'" '+(arm?"":'stroke-dasharray="6 5"')+'/>';
+    marks+='<circle r="4" fill="'+color+'" cx="'+X(a[a.length-1]/1000)+'" cy="'+Y(100/a.length)+'"/>';
+  }
+  svg.innerHTML=marks;
+}
+function render() {
+  const run=runs[el("run").value], role=el("role").value.toLowerCase();
+  const phase=Number(el("phase").value), k=Number(el("metric").value);
+  const rows=run.samples[role].rows.filter(r=>phase<0||phase===r[1]);
+  const stats=run.samples[role].stats[phase][k];
+  const a=[5,6].map(arm=>rows.map(r=>r[arm][k]).sort((a,b)=>a-b));
+  el("heading").textContent=k?"Share still waiting for a reply":"Share still waiting for the image";
+  plot(a);
+  el("stats").innerHTML=a.map((v,i)=>{
+    const cells=[i?"Staged":"Previous",v.length,...stats[i].map(s=>fmt.format(Number(s))),v.filter(t=>t>=1e6).length];
+    return "<tr>"+cells.map((s,j)=>'<td class="'+(j?"":i?"new":"old")+'">'+s+"</td>").join("")+"</tr>";
+  }).join("");
+  const r=rows.reduce((a,b)=>a[6][k]>=b[6][k]?a:b);
+  const [ready,reply,park,wait,cid]=r[6];
+  const detail=park<0?"Post-commit image":"Precommit image, park observed at "+us(park)+" µs";
+  el("event").innerHTML="<b>Slowest staged "+(k?"reply":"readiness time")+" &nbsp; "+fmt.format(Number(stats[1][2]))+" µs</b>"+
+    " &nbsp; Step "+r[0]+" · "+phaseNames[r[1]]+" · request "+cid+
+    "<br>"+detail+" · commit wait "+us(wait)+" µs · ready "+us(ready)+" µs · reply "+us(reply)+" µs."+
+    '<div class="small">'+r[2]+" imports, "+r[3]+" forward rows and "+r[4]+" reset slots.</div>";
+  el("meta").textContent=[run.gpu+" at "+run.watts+" W",run.board,run.chunk+" rows per group",run.pages+" pages",
+    run.offsets+" sampled offsets per placement",run.job].join(" · ");
+}
+document.querySelectorAll("select").forEach(s=>s.addEventListener("change",render));
+window.addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

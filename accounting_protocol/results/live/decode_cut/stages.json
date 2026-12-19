@@ -1,0 +1,3003 @@
+{
+ "columns": "median, p90, p99, max (ms)",
+ "runs": {
+  "1-none": {
+   "replies": 355,
+   "groups": {
+    "no step in flight": {
+     "n": 17,
+     "witness: nonce sent -> reply received": [
+      2.040645,
+      2.0928809999999998,
+      2.1150438,
+      2.118015
+     ],
+     "before the listener runs (witness - prover)": [
+      0.137961,
+      0.15282700000000002,
+      0.1750414,
+      0.178291
+     ],
+     "wait for the state lock": [
+      0.00022,
+      0.0004664,
+      0.00058736,
+      0.0006
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00074,
+      0.001244,
+      0.0013507999999999999,
+      0.00137
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.899874,
+      1.9438600000000001,
+      1.97302084,
+      1.974925
+     ],
+     "of it the challenge on the GPU": [
+      1.856384,
+      1.9140416,
+      1.94612096,
+      1.950432
+     ],
+     "send the reply": [
+      0.01354,
+      0.0146904,
+      0.01486056,
+      0.01487
+     ],
+     "challenge launch -> first kernel running": [
+      0.00641,
+      0.006738,
+      0.007314,
+      0.00741
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 333,
+     "witness: nonce sent -> reply received": [
+      2.298027,
+      2.6166150000000004,
+      34.48417260000002,
+      48.464915
+     ],
+     "before the listener runs (witness - prover)": [
+      0.147491,
+      0.162509,
+      0.18432252000000005,
+      0.312802
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.0006780000000000001,
+      0.00088,
+      0.00109
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.312223,
+      0.6134928000000001,
+      32.49472772000002,
+      46.463961
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.826523,
+      1.85867,
+      1.8760528,
+      1.886654
+     ],
+     "of it the challenge on the GPU": [
+      1.819968,
+      1.85152,
+      1.86809984,
+      1.879904
+     ],
+     "send the reply": [
+      0.01547,
+      0.0182,
+      0.024294000000000007,
+      0.087411
+     ],
+     "challenge launch -> first kernel running": [
+      0.00818,
+      0.13447100000000003,
+      0.23342880000000002,
+      0.246761
+     ],
+     "of them later than 0.1 ms": 52
+    },
+    "at the forward's first gate": {
+     "n": 16,
+     "witness: nonce sent -> reply received": [
+      19.8392915,
+      40.5631575,
+      47.56151989999999,
+      48.464915
+     ],
+     "before the listener runs (witness - prover)": [
+      0.15082649999999997,
+      0.1627215,
+      0.16791235,
+      0.168742
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.000615,
+      0.0006785000000000001,
+      0.00068
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      17.858831,
+      38.5728125,
+      45.560684249999994,
+      46.463961
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8156785,
+      1.8540085,
+      1.8600525,
+      1.860243
+     ],
+     "of it the challenge on the GPU": [
+      1.80952,
+      1.846736,
+      1.8515808,
+      1.851648
+     ],
+     "send the reply": [
+      0.0173,
+      0.022095499999999997,
+      0.03816284999999999,
+      0.040551
+     ],
+     "challenge launch -> first kernel running": [
+      0.00719,
+      0.030305,
+      0.17624819999999994,
+      0.200322
+     ],
+     "of them later than 0.1 ms": 1
+    },
+    "at a later gate after the attention op": {
+     "n": 317,
+     "witness: nonce sent -> reply received": [
+      2.272817,
+      2.593497,
+      2.68585024,
+      2.73572
+     ],
+     "before the listener runs (witness - prover)": [
+      0.147261,
+      0.162505,
+      0.1850567599999999,
+      0.312802
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.00068,
+      0.00088,
+      0.00109
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.289143,
+      0.5912964000000002,
+      0.7083217999999997,
+      0.740546
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.827043,
+      1.858522,
+      1.8763584,
+      1.886654
+     ],
+     "of it the challenge on the GPU": [
+      1.820192,
+      1.8515776,
+      1.8687859199999999,
+      1.879904
+     ],
+     "send the reply": [
+      0.01538,
+      0.018008,
+      0.020520799999999992,
+      0.087411
+     ],
+     "challenge launch -> first kernel running": [
+      0.008361,
+      0.13784300000000027,
+      0.2339103999999999,
+      0.246761
+     ],
+     "of them later than 0.1 ms": 51
+    },
+    "forward finished (gate -1)": {
+     "n": 5,
+     "witness: nonce sent -> reply received": [
+      2.161176,
+      2.697842,
+      2.7099992,
+      2.71135
+     ],
+     "before the listener runs (witness - prover)": [
+      0.164521,
+      0.22028600000000004,
+      0.2499464,
+      0.253242
+     ],
+     "wait for the state lock": [
+      0.00021,
+      0.0006900000000000001,
+      0.00078,
+      0.00079
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.172302,
+      0.615958,
+      0.6411724000000001,
+      0.643974
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.824314,
+      1.861044,
+      1.877028,
+      1.878804
+     ],
+     "of it the challenge on the GPU": [
+      1.817536,
+      1.8538176,
+      1.8698073599999998,
+      1.871584
+     ],
+     "send the reply": [
+      0.0155,
+      0.016778,
+      0.017436800000000002,
+      0.01751
+     ],
+     "challenge launch -> first kernel running": [
+      0.01099,
+      0.014838,
+      0.0163428,
+      0.01651
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "2-cut": {
+   "replies": 346,
+   "groups": {
+    "no step in flight": {
+     "n": 19,
+     "witness: nonce sent -> reply received": [
+      2.055116,
+      2.092525,
+      2.12839842,
+      2.136036
+     ],
+     "before the listener runs (witness - prover)": [
+      0.14064,
+      0.15197299999999997,
+      0.1660878,
+      0.166401
+     ],
+     "wait for the state lock": [
+      0.00017,
+      0.000548,
+      0.0006948000000000001,
+      0.00072
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00087,
+      0.001326,
+      0.0018748000000000003,
+      0.00199
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.905434,
+      1.9348242,
+      1.9526984,
+      1.954655
+     ],
+     "of it the challenge on the GPU": [
+      1.876032,
+      1.9096384,
+      1.9207814399999998,
+      1.921536
+     ],
+     "send the reply": [
+      0.01347,
+      0.014854000000000001,
+      0.0155662,
+      0.01564
+     ],
+     "challenge launch -> first kernel running": [
+      0.00592,
+      0.0066488,
+      0.011392200000000002,
+      0.01233
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 313,
+     "witness: nonce sent -> reply received": [
+      2.053145,
+      2.2479122,
+      25.50092283999996,
+      70.782258
+     ],
+     "before the listener runs (witness - prover)": [
+      0.143501,
+      0.155645,
+      0.20395579999999996,
+      15.413514
+     ],
+     "wait for the state lock": [
+      0.00027,
+      0.00058,
+      0.0009163999999999998,
+      0.00116
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.073741,
+      0.259216,
+      22.334760999999915,
+      68.799874
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.818403,
+      1.837843,
+      1.8633696,
+      16.703823
+     ],
+     "of it the challenge on the GPU": [
+      1.811776,
+      1.8303232,
+      1.85389312,
+      1.868288
+     ],
+     "send the reply": [
+      0.01408,
+      0.016056,
+      0.02032119999999999,
+      0.045561
+     ],
+     "challenge launch -> first kernel running": [
+      0.00668,
+      0.011412000000000002,
+      0.0165004,
+      0.04858
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at the forward's first gate": {
+     "n": 16,
+     "witness: nonce sent -> reply received": [
+      3.077827,
+      43.5969525,
+      66.91894829999998,
+      70.782258
+     ],
+     "before the listener runs (witness - prover)": [
+      0.14413700000000002,
+      0.187471,
+      0.2037695,
+      0.204701
+     ],
+     "wait for the state lock": [
+      0.00027,
+      0.000435,
+      0.000609,
+      0.00063
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      1.114293,
+      41.565402500000005,
+      64.93252614999999,
+      68.799874
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.820118,
+      1.840273,
+      1.85718035,
+      1.858784
+     ],
+     "of it the challenge on the GPU": [
+      1.8137439999999998,
+      1.8332959999999998,
+      1.8505935999999998,
+      1.852288
+     ],
+     "send the reply": [
+      0.016595,
+      0.01916,
+      0.04181084999999999,
+      0.045561
+     ],
+     "challenge launch -> first kernel running": [
+      0.00571,
+      0.012039999999999999,
+      0.043127499999999985,
+      0.04858
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 27,
+     "witness: nonce sent -> reply received": [
+      2.079586,
+      2.226312,
+      2.2807168,
+      2.289497
+     ],
+     "before the listener runs (witness - prover)": [
+      0.146651,
+      0.162773,
+      0.1702368,
+      0.171451
+     ],
+     "wait for the state lock": [
+      0.00036,
+      0.00083,
+      0.0009261999999999999,
+      0.00096
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.08101,
+      0.23579400000000006,
+      0.27721193999999993,
+      0.284292
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.831134,
+      1.843094,
+      1.8490850600000002,
+      1.849363
+     ],
+     "of it the challenge on the GPU": [
+      1.82384,
+      1.8360448,
+      1.84192576,
+      1.8424
+     ],
+     "send the reply": [
+      0.01479,
+      0.017474,
+      0.02225939999999999,
+      0.0239
+     ],
+     "challenge launch -> first kernel running": [
+      0.00608,
+      0.013758600000000003,
+      0.016619,
+      0.01684
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate between attention groups": {
+     "n": 270,
+     "witness: nonce sent -> reply received": [
+      2.044165,
+      2.217182,
+      4.588470410000015,
+      17.308107
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1431965,
+      0.1538621,
+      0.2036896000000001,
+      15.413514
+     ],
+     "wait for the state lock": [
+      0.00027,
+      0.00057,
+      0.0008993,
+      0.00116
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0708455,
+      0.2441081,
+      0.295564,
+      0.481443
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.816973,
+      1.836143,
+      1.8657331,
+      16.703823
+     ],
+     "of it the challenge on the GPU": [
+      1.810288,
+      1.8284416,
+      1.85483616,
+      1.868288
+     ],
+     "send the reply": [
+      0.013905,
+      0.0155759,
+      0.0178961,
+      0.03499
+     ],
+     "challenge launch -> first kernel running": [
+      0.006725,
+      0.0108661,
+      0.015139800000000002,
+      0.017301
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "forward finished (gate -1)": {
+     "n": 10,
+     "witness: nonce sent -> reply received": [
+      2.4106325,
+      2.532501,
+      2.5463763,
+      2.547918
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1447255,
+      0.1556919,
+      0.16435809,
+      0.165321
+     ],
+     "wait for the state lock": [
+      0.00026000000000000003,
+      0.000463,
+      0.00048729999999999997,
+      0.00049
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.4341885,
+      0.5663170000000001,
+      0.5875633,
+      0.589924
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8159684999999999,
+      1.8242971,
+      1.8246543100000001,
+      1.824694
+     ],
+     "of it the challenge on the GPU": [
+      1.8092160000000002,
+      1.8171072,
+      1.81778112,
+      1.817856
+     ],
+     "send the reply": [
+      0.013665,
+      0.014879999999999999,
+      0.014961,
+      0.01497
+     ],
+     "challenge launch -> first kernel running": [
+      0.011019999999999999,
+      0.018294,
+      0.0198654,
+      0.02004
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 4,
+     "witness: nonce sent -> reply received": [
+      2.2329765000000004,
+      2.3054110000000003,
+      2.3153524,
+      2.316457
+     ],
+     "before the listener runs (witness - prover)": [
+      0.14538600000000002,
+      0.15249500000000002,
+      0.15401240000000002,
+      0.154181
+     ],
+     "wait for the state lock": [
+      0.00037,
+      0.000537,
+      0.0005936999999999998,
+      0.0006
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.19269150000000002,
+      0.229098,
+      0.2319546,
+      0.232272
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0009,
+      0.0023180000000000006,
+      0.0028147999999999997,
+      0.00287
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.908054,
+      1.9126560000000001,
+      1.9128342,
+      1.912854
+     ],
+     "of it the challenge on the GPU": [
+      1.871648,
+      1.8835936,
+      1.88617696,
+      1.886464
+     ],
+     "send the reply": [
+      0.012645,
+      0.013896,
+      0.0142956,
+      0.01434
+     ],
+     "challenge launch -> first kernel running": [
+      0.006125,
+      0.006444,
+      0.0065304,
+      0.00654
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "3-cut": {
+   "replies": 337,
+   "groups": {
+    "no step in flight": {
+     "n": 21,
+     "witness: nonce sent -> reply received": [
+      2.016355,
+      2.093575,
+      2.0999849999999998,
+      2.100085
+     ],
+     "before the listener runs (witness - prover)": [
+      0.120651,
+      0.151631,
+      0.156285,
+      0.156731
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.00023,
+      0.00045600000000000013,
+      0.0005
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00038,
+      0.00065,
+      0.0014360000000000002,
+      0.00149
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.886283,
+      1.939975,
+      1.947964,
+      1.949344
+     ],
+     "of it the challenge on the GPU": [
+      1.864768,
+      1.913952,
+      1.9168384,
+      1.916896
+     ],
+     "send the reply": [
+      0.00775,
+      0.00982,
+      0.010044,
+      0.01007
+     ],
+     "challenge launch -> first kernel running": [
+      0.00676,
+      0.00758,
+      0.009278000000000002,
+      0.00966
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 304,
+     "witness: nonce sent -> reply received": [
+      2.061145,
+      2.247178,
+      15.758035029999963,
+      52.584895
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1497405,
+      0.16447599999999998,
+      0.21947909999999918,
+      0.316922
+     ],
+     "wait for the state lock": [
+      0.0003,
+      0.00046,
+      0.0007496999999999997,
+      0.00086
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0753305,
+      0.26441899999999996,
+      13.798159429999961,
+      50.658351
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.823944,
+      1.8423737,
+      1.8596339699999997,
+      1.876374
+     ],
+     "of it the challenge on the GPU": [
+      1.817328,
+      1.8355232000000001,
+      1.8528515199999998,
+      1.870592
+     ],
+     "send the reply": [
+      0.0089055,
+      0.0110897,
+      0.016355799999999966,
+      0.03297
+     ],
+     "challenge launch -> first kernel running": [
+      0.007485,
+      0.011496,
+      0.014567299999999997,
+      0.0556
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at the forward's first gate": {
+     "n": 13,
+     "witness: nonce sent -> reply received": [
+      8.10524,
+      21.520120000000002,
+      48.937431159999974,
+      52.584895
+     ],
+     "before the listener runs (witness - prover)": [
+      0.141831,
+      0.166083,
+      0.17929459999999997,
+      0.180911
+     ],
+     "wait for the state lock": [
+      0.00027,
+      0.000478,
+      0.0005152,
+      0.00052
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      6.133945,
+      19.509345200000002,
+      46.99911383999997,
+      50.658351
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.826933,
+      1.8417957999999999,
+      1.8431316,
+      1.843134
+     ],
+     "of it the challenge on the GPU": [
+      1.820224,
+      1.8347840000000002,
+      1.83631488,
+      1.836384
+     ],
+     "send the reply": [
+      0.00968,
+      0.014924000000000002,
+      0.03084359999999998,
+      0.03297
+     ],
+     "challenge launch -> first kernel running": [
+      0.008,
+      0.013454,
+      0.050547999999999954,
+      0.0556
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 35,
+     "witness: nonce sent -> reply received": [
+      2.060825,
+      2.209166,
+      2.294325,
+      2.297997
+     ],
+     "before the listener runs (witness - prover)": [
+      0.14858,
+      0.1595054,
+      0.17648805999999992,
+      0.183132
+     ],
+     "wait for the state lock": [
+      0.00029,
+      0.0004580000000000001,
+      0.0006159999999999997,
+      0.00065
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.06593,
+      0.23754960000000006,
+      0.29399645999999996,
+      0.298563
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.830003,
+      1.846746,
+      1.85839366,
+      1.859754
+     ],
+     "of it the challenge on the GPU": [
+      1.823584,
+      1.8391424,
+      1.852512,
+      1.854144
+     ],
+     "send the reply": [
+      0.00794,
+      0.010010000000000002,
+      0.01298499999999999,
+      0.01392
+     ],
+     "challenge launch -> first kernel running": [
+      0.00706,
+      0.011342,
+      0.014486999999999993,
+      0.01515
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate between attention groups": {
+     "n": 256,
+     "witness: nonce sent -> reply received": [
+      2.0565055,
+      2.2204215,
+      2.2913525,
+      2.316477
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1504615,
+      0.1652365,
+      0.22670099999999985,
+      0.316922
+     ],
+     "wait for the state lock": [
+      0.0003,
+      0.00043,
+      0.0007545,
+      0.00086
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.07380500000000001,
+      0.23907699999999998,
+      0.30169044999999994,
+      0.327413
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8221034999999999,
+      1.841914,
+      1.85760845,
+      1.876374
+     ],
+     "of it the challenge on the GPU": [
+      1.8155519999999998,
+      1.834704,
+      1.8503024,
+      1.870592
+     ],
+     "send the reply": [
+      0.0089855,
+      0.011019999999999999,
+      0.015394499999999978,
+      0.01802
+     ],
+     "challenge launch -> first kernel running": [
+      0.00752,
+      0.010964999999999999,
+      0.01400149999999999,
+      0.0168
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "forward finished (gate -1)": {
+     "n": 6,
+     "witness: nonce sent -> reply received": [
+      2.1905609999999998,
+      2.4038225,
+      2.50719245,
+      2.518678
+     ],
+     "before the listener runs (witness - prover)": [
+      0.15432099999999999,
+      0.160041,
+      0.163344,
+      0.163711
+     ],
+     "wait for the state lock": [
+      0.000155,
+      0.00023,
+      0.000284,
+      0.00029
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.2172015,
+      0.421153,
+      0.5206669,
+      0.531724
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8266840000000002,
+      1.8443885,
+      1.85643545,
+      1.857774
+     ],
+     "of it the challenge on the GPU": [
+      1.820496,
+      1.8376480000000002,
+      1.8497584,
+      1.851104
+     ],
+     "send the reply": [
+      0.008805,
+      0.01025,
+      0.011366000000000001,
+      0.01149
+     ],
+     "challenge launch -> first kernel running": [
+      0.015585,
+      0.02326,
+      0.024502,
+      0.02464
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 6,
+     "witness: nonce sent -> reply received": [
+      2.2693325,
+      3.053037,
+      3.5264001,
+      3.578996
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1578915,
+      0.174051,
+      0.179289,
+      0.179871
+     ],
+     "wait for the state lock": [
+      0.00038,
+      0.00056,
+      0.0006230000000000001,
+      0.00063
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.186176,
+      0.9817670000000001,
+      1.4446226000000002,
+      1.496051
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0007999999999999999,
+      0.0023250000000000002,
+      0.0026805,
+      0.00272
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.904259,
+      1.9273544999999999,
+      1.93749795,
+      1.938625
+     ],
+     "of it the challenge on the GPU": [
+      1.870432,
+      1.884944,
+      1.8902576,
+      1.890848
+     ],
+     "send the reply": [
+      0.009170000000000001,
+      0.009995,
+      0.010521500000000001,
+      0.01058
+     ],
+     "challenge launch -> first kernel running": [
+      0.007105,
+      0.007375,
+      0.0075595,
+      0.00758
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "4-none": {
+   "replies": 318,
+   "groups": {
+    "no step in flight": {
+     "n": 15,
+     "witness: nonce sent -> reply received": [
+      2.084226,
+      2.137372,
+      2.1448468,
+      2.145936
+     ],
+     "before the listener runs (witness - prover)": [
+      0.140851,
+      0.1527116,
+      0.16252354,
+      0.163831
+     ],
+     "wait for the state lock": [
+      0.00028,
+      0.000392,
+      0.0006321999999999999,
+      0.00067
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00096,
+      0.001404,
+      0.005195399999999998,
+      0.00581
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.943955,
+      1.981599,
+      1.9971546,
+      1.999655
+     ],
+     "of it the challenge on the GPU": [
+      1.87872,
+      1.9266944,
+      1.9426009599999998,
+      1.944832
+     ],
+     "send the reply": [
+      0.00892,
+      0.0106324,
+      0.011353799999999999,
+      0.01147
+     ],
+     "challenge launch -> first kernel running": [
+      0.00697,
+      0.0071460000000000004,
+      0.007746199999999999,
+      0.00784
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 294,
+     "witness: nonce sent -> reply received": [
+      2.304622,
+      2.65183,
+      18.463564609999978,
+      30.990049
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1502115,
+      0.164731,
+      0.18562489999999998,
+      0.261812
+     ],
+     "wait for the state lock": [
+      0.00028,
+      0.0004769999999999999,
+      0.0007807,
+      0.00512
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.30947250000000004,
+      0.6342663,
+      16.469476279999977,
+      29.013765
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8466885,
+      1.8719127,
+      1.8868523,
+      16.658023
+     ],
+     "of it the challenge on the GPU": [
+      1.840192,
+      1.8646944,
+      1.87955584,
+      1.882464
+     ],
+     "send the reply": [
+      0.00999,
+      0.012252299999999999,
+      0.015117869999999997,
+      0.02202
+     ],
+     "challenge launch -> first kernel running": [
+      0.00898,
+      0.13070269999999998,
+      0.24187969999999998,
+      0.248472
+     ],
+     "of them later than 0.1 ms": 42
+    },
+    "at the forward's first gate": {
+     "n": 12,
+     "witness: nonce sent -> reply received": [
+      7.3590545,
+      22.0224155,
+      30.010216740000004,
+      30.990049
+     ],
+     "before the listener runs (witness - prover)": [
+      0.146342,
+      0.177455,
+      0.1862546,
+      0.187271
+     ],
+     "wait for the state lock": [
+      0.000335,
+      0.000558,
+      0.0007647000000000001,
+      0.00079
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      5.3626545,
+      20.0415146,
+      28.033479430000003,
+      29.013765
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.829093,
+      1.84893,
+      1.86156621,
+      1.862973
+     ],
+     "of it the challenge on the GPU": [
+      1.822448,
+      1.8427616,
+      1.85522816,
+      1.856608
+     ],
+     "send the reply": [
+      0.010275,
+      0.014227,
+      0.021190600000000004,
+      0.02202
+     ],
+     "challenge launch -> first kernel running": [
+      0.01003,
+      0.013856,
+      0.013938899999999999,
+      0.01394
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 282,
+     "witness: nonce sent -> reply received": [
+      2.2999720000000003,
+      2.636424,
+      2.7813258999999997,
+      16.807065
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150466,
+      0.1634819,
+      0.1844885,
+      0.261812
+     ],
+     "wait for the state lock": [
+      0.00028,
+      0.00045,
+      0.00078,
+      0.00512
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.301242,
+      0.6205449,
+      0.7227336999999999,
+      0.760535
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8475985000000001,
+      1.872456,
+      1.8869350999999999,
+      16.658023
+     ],
+     "of it the challenge on the GPU": [
+      1.8408639999999998,
+      1.8651552,
+      1.87961728,
+      1.882464
+     ],
+     "send the reply": [
+      0.009985,
+      0.0122049,
+      0.014942299999999999,
+      0.01679
+     ],
+     "challenge launch -> first kernel running": [
+      0.00898,
+      0.13745300000000005,
+      0.24201289999999998,
+      0.248472
+     ],
+     "of them later than 0.1 ms": 42
+    },
+    "forward finished (gate -1)": {
+     "n": 7,
+     "witness: nonce sent -> reply received": [
+      2.562069,
+      10.733525000000006,
+      21.675053599999988,
+      22.890779
+     ],
+     "before the listener runs (witness - prover)": [
+      0.148931,
+      0.159791,
+      0.16292299999999998,
+      0.163271
+     ],
+     "wait for the state lock": [
+      0.00014,
+      0.000414,
+      0.0004194,
+      0.00042
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.554735,
+      8.769571000000006,
+      19.71177459999999,
+      20.927575
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.838913,
+      1.8725514,
+      1.87896174,
+      1.879674
+     ],
+     "of it the challenge on the GPU": [
+      1.832384,
+      1.8662656,
+      1.87252096,
+      1.873216
+     ],
+     "send the reply": [
+      0.01142,
+      0.025920000000000006,
+      0.03874499999999999,
+      0.04017
+     ],
+     "challenge launch -> first kernel running": [
+      0.00916,
+      0.0195906,
+      0.02080506,
+      0.02094
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 2,
+     "witness: nonce sent -> reply received": [
+      3.0995975,
+      3.8129347,
+      3.97343557,
+      3.991269
+     ],
+     "before the listener runs (witness - prover)": [
+      0.12313550000000001,
+      0.1460279,
+      0.15117869,
+      0.151751
+     ],
+     "wait for the state lock": [
+      0.00017,
+      0.000266,
+      0.0002876,
+      0.00029
+     ],
+     "wait for the forward enqueued / the commit": [
+      1.067763,
+      1.8156846,
+      1.9839669599999998,
+      2.002665
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00115,
+      0.0017259999999999999,
+      0.0018556,
+      0.00187
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.901209,
+      1.910453,
+      1.9125329,
+      1.912764
+     ],
+     "of it the challenge on the GPU": [
+      1.870112,
+      1.8729536,
+      1.87359296,
+      1.873664
+     ],
+     "send the reply": [
+      0.00617,
+      0.007946,
+      0.0083456,
+      0.00839
+     ],
+     "challenge launch -> first kernel running": [
+      0.006935,
+      0.007027,
+      0.0070477,
+      0.00705
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "5-cut": {
+   "replies": 361,
+   "groups": {
+    "no step in flight": {
+     "n": 21,
+     "witness: nonce sent -> reply received": [
+      2.057205,
+      2.124836,
+      2.1378738,
+      2.140586
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150011,
+      0.161001,
+      0.17155900000000002,
+      0.173101
+     ],
+     "wait for the state lock": [
+      0.00016,
+      0.00027,
+      0.000596,
+      0.0006
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00044,
+      0.00071,
+      0.001638,
+      0.00164
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.910794,
+      1.961415,
+      1.9704359999999999,
+      1.971814
+     ],
+     "of it the challenge on the GPU": [
+      1.873472,
+      1.936288,
+      1.9429504,
+      1.943328
+     ],
+     "send the reply": [
+      0.009591,
+      0.01226,
+      0.0181,
+      0.01865
+     ],
+     "challenge launch -> first kernel running": [
+      0.00633,
+      0.00684,
+      0.00702,
+      0.00706
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 325,
+     "witness: nonce sent -> reply received": [
+      2.063955,
+      2.258741,
+      3.263386159999999,
+      27.026658
+     ],
+     "before the listener runs (witness - prover)": [
+      0.151291,
+      0.162635,
+      0.17771936,
+      0.180521
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.00039600000000000025,
+      0.0006776,
+      0.01863
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.078201,
+      0.2710560000000001,
+      1.2680213999999996,
+      25.076424
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.828684,
+      1.8489154,
+      1.8670092,
+      1.877053
+     ],
+     "of it the challenge on the GPU": [
+      1.821984,
+      1.8425408,
+      1.86032256,
+      1.8696
+     ],
+     "send the reply": [
+      0.00961,
+      0.012040000000000002,
+      0.014486799999999998,
+      0.01588
+     ],
+     "challenge launch -> first kernel running": [
+      0.0069,
+      0.011634000000000002,
+      0.014555199999999997,
+      0.016761
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at the forward's first gate": {
+     "n": 19,
+     "witness: nonce sent -> reply received": [
+      2.532489,
+      21.517819799999998,
+      26.52478722,
+      27.026658
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150181,
+      0.158235,
+      0.1692786,
+      0.171471
+     ],
+     "wait for the state lock": [
+      0.00014,
+      0.00028,
+      0.015327000000000006,
+      0.01863
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.613354,
+      19.522397799999997,
+      24.56755122,
+      25.076424
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.826803,
+      1.8407352,
+      1.8550695799999999,
+      1.856423
+     ],
+     "of it the challenge on the GPU": [
+      1.820992,
+      1.8338432,
+      1.84925632,
+      1.850656
+     ],
+     "send the reply": [
+      0.00982,
+      0.01109,
+      0.011691,
+      0.0117
+     ],
+     "challenge launch -> first kernel running": [
+      0.0062,
+      0.008013999999999997,
+      0.0131618,
+      0.01334
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 38,
+     "witness: nonce sent -> reply received": [
+      2.1038205,
+      2.241491,
+      2.2877267000000003,
+      2.298897
+     ],
+     "before the listener runs (witness - prover)": [
+      0.155686,
+      0.165725,
+      0.17543313,
+      0.176192
+     ],
+     "wait for the state lock": [
+      0.00016,
+      0.00029,
+      0.00047930000000000027,
+      0.00052
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.08664,
+      0.23452200000000004,
+      0.2596865000000001,
+      0.268992
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.844199,
+      1.865095,
+      1.87561037,
+      1.877053
+     ],
+     "of it the challenge on the GPU": [
+      1.8378079999999999,
+      1.8591008,
+      1.86855808,
+      1.8696
+     ],
+     "send the reply": [
+      0.01003,
+      0.012068300000000002,
+      0.0138171,
+      0.01388
+     ],
+     "challenge launch -> first kernel running": [
+      0.007145,
+      0.013817000000000001,
+      0.01663113,
+      0.016761
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate between attention groups": {
+     "n": 268,
+     "witness: nonce sent -> reply received": [
+      2.05639,
+      2.230595,
+      2.2959938,
+      2.347007
+     ],
+     "before the listener runs (witness - prover)": [
+      0.15124100000000001,
+      0.162193,
+      0.17865889999999998,
+      0.180521
+     ],
+     "wait for the state lock": [
+      0.00015,
+      0.0004,
+      0.0006732999999999998,
+      0.00085
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.073976,
+      0.2373223,
+      0.3081851999999998,
+      0.339493
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8266535,
+      1.8459413,
+      1.85866603,
+      1.864714
+     ],
+     "of it the challenge on the GPU": [
+      1.82,
+      1.839328,
+      1.85157216,
+      1.857728
+     ],
+     "send the reply": [
+      0.00952,
+      0.012126000000000001,
+      0.014688399999999992,
+      0.01588
+     ],
+     "challenge launch -> first kernel running": [
+      0.00691,
+      0.011063,
+      0.0143232,
+      0.01606
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "forward finished (gate -1)": {
+     "n": 11,
+     "witness: nonce sent -> reply received": [
+      2.121976,
+      2.73608,
+      19.240239500000005,
+      21.074035
+     ],
+     "before the listener runs (witness - prover)": [
+      0.155381,
+      0.173122,
+      0.178171,
+      0.178732
+     ],
+     "wait for the state lock": [
+      0.00014,
+      0.00045,
+      0.000459,
+      0.00046
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.149981,
+      0.731405,
+      17.273553500000006,
+      19.11157
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.835724,
+      1.850443,
+      1.8638089,
+      1.865294
+     ],
+     "of it the challenge on the GPU": [
+      1.829024,
+      1.84416,
+      1.8573792,
+      1.858848
+     ],
+     "send the reply": [
+      0.00961,
+      0.01203,
+      0.013155,
+      0.01328
+     ],
+     "challenge launch -> first kernel running": [
+      0.01131,
+      0.01808,
+      0.018656,
+      0.01872
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 4,
+     "witness: nonce sent -> reply received": [
+      2.366812,
+      15.670491300000002,
+      20.800477529999995,
+      21.370476
+     ],
+     "before the listener runs (witness - prover)": [
+      0.15970600000000001,
+      0.1759067,
+      0.18118547,
+      0.181772
+     ],
+     "wait for the state lock": [
+      0.00033499999999999996,
+      0.0006180000000000001,
+      0.0006558,
+      0.00066
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.247407,
+      1.3499697000000002,
+      1.7743856699999996,
+      1.821543
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.047420500000000004,
+      12.269225900000006,
+      16.966282789999998,
+      17.488178
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.9116985,
+      1.937119,
+      1.9435855,
+      1.944304
+     ],
+     "of it the challenge on the GPU": [
+      1.883136,
+      1.913104,
+      1.9166032,
+      1.916992
+     ],
+     "send the reply": [
+      0.0105455,
+      0.0136243,
+      0.014250429999999998,
+      0.01432
+     ],
+     "challenge launch -> first kernel running": [
+      0.0067655,
+      0.0073373,
+      0.0074207299999999995,
+      0.00743
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "6-none": {
+   "replies": 339,
+   "groups": {
+    "no step in flight": {
+     "n": 16,
+     "witness: nonce sent -> reply received": [
+      2.0927555,
+      2.151571,
+      2.15293,
+      2.153116
+     ],
+     "before the listener runs (witness - prover)": [
+      0.14531149999999998,
+      0.158916,
+      0.19321984999999997,
+      0.199232
+     ],
+     "wait for the state lock": [
+      0.00027499999999999996,
+      0.000435,
+      0.00046699999999999997,
+      0.00047
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0006299999999999999,
+      0.00118,
+      0.0012085,
+      0.00121
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.9181694999999999,
+      1.99711,
+      2.000205,
+      2.000715
+     ],
+     "of it the challenge on the GPU": [
+      1.890832,
+      1.951232,
+      1.9721472,
+      1.97232
+     ],
+     "send the reply": [
+      0.008775,
+      0.01345,
+      0.0147855,
+      0.01485
+     ],
+     "challenge launch -> first kernel running": [
+      0.006765,
+      0.00711,
+      0.007225,
+      0.00724
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 314,
+     "witness: nonce sent -> reply received": [
+      2.311007,
+      2.65475,
+      24.59802012000007,
+      53.768844
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150281,
+      0.1701413,
+      0.2040086,
+      0.265213
+     ],
+     "wait for the state lock": [
+      0.000285,
+      0.00052,
+      0.0007683000000000004,
+      0.00138
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.306927,
+      0.6441016999999999,
+      22.634292750000064,
+      51.830009
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.850873,
+      1.879465,
+      1.8986063,
+      1.908314
+     ],
+     "of it the challenge on the GPU": [
+      1.843872,
+      1.8726336,
+      1.8918598400000002,
+      1.902112
+     ],
+     "send the reply": [
+      0.009705,
+      0.013205,
+      0.019263730000000003,
+      0.0345
+     ],
+     "challenge launch -> first kernel running": [
+      0.008795,
+      0.1514909999999999,
+      0.2370304,
+      0.251341
+     ],
+     "of them later than 0.1 ms": 49
+    },
+    "at the forward's first gate": {
+     "n": 17,
+     "witness: nonce sent -> reply received": [
+      7.073722,
+      30.427052800000002,
+      50.51594176,
+      53.768844
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150921,
+      0.15907100000000002,
+      0.1647686,
+      0.165591
+     ],
+     "wait for the state lock": [
+      0.00028,
+      0.00048800000000000004,
+      0.0005768,
+      0.00058
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      5.099517,
+      28.450982800000002,
+      48.568860519999994,
+      51.830009
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.834103,
+      1.87123,
+      1.8952612,
+      1.898354
+     ],
+     "of it the challenge on the GPU": [
+      1.827904,
+      1.86464,
+      1.8877568,
+      1.890752
+     ],
+     "send the reply": [
+      0.01005,
+      0.01207,
+      0.0310024,
+      0.0345
+     ],
+     "challenge launch -> first kernel running": [
+      0.01313,
+      0.11030040000000003,
+      0.19508424,
+      0.202502
+     ],
+     "of them later than 0.1 ms": 2
+    },
+    "at a later gate after the attention op": {
+     "n": 297,
+     "witness: nonce sent -> reply received": [
+      2.294977,
+      2.636861,
+      2.7319912000000004,
+      2.76295
+     ],
+     "before the listener runs (witness - prover)": [
+      0.150241,
+      0.17147540000000003,
+      0.20411780000000002,
+      0.265213
+     ],
+     "wait for the state lock": [
+      0.00029,
+      0.00052,
+      0.000784000000000002,
+      0.00138
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.291592,
+      0.6171444000000005,
+      0.6953046,
+      0.744126
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.851384,
+      1.8795136000000001,
+      1.8986636000000001,
+      1.908314
+     ],
+     "of it the challenge on the GPU": [
+      1.84464,
+      1.8727744,
+      1.8919961600000001,
+      1.902112
+     ],
+     "send the reply": [
+      0.00968,
+      0.013316000000000008,
+      0.019032160000000006,
+      0.023161
+     ],
+     "challenge launch -> first kernel running": [
+      0.008691,
+      0.14903100000000027,
+      0.23734120000000006,
+      0.251341
+     ],
+     "of them later than 0.1 ms": 47
+    },
+    "forward finished (gate -1)": {
+     "n": 7,
+     "witness: nonce sent -> reply received": [
+      2.234576,
+      2.574847,
+      2.6109028,
+      2.614909
+     ],
+     "before the listener runs (witness - prover)": [
+      0.155911,
+      0.1735854,
+      0.17715534,
+      0.177552
+     ],
+     "wait for the state lock": [
+      0.00027,
+      0.000494,
+      0.0004994,
+      0.0005
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.257982,
+      0.571482,
+      0.6237647999999999,
+      0.629574
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.831743,
+      1.8462374,
+      1.84805234,
+      1.848254
+     ],
+     "of it the challenge on the GPU": [
+      1.82592,
+      1.8398656,
+      1.84171456,
+      1.84192
+     ],
+     "send the reply": [
+      0.01062,
+      0.015280000000000002,
+      0.018681999999999997,
+      0.01906
+     ],
+     "challenge launch -> first kernel running": [
+      0.00946,
+      0.02193,
+      0.023738999999999996,
+      0.02394
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 2,
+     "witness: nonce sent -> reply received": [
+      3.8497885,
+      4.7742193,
+      4.982216230000001,
+      5.005327
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1474515,
+      0.1572271,
+      0.15942661,
+      0.159671
+     ],
+     "wait for the state lock": [
+      0.000335,
+      0.000499,
+      0.0005359,
+      0.00054
+     ],
+     "wait for the forward enqueued / the commit": [
+      1.805933,
+      2.7267874,
+      2.93397964,
+      2.957001
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.0016300000000000002,
+      0.002494,
+      0.0026884,
+      0.00271
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.884334,
+      1.894806,
+      1.8971622,
+      1.897424
+     ],
+     "of it the challenge on the GPU": [
+      1.84472,
+      1.8464992,
+      1.84689952,
+      1.846944
+     ],
+     "send the reply": [
+      0.010105,
+      0.011957,
+      0.0123737,
+      0.01242
+     ],
+     "challenge launch -> first kernel running": [
+      0.007455,
+      0.007475,
+      0.0074795,
+      0.00748
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "7-none": {
+   "replies": 343,
+   "groups": {
+    "no step in flight": {
+     "n": 16,
+     "witness: nonce sent -> reply received": [
+      2.121796,
+      2.1668209999999997,
+      2.1922705,
+      2.195986
+     ],
+     "before the listener runs (witness - prover)": [
+      0.142251,
+      0.170456,
+      0.1874855,
+      0.190451
+     ],
+     "wait for the state lock": [
+      0.00015000000000000001,
+      0.000415,
+      0.0007914999999999998,
+      0.00085
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00083,
+      0.00158,
+      0.001692,
+      0.00171
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.969064,
+      1.995995,
+      2.02685,
+      2.032265
+     ],
+     "of it the challenge on the GPU": [
+      1.922976,
+      1.9616639999999999,
+      1.9643008,
+      1.964512
+     ],
+     "send the reply": [
+      0.012995,
+      0.014895,
+      0.01969485,
+      0.020511
+     ],
+     "challenge launch -> first kernel running": [
+      0.006515,
+      0.007105,
+      0.00739635,
+      0.007431
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 316,
+     "witness: nonce sent -> reply received": [
+      2.329847,
+      2.702205,
+      30.576973850000254,
+      63.030982
+     ],
+     "before the listener runs (witness - prover)": [
+      0.152051,
+      0.170066,
+      0.1869665,
+      8.389561
+     ],
+     "wait for the state lock": [
+      0.00014,
+      0.000505,
+      0.0009270000000000005,
+      0.006
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.3037025,
+      0.648455,
+      28.507382400000264,
+      61.003346
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8703735,
+      1.8949685,
+      1.910032,
+      1.915894
+     ],
+     "of it the challenge on the GPU": [
+      1.863472,
+      1.888336,
+      1.9035616000000002,
+      1.908864
+     ],
+     "send the reply": [
+      0.0156005,
+      0.017785000000000002,
+      0.020901500000000003,
+      0.04626
+     ],
+     "challenge launch -> first kernel running": [
+      0.0084905,
+      0.132201,
+      0.2210610000000001,
+      0.250471
+     ],
+     "of them later than 0.1 ms": 48
+    },
+    "at the forward's first gate": {
+     "n": 17,
+     "witness: nonce sent -> reply received": [
+      11.635585,
+      33.5500418,
+      58.60034312,
+      63.030982
+     ],
+     "before the listener runs (witness - prover)": [
+      0.16087,
+      0.18270619999999999,
+      0.50385392,
+      0.564464
+     ],
+     "wait for the state lock": [
+      0.00021,
+      0.000526,
+      0.0006772,
+      0.00069
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      9.610871,
+      31.5176388,
+      56.573454479999995,
+      61.003346
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.833774,
+      1.8577214,
+      1.8878096,
+      1.891864
+     ],
+     "of it the challenge on the GPU": [
+      1.82672,
+      1.8511296,
+      1.88200704,
+      1.886144
+     ],
+     "send the reply": [
+      0.01601,
+      0.01962,
+      0.0420792,
+      0.04626
+     ],
+     "challenge launch -> first kernel running": [
+      0.00691,
+      0.012938,
+      0.04591759999999999,
+      0.05218
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 299,
+     "witness: nonce sent -> reply received": [
+      2.320467,
+      2.6822871999999998,
+      2.7903264,
+      10.371076
+     ],
+     "before the listener runs (witness - prover)": [
+      0.151771,
+      0.168929,
+      0.18644360000000001,
+      8.389561
+     ],
+     "wait for the state lock": [
+      0.00014,
+      0.000502,
+      0.0009309999999999991,
+      0.006
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.291733,
+      0.6234982,
+      0.7355171999999999,
+      0.753316
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.872284,
+      1.895284,
+      1.9101728,
+      1.915894
+     ],
+     "of it the challenge on the GPU": [
+      1.865216,
+      1.8887231999999998,
+      1.90376448,
+      1.908864
+     ],
+     "send the reply": [
+      0.01559,
+      0.017686,
+      0.0207438,
+      0.02292
+     ],
+     "challenge launch -> first kernel running": [
+      0.00851,
+      0.138255,
+      0.22188461999999975,
+      0.250471
+     ],
+     "of them later than 0.1 ms": 48
+    },
+    "forward finished (gate -1)": {
+     "n": 9,
+     "witness: nonce sent -> reply received": [
+      2.415387,
+      11.609329000000008,
+      43.6047574,
+      47.159805
+     ],
+     "before the listener runs (witness - prover)": [
+      0.153141,
+      0.16589900000000002,
+      0.1685198,
+      0.168811
+     ],
+     "wait for the state lock": [
+      0.00021,
+      0.0005600000000000001,
+      0.00092,
+      0.00096
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.379533,
+      9.561564200000008,
+      41.60735731999999,
+      45.168001
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.855053,
+      1.8734199999999999,
+      1.8739096,
+      1.873964
+     ],
+     "of it the challenge on the GPU": [
+      1.84816,
+      1.8673152,
+      1.8677299200000002,
+      1.867776
+     ],
+     "send the reply": [
+      0.016521,
+      0.019684,
+      0.023226399999999998,
+      0.02362
+     ],
+     "challenge launch -> first kernel running": [
+      0.01731,
+      0.0188342,
+      0.01913732,
+      0.019171
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 2,
+     "witness: nonce sent -> reply received": [
+      2.3421475000000003,
+      2.3619959,
+      2.36646179,
+      2.366958
+     ],
+     "before the listener runs (witness - prover)": [
+      0.12364149999999999,
+      0.1370899,
+      0.14011579,
+      0.140452
+     ],
+     "wait for the state lock": [
+      0.00017999999999999998,
+      0.00022,
+      0.000229,
+      0.00023
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.197397,
+      0.223929,
+      0.22989869999999998,
+      0.230562
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.054115,
+      0.096583,
+      0.1061383,
+      0.1072
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.956854,
+      1.969518,
+      1.9723674,
+      1.972684
+     ],
+     "of it the challenge on the GPU": [
+      1.936272,
+      1.9449376,
+      1.9468873599999998,
+      1.947104
+     ],
+     "send the reply": [
+      0.00996,
+      0.013048,
+      0.013742800000000001,
+      0.01382
+     ],
+     "challenge launch -> first kernel running": [
+      0.00671,
+      0.006758,
+      0.0067688,
+      0.00677
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  },
+  "8-cut": {
+   "replies": 337,
+   "groups": {
+    "no step in flight": {
+     "n": 17,
+     "witness: nonce sent -> reply received": [
+      2.111575,
+      2.146294,
+      2.17663684,
+      2.181997
+     ],
+     "before the listener runs (witness - prover)": [
+      0.154191,
+      0.170401,
+      0.17256268,
+      0.172963
+     ],
+     "wait for the state lock": [
+      0.00038,
+      0.0008240000000000001,
+      0.0010136000000000001,
+      0.00102
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00094,
+      0.0013260000000000001,
+      0.0019560000000000003,
+      0.00206
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.947504,
+      1.978033,
+      1.9887253599999999,
+      1.990074
+     ],
+     "of it the challenge on the GPU": [
+      1.898656,
+      1.9350784,
+      1.95361408,
+      1.955488
+     ],
+     "send the reply": [
+      0.01574,
+      0.01683,
+      0.0218772,
+      0.02277
+     ],
+     "challenge launch -> first kernel running": [
+      0.00626,
+      0.0069344,
+      0.0073025600000000005,
+      0.00736
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a gate": {
+     "n": 314,
+     "witness: nonce sent -> reply received": [
+      2.1090155,
+      2.289937,
+      28.60781581000003,
+      95.808622
+     ],
+     "before the listener runs (witness - prover)": [
+      0.159816,
+      0.171376,
+      0.1971478,
+      0.392663
+     ],
+     "wait for the state lock": [
+      0.000295,
+      0.00069,
+      0.0010287000000000002,
+      0.00109
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.08188100000000001,
+      0.263641,
+      26.608384510000032,
+      93.815958
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.843369,
+      1.863235,
+      1.8802019,
+      2.273696
+     ],
+     "of it the challenge on the GPU": [
+      1.836416,
+      1.8555968,
+      1.87219648,
+      1.883904
+     ],
+     "send the reply": [
+      0.016454999999999997,
+      0.018464,
+      0.021296700000000002,
+      0.05001
+     ],
+     "challenge launch -> first kernel running": [
+      0.00688,
+      0.012208,
+      0.01693837,
+      0.04935
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at the forward's first gate": {
+     "n": 20,
+     "witness: nonce sent -> reply received": [
+      3.1172174999999998,
+      35.399744800000015,
+      85.94673450999993,
+      95.808622
+     ],
+     "before the listener runs (witness - prover)": [
+      0.16006599999999999,
+      0.1747011,
+      0.20320328999999995,
+      0.208582
+     ],
+     "wait for the state lock": [
+      0.000295,
+      0.0007010000000000001,
+      0.0008324,
+      0.00084
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      1.109753,
+      33.37907480000001,
+      83.95159480999993,
+      93.815958
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8348585,
+      1.8512471000000001,
+      1.876394,
+      1.878104
+     ],
+     "of it the challenge on the GPU": [
+      1.8278400000000001,
+      1.8450976000000001,
+      1.8696870399999999,
+      1.871584
+     ],
+     "send the reply": [
+      0.01687,
+      0.021401000000000003,
+      0.044661499999999965,
+      0.05001
+     ],
+     "challenge launch -> first kernel running": [
+      0.00623,
+      0.013235,
+      0.042530899999999955,
+      0.04935
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate after the attention op": {
+     "n": 34,
+     "witness: nonce sent -> reply received": [
+      2.1193705,
+      2.2299233000000003,
+      2.3029413,
+      2.320527
+     ],
+     "before the listener runs (witness - prover)": [
+      0.159001,
+      0.165438,
+      0.17110460000000002,
+      0.172022
+     ],
+     "wait for the state lock": [
+      0.00029,
+      0.00069,
+      0.0008602000000000001,
+      0.00088
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.09862,
+      0.2357127,
+      0.27816910000000006,
+      0.292402
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8406685,
+      1.8619107,
+      1.866715,
+      1.867144
+     ],
+     "of it the challenge on the GPU": [
+      1.834288,
+      1.8554111999999998,
+      1.85994752,
+      1.860032
+     ],
+     "send the reply": [
+      0.016495000000000003,
+      0.018609999999999998,
+      0.01916153,
+      0.01928
+     ],
+     "challenge launch -> first kernel running": [
+      0.006605,
+      0.015202,
+      0.0164956,
+      0.01672
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "at a later gate between attention groups": {
+     "n": 260,
+     "witness: nonce sent -> reply received": [
+      2.1015105,
+      2.26583,
+      2.3293087000000003,
+      2.446368
+     ],
+     "before the listener runs (witness - prover)": [
+      0.1601115,
+      0.17155099999999998,
+      0.19653140000000002,
+      0.392663
+     ],
+     "wait for the state lock": [
+      0.0003,
+      0.00069,
+      0.0010341000000000003,
+      0.00109
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.07670550000000001,
+      0.2487269,
+      0.29018000000000005,
+      0.309162
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.8454885,
+      1.863037,
+      1.8803663000000002,
+      2.273696
+     ],
+     "of it the challenge on the GPU": [
+      1.838512,
+      1.8555584,
+      1.87258976,
+      1.883904
+     ],
+     "send the reply": [
+      0.016425000000000002,
+      0.018221,
+      0.020052709999999998,
+      0.02154
+     ],
+     "challenge launch -> first kernel running": [
+      0.006945,
+      0.011255999999999999,
+      0.01628601000000003,
+      0.01801
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "forward finished (gate -1)": {
+     "n": 3,
+     "witness: nonce sent -> reply received": [
+      2.363797,
+      30.5243642,
+      36.86049182,
+      37.564506
+     ],
+     "before the listener runs (witness - prover)": [
+      0.142291,
+      0.1457158,
+      0.14648638,
+      0.146572
+     ],
+     "wait for the state lock": [
+      0.00028,
+      0.000544,
+      0.0006033999999999999,
+      0.00061
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.372783,
+      28.544773399999997,
+      34.88347124,
+      35.587771
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.827264,
+      1.8330552,
+      1.83435822,
+      1.834503
+     ],
+     "of it the challenge on the GPU": [
+      1.820672,
+      1.8260736,
+      1.82728896,
+      1.827424
+     ],
+     "send the reply": [
+      0.01394,
+      0.021948,
+      0.023749799999999998,
+      0.02395
+     ],
+     "challenge launch -> first kernel running": [
+      0.01405,
+      0.014146,
+      0.0141676,
+      0.01417
+     ],
+     "of them later than 0.1 ms": 0
+    },
+    "commit gate passed, answered after the commit": {
+     "n": 3,
+     "witness: nonce sent -> reply received": [
+      2.182866,
+      2.3368515999999997,
+      2.37149836,
+      2.375348
+     ],
+     "before the listener runs (witness - prover)": [
+      0.168322,
+      0.1749612,
+      0.17645502,
+      0.176621
+     ],
+     "wait for the state lock": [
+      0.0005,
+      0.0005,
+      0.0005,
+      0.0005
+     ],
+     "wait for the forward enqueued / the commit": [
+      0.122961,
+      0.1790178,
+      0.19163058,
+      0.193032
+     ],
+     "wait for a gate (or the forward's end)": [
+      0.00108,
+      0.0778008,
+      0.09506297999999999,
+      0.096981
+     ],
+     "answer: launch or trigger, GPU, copy back": [
+      1.920114,
+      1.9414339999999999,
+      1.946231,
+      1.946764
+     ],
+     "of it the challenge on the GPU": [
+      1.894368,
+      1.900896,
+      1.9023648,
+      1.902528
+     ],
+     "send the reply": [
+      0.0154,
+      0.0163368,
+      0.01654758,
+      0.016571
+     ],
+     "challenge launch -> first kernel running": [
+      0.00615,
+      0.006198,
+      0.0062088,
+      0.00621
+     ],
+     "of them later than 0.1 ms": 0
+    }
+   }
+  }
+ }
+}

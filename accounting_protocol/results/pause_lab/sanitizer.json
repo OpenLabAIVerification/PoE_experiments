@@ -1,0 +1,74 @@
+{
+ "runs": [
+  {
+   "run": "igemm_check_small, v0 (static __shared__ latch)",
+   "job_id": "local-20261216-135155-2150120",
+   "tool": "memcheck",
+   "errors": 147,
+   "exit": 6,
+   "failed_checks": 0
+  },
+  {
+   "run": "igemm_check_small, v1 (latch in SharedStorage)",
+   "job_id": "local-20261216-141735-2159717",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  },
+  {
+   "run": "layer check_small, v1",
+   "job_id": "local-20261216-141909-2160106",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  },
+  {
+   "run": "igemm_check_small, v2 (sleep in the latch)",
+   "job_id": "local-20261216-144442-2170997",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  },
+  {
+   "run": "layer check_small, v2 (with paused runs)",
+   "job_id": "local-20261216-144617-2171629",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  },
+  {
+   "run": "igemm_check_small, v3 (relay, as measured)",
+   "job_id": "local-20261216-150115-2176173",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  },
+  {
+   "run": "layer check_small, v3 (as measured)",
+   "job_id": "local-20261216-150247-2176403",
+   "tool": "memcheck",
+   "errors": 0,
+   "exit": 0,
+   "failed_checks": 0
+  }
+ ],
+ "meta": {
+  "date_utc": "2026-12-16T15:05:59Z",
+  "command": "pause_lab/sanitizer_row.py igemm_check_small, v0 (static __shared__ latch)=<log> igemm_check_small, v1 (latch in SharedStorage)=<log> layer check_small, v1=<log> igemm_check_small, v2 (sleep in the latch)=<log> layer check_small, v2 (with paused runs)=<log> igemm_check_small, v3 (relay, as measured)=<log> layer check_small, v3 (as measured)=<log>",
+  "script_sha256": {
+   "pause_lab/sanitizer_row.py": "4c3923ff7c114eff2dbb8d7355e04637cf41eda6aed08995d974455eb720fa0f"
+  },
+  "job_id": "none (summary of the logs of the listed runs)",
+  "gpu": null,
+  "python": "3.12.14",
+  "torch": "2.13.0+cu129",
+  "cuda_runtime": "12.9",
+  "cublas": "12.9.1.4",
+  "numpy": "2.3.5"
+ }
+}

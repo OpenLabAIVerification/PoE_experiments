@@ -73,14 +73,32 @@ def sha256_of(p):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def row_meta(d):
+def row_meta(d, rel=""):
     """A row's provenance with its script hashes (meta, harness_meta or the row itself), or None."""
     if not isinstance(d, dict):
         return None
-    for k in ("meta", "harness_meta"):
-        if isinstance(d.get(k), dict) and "script_sha256" in d[k]:
-            return d[k]
-    return d if "script_sha256" in d else None
+    for m in (d.get("meta"), d.get("harness_meta"), d):
+        if not isinstance(m, dict) or "script_sha256" not in m:
+            continue
+        h = m["script_sha256"]
+        if isinstance(h, dict):
+            return m
+        if not isinstance(h, str):
+            raise ValueError(f"Invalid script hash in {rel}")
+        # Some summaries record a single producing script. Use the known
+        # producer even if its contents have since changed in this checkout.
+        if re.fullmatch(r"(fa3_stop|gemm_schedules)/memcheck[0-9]+\.json", rel):
+            files = {"fa3_stop/memcheck.py": h}
+        elif rel == "fast_start/memcheck.json":
+            files = {"fast_start/memcheck.py": h}
+        elif rel == "interrupt_lab/decode_entry/historical.json":
+            files = {"interrupt_lab/decode_entry/history.py": h}
+        elif rel == "interrupt_lab/graph_gaps/decode.json":
+            files = {"interrupt_lab/graph_gaps/reduce.py": h, "commit_time/cpu/kernels.py": m["parser_sha256"]}
+        else:
+            raise ValueError(f"Unknown script hash format in {rel}")
+        return {**m, "script_sha256": files}
+    return None
 
 
 def code_check(m):
@@ -95,10 +113,11 @@ def code_vs_shipped(R):
     for root, lab in ((R, "results"), (os.path.join(HERE, "baseline", "results"), "baseline/results"),
                       (os.path.join(HERE, "anomalies", "results"), "anomalies/results")):
         for f in sorted(glob.glob(os.path.join(root, "**", "*.json"), recursive=True)):
-            m = row_meta(load(f))
+            relative = os.path.relpath(f, root)
+            m = row_meta(load(f), relative.replace(os.sep, "/"))
             if m is None:
                 continue
-            rel = os.path.relpath(f, root).split(os.sep)
+            rel = relative.split(os.sep)
             two = rel[0] in ("harness", "challenge_stall", "vllm_config", "tests") and len(rel) > 2
             groups.setdefault(lab if lab != "results" else "/".join([lab] + rel[:2 if two else 1]), []).append(m)
     print("Recorded code against the shipped code: every row file that records the SHA-256 of its script and modules, "
@@ -1671,6 +1690,39 @@ def units(R):
           "above), so that the held blocks would not have been allocated anyway.\n")
 
 
+
+def tails(R):
+    """Stale tails under the age limit, from results/tail_resets/tail_resets.json: computed by scripts/tail_resets.py
+    from the unit traces of section 20, with the rule of src/agelimit.py as the replay runs of section 21 apply it."""
+    f = os.path.join(R, "tail_resets", "tail_resets.json")
+    if not os.path.exists(f):
+        return
+    d = load(f)
+    print("### Stale tails (computed from the unit traces)\n")
+    print("scripts/tail_resets.py runs the age rule (src/agelimit.py, as in section 21's runs) over each unit's trace and "
+          "classes every slot it resets: in a block a live request holds (a stale tail: slots past the positions the "
+          "holder has written) or in a free block. Padding at the bind, an alternative rule: for each block bound "
+          "without a prefix hit, the slots that hold an earlier holder's KV and that the step does not write. Runs: "
+          "maximal ranges of consecutive slots, each one contiguous write per layer. GB at the traced "
+          f"{d['units'][0]['slot_bytes']:,} B per slot (BF16 KV; FP8 halves it), GB/s over the traced engine time "
+          "(section 20). Total: the rule's resets, equal to section 21's.\n")
+    print("| Unit | Workload | kv_age | Steps | Resets, slots: total (tail) | Tail share | Tail: steps with any; slots, "
+          "runs per such step, max | Padding at the bind: slots | Padding, GB (GB/s) | Padding: steps with any; slots, "
+          "runs per such step, median (max) |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for u in d["units"]:
+        t, ps, sec = u["totals"], u["per_step"], u["seconds_less_tracer"]
+        assert t["policy_reset_slots"] == u["replay_v1_reset_slots"]
+        gb = t["pad_slots"] * u["slot_bytes"] / 1e9
+        share = t["tail_slots"] / t["policy_reset_slots"] if t["policy_reset_slots"] else 0.0
+        tail = (f"{ps['tail_slots']['n']:,}; {ps['tail_slots']['max']:,.0f}, {ps['tail_runs']['max']:,.0f}"
+                if ps["tail_slots"]["n"] else "0; –")
+        pad = (f"{ps['pad_slots']['n']:,}; {ps['pad_slots']['median']:,.0f} ({ps['pad_slots']['max']:,.0f}), "
+               f"{ps['pad_runs']['median']:,.0f} ({ps['pad_runs']['max']:,.0f})" if ps["pad_slots"]["n"] else "0; –")
+        print(f"| {u['unit']} | {u['workload']} | {u['kv_age']} | {t['steps']:,} | {t['policy_reset_slots']:,} "
+              f"({t['tail_slots']:,}) | {share:.2%} | {tail} | {t['pad_slots']:,} | {gb:,.1f} ({gb / sec:.3f}) | {pad} |")
+    print()
+
 STANDIN = ("kv_standin", "inflight", "workspace_standin")       # the stand-in inference's share of a challenge
 PROTO = ("replay_set", "clean", "records", "closure", "digests", "challenge")
 
@@ -1881,7 +1933,7 @@ def main():
     ap.add_argument("--results", default=os.path.join(HERE, "results"))
     R = ap.parse_args().results
     for f in (provenance, survey, image, ctx, online, challenges, honest, cheats, offline, pause, relocate, sanitizer, detection,
-              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit, units, replay,
+              engine_config, stall, offline_file, remainder, storage, coverage_check, age_limit, units, tails, replay,
               replay_cost):
         f(R)
 

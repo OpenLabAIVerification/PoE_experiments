@@ -102,11 +102,13 @@ class Link:
     """The prover's end of the witness. schedule and commit have the names prover.Image calls on its link."""
 
     def __init__(self, path, genesis, *, layout, m=128, kind="lane128", rate_hz=1.0, reply_timeout_ns=None, gaps=None,
-                 secret=None, on_nonce=None, on_draw=None):
+                 secret=None, on_nonce=None, on_draw=None, reader=True):
         """Starts the witness process (logging to path) and sends R_0 and the layout commitment C_L (layout, SPEC 4).
         gaps, secret: test hooks (a deterministic
         schedule; a known witness key, to compare with an in-process witness). on_nonce(cid, nonce, kind),
-        on_draw(cid, nonce2): called on the reader thread; without them, nonces and draws go to the queues."""
+        on_draw(cid, nonce2): called on the reader thread; without them, nonces and draws go to the queues.
+        reader=False: no reader thread; another reader (the live demo's native responder) owns socket.fileno() for
+        everything after R_0 until close."""
         self.socket, child = socket.socketpair()
         cfg = dict(m=m, kind=kind, rate_hz=rate_hz, reply_timeout_ns=reply_timeout_ns, gaps=gaps,
                    secret=secret.hex() if secret else None)
@@ -117,8 +119,9 @@ class Link:
         self.kind, self.received = kind, 0
         self.nonces, self.draws = queue.Queue(), queue.Queue()
         self.on_nonce, self.on_draw = on_nonce, on_draw
-        self.reader = threading.Thread(target=self._read, daemon=True)
-        self.reader.start()
+        self.reader = threading.Thread(target=self._read, daemon=True) if reader else None
+        if self.reader is not None:
+            self.reader.start()
         assert len(genesis) == 32 and len(layout) == 32
         self._send(b"G" + W.FRAMES[b"G"].pack(genesis, layout))
 
@@ -169,7 +172,8 @@ class Link:
         """End the session: the witness writes its close line (the receipt) and exits."""
         self.socket.sendall(CLOSE)
         code = self.child.wait(timeout=timeout)
-        self.reader.join(timeout)
+        if self.reader is not None:
+            self.reader.join(timeout)
         self.socket.close()
         if code != 0:
             raise RuntimeError(f"witness process exited with status {code}")

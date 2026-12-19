@@ -1,0 +1,208 @@
+{
+ "units": [
+  {
+   "unit": "prefill",
+   "workload": "mixed",
+   "kv_age": 0,
+   "trace_sha256": "4bda38253c7055fe765faf1464a83169872d8e38e6d38d2c8df4f27620861c52",
+   "slot_bytes": 262144,
+   "blocks": 5527,
+   "seconds_less_tracer": 628.906804,
+   "replay_v1_reset_slots": 4181616,
+   "totals": {
+    "tail_slots": 0,
+    "free_slots": 4181616,
+    "tail_runs": 0,
+    "free_runs": 79575,
+    "pad_slots": 104,
+    "pad_runs": 23,
+    "steps": 489,
+    "policy_reset_slots": 4181616
+   },
+   "per_step": {
+    "tail_slots": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    },
+    "tail_runs": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    },
+    "pad_slots": {
+     "n": 23,
+     "median": 3.0,
+     "p99": 13.340000000000003,
+     "max": 14.0
+    },
+    "pad_runs": {
+     "n": 23,
+     "median": 1.0,
+     "p99": 1.0,
+     "max": 1.0
+    }
+   },
+   "seconds_cpu": 4.167985439300537
+  },
+  {
+   "unit": "prefill",
+   "workload": "saturating",
+   "kv_age": 0,
+   "trace_sha256": "d76aaf75bc92fb9df3533038d217c3116018c453417f70cbcecf2a85f03be1b0",
+   "slot_bytes": 262144,
+   "blocks": 5527,
+   "seconds_less_tracer": 232.65164399999998,
+   "replay_v1_reset_slots": 1467552,
+   "totals": {
+    "tail_slots": 0,
+    "free_slots": 1467552,
+    "tail_runs": 0,
+    "free_runs": 52709,
+    "pad_slots": 0,
+    "pad_runs": 0,
+    "steps": 182,
+    "policy_reset_slots": 1467552
+   },
+   "per_step": {
+    "tail_slots": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    },
+    "tail_runs": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    },
+    "pad_slots": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    },
+    "pad_runs": {
+     "n": 0,
+     "median": 0.0,
+     "p99": 0.0,
+     "max": 0.0
+    }
+   },
+   "seconds_cpu": 0.9608407020568848
+  },
+  {
+   "unit": "decode",
+   "workload": "mixed",
+   "kv_age": 256,
+   "trace_sha256": "4693c0f3645e322586b1f311cb329681f1aa4b6d306cc4b41e11f71a5c531dd2",
+   "slot_bytes": 262144,
+   "blocks": 5527,
+   "seconds_less_tracer": 728.1119299999999,
+   "replay_v1_reset_slots": 88231,
+   "totals": {
+    "tail_slots": 151,
+    "free_slots": 88080,
+    "tail_runs": 16,
+    "free_runs": 5112,
+    "pad_slots": 951083,
+    "pad_runs": 65293,
+    "steps": 17078,
+    "policy_reset_slots": 88231
+   },
+   "per_step": {
+    "tail_slots": {
+     "n": 1,
+     "median": 151.0,
+     "p99": 151.0,
+     "max": 151.0
+    },
+    "tail_runs": {
+     "n": 1,
+     "median": 16.0,
+     "p99": 16.0,
+     "max": 16.0
+    },
+    "pad_slots": {
+     "n": 15760,
+     "median": 60.0,
+     "p99": 135.0,
+     "max": 215.0
+    },
+    "pad_runs": {
+     "n": 15760,
+     "median": 4.0,
+     "p99": 10.0,
+     "max": 17.0
+    }
+   },
+   "seconds_cpu": 14.322715282440186
+  },
+  {
+   "unit": "decode",
+   "workload": "saturating",
+   "kv_age": 256,
+   "trace_sha256": "37883c746d67f0191a6bc7f573847a9c161726e263919cefa8ae28eb575440d7",
+   "slot_bytes": 262144,
+   "blocks": 5527,
+   "seconds_less_tracer": 1549.764211,
+   "replay_v1_reset_slots": 100554,
+   "totals": {
+    "tail_slots": 314,
+    "free_slots": 100240,
+    "tail_runs": 42,
+    "free_runs": 5957,
+    "pad_slots": 988212,
+    "pad_runs": 66355,
+    "steps": 43289,
+    "policy_reset_slots": 100554
+   },
+   "per_step": {
+    "tail_slots": {
+     "n": 3,
+     "median": 129.0,
+     "p99": 155.46,
+     "max": 156.0
+    },
+    "tail_runs": {
+     "n": 3,
+     "median": 13.0,
+     "p99": 17.9,
+     "max": 18.0
+    },
+    "pad_slots": {
+     "n": 32456,
+     "median": 30.0,
+     "p99": 75.0,
+     "max": 105.0
+    },
+    "pad_runs": {
+     "n": 32456,
+     "median": 2.0,
+     "p99": 5.0,
+     "max": 9.0
+    }
+   },
+   "seconds_cpu": 15.842419624328613
+  }
+ ],
+ "meta": {
+  "date_utc": "2026-12-17T02:14:21Z",
+  "command": "scripts/tail_resets.py --traces <TRACES>",
+  "script_sha256": {
+   "scripts/tail_resets.py": "7b6ad59cee59529c1ffc593f0e3735b8e49b448c8f3ef626f45f6ead55b01a71",
+   "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+   "src/vllm_obs/replay.py": "69c764256787b7603a6ad74ff8d0fa287bf753b6e73d8c1122f6c4bca8b6a5dc",
+   "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8"
+  },
+  "job_id": "none (no scheduler)",
+  "gpu": null,
+  "nvml_error": "ModuleNotFoundError",
+  "python": "3.12.14",
+  "numpy": "2.3.5"
+ },
+ "seconds_cpu": 35.37022018432617
+}

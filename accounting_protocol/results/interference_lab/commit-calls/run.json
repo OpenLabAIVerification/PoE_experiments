@@ -1,0 +1,440 @@
+{
+  "command": "python interference_lab/run.py \"$RUN\" --seed 20321 --rounds 5 --gap 0.5 --commit-calls",
+  "script_sha256": {
+    "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+    "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+    "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+    "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+    "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+    "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+    "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+    "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+    "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+  },
+  "seed": 20321,
+  "gap_s": 0.5,
+  "commit_calls": true,
+  "repeat_tail": false,
+  "blocks": [
+    [
+      {
+        "kind": "device",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 0,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 8,
+        "mode": "held"
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "alloc",
+        "gib": 1,
+        "mode": "held"
+      },
+      {
+        "kind": "smi",
+        "gib": 0,
+        "mode": ""
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "explicit"
+      }
+    ],
+    [
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "alloc",
+        "gib": 0,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "device",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "smi",
+        "gib": 0,
+        "mode": ""
+      },
+      {
+        "kind": "alloc",
+        "gib": 1,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 8,
+        "mode": "held"
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "held"
+      }
+    ],
+    [
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "alloc",
+        "gib": 0,
+        "mode": "held"
+      },
+      {
+        "kind": "smi",
+        "gib": 0,
+        "mode": ""
+      },
+      {
+        "kind": "alloc",
+        "gib": 1,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 8,
+        "mode": "held"
+      },
+      {
+        "kind": "device",
+        "gib": 48,
+        "mode": "held"
+      }
+    ],
+    [
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "device",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "smi",
+        "gib": 0,
+        "mode": ""
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "alloc",
+        "gib": 1,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 8,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 0,
+        "mode": "held"
+      }
+    ],
+    [
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "device",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 8,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 0,
+        "mode": "held"
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "explicit"
+      },
+      {
+        "kind": "smi",
+        "gib": 0,
+        "mode": ""
+      },
+      {
+        "kind": "register",
+        "gib": 48,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 1,
+        "mode": "held"
+      },
+      {
+        "kind": "alloc",
+        "gib": 48,
+        "mode": "held"
+      }
+    ]
+  ],
+  "preflight_processes": 0,
+  "victim_start": {
+    "wall_ns": 1797447349729423776,
+    "start_ns": 578454621296140,
+    "end_ns": 578455674473336,
+    "job_id": "local-20261216-185550-2414253"
+  },
+  "jobs": [
+    {
+      "meta": {
+        "job_id": "local-20261216-185554-2414276",
+        "board": "board c",
+        "command": "live/job.sh \"$GPU_C\" python interference_lab/aggressor.py 1",
+        "script_sha256": {
+          "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+          "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+          "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+          "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+          "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+          "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+          "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+          "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+          "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+        },
+        "python": "3.12.14",
+        "torch": "2.13.0+cu129",
+        "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+        "cuda_runtime": "12.9.79",
+        "gpu": "NVIDIA H100 NVL",
+        "driver": "595.112.07",
+        "power_cap_w": 400.0,
+        "memory_total_mib": 95830.0,
+        "sm_clock_max_mhz": 1785
+      },
+      "start": {
+        "wall_ns": 1797447353804703913,
+        "start_ns": 578458696576287,
+        "end_ns": 578459753085996,
+        "job_id": "local-20261216-185554-2414276"
+      }
+    },
+    {
+      "meta": {
+        "job_id": "local-20261216-185841-2415995",
+        "board": "board c",
+        "command": "live/job.sh \"$GPU_C\" python interference_lab/aggressor.py 2",
+        "script_sha256": {
+          "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+          "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+          "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+          "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+          "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+          "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+          "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+          "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+          "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+        },
+        "python": "3.12.14",
+        "torch": "2.13.0+cu129",
+        "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+        "cuda_runtime": "12.9.79",
+        "gpu": "NVIDIA H100 NVL",
+        "driver": "595.112.07",
+        "power_cap_w": 400.0,
+        "memory_total_mib": 95830.0,
+        "sm_clock_max_mhz": 1785
+      },
+      "start": {
+        "wall_ns": 1797447520510725437,
+        "start_ns": 578625402597911,
+        "end_ns": 578626446475378,
+        "job_id": "local-20261216-185841-2415995"
+      }
+    },
+    {
+      "meta": {
+        "job_id": "local-20261216-190128-2417086",
+        "board": "board c",
+        "command": "live/job.sh \"$GPU_C\" python interference_lab/aggressor.py 3",
+        "script_sha256": {
+          "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+          "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+          "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+          "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+          "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+          "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+          "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+          "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+          "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+        },
+        "python": "3.12.14",
+        "torch": "2.13.0+cu129",
+        "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+        "cuda_runtime": "12.9.79",
+        "gpu": "NVIDIA H100 NVL",
+        "driver": "595.112.07",
+        "power_cap_w": 400.0,
+        "memory_total_mib": 95830.0,
+        "sm_clock_max_mhz": 1785
+      },
+      "start": {
+        "wall_ns": 1797447687705721715,
+        "start_ns": 578792597593999,
+        "end_ns": 578793658209976,
+        "job_id": "local-20261216-190128-2417086"
+      }
+    },
+    {
+      "meta": {
+        "job_id": "local-20261216-190415-2417905",
+        "board": "board c",
+        "command": "live/job.sh \"$GPU_C\" python interference_lab/aggressor.py 4",
+        "script_sha256": {
+          "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+          "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+          "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+          "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+          "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+          "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+          "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+          "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+          "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+        },
+        "python": "3.12.14",
+        "torch": "2.13.0+cu129",
+        "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+        "cuda_runtime": "12.9.79",
+        "gpu": "NVIDIA H100 NVL",
+        "driver": "595.112.07",
+        "power_cap_w": 400.0,
+        "memory_total_mib": 95830.0,
+        "sm_clock_max_mhz": 1785
+      },
+      "start": {
+        "wall_ns": 1797447854920726202,
+        "start_ns": 578959812598186,
+        "end_ns": 578960836078070,
+        "job_id": "local-20261216-190415-2417905"
+      }
+    },
+    {
+      "meta": {
+        "job_id": "local-20261216-190714-2419484",
+        "board": "board c",
+        "command": "live/job.sh \"$GPU_C\" python interference_lab/aggressor.py 5",
+        "script_sha256": {
+          "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+          "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+          "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+          "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+          "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+          "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+          "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+          "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+          "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+        },
+        "python": "3.12.14",
+        "torch": "2.13.0+cu129",
+        "vllm": "0.28.1rc1.dev472+gd9105ea80.cu129",
+        "cuda_runtime": "12.9.79",
+        "gpu": "NVIDIA H100 NVL",
+        "driver": "595.112.07",
+        "power_cap_w": 400.0,
+        "memory_total_mib": 95830.0,
+        "sm_clock_max_mhz": 1785
+      },
+      "start": {
+        "wall_ns": 1797448033104732703,
+        "start_ns": 579137996605357,
+        "end_ns": 579139055338775,
+        "job_id": "local-20261216-190714-2419484"
+      }
+    }
+  ],
+  "script_sha256_end": {
+    "interference_lab/run.py": "cf2c6e0b6b20f31017c0ca8985c87fc9bde761d2d565e9bb99bd1d52c3ffcdc0",
+    "interference_lab/protocol.py": "50c105af51fa38dffb0a1f9b36e6a557a5bff6220afafe1d229720bef3336ded",
+    "interference_lab/aggressor.py": "b0c5254209a75463eb107c0d5657ddafd810aae6d580e9434f28eb7988303605",
+    "interference_lab/victim.py": "7f73f2775116c1eff621087c6f3377adcd3f1a91e498d4465c1c7654998e3d8d",
+    "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+    "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+    "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+    "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+    "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32"
+  }
+}

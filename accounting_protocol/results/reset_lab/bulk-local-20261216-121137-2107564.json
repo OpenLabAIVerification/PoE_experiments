@@ -1,0 +1,328 @@
+{
+  "meta": {
+    "date_utc": "2026-12-16T12:11:38Z",
+    "command": "reset_lab/bulk.py --rounds 3",
+    "script_sha256": {
+      "reset_lab/bulk.py": "753f8e80bd1a56cc282e112efecd4ee187a82e1b8831dde5fe8594fa3e40d361",
+      "reset_lab/record.py": "d08f5adf496e942323a31e79714da25e86b7c5cb0f4ee3602a7a0cba0e35d27c",
+      "reset_lab/traces.py": "50ec7d186bc96efce74494636834a0e2c47354602d984ad5955259bc223922b3",
+      "reset_lab/filler.py": "ee700182fce4ac2bdd1de1f48ed5657e709d050fa5f9e5a84606fe88cc5e16f0",
+      "reset_lab/fill.cu": "9aa9716a6d5a2edfb3b0f41922fff9edf5245b39095a859444d2cf5808e96030",
+      "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+      "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32",
+      "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9",
+      "scripts/gpu_free.sh": "f9d757d58cb0bf48e104da1748ad0de7eb079ccd3dd8b9d9a39fc39cb97e7937",
+      "results/live/matched/1/prefill-b-live.json": "c117b8a9aac743a996a9268b9df718ba196add2f93fcd40b81547edf380b4154",
+      "results/live/matched/1/decode-b-live.json": "39260313c13db98b42ec74233eaa36ee25dc5a765a61fe255658f414d0313e66",
+      "results/reset_lab/prefill.npz": "9b1d7f956c6cb330255541e7894f3b67ec5e44a1de419f77f1db434bbd0e899b",
+      "results/reset_lab/decode.npz": "4788129ed78fac3537c8558b3ec4aed42606120eb8973f25ad142967de94a9d3",
+      "live/image.py": "4852d0d16b19ee272ff538dc2adb46de17a2a1b64c16e82e5fbe6ead2a323351"
+    },
+    "job_id": "local-20261216-121137-2107564",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "nvcc": "Build cuda_13.4.r13.4/compiler.38855100_0",
+    "date_end_utc": "2026-12-16T12:15:00Z",
+    "files_changed_during_run": []
+  },
+  "setup": {
+    "descriptor": "7689a5101175c95d588d74b22d68fcc791e0939e6ffe1bdde0b80da235af4e4d",
+    "commitments": {
+      "xof": "84e8dd69297ee6fb681301d1270fac426254c1a737d124fe15756153b543c648",
+      "tree": "a366f9148f819bd9f43c26a77879cca5d1038deecdd70d093f6b48b1ce912125",
+      "bf32": "2e9d22465abb1c9ee7e1068f655bea9e237275e7e166be155cff0c9a34076127",
+      "bf128": "018e3ae47dd0cb936a235abd58804449715485e46ce7b510b8ed1c6f883c2df5",
+      "bf512": "40af31bbb4307b26b2e0e47efb362dac0e6ed962447737caafe373a32cf7ac98"
+    },
+    "public_coin": "8fe9e5008b40031aaa16de542dafcdc85b28f539a4e340b205122f5419e95737"
+  },
+  "pool_bytes": 51539607552,
+  "workloads": {
+    "prefill": {
+      "source_job": "local-20261216-031209-1985981",
+      "all_steps": 1591,
+      "live_seconds": 2215.774634365,
+      "reset_steps": 676,
+      "runs": 66793,
+      "slots": 10250752,
+      "slot_bytes": 131072,
+      "bytes": 1343586566144
+    },
+    "decode": {
+      "source_job": "local-20261216-031209-1985986",
+      "all_steps": 48000,
+      "live_seconds": 2301.446768685,
+      "reset_steps": 203,
+      "runs": 33311,
+      "slots": 659439,
+      "slot_bytes": 131072,
+      "bytes": 86433988608
+    }
+  },
+  "rounds": 3,
+  "measurements": [
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "pcie",
+      "seconds": 24.129540303,
+      "GBps": 55.68222806038926
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "pcie",
+      "seconds": 2.53474944,
+      "GBps": 34.09961838594981
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf128",
+      "seconds": 6.872838004,
+      "GBps": 195.4922501246255
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf128",
+      "seconds": 0.445829937,
+      "GBps": 193.87210556028677
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "xof",
+      "seconds": 0.915914,
+      "GBps": 1466.9352866579177
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "xof",
+      "seconds": 0.064291749,
+      "GBps": 1344.4025081352197
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf512",
+      "seconds": 8.660572954,
+      "GBps": 155.13830011944498
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf512",
+      "seconds": 0.576347288,
+      "GBps": 149.9685873563094
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "tree",
+      "seconds": 5.556151105,
+      "GBps": 241.81965910446564
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "tree",
+      "seconds": 0.360461255,
+      "GBps": 239.78718214250242
+    },
+    {
+      "round": 0,
+      "role": "prefill",
+      "method": "bf32",
+      "seconds": 5.12842689,
+      "GBps": 261.98805110469266
+    },
+    {
+      "round": 0,
+      "role": "decode",
+      "method": "bf32",
+      "seconds": 0.348202626,
+      "GBps": 248.22899700934477
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "pcie",
+      "seconds": 2.547210651,
+      "GBps": 33.932799619092044
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "pcie",
+      "seconds": 24.107668983,
+      "GBps": 55.73274492409269
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "bf32",
+      "seconds": 0.335162001,
+      "GBps": 257.88719589366576
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "bf32",
+      "seconds": 5.139163698,
+      "GBps": 261.4407022424449
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "tree",
+      "seconds": 0.374530357,
+      "GBps": 230.77966042683158
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "tree",
+      "seconds": 5.566651412,
+      "GBps": 241.36351761628865
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "bf512",
+      "seconds": 0.560805115,
+      "GBps": 154.1248221461033
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "bf512",
+      "seconds": 8.676457929,
+      "GBps": 154.8542708486174
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "xof",
+      "seconds": 0.057764241,
+      "GBps": 1496.3234539513815
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "xof",
+      "seconds": 0.924359212,
+      "GBps": 1453.5329433640131
+    },
+    {
+      "round": 1,
+      "role": "decode",
+      "method": "bf128",
+      "seconds": 0.456469204,
+      "GBps": 189.35338430410303
+    },
+    {
+      "round": 1,
+      "role": "prefill",
+      "method": "bf128",
+      "seconds": 6.848461566,
+      "GBps": 196.18808592201128
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "xof",
+      "seconds": 0.923034422,
+      "GBps": 1455.6191341518572
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "xof",
+      "seconds": 0.068874892,
+      "GBps": 1254.9419113136323
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "bf512",
+      "seconds": 8.638962227,
+      "GBps": 155.52638509574535
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "bf512",
+      "seconds": 0.578843505,
+      "GBps": 149.32185964149326
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "tree",
+      "seconds": 5.535269692,
+      "GBps": 242.73190664690742
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "tree",
+      "seconds": 0.366234477,
+      "GBps": 236.00724136084
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "bf32",
+      "seconds": 5.108966468,
+      "GBps": 262.98598249950385
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "bf32",
+      "seconds": 0.332080078,
+      "GBps": 260.28055982328453
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "pcie",
+      "seconds": 24.150973511,
+      "GBps": 55.63281188363024
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "pcie",
+      "seconds": 2.528068865,
+      "GBps": 34.18972869158768
+    },
+    {
+      "round": 2,
+      "role": "prefill",
+      "method": "bf128",
+      "seconds": 6.900238684,
+      "GBps": 194.71595515376234
+    },
+    {
+      "round": 2,
+      "role": "decode",
+      "method": "bf128",
+      "seconds": 0.454545831,
+      "GBps": 190.15461745154582
+    }
+  ]
+}

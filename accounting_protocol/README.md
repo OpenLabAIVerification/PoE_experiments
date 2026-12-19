@@ -1,4 +1,48 @@
-# Accounting for every byte of GPU memory while serving: a protocol emulated in a harness on one H100 NVL, with vLLM observed (Qwen3-32B)
+# GPU memory accounting during Qwen3-32B serving
+
+## Live vLLM inference and replay
+
+A fresh worker reproduced **all 1,502 witness replies, 5,742 step commitments and 3,478,176 token records**
+from the four timed live runs. The [full study](coverage_lab/DEMO.md) describes the checks. The
+[offline report](results/coverage_demo/report.html) lets you inspect individual challenges. Download the HTML
+and open it locally if your browser shows the source.
+
+Prefill and decode ran separately with FP8 weights and KV on one NVIDIA H100 NVL at 400 W (board c).
+Each role used two interleaved pairs of stock and live runs. Throughput is forward tokens per serving second.
+Changes relative to stock show the paired median [min, max]. The witness sent challenges at a mean rate of 4 Hz.
+
+| Role | Throughput change | Replies | Wait to start, p99 / max | Full reply, p99 / max |
+|---|---:|---:|---:|---:|
+| Prefill | +4.45% [+4.23%, +4.67%] | 601 | 159.3 / 262.0 µs | 2.966 / 3.690 ms |
+| Decode | −8.20% [−8.29%, −8.12%] | 901 | 150.8 / 293.2 µs | 2.359 / 2.639 ms |
+
+The wait starts when the prover receives a challenge. Full reply time includes both local endpoints and
+the GPU computation. The maxima describe the sample. See the [job IDs and rows](coverage_lab/DEMO.md#runs-and-source-records)
+and [timing definitions](coverage_lab/DEMO.md#clocks-and-labels).
+
+**What replay establishes.** The verifier reconstructed the declared worker's outputs and memory in plaintext.
+None of the 48 complete decode sequences matched stock. A [control with the same attention settings](coverage_lab/DEMO.md#decode-controls)
+reproduced every live token with accounting disabled. Output quality remains unmeasured. Both roles used prepared
+host KV, with the witness on the same machine. The experiment leaves network handoff and zero-knowledge verification open.
+
+Run the following command from `accounting_protocol/` with the [live dependencies](live/README.md#run-locally)
+to check the public rows on CPU. Recomputing model outputs and challenge responses requires the private inputs.
+
+```bash
+CUDA_VISIBLE_DEVICES='' PYTHONPATH=live:src python coverage_lab/demo_tables.py
+```
+
+| To investigate | Start here |
+|---|---|
+| Why some replies took longer | [Challenge timing and pause delays](answer_time/README.md) and [interactive reply and block timelines](results/answer_time/report.html) |
+| Serving costs and the time spent hashing KV | [Measured intervals](coverage_lab/DEMO.md#where-the-time-went), [commitment timings](commit_time/README.md#timing-the-commitment-calls) and [record microbenchmarks](interrupt_lab/README.md#imported-and-new-records) |
+| Where inference can pause | [Kernel trace](commit_time/README.md#every-serving-kernel), [interruption benchmarks](interrupt_lab/README.md) and [integrated schedule](coverage_lab/README.md) |
+| How the worker evolved | [First live runs](live/README.md), [combined experiment](live/COMBINED.md) and [rare delays](tails/README.md) |
+| How to check the results | [Verification procedure](coverage_lab/DEMO.md#how-verification-works) and [reproduction commands](coverage_lab/DEMO.md#reproducing-the-results) |
+
+## Earlier emulation and vLLM traces
+
+The remaining sections describe the original harness. Its estimates and scope apply to that experiment.
 
 ## Question
 Can a prover that serves Qwen3-32B on one GPU give a verifiable account of all of that GPU's memory, under the seven
@@ -11,10 +55,9 @@ witness knowing the GPU's state online. The same file lists the checks of the re
 (C1–C5), the coverage metric (M), two gaming risks (G1, G2), the 30-minute trace (T) and three practical questions
 (P1–P3). The protocol is specified in `SPEC.md`.
 
-Out of scope: compression; building the proof system; retroactive verification of inference (the sampled proofs
-that a record is what the model computes); integrating the protocol into an inference engine (a vLLM plugin, row D);
-how often to challenge; challenging an NVLink domain as a whole. P1 (KV moved off the GPU) and P3 (reply deadlines
-across boards) are parked (decided 2026-12-15).
+The original harness excluded compression, construction of the proof system, retroactive inference verification,
+engine integration (row D), the choice of challenge rate and challenges across a whole NVLink domain.
+P1 (KV moved off the GPU) and P3 (reply deadlines across boards) were parked on 2026-12-15.
 
 This is an emulation. The protocol runs in a standalone harness that holds vLLM's memory image: the real weights and
 a KV pool in vLLM's layout. It replays the engine steps recorded from vLLM, but its KV bytes and forward pass are
@@ -528,6 +571,14 @@ keeps its own scratch in buffers the rerun overwrites, so it needs no more memor
   unit (`kv_age` 256): 0.16–0.32%. Witness response, nonce to reply: median 2.4–3.2 ms. On the prefill unit, whose
   steps are long, a challenge that arrives while the prover finishes a step that already had one waits for that step
   (the harness parks a forward once; 136 and 62 queued): p99 689–713 ms there, 14–41 ms on the decode unit.
+- **Stale tails (computed from the unit traces: `scripts/tail_resets.py`, row `tail_resets/tail_resets.json`, the
+  table after section 20).** Under the age rule, tails are a negligible part of the resets. None on the prefill unit:
+  `kv_age` 0 resets a freed block in the step after its release, and vLLM binds it again only about 10 steps later,
+  so it holds filler by then. 151 and 314 slots on the decode unit, 0.17% and 0.31% of its resets, in 1 of 17,078 and
+  3 of 43,289 steps: generation writes a tail long before it is 256 steps old. Padding every bound block's stale slots
+  at the bind instead (an alternative rule) would cost nothing on the prefill unit (104 and 0 slots) but 951,083 and
+  988,212 slots on the decode unit, 249.3 and 259.1 GB (0.342 and 0.167 GB/s): about ten times the rule's resets
+  there (23.1 and 26.4 GB).
 - **Storage (R5).** The prover keeps 4.2–565.6 KB of metadata per step, 10.2–38.0 GB per GPU-day at the traced rates.
   Records, 32 B per write, are 2.3–261.9 KB of it. The reset and restore lists (0.0–79.4 KB) could go: the verifier
   recomputes them from the rule, and only checks the kept ones against it.
@@ -634,6 +685,7 @@ keeps its own scratch in buffers the rerun overwrites, so it needs no more memor
 | `scripts/attribution_test.py`, `meta_test.py`, `chal_test.py`, `chal_kb_test.py`, `gate_test.py`, `cheat_ctx_test.py`, `sanitize_*.sh`, `sanitizer_summary.py` | GPU tests on a small image; kernel checks against host replays; compute-sanitizer runs |
 | `scripts/ctx_floor.py`, `ctx_floor_runs.sh`, `setup_batch.sh`, `pause_graph.py`, `relocate.py`, `gpu_free.sh` | context floor; setup-only account checks; gates in the stand-in forward; relocation timing; the free-GPU check |
 | `tables.py` | the tables of this README from `results/`; section 0 compares every row's recorded code with the shipped code |
+| `reset_lab/` | verifier filler generated on the GPU from a seed instead of the host copy: generators, a cheater's rebuild, chunk latency against the reply, the undetected share from the cost model (kernels on two boards, not integrated; rows `results/reset_lab/`; its own README) |
 | `baseline/`, `anomalies/` | ceilings, commit and gate costs, the estimates over vLLM's time (`baseline/tables.py`); rechecks with interleaved rounds (`anomalies/tables.py`) |
 | `results/` | `harness/layout_board_{a,b}` and `challenge_stall/layout_r6_1hz_board_{a,b}` (current); `harness/v1trace_setup_board_{a,b}` and `challenge_stall/v1trace_setup_r6_1hz_board_{a,b}` (previous measurement); `harness/v1trace_board_{a,b}` and `challenge_stall/v1trace_r6_1hz_board_{a,b}` (before the setup record); `harness/{final,unbatched,batched_sampled,batched_no_workspace}`, `challenge_stall/quick_r6_1hz` (older); `vllm_trace_v1/`, `vllm_trace_v1_30min/` (tracing runs); `vllm_config/` (bare configurations, two boards), `vllm_survey/`, `vllm_trace/` (the earlier trace); `coverage_check/`, `age_limit/`, `offline_evidence_layout/` (current), `offline_evidence/`, `tests/`, `setup/`, `ctx_floor/`, `pause_graph/`, `relocate.json`, `sanitizer.json`, `offline_verify.json` |
 
@@ -779,12 +831,15 @@ results/vllm_trace` and their own options.
   (`harness/final`); the remainder is 1,526.0 MiB in all of them (section 2). The current profile,
   `h100nvl_prealloc_lazy_stack1k_meta`, was derived from it and measured without `--limits`
   (`setup/meta_honest_{1,2}`).
-- **Recorded code** (`tables.py` section 0; 73 of 258 row files record exactly the shipped code):
-  - The revision's setup rows (`replay_v1/setup/`: 4 row files), the rows in `tests/2026-12-15_replay/`,
-    `coverage_check`, `age_limit/age_limit_units.json` and `age_limit/replay_cost_units.json` record exactly the
-    shipped code; the runs and tests took their hashes at the start and found no file changed by the end. The
-    revision's full and short runs (`replay_v1/`: 22 row files) record `scripts/run_replay.py` before the account check
-    was added (above); every other file they record is the shipped one.
+- **Recorded code.** Section 0 of `tables.py` now reads both file-to-hash mappings and individual script hashes
+  from the sanitizer and trace summaries. Across the historical and live studies, 234 of 676 row files with
+  script hashes match the shipped code in every file they record. All 35 such files from the
+  [full replay demo](coverage_lab/DEMO.md) match. The table lists differences by study, including older
+  versions of scripts and changes to comments.
+  - The live responder added an option to `src/witness_proc.py` for the native thread to read the witness
+    socket. The harness keeps the original Python reader by default. The older `replay_v1/` runs,
+    `tests/2026-12-15_replay/` and an age-limit analysis record the earlier source. The 22 full and short
+    replay runs also record `scripts/run_replay.py` before the account check was added.
   - The harness rows of the layout commitment (`harness/layout_board_{a,b}`, `challenge_stall/layout_r6_1hz_board_{a,b}`,
     `offline_evidence_layout`: 15 row files), `setup/meta_honest_{1,2}` and the five rows in `tests/2026-12-15_layout/`
     record the code before the revision: `src/prover.py`, `verify.py`, `witness.py`, `witness_log.py`, `b3k.py` (its

@@ -1,0 +1,3027 @@
+{
+ "profile": "Live vLLM demo, board a. Task 2: a step's incoming KV copied in chunks of 256 rows with a pause gate after each (serve.py --ingress-chunk 256) against one copy and no such gates (--ingress-chunk 0), two interleaved rounds per unit; one extra chunked decode run at 20 challenges per second for the audit sample. Task 1: CUDA_MODULE_LOADING=EAGER (serve.py --eager-modules) did not finish starting the engine and was stopped; the lazy run before it is listed.",
+ "runs": [
+  {
+   "run": "prefill-c256-1",
+   "unit": "prefill",
+   "ingress_chunk": 256,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 22.66,
+   "ready_seconds": 151.08,
+   "setup_seconds": 74.74,
+   "free_mib_after_setup": 1284,
+   "free_mib_at_end": 1284,
+   "workload_seconds": 94.742,
+   "tokens_per_second": 5875.9,
+   "replies": 403,
+   "reply_ms": {
+    "n": 403,
+    "median": 13.858,
+    "p90": 26.487,
+    "p99": 33.708,
+    "max": 863.227
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 11,
+      "median": 2.552,
+      "p90": 3.079,
+      "p99": 4.291,
+      "max": 4.426
+     },
+     "gate_wait_ms": {
+      "n": 11,
+      "median": 0.525,
+      "p90": 0.979,
+      "p99": 1.93,
+      "max": 2.035
+     },
+     "gate_ids": [
+      1,
+      8,
+      9,
+      46,
+      55,
+      60,
+      64,
+      75,
+      84,
+      93,
+      103
+     ]
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 3,
+      "median": 13.398,
+      "p90": 14.026,
+      "p99": 14.168,
+      "max": 14.183
+     },
+     "gate_wait_ms": {
+      "n": 3,
+      "median": 11.341,
+      "p90": 11.982,
+      "p99": 12.126,
+      "max": 12.143
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 379,
+      "median": 14.641,
+      "p90": 26.594,
+      "p99": 33.497,
+      "max": 36.907
+     },
+     "gate_wait_ms": {
+      "n": 379,
+      "median": 12.541,
+      "p90": 24.474,
+      "p99": 31.456,
+      "max": 34.923
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 4,
+      "median": 9.276,
+      "p90": 15.203,
+      "p99": 17.326,
+      "max": 17.562
+     },
+     "gate_wait_ms": {
+      "n": 4,
+      "median": 6.924,
+      "p90": 13.036,
+      "p99": 15.29,
+      "max": 15.541
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 4,
+      "median": 7.606,
+      "p90": 606.775,
+      "p99": 837.582,
+      "max": 863.227
+     },
+     "gate_wait_ms": {
+      "n": 4,
+      "median": 0.001,
+      "p90": 600.391,
+      "p99": 831.969,
+      "max": 857.7
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 2,
+      "median": 2.217,
+      "p90": 2.257,
+      "p99": 2.266,
+      "max": 2.267
+     },
+     "gate_wait_ms": {
+      "n": 2,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 28,
+    "rows": {
+     "n": 28,
+     "median": 24576.0,
+     "p90": 32768.0,
+     "p99": 36864.0,
+     "max": 36864.0
+    },
+    "chunks": {
+     "n": 28,
+     "median": 96.0,
+     "p90": 128.0,
+     "p99": 144.0,
+     "max": 144.0
+    },
+    "gpu_ms_all": {
+     "n": 28,
+     "median": 77.075,
+     "p90": 102.363,
+     "p99": 119.097,
+     "max": 122.449
+    },
+    "steps_without_park": 17,
+    "gpu_ms_without_park": {
+     "n": 17,
+     "median": 76.74,
+     "p90": 91.945,
+     "p99": 117.626,
+     "max": 122.449
+    },
+    "us_per_row_without_park": {
+     "n": 17,
+     "median": 3.148,
+     "p90": 3.543,
+     "p99": 3.872,
+     "max": 3.894
+    },
+    "GBps_without_park": {
+     "n": 17,
+     "median": 41.639,
+     "p90": 42.923,
+     "p99": 46.054,
+     "max": 46.501
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 28,
+    "median": 1461.936,
+    "p90": 1712.746,
+    "p99": 1984.638,
+    "max": 2046.996
+   },
+   "step_ms_other": {
+    "n": 40,
+    "median": 1247.888,
+    "p90": 1604.299,
+    "p99": 1885.455,
+    "max": 1930.855
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T16:40:52Z",
+    "date_end_utc": "2026-12-16T16:44:28Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit prefill --requests 72 --rate 4 --ingress-chunk 256",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-164021-2281004",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "prefill-c0-1",
+   "unit": "prefill",
+   "ingress_chunk": 0,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 23.41,
+   "ready_seconds": 150.96,
+   "setup_seconds": 73.21,
+   "free_mib_after_setup": 1284,
+   "free_mib_at_end": 1284,
+   "workload_seconds": 94.705,
+   "tokens_per_second": 5878.2,
+   "replies": 378,
+   "reply_ms": {
+    "n": 378,
+    "median": 14.132,
+    "p90": 27.803,
+    "p99": 77.379,
+    "max": 197.707
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": []
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 9,
+      "median": 57.626,
+      "p90": 106.042,
+      "p99": 114.832,
+      "max": 115.809
+     },
+     "gate_wait_ms": {
+      "n": 9,
+      "median": 55.505,
+      "p90": 103.947,
+      "p99": 112.745,
+      "max": 113.722
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 362,
+      "median": 13.837,
+      "p90": 26.909,
+      "p99": 32.538,
+      "max": 35.333
+     },
+     "gate_wait_ms": {
+      "n": 362,
+      "median": 11.405,
+      "p90": 24.883,
+      "p99": 30.503,
+      "max": 33.342
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 4,
+      "median": 12.171,
+      "p90": 15.967,
+      "p99": 17.153,
+      "max": 17.285
+     },
+     "gate_wait_ms": {
+      "n": 4,
+      "median": 10.119,
+      "p90": 13.86,
+      "p99": 15.023,
+      "max": 15.152
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 2,
+      "median": 100.42,
+      "p90": 178.25,
+      "p99": 195.761,
+      "max": 197.707
+     },
+     "gate_wait_ms": {
+      "n": 2,
+      "median": 96.274,
+      "p90": 173.291,
+      "p99": 190.62,
+      "max": 192.545
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.46,
+      "p90": 2.46,
+      "p99": 2.46,
+      "max": 2.46
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 28,
+    "rows": {
+     "n": 28,
+     "median": 24576.0,
+     "p90": 32768.0,
+     "p99": 36864.0,
+     "max": 36864.0
+    },
+    "chunks": {
+     "n": 28,
+     "median": 1.0,
+     "p90": 1.0,
+     "p99": 1.0,
+     "max": 1.0
+    },
+    "gpu_ms_all": {
+     "n": 28,
+     "median": 76.71,
+     "p90": 99.907,
+     "p99": 116.584,
+     "max": 120.442
+    },
+    "steps_without_park": 20,
+    "gpu_ms_without_park": {
+     "n": 20,
+     "median": 76.71,
+     "p90": 96.56,
+     "p99": 105.143,
+     "max": 106.153
+    },
+    "us_per_row_without_park": {
+     "n": 20,
+     "median": 3.125,
+     "p90": 3.389,
+     "p99": 3.737,
+     "max": 3.739
+    },
+    "GBps_without_park": {
+     "n": 20,
+     "median": 41.947,
+     "p90": 47.93,
+     "p99": 51.373,
+     "max": 52.153
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 28,
+    "median": 1470.546,
+    "p90": 1719.382,
+    "p99": 1992.805,
+    "max": 2049.345
+   },
+   "step_ms_other": {
+    "n": 40,
+    "median": 1247.954,
+    "p90": 1598.805,
+    "p99": 1872.994,
+    "max": 1897.473
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T16:45:34Z",
+    "date_end_utc": "2026-12-16T16:49:08Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit prefill --requests 72 --rate 4 --ingress-chunk 0",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-164502-2284145",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c0-1",
+   "unit": "decode",
+   "ingress_chunk": 0,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 23.59,
+   "ready_seconds": 149.19,
+   "setup_seconds": 72.67,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.393,
+   "tokens_per_second": 418.3,
+   "replies": 58,
+   "reply_ms": {
+    "n": 58,
+    "median": 2.254,
+    "p90": 16.882,
+    "p99": 41.002,
+    "max": 41.489
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": []
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 6,
+      "median": 26.502,
+      "p90": 41.062,
+      "p99": 41.447,
+      "max": 41.489
+     },
+     "gate_wait_ms": {
+      "n": 6,
+      "median": 24.5,
+      "p90": 39.065,
+      "p99": 39.448,
+      "max": 39.491
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 43,
+      "median": 2.234,
+      "p90": 2.627,
+      "p99": 12.727,
+      "max": 16.261
+     },
+     "gate_wait_ms": {
+      "n": 43,
+      "median": 0.241,
+      "p90": 0.553,
+      "p99": 0.688,
+      "max": 0.713
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 1,
+      "median": 33.027,
+      "p90": 33.027,
+      "p99": 33.027,
+      "max": 33.027
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 31.028,
+      "p90": 31.028,
+      "p99": 31.028,
+      "max": 31.028
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 3,
+      "median": 3.862,
+      "p90": 15.439,
+      "p99": 18.044,
+      "max": 18.333
+     },
+     "gate_wait_ms": {
+      "n": 3,
+      "median": 0.001,
+      "p90": 11.564,
+      "p99": 14.166,
+      "max": 14.455
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 5,
+      "median": 2.069,
+      "p90": 2.074,
+      "p99": 2.076,
+      "max": 2.076
+     },
+     "gate_wait_ms": {
+      "n": 5,
+      "median": 0.0,
+      "p90": 0.0,
+      "p99": 0.0,
+      "max": 0.0
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 38,
+    "rows": {
+     "n": 38,
+     "median": 12288.0,
+     "p90": 24576.0,
+     "p99": 24576.0,
+     "max": 24576.0
+    },
+    "chunks": {
+     "n": 38,
+     "median": 1.0,
+     "p90": 1.0,
+     "p99": 1.0,
+     "max": 1.0
+    },
+    "gpu_ms_all": {
+     "n": 38,
+     "median": 33.749,
+     "p90": 60.218,
+     "p99": 102.958,
+     "max": 102.987
+    },
+    "steps_without_park": 33,
+    "gpu_ms_without_park": {
+     "n": 33,
+     "median": 35.536,
+     "p90": 66.213,
+     "p99": 102.962,
+     "max": 102.987
+    },
+    "us_per_row_without_park": {
+     "n": 33,
+     "median": 2.305,
+     "p90": 4.17,
+     "p99": 4.281,
+     "max": 4.324
+    },
+    "GBps_without_park": {
+     "n": 33,
+     "median": 56.855,
+     "p90": 57.265,
+     "p99": 57.359,
+     "max": 57.381
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 38,
+    "median": 77.389,
+    "p90": 112.093,
+    "p99": 163.123,
+    "max": 177.134
+   },
+   "step_ms_other": {
+    "n": 298,
+    "median": 34.203,
+    "p90": 46.809,
+    "p99": 53.666,
+    "max": 59.4
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T16:50:15Z",
+    "date_end_utc": "2026-12-16T16:52:26Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 4 --ingress-chunk 0",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-164942-2286663",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c256-1",
+   "unit": "decode",
+   "ingress_chunk": 256,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 23.77,
+   "ready_seconds": 152.93,
+   "setup_seconds": 75.46,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.377,
+   "tokens_per_second": 418.9,
+   "replies": 41,
+   "reply_ms": {
+    "n": 41,
+    "median": 2.217,
+    "p90": 2.689,
+    "p99": 15.471,
+    "max": 22.369
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.851,
+      "p90": 2.851,
+      "p99": 2.851,
+      "max": 2.851
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.829,
+      "p90": 0.829,
+      "p99": 0.829,
+      "max": 0.829
+     },
+     "gate_ids": [
+      31
+     ]
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 29,
+      "median": 2.217,
+      "p90": 2.525,
+      "p99": 2.667,
+      "max": 2.689
+     },
+     "gate_wait_ms": {
+      "n": 29,
+      "median": 0.194,
+      "p90": 0.448,
+      "p99": 0.61,
+      "max": 0.641
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.317,
+      "p90": 2.317,
+      "p99": 2.317,
+      "max": 2.317
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.298,
+      "p90": 0.298,
+      "p99": 0.298,
+      "max": 0.298
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 5,
+      "median": 2.984,
+      "p90": 15.471,
+      "p99": 21.679,
+      "max": 22.369
+     },
+     "gate_wait_ms": {
+      "n": 5,
+      "median": 0.001,
+      "p90": 11.063,
+      "p99": 17.7,
+      "max": 18.437
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 5,
+      "median": 2.081,
+      "p90": 2.114,
+      "p99": 2.119,
+      "max": 2.12
+     },
+     "gate_wait_ms": {
+      "n": 5,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 38,
+    "rows": {
+     "n": 38,
+     "median": 12288.0,
+     "p90": 24576.0,
+     "p99": 24576.0,
+     "max": 24576.0
+    },
+    "chunks": {
+     "n": 38,
+     "median": 48.0,
+     "p90": 96.0,
+     "p99": 96.0,
+     "max": 96.0
+    },
+    "gpu_ms_all": {
+     "n": 38,
+     "median": 34.81,
+     "p90": 61.339,
+     "p99": 104.514,
+     "max": 104.632
+    },
+    "steps_without_park": 37,
+    "gpu_ms_without_park": {
+     "n": 37,
+     "median": 33.897,
+     "p90": 57.685,
+     "p99": 104.517,
+     "max": 104.632
+    },
+    "us_per_row_without_park": {
+     "n": 37,
+     "median": 2.355,
+     "p90": 4.051,
+     "p99": 4.253,
+     "max": 4.257
+    },
+    "GBps_without_park": {
+     "n": 37,
+     "median": 55.651,
+     "p90": 55.961,
+     "p99": 56.033,
+     "max": 56.046
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 38,
+    "median": 78.535,
+    "p90": 116.375,
+    "p99": 154.834,
+    "max": 162.85
+   },
+   "step_ms_other": {
+    "n": 298,
+    "median": 33.663,
+    "p90": 47.173,
+    "p99": 49.196,
+    "max": 49.818
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T16:53:45Z",
+    "date_end_utc": "2026-12-16T16:55:59Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 4 --ingress-chunk 256",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-165312-2288785",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "prefill-c0-2",
+   "unit": "prefill",
+   "ingress_chunk": 0,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 22.75,
+   "ready_seconds": 150.41,
+   "setup_seconds": 74.26,
+   "free_mib_after_setup": 1284,
+   "free_mib_at_end": 1284,
+   "workload_seconds": 94.251,
+   "tokens_per_second": 5906.5,
+   "replies": 354,
+   "reply_ms": {
+    "n": 354,
+    "median": 13.894,
+    "p90": 26.517,
+    "p99": 95.766,
+    "max": 653.207
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": []
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 18,
+      "median": 52.385,
+      "p90": 98.455,
+      "p99": 109.295,
+      "max": 110.24
+     },
+     "gate_wait_ms": {
+      "n": 18,
+      "median": 50.306,
+      "p90": 96.468,
+      "p99": 107.265,
+      "max": 108.199
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 324,
+      "median": 13.76,
+      "p90": 25.266,
+      "p99": 32.254,
+      "max": 35.027
+     },
+     "gate_wait_ms": {
+      "n": 324,
+      "median": 11.686,
+      "p90": 23.263,
+      "p99": 30.19,
+      "max": 33.028
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 7,
+      "median": 11.545,
+      "p90": 15.176,
+      "p99": 17.636,
+      "max": 17.91
+     },
+     "gate_wait_ms": {
+      "n": 7,
+      "median": 9.517,
+      "p90": 13.104,
+      "p99": 15.596,
+      "max": 15.872
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 2,
+      "median": 333.215,
+      "p90": 589.209,
+      "p99": 646.808,
+      "max": 653.207
+     },
+     "gate_wait_ms": {
+      "n": 2,
+      "median": 323.929,
+      "p90": 583.071,
+      "p99": 641.378,
+      "max": 647.856
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 3,
+      "median": 2.049,
+      "p90": 2.125,
+      "p99": 2.142,
+      "max": 2.144
+     },
+     "gate_wait_ms": {
+      "n": 3,
+      "median": 0.0,
+      "p90": 0.0,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 28,
+    "rows": {
+     "n": 28,
+     "median": 24576.0,
+     "p90": 32768.0,
+     "p99": 36864.0,
+     "max": 36864.0
+    },
+    "chunks": {
+     "n": 28,
+     "median": 1.0,
+     "p90": 1.0,
+     "p99": 1.0,
+     "max": 1.0
+    },
+    "gpu_ms_all": {
+     "n": 28,
+     "median": 75.81,
+     "p90": 100.003,
+     "p99": 116.871,
+     "max": 121.227
+    },
+    "steps_without_park": 16,
+    "gpu_ms_without_park": {
+     "n": 16,
+     "median": 68.474,
+     "p90": 98.065,
+     "p99": 118.807,
+     "max": 121.227
+    },
+    "us_per_row_without_park": {
+     "n": 16,
+     "median": 3.085,
+     "p90": 3.277,
+     "p99": 3.642,
+     "max": 3.704
+    },
+    "GBps_without_park": {
+     "n": 16,
+     "median": 42.491,
+     "p90": 46.412,
+     "p99": 50.982,
+     "max": 51.467
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 28,
+    "median": 1467.511,
+    "p90": 1691.218,
+    "p99": 1972.849,
+    "max": 2027.072
+   },
+   "step_ms_other": {
+    "n": 40,
+    "median": 1241.911,
+    "p90": 1585.984,
+    "p99": 1851.007,
+    "max": 1878.513
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T16:57:04Z",
+    "date_end_utc": "2026-12-16T17:00:39Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit prefill --requests 72 --rate 4 --ingress-chunk 0",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-165633-2292905",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "prefill-c256-2",
+   "unit": "prefill",
+   "ingress_chunk": 256,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 22.91,
+   "ready_seconds": 149.11,
+   "setup_seconds": 72.46,
+   "free_mib_after_setup": 1284,
+   "free_mib_at_end": 1284,
+   "workload_seconds": 98.863,
+   "tokens_per_second": 5630.9,
+   "replies": 396,
+   "reply_ms": {
+    "n": 396,
+    "median": 14.156,
+    "p90": 26.808,
+    "p99": 36.772,
+    "max": 3897.431
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 8,
+      "median": 2.452,
+      "p90": 2.841,
+      "p99": 3.2,
+      "max": 3.239
+     },
+     "gate_wait_ms": {
+      "n": 8,
+      "median": 0.415,
+      "p90": 0.696,
+      "p99": 0.955,
+      "max": 0.983
+     },
+     "gate_ids": [
+      14,
+      26,
+      38,
+      50,
+      57,
+      90,
+      95,
+      103
+     ]
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 5,
+      "median": 7.956,
+      "p90": 46.262,
+      "p99": 48.586,
+      "max": 48.844
+     },
+     "gate_wait_ms": {
+      "n": 5,
+      "median": 6.054,
+      "p90": 44.166,
+      "p99": 46.471,
+      "max": 46.727
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 361,
+      "median": 15.448,
+      "p90": 26.762,
+      "p99": 32.872,
+      "max": 36.477
+     },
+     "gate_wait_ms": {
+      "n": 361,
+      "median": 13.287,
+      "p90": 24.793,
+      "p99": 30.866,
+      "max": 34.42
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 6,
+      "median": 6.83,
+      "p90": 10.773,
+      "p99": 12.43,
+      "max": 12.614
+     },
+     "gate_wait_ms": {
+      "n": 6,
+      "median": 4.801,
+      "p90": 8.73,
+      "p99": 10.448,
+      "max": 10.639
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 2,
+      "median": 2456.852,
+      "p90": 3609.315,
+      "p99": 3868.619,
+      "max": 3897.431
+     },
+     "gate_wait_ms": {
+      "n": 2,
+      "median": 505.472,
+      "p90": 909.847,
+      "p99": 1000.831,
+      "max": 1010.941
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 14,
+      "median": 2.195,
+      "p90": 2.331,
+      "p99": 2.385,
+      "max": 2.389
+     },
+     "gate_wait_ms": {
+      "n": 14,
+      "median": 0.0,
+      "p90": 0.001,
+      "p99": 0.002,
+      "max": 0.002
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 28,
+    "rows": {
+     "n": 28,
+     "median": 24576.0,
+     "p90": 32768.0,
+     "p99": 36864.0,
+     "max": 36864.0
+    },
+    "chunks": {
+     "n": 28,
+     "median": 96.0,
+     "p90": 128.0,
+     "p99": 144.0,
+     "max": 144.0
+    },
+    "gpu_ms_all": {
+     "n": 28,
+     "median": 78.501,
+     "p90": 102.803,
+     "p99": 119.012,
+     "max": 122.92
+    },
+    "steps_without_park": 23,
+    "gpu_ms_without_park": {
+     "n": 23,
+     "median": 78.23,
+     "p90": 101.971,
+     "p99": 119.736,
+     "max": 122.92
+    },
+    "us_per_row_without_park": {
+     "n": 23,
+     "median": 3.187,
+     "p90": 3.422,
+     "p99": 3.742,
+     "max": 3.823
+    },
+    "GBps_without_park": {
+     "n": 23,
+     "median": 41.132,
+     "p90": 46.37,
+     "p99": 50.067,
+     "max": 50.821
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 28,
+    "median": 1473.197,
+    "p90": 1802.654,
+    "p99": 4817.524,
+    "max": 5847.646
+   },
+   "step_ms_other": {
+    "n": 40,
+    "median": 1251.669,
+    "p90": 1608.015,
+    "p99": 1865.614,
+    "max": 1903.135
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:01:44Z",
+    "date_end_utc": "2026-12-16T17:05:22Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit prefill --requests 72 --rate 4 --ingress-chunk 256",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-170113-2294006",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c256-2",
+   "unit": "decode",
+   "ingress_chunk": 256,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 23.16,
+   "ready_seconds": 149.23,
+   "setup_seconds": 73.3,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.34,
+   "tokens_per_second": 420.0,
+   "replies": 48,
+   "reply_ms": {
+    "n": 48,
+    "median": 2.192,
+    "p90": 2.709,
+    "p99": 17.212,
+    "max": 30.005
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.355,
+      "p90": 2.355,
+      "p99": 2.355,
+      "max": 2.355
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.348,
+      "p90": 0.348,
+      "p99": 0.348,
+      "max": 0.348
+     },
+     "gate_ids": [
+      34
+     ]
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 41,
+      "median": 2.207,
+      "p90": 2.699,
+      "p99": 2.774,
+      "max": 2.785
+     },
+     "gate_wait_ms": {
+      "n": 41,
+      "median": 0.231,
+      "p90": 0.668,
+      "p99": 0.728,
+      "max": 0.736
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 1,
+      "median": 30.005,
+      "p90": 30.005,
+      "p99": 30.005,
+      "max": 30.005
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 28.04,
+      "p90": 28.04,
+      "p99": 28.04,
+      "max": 28.04
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.763,
+      "p90": 2.763,
+      "p99": 2.763,
+      "max": 2.763
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 4,
+      "median": 2.082,
+      "p90": 2.107,
+      "p99": 2.11,
+      "max": 2.11
+     },
+     "gate_wait_ms": {
+      "n": 4,
+      "median": 0.001,
+      "p90": 0.007,
+      "p99": 0.009,
+      "max": 0.009
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 38,
+    "rows": {
+     "n": 38,
+     "median": 12288.0,
+     "p90": 24576.0,
+     "p99": 24576.0,
+     "max": 24576.0
+    },
+    "chunks": {
+     "n": 38,
+     "median": 48.0,
+     "p90": 96.0,
+     "p99": 96.0,
+     "max": 96.0
+    },
+    "gpu_ms_all": {
+     "n": 38,
+     "median": 33.88,
+     "p90": 62.474,
+     "p99": 105.388,
+     "max": 105.643
+    },
+    "steps_without_park": 37,
+    "gpu_ms_without_park": {
+     "n": 37,
+     "median": 31.85,
+     "p90": 61.807,
+     "p99": 105.395,
+     "max": 105.643
+    },
+    "us_per_row_without_park": {
+     "n": 37,
+     "median": 2.361,
+     "p90": 4.059,
+     "p99": 4.296,
+     "max": 4.299
+    },
+    "GBps_without_park": {
+     "n": 37,
+     "median": 55.518,
+     "p90": 55.831,
+     "p99": 55.959,
+     "max": 55.968
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 38,
+    "median": 77.342,
+    "p90": 113.708,
+    "p99": 156.273,
+    "max": 165.185
+   },
+   "step_ms_other": {
+    "n": 298,
+    "median": 33.065,
+    "p90": 46.884,
+    "p99": 49.532,
+    "max": 51.95
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:06:27Z",
+    "date_end_utc": "2026-12-16T17:08:39Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 4 --ingress-chunk 256",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-170556-2296002",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c0-2",
+   "unit": "decode",
+   "ingress_chunk": 0,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 22.63,
+   "ready_seconds": 147.47,
+   "setup_seconds": 72.96,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.27,
+   "tokens_per_second": 422.2,
+   "replies": 47,
+   "reply_ms": {
+    "n": 47,
+    "median": 2.225,
+    "p90": 2.687,
+    "p99": 19.776,
+    "max": 20.672
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": []
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 3,
+      "median": 2.594,
+      "p90": 17.056,
+      "p99": 20.31,
+      "max": 20.672
+     },
+     "gate_wait_ms": {
+      "n": 3,
+      "median": 0.577,
+      "p90": 15.063,
+      "p99": 18.323,
+      "max": 18.685
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 39,
+      "median": 2.225,
+      "p90": 2.651,
+      "p99": 2.748,
+      "max": 2.772
+     },
+     "gate_wait_ms": {
+      "n": 39,
+      "median": 0.253,
+      "p90": 0.623,
+      "p99": 0.704,
+      "max": 0.727
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 2,
+      "median": 12.184,
+      "p90": 17.416,
+      "p99": 18.593,
+      "max": 18.724
+     },
+     "gate_wait_ms": {
+      "n": 2,
+      "median": 7.386,
+      "p90": 13.293,
+      "p99": 14.623,
+      "max": 14.77
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 3,
+      "median": 2.057,
+      "p90": 2.079,
+      "p99": 2.084,
+      "max": 2.085
+     },
+     "gate_wait_ms": {
+      "n": 3,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 38,
+    "rows": {
+     "n": 38,
+     "median": 12288.0,
+     "p90": 24576.0,
+     "p99": 24576.0,
+     "max": 24576.0
+    },
+    "chunks": {
+     "n": 38,
+     "median": 1.0,
+     "p90": 1.0,
+     "p99": 1.0,
+     "max": 1.0
+    },
+    "gpu_ms_all": {
+     "n": 38,
+     "median": 33.275,
+     "p90": 60.14,
+     "p99": 104.16,
+     "max": 104.208
+    },
+    "steps_without_park": 36,
+    "gpu_ms_without_park": {
+     "n": 36,
+     "median": 31.248,
+     "p90": 56.349,
+     "p99": 104.163,
+     "max": 104.208
+    },
+    "us_per_row_without_park": {
+     "n": 36,
+     "median": 2.3,
+     "p90": 4.026,
+     "p99": 4.273,
+     "max": 4.29
+    },
+    "GBps_without_park": {
+     "n": 36,
+     "median": 56.977,
+     "p90": 57.321,
+     "p99": 57.431,
+     "max": 57.433
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 38,
+    "median": 76.376,
+    "p90": 112.104,
+    "p99": 154.622,
+    "max": 163.124
+   },
+   "step_ms_other": {
+    "n": 298,
+    "median": 33.868,
+    "p90": 46.54,
+    "p99": 49.406,
+    "max": 56.212
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:09:44Z",
+    "date_end_utc": "2026-12-16T17:11:55Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 4 --ingress-chunk 0",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-170913-2297482",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c256-r20",
+   "unit": "decode",
+   "ingress_chunk": 256,
+   "rate_hz": 20.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 24.08,
+   "ready_seconds": 150.89,
+   "setup_seconds": 73.38,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.829,
+   "tokens_per_second": 405.2,
+   "replies": 268,
+   "reply_ms": {
+    "n": 268,
+    "median": 2.232,
+    "p90": 2.674,
+    "p99": 13.533,
+    "max": 16.422
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 32,
+      "median": 2.393,
+      "p90": 2.918,
+      "p99": 4.315,
+      "max": 4.622
+     },
+     "gate_wait_ms": {
+      "n": 32,
+      "median": 0.42,
+      "p90": 0.848,
+      "p99": 0.962,
+      "max": 0.978
+     },
+     "gate_ids": [
+      1,
+      3,
+      5,
+      6,
+      11,
+      15,
+      16,
+      20,
+      22,
+      23,
+      24,
+      27,
+      29,
+      30,
+      41,
+      43,
+      44,
+      45,
+      46,
+      53,
+      57,
+      62,
+      65,
+      90
+     ]
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 6,
+      "median": 2.365,
+      "p90": 7.935,
+      "p99": 12.675,
+      "max": 13.201
+     },
+     "gate_wait_ms": {
+      "n": 6,
+      "median": 0.404,
+      "p90": 5.944,
+      "p99": 10.649,
+      "max": 11.172
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 197,
+      "median": 2.224,
+      "p90": 2.608,
+      "p99": 12.294,
+      "max": 16.422
+     },
+     "gate_wait_ms": {
+      "n": 197,
+      "median": 0.253,
+      "p90": 0.608,
+      "p99": 0.712,
+      "max": 0.742
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 8,
+      "median": 2.306,
+      "p90": 8.7,
+      "p99": 13.901,
+      "max": 14.478
+     },
+     "gate_wait_ms": {
+      "n": 8,
+      "median": 0.322,
+      "p90": 6.687,
+      "p99": 11.874,
+      "max": 12.451
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 7,
+      "median": 3.277,
+      "p90": 6.365,
+      "p99": 9.387,
+      "max": 9.722
+     },
+     "gate_wait_ms": {
+      "n": 7,
+      "median": 0.001,
+      "p90": 2.32,
+      "p99": 5.449,
+      "max": 5.797
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 18,
+      "median": 2.075,
+      "p90": 2.138,
+      "p99": 6.328,
+      "max": 7.186
+     },
+     "gate_wait_ms": {
+      "n": 18,
+      "median": 0.0,
+      "p90": 0.001,
+      "p99": 0.012,
+      "max": 0.015
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": {
+    "steps": 38,
+    "rows": {
+     "n": 38,
+     "median": 12288.0,
+     "p90": 24576.0,
+     "p99": 24576.0,
+     "max": 24576.0
+    },
+    "chunks": {
+     "n": 38,
+     "median": 48.0,
+     "p90": 96.0,
+     "p99": 96.0,
+     "max": 96.0
+    },
+    "gpu_ms_all": {
+     "n": 38,
+     "median": 36.702,
+     "p90": 66.741,
+     "p99": 108.113,
+     "max": 109.439
+    },
+    "steps_without_park": 19,
+    "gpu_ms_without_park": {
+     "n": 19,
+     "median": 32.183,
+     "p90": 51.889,
+     "p99": 68.677,
+     "max": 71.116
+    },
+    "us_per_row_without_park": {
+     "n": 19,
+     "median": 2.358,
+     "p90": 4.068,
+     "p99": 4.299,
+     "max": 4.341
+    },
+    "GBps_without_park": {
+     "n": 19,
+     "median": 55.578,
+     "p90": 55.906,
+     "p99": 55.956,
+     "max": 55.958
+    }
+   },
+   "step_ms_with_ingress": {
+    "n": 38,
+    "median": 81.294,
+    "p90": 116.265,
+    "p99": 159.456,
+    "max": 168.278
+   },
+   "step_ms_other": {
+    "n": 298,
+    "median": 36.935,
+    "p90": 48.617,
+    "p99": 52.634,
+    "max": 72.525
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:13:24Z",
+    "date_end_utc": "2026-12-16T17:15:37Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 20 --ingress-chunk 256",
+    "script_sha256": {
+     "live/serve.py": "a914787e260db9274d2bc0f8a3c342f9864c09b1b772a189d3f2c0da9cc296cf",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/online.py": "55086092b63fa5b86a720a5ca4d14ab3a8774d5962c72d7d5c3990b4dc4038aa",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-171251-2299290",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  }
+ ],
+ "audits": [
+  {
+   "run": "decode-c256-r20",
+   "unit": "decode",
+   "receipt": "5acb5dfa4305dfa593d01eefe2a01305e8dfe2b0347b143bca3511b9b1b54ed5",
+   "setup_seconds": 33.53214238199871,
+   "input_source": "bank",
+   "commitments": 336,
+   "challenges": 268,
+   "selection": "chosen",
+   "verified": [
+    {
+     "cid": 14,
+     "T": 9,
+     "gate": 29,
+     "reply_ms": 2.321387,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 10,
+     "requests": 10,
+     "forwards": 10,
+     "forward_rows": 55,
+     "shape_only_rows": 0,
+     "injected": 126976,
+     "records": 127031,
+     "active": 127031,
+     "inactive": 0,
+     "headroom": 266185,
+     "response_match": true,
+     "window_seconds": 0.042277079075574875,
+     "rebuild_seconds": 22.810138155939057,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 165,
+     "T": 158,
+     "gate": 41,
+     "reply_ms": 2.923191,
+     "metadata_from": 1,
+     "first_replayed": 2,
+     "last_replayed": 159,
+     "requests": 32,
+     "forwards": 158,
+     "forward_rows": 3382,
+     "shape_only_rows": 673,
+     "injected": 450560,
+     "records": 453942,
+     "active": 383642,
+     "inactive": 4454,
+     "headroom": 5120,
+     "response_match": true,
+     "window_seconds": 1.1934998159995303,
+     "rebuild_seconds": 31.752322810003534,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 38,
+     "T": 23,
+     "gate": 16,
+     "reply_ms": 2.416647,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 24,
+     "requests": 24,
+     "forwards": 24,
+     "forward_rows": 300,
+     "shape_only_rows": 0,
+     "injected": 319488,
+     "records": 319788,
+     "active": 319788,
+     "inactive": 0,
+     "headroom": 73428,
+     "response_match": true,
+     "window_seconds": 0.9899016380077228,
+     "rebuild_seconds": 3.852596718003042,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 9,
+     "T": 4,
+     "gate": 57,
+     "reply_ms": 2.229787,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 5,
+     "requests": 5,
+     "forwards": 5,
+     "forward_rows": 15,
+     "shape_only_rows": 0,
+     "injected": 69632,
+     "records": 69647,
+     "active": 69647,
+     "inactive": 0,
+     "headroom": 323569,
+     "response_match": true,
+     "window_seconds": 0.9236620030133054,
+     "rebuild_seconds": 0.4633315379032865,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 35,
+     "T": 21,
+     "gate": 23,
+     "reply_ms": 2.281097,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 22,
+     "requests": 22,
+     "forwards": 22,
+     "forward_rows": 253,
+     "shape_only_rows": 0,
+     "injected": 294912,
+     "records": 295165,
+     "active": 295165,
+     "inactive": 0,
+     "headroom": 98051,
+     "response_match": true,
+     "window_seconds": 0.9881914550205693,
+     "rebuild_seconds": 2.0237718269927427,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 123,
+     "T": 104,
+     "gate": 65,
+     "reply_ms": 2.006085,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 105,
+     "requests": 29,
+     "forwards": 105,
+     "forward_rows": 2562,
+     "shape_only_rows": 0,
+     "injected": 389120,
+     "records": 391682,
+     "active": 383386,
+     "inactive": 22,
+     "headroom": 9808,
+     "response_match": true,
+     "window_seconds": 1.1040623730514199,
+     "rebuild_seconds": 5.434391803923063,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 96,
+     "T": 78,
+     "gate": 1000,
+     "reply_ms": 2.052945,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 79,
+     "requests": 28,
+     "forwards": 79,
+     "forward_rows": 1834,
+     "shape_only_rows": 0,
+     "injected": 364544,
+     "records": 366378,
+     "active": 366378,
+     "inactive": 0,
+     "headroom": 26838,
+     "response_match": true,
+     "window_seconds": 1.0688712049741298,
+     "rebuild_seconds": 4.18997545610182,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 200,
+     "T": 192,
+     "gate": -1,
+     "reply_ms": 2.089606,
+     "metadata_from": 1,
+     "first_replayed": 2,
+     "last_replayed": 193,
+     "requests": 30,
+     "forwards": 192,
+     "forward_rows": 3781,
+     "shape_only_rows": 959,
+     "injected": 425984,
+     "records": 429765,
+     "active": 202176,
+     "inactive": 185920,
+     "headroom": 5120,
+     "response_match": true,
+     "window_seconds": 1.23167181503959,
+     "rebuild_seconds": 9.26897851494141,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 114,
+     "T": 94,
+     "gate": null,
+     "reply_ms": 2.138275,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 94,
+     "requests": 28,
+     "forwards": 94,
+     "forward_rows": 2254,
+     "shape_only_rows": 0,
+     "injected": 364544,
+     "records": 366798,
+     "active": 366798,
+     "inactive": 0,
+     "headroom": 26418,
+     "response_match": true,
+     "window_seconds": 1.0854806730058044,
+     "rebuild_seconds": 4.8788391259731725,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 117,
+     "T": 102,
+     "gate": 22000,
+     "reply_ms": 2.234406,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 103,
+     "requests": 28,
+     "forwards": 103,
+     "forward_rows": 2506,
+     "shape_only_rows": 0,
+     "injected": 364544,
+     "records": 367050,
+     "active": 367050,
+     "inactive": 0,
+     "headroom": 26166,
+     "response_match": true,
+     "window_seconds": 1.096526244073175,
+     "rebuild_seconds": 5.29664456890896,
+     "scheduler_labels_match": true
+    }
+   ],
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:16:48Z",
+    "date_end_utc": "2026-12-16T17:19:02Z",
+    "command": "live/audit.py <RUN> <RESULT> --unit decode --receipt <RECEIPT> --bank <BANK> --cid 14 165 38 9 35 123 96 200 114 117",
+    "script_sha256": {
+     "live/audit.py": "5a42647fdf3721ae6d07368dd17b99a50f985168ad3f28819ca91699bd2b56f3",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/evidence.py": "84a8971f10afca8374c7cb065db99ae21c44caf1663740dd8d687be2ee88cad6",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/recompute.py": "1b1acd2c828bc3b30d685cdeba8d4f1d0dbc5aa29172bf88ab299922a1ce9dfe",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-171611-2302281",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "decode-c256-1",
+   "unit": "decode",
+   "receipt": "7d514d73142938577bd1f9f25994c8b80299bf03e5ac5368f2e6b27835b3e15c",
+   "setup_seconds": 33.44987945002504,
+   "input_source": "bank",
+   "commitments": 336,
+   "challenges": 41,
+   "selection": "chosen",
+   "verified": [
+    {
+     "cid": 3,
+     "T": 2,
+     "gate": 31,
+     "reply_ms": 2.85104,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 3,
+     "requests": 3,
+     "forwards": 3,
+     "forward_rows": 6,
+     "shape_only_rows": 0,
+     "injected": 36864,
+     "records": 36870,
+     "active": 36870,
+     "inactive": 0,
+     "headroom": 356346,
+     "response_match": true,
+     "window_seconds": 0.015188269899226725,
+     "rebuild_seconds": 4.193926214007661,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 39,
+     "T": 324,
+     "gate": -1,
+     "reply_ms": 2.317166,
+     "metadata_from": 1,
+     "first_replayed": 2,
+     "last_replayed": 325,
+     "requests": 30,
+     "forwards": 324,
+     "forward_rows": 4623,
+     "shape_only_rows": 959,
+     "injected": 425984,
+     "records": 430607,
+     "active": 37199,
+     "inactive": 350897,
+     "headroom": 5120,
+     "response_match": true,
+     "window_seconds": 1.372012362931855,
+     "rebuild_seconds": 37.89729124610312,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 19,
+     "T": 105,
+     "gate": null,
+     "reply_ms": 2.080785,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 105,
+     "requests": 29,
+     "forwards": 105,
+     "forward_rows": 2562,
+     "shape_only_rows": 0,
+     "injected": 389120,
+     "records": 391682,
+     "active": 383386,
+     "inactive": 22,
+     "headroom": 9808,
+     "response_match": true,
+     "window_seconds": 1.1050473359646276,
+     "rebuild_seconds": 15.304003710043617,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 27,
+     "T": 162,
+     "gate": 5000,
+     "reply_ms": 2.175256,
+     "metadata_from": 1,
+     "first_replayed": 2,
+     "last_replayed": 163,
+     "requests": 32,
+     "forwards": 162,
+     "forward_rows": 3484,
+     "shape_only_rows": 673,
+     "injected": 450560,
+     "records": 454044,
+     "active": 342345,
+     "inactive": 45751,
+     "headroom": 5120,
+     "response_match": true,
+     "window_seconds": 1.199744031066075,
+     "rebuild_seconds": 8.183788000955246,
+     "scheduler_labels_match": true
+    }
+   ],
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:20:14Z",
+    "date_end_utc": "2026-12-16T17:21:57Z",
+    "command": "live/audit.py <RUN> <RESULT> --unit decode --receipt <RECEIPT> --bank <BANK> --cid 3 39 19 27",
+    "script_sha256": {
+     "live/audit.py": "5a42647fdf3721ae6d07368dd17b99a50f985168ad3f28819ca91699bd2b56f3",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/evidence.py": "84a8971f10afca8374c7cb065db99ae21c44caf1663740dd8d687be2ee88cad6",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/recompute.py": "1b1acd2c828bc3b30d685cdeba8d4f1d0dbc5aa29172bf88ab299922a1ce9dfe",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "911b08c06607289821431c80570beb903589318fad2a5c6f3a0bc4907ff8e95a",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-171936-2307485",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  {
+   "run": "prefill-c256-1",
+   "unit": "prefill",
+   "receipt": "6010d13d4d94a429d44ef3b637f4e8595bd579f1c46309bf5cd4d41d9f1c0797",
+   "setup_seconds": 34.22904636897147,
+   "input_source": "regenerated",
+   "commitments": 68,
+   "challenges": 403,
+   "selection": "chosen",
+   "verified": [
+    {
+     "cid": 215,
+     "T": 35,
+     "gate": 60,
+     "reply_ms": 2.551603,
+     "metadata_from": 17,
+     "first_replayed": 31,
+     "last_replayed": 36,
+     "requests": 6,
+     "forwards": 6,
+     "forward_rows": 43994,
+     "shape_only_rows": 5158,
+     "injected": 40960,
+     "records": 84954,
+     "active": 35453,
+     "inactive": 8,
+     "headroom": 357755,
+     "response_match": true,
+     "window_seconds": 0.08678610599599779,
+     "rebuild_seconds": 13.531840372947045,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 112,
+     "T": 18,
+     "gate": 8,
+     "reply_ms": 2.400832,
+     "metadata_from": 1,
+     "first_replayed": 16,
+     "last_replayed": 19,
+     "requests": 3,
+     "forwards": 4,
+     "forward_rows": 29195,
+     "shape_only_rows": 3573,
+     "injected": 32768,
+     "records": 61963,
+     "active": 61963,
+     "inactive": 0,
+     "headroom": 331253,
+     "response_match": true,
+     "window_seconds": 0.9845543040428311,
+     "rebuild_seconds": 12.807202262920327,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 214,
+     "T": 35,
+     "gate": 9,
+     "reply_ms": 2.762855,
+     "metadata_from": 17,
+     "first_replayed": 31,
+     "last_replayed": 36,
+     "requests": 6,
+     "forwards": 6,
+     "forward_rows": 43994,
+     "shape_only_rows": 5158,
+     "injected": 40960,
+     "records": 84954,
+     "active": 35453,
+     "inactive": 8,
+     "headroom": 357755,
+     "response_match": true,
+     "window_seconds": 0.9859232240123674,
+     "rebuild_seconds": 13.213980553904548,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 199,
+     "T": 33,
+     "gate": 46,
+     "reply_ms": 2.411892,
+     "metadata_from": 15,
+     "first_replayed": 31,
+     "last_replayed": 34,
+     "requests": 2,
+     "forwards": 4,
+     "forward_rows": 27610,
+     "shape_only_rows": 5158,
+     "injected": 12288,
+     "records": 39898,
+     "active": 39898,
+     "inactive": 0,
+     "headroom": 353318,
+     "response_match": true,
+     "window_seconds": 0.9887100550113246,
+     "rebuild_seconds": 7.060071172076277,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 16,
+     "T": 3,
+     "gate": 64,
+     "reply_ms": 2.207771,
+     "metadata_from": 1,
+     "first_replayed": 2,
+     "last_replayed": 4,
+     "requests": 5,
+     "forwards": 3,
+     "forward_rows": 24576,
+     "shape_only_rows": 0,
+     "injected": 65536,
+     "records": 90112,
+     "active": 56497,
+     "inactive": 0,
+     "headroom": 336719,
+     "response_match": true,
+     "window_seconds": 0.9324227430624887,
+     "rebuild_seconds": 13.841253209975548,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 1,
+     "T": 1,
+     "gate": 1,
+     "reply_ms": 4.425612,
+     "metadata_from": 1,
+     "first_replayed": 1,
+     "last_replayed": 2,
+     "requests": 4,
+     "forwards": 2,
+     "forward_rows": 16384,
+     "shape_only_rows": 0,
+     "injected": 28672,
+     "records": 45056,
+     "active": 36864,
+     "inactive": 0,
+     "headroom": 356352,
+     "response_match": true,
+     "window_seconds": 0.9179275259375572,
+     "rebuild_seconds": 6.6920362550299615,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 147,
+     "T": 25,
+     "gate": 1000,
+     "reply_ms": 14.183341,
+     "metadata_from": 7,
+     "first_replayed": 23,
+     "last_replayed": 26,
+     "requests": 2,
+     "forwards": 4,
+     "forward_rows": 24825,
+     "shape_only_rows": 7943,
+     "injected": 16384,
+     "records": 41209,
+     "active": 24085,
+     "inactive": 0,
+     "headroom": 369131,
+     "response_match": true,
+     "window_seconds": 0.9807510959217325,
+     "rebuild_seconds": 7.6162634590873495,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 350,
+     "T": 58,
+     "gate": -1,
+     "reply_ms": 4.789394,
+     "metadata_from": 40,
+     "first_replayed": 53,
+     "last_replayed": 59,
+     "requests": 4,
+     "forwards": 7,
+     "forward_rows": 55050,
+     "shape_only_rows": 2294,
+     "injected": 20480,
+     "records": 75530,
+     "active": 19745,
+     "inactive": 0,
+     "headroom": 373471,
+     "response_match": true,
+     "window_seconds": 0.9828789769671857,
+     "rebuild_seconds": 12.484945830074139,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 363,
+     "T": 62,
+     "gate": null,
+     "reply_ms": 2.267201,
+     "metadata_from": 44,
+     "first_replayed": 60,
+     "last_replayed": 62,
+     "requests": 1,
+     "forwards": 3,
+     "forward_rows": 17254,
+     "shape_only_rows": 7322,
+     "injected": 0,
+     "records": 17254,
+     "active": 17254,
+     "inactive": 0,
+     "headroom": 375962,
+     "response_match": true,
+     "window_seconds": 0.9786327650072053,
+     "rebuild_seconds": 3.867108724080026,
+     "scheduler_labels_match": true
+    },
+    {
+     "cid": 286,
+     "T": 48,
+     "gate": 22000,
+     "reply_ms": 17.28313,
+     "metadata_from": 30,
+     "first_replayed": 46,
+     "last_replayed": 49,
+     "requests": 4,
+     "forwards": 4,
+     "forward_rows": 25187,
+     "shape_only_rows": 7581,
+     "injected": 36864,
+     "records": 62051,
+     "active": 12440,
+     "inactive": 33244,
+     "headroom": 347532,
+     "response_match": true,
+     "window_seconds": 0.9909699260024354,
+     "rebuild_seconds": 10.655488447053358,
+     "scheduler_labels_match": true
+    }
+   ],
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T17:23:15Z",
+    "date_end_utc": "2026-12-16T17:25:39Z",
+    "command": "live/audit.py <RUN> <RESULT> --unit prefill --receipt <RECEIPT> --cid 215 112 214 199 16 1 147 350 363 286",
+    "script_sha256": {
+     "live/audit.py": "5a42647fdf3721ae6d07368dd17b99a50f985168ad3f28819ca91699bd2b56f3",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+     "live/evidence.py": "84a8971f10afca8374c7cb065db99ae21c44caf1663740dd8d687be2ee88cad6",
+     "live/image.py": "1d093db5fdaa865b86992e3c097f00f96e35c351e51c9a972029eb9f09d62904",
+     "live/recompute.py": "1b1acd2c828bc3b30d685cdeba8d4f1d0dbc5aa29172bf88ab299922a1ce9dfe",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-172242-2312046",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  }
+ ],
+ "module_loading": {
+  "lazy": {
+   "run": "decode-lazy-1",
+   "unit": "decode",
+   "ingress_chunk": null,
+   "rate_hz": 4.0,
+   "module_loading": "lazy",
+   "engine_open_seconds": 23.65,
+   "ready_seconds": 151.61,
+   "setup_seconds": 73.16,
+   "free_mib_after_setup": 2444,
+   "free_mib_at_end": 2444,
+   "workload_seconds": 13.403,
+   "tokens_per_second": 418.1,
+   "replies": 52,
+   "reply_ms": {
+    "n": 52,
+    "median": 2.316,
+    "p90": 8.621,
+    "p99": 35.39,
+    "max": 35.941
+   },
+   "groups": {
+    "incoming_kv_gates": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": []
+    },
+    "gate_1000": {
+     "reply_ms": {
+      "n": 7,
+      "median": 24.928,
+      "p90": 35.293,
+      "p99": 35.876,
+      "max": 35.941
+     },
+     "gate_wait_ms": {
+      "n": 7,
+      "median": 22.922,
+      "p90": 33.277,
+      "p99": 33.862,
+      "max": 33.927
+     },
+     "gate_ids": null
+    },
+    "later_layer_gates": {
+     "reply_ms": {
+      "n": 43,
+      "median": 2.273,
+      "p90": 2.599,
+      "p99": 2.704,
+      "max": 2.721
+     },
+     "gate_wait_ms": {
+      "n": 43,
+      "median": 0.321,
+      "p90": 0.585,
+      "p99": 0.672,
+      "max": 0.677
+     },
+     "gate_ids": null
+    },
+    "gate_minus_1": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.118,
+      "p90": 2.118,
+      "p99": 2.118,
+      "max": 2.118
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.085,
+      "p90": 0.085,
+      "p99": 0.085,
+      "max": 0.085
+     },
+     "gate_ids": null
+    },
+    "after_commit": {
+     "reply_ms": {
+      "n": 0
+     },
+     "gate_wait_ms": {
+      "n": 0
+     },
+     "gate_ids": null
+    },
+    "no_step": {
+     "reply_ms": {
+      "n": 1,
+      "median": 2.116,
+      "p90": 2.116,
+      "p99": 2.116,
+      "max": 2.116
+     },
+     "gate_wait_ms": {
+      "n": 1,
+      "median": 0.001,
+      "p90": 0.001,
+      "p99": 0.001,
+      "max": 0.001
+     },
+     "gate_ids": null
+    }
+   },
+   "ingress": null,
+   "step_ms_with_ingress": null,
+   "step_ms_other": {
+    "n": 336,
+    "median": 43.796,
+    "p90": 58.695,
+    "p99": 119.828,
+    "max": 163.512
+   },
+   "meta": {
+    "board": "board a",
+    "date_utc": "2026-12-16T15:52:54Z",
+    "date_end_utc": "2026-12-16T15:55:06Z",
+    "command": "live/serve.py <BANK> <OUT> --mode live --unit decode --requests 38 --quick --rate 4",
+    "script_sha256": {
+     "live/serve.py": "f21854223afa419ffb2949cb493d24fb4532085a7df8a8ee2c75901fda78563b",
+     "live/authority.py": "6de7ec650e1523156304d735227b0489b887884521b364b7ac61b9fc445836bd",
+     "live/engine.py": "4f09010e24f2b0f05e49aa13a57d7113876d9f8a3a9662093579479a06a68b32",
+     "live/gates.py": "0ef2f9f0d64784d6cf0450d8c9fcfbfb2a1858fa4edbb31352b19ff6eb0a7699",
+     "live/image.py": "1e016d0b7fa3055f5a01b2c2af96235da1c32d3b176cdeea9c5e5459763b8643",
+     "live/online.py": "82301d2c9ed1abfc3bf1d193c1f8cf907ae2648ad59c74f08e6d946415e96007",
+     "live/responder.py": "5897eed96e75365e71f6217b5dbe0174d53ce6bce2a222402806b38979927e60",
+     "live/state.py": "3d0835e52b7a69e17623447d1cd1e896ce0615c1e6051c8324e2a2289399e838",
+     "live/transfer.py": "065543e0bcc57c18b394dad5fdb45f9ec41f873f81beba318c0a8a9039a48eb0",
+     "live/workload.py": "4fcf45068e438a227b4a2be589a93b67bd53886a33dadfe6f81c12d46f0664df",
+     "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+     "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+     "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+     "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+     "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+     "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+     "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+     "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+     "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+     "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+     "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+     "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+     "src/vllm_obs/__init__.py": "14f034be0763e87034b41d68b05826572c5aa08cd5d0429fd0f42d7697848fd1",
+     "src/vllm_obs/record.py": "c5a2656d51f67119838be86ae766945ae6bb416d3379951768e1978c2d835fa7",
+     "src/vllm_obs/serve.py": "50095234b7e495ffa9a7fd180a6d5f05ecdedded2096a932dbda552c9a6be3ad",
+     "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+     "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+     "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+     "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+     "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261216-155220-2209241",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "blake3": "1.0.12",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "files_changed_during_run": []
+   }
+  },
+  "eager_attempt": "decode-eager-1 (serve.py --eager-modules, snapshot 7a8fa5d, board a): stopped by me at 16:17:51 UTC on the coordinator's instruction.\nJob started 15:55:40 UTC; log reached \"Initializing a V1 LLM engine\" at 15:55:53 and showed nothing after it.\nAt 16:17:25: main thread at 99% of one CPU core (129,303 ticks), RSS 8.3 GB, 10 threads; GPU 1,621 MiB used, 0% utilization.\nCUDA JIT cache (CUDA_CACHE_PATH): 726.6 MiB in 58 files written in the last 25 min, 3 files in the last minute (66 files total).\nReading: with CUDA_MODULE_LOADING=EAGER the driver JIT-compiles the PTX of every module of every loaded library at context creation.\nThe lazy run before it (decode-lazy-1) opened the engine in 23.7 s and was ready in 151.6 s.\n"
+ }
+}

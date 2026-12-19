@@ -1,0 +1,84 @@
+{
+  "complete": true,
+  "meta": {
+    "date_utc": "2026-12-17T04:23:39Z",
+    "command": "live/gemm_stop_test.py --gpu --out <OUT>",
+    "script_sha256": {
+      "live/gemm_stop_test.py": "49923745152a55f443eb41dde459ecfb7d7d64b836aef34196dde77aac848b6e",
+      "fast_start/tile_ext.py": "a88a12868f5f6aacfbaf67cc826dde5681d1293a34621c25eaddce61f61b74a8",
+      "live/engine.py": "e6059aabd522193027eceb1884244f181b98299375db801451aa5b1fcaa10338",
+      "live/gemm_gates.py": "0ef49e01ce4fa46ed6ce5a5a36b0a6d47c764f72fc8605b08d5c2f971aaa4d39",
+      "live/gemm_stop.py": "fc6d877f60dba4982242125edab61cf539cbd5501ece9268ddcc47973f3757d3",
+      "pause_lab/igemm.py": "bd01e87485e5cb1adeb1d194c55ce249e625da0023d4ea722ae3e26326e3b720",
+      "src/account.py": "328de0cac2e5957281b9be2bc147402c59cf93ae8407d70d9eb2395620e06519",
+      "src/agelimit.py": "da95207c6ec8e6edac99f08a21db56ac357cbe44558134395e2ff7c7a2dbb4ea",
+      "src/b3k.py": "1d640077677f888fe467cba32fccb1d383507c2fac439a038d51c2a24c4a012a",
+      "src/chal.py": "de04b7be4cdf5a58ab8643ca204611ba318e4e12272fdbf610528de166f518b6",
+      "src/chal_kb.py": "e433af9d15ebfff3ba851ffb0fb806bae6e34c51b23f059c2ece52a9cc0c74f9",
+      "src/cheat_ctx.py": "abce9b44e2d6d5c98d13031de48280521a9e0a315338b3142c9ae19c675d0b1b",
+      "src/devmem.py": "dc6e991961a854f505f8f7962c819a3387d0e08b6e820d983b97fd4c5517560e",
+      "src/paths.py": "8daee04a682adc82bc355c1208229c25f77d6722e2140d9af26e6c9f72cf9ae6",
+      "src/prover.py": "1100f97cd5e804d7d1e1f0d7028f356e73f6182a57feba48f035e029546586eb",
+      "src/rowmeta.py": "20846aa60bb9aa79132c31d0929019f084d0d33f9718156a1bf6a6e8957856a8",
+      "src/verify.py": "cfc2c3fa2babc988633c4744c8edf4d652298e288f67c607d0925abe43f648dd",
+      "src/verify_replay.py": "b6b86d97ce62458914986473be3ce45f3d12183f5809632d9f7e333d1afdd317",
+      "src/warmup.py": "908a2823924484c0288db2d749c74659ed26ec3699edea52efa3f3d6973d1c06",
+      "src/witness.py": "62c85ce83512c2dc9e659ea0106be75b028e3b583d51780153f8cfb009990e50",
+      "src/witness_log.py": "87af59c18b37805e50a50f098b38ce83f9468f2c73ad0177a26143789233e2e0",
+      "src/witness_proc.py": "506e5a75bc3e3b4b0b5af1fce3f0319e73d89239c46d751218c43735b3e273b9",
+      "fast_start/tile_step.cuh": "45b3057f6da65d6bbeb061f744718d98fdcaefc523e064202191641949b12d32",
+      "pause_lab/igemm.cu": "079acabe48c2fef0d4e72c06528372eb91d2ca26d0a912f56284b0311fd70241",
+      "pause_lab/pause_latch.cuh": "2bfb5a58d5b4fcc62b03a1cea7ffc6e8e5727d16592005040fb861679c094b30",
+      "live/job.sh": "0681bcf47168653e706ee8b4b95a8c5cee8439f5aecb9485c033e3f90d1b0de9"
+    },
+    "job_id": "local-20261217-042042-2750425",
+    "gpu": "NVIDIA H100 NVL",
+    "driver": "595.112.07",
+    "power_cap_w": 400.0,
+    "memory_total_mib": 95830.0,
+    "sm_clock_max_mhz": 1785,
+    "python": "3.12.14",
+    "torch": "2.13.0+cu129",
+    "cuda_runtime": "12.9",
+    "cublas": "12.9.1.4",
+    "numpy": "2.3.5",
+    "vllm": "0.28.1rc1.dev472+gd9105ea80",
+    "board": "board c",
+    "date_end_utc": "2026-12-17T04:23:39Z",
+    "files_changed_during_run": []
+  },
+  "dispatch": {
+    "gate_sites": 1,
+    "interrupt": true,
+    "generated_sha256": {
+      "step": "de52bb22c407ca8a4da68c45d3fb0d526a321a1882728c866dde40814499a276",
+      "boundary": "e4c5730a90adf4189f210970d5d06d29bf493763576bf26a257fa000b611c02d"
+    },
+    "modules": [
+      "tile_de52bb22c407",
+      "igemm_3714fa8441"
+    ],
+    "schedule": "co_step",
+    "stock_through_tokens": 256,
+    "progress_bytes": 2048,
+    "cooperative_calls": 2,
+    "cooperative_sites": 1,
+    "cooperative_by_position": {
+      "804": 2
+    },
+    "stock_calls": 1,
+    "stock_reasons": {
+      "small_or_decode": 1
+    },
+    "counts_include_graph_replay": false
+  },
+  "projection": "qkv",
+  "k": 5120,
+  "n": 10240,
+  "exact_m": [
+    8,
+    257
+  ],
+  "forced_graph_exact": true,
+  "forced_k_steps": 1
+}

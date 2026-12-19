@@ -1,0 +1,49 @@
+Phase,Operation,Baseline µs,Latest p99 / max µs,Micro Δ %,Live %,Projected %,Change pp
+Prefill,Reset metadata,49.6 run,Same path,—,0.001,0.001,—
+Prefill,KV reset,191.8 host excess,67.5 GPU excess,-63.784 vs host,0.632,0.659,—
+Prefill,Incoming KV transfer,1339.1 group,Same groups,—,2.359,2.461,—
+Prefill,QKV,20.8 park / 1083.6 resume,126.4 / 164.8,+0.132,5.355,5.228,-0.344
+Prefill,KV cache writes,165.7 run,Same path,—,0.629,0.656,—
+Prefill,FA3 attention,"16,053 stock median",22.0 / 24.4,-15.130 at 32k,34.040,35.510,—
+Prefill,Attention output GEMM,19.3 park / 866.3 resume,23.3 / 25.2,+0.985,4.281,4.480,+0.014
+Prefill,MLP gate-up,30.8 park / 5623.7 resume,132.9 / 158.7,-0.705,26.159,25.540,-1.677
+Prefill,SiLU × gate and FP8 quantization,1419.3 run,121.0 / 121.4,-41.098,5.060,3.130,-2.060
+Prefill,MLP down,19.5 park / 2705.6 resume,20.1 / 22.0,+0.364,13.350,13.939,+0.011
+Prefill,"Embedding, norms and other fused ops",530.8 run,Same path,—,5.206,5.430,—
+Prefill,Output to vocabulary,482.0 run,Same path,—,0.036,0.038,—
+Prefill,Final commit gate,5.1 run,Same path,—,0.000,0.000,—
+Prefill,Commit headers and copies,30.5 run,Same path,—,0.003,0.003,—
+Prefill,Hash imported records,10898.9 run,304.2 / 306.0,-26.128,0.220,0.170,-0.057
+Prefill,Hash new records,2507.5 run,311.0 / 392.2,-15.516,0.174,0.153,-0.027
+Prefill,Ledger hashing and reductions,34.5 run,Same path,—,0.005,0.005,—
+Prefill,Other transfers and memsets,8.6 run,Same path,—,0.171,0.179,—
+Prefill,Other kernels incl. sampling and metadata,24.7 run,Same path,—,0.006,0.006,—
+Prefill,Gaps inside forward,6.3 gap,Held fixed,—,1.418,1.480,—
+Prefill,Gaps in commit,15.8 gap,Held fixed,—,0.005,0.005,—
+Prefill,All other gaps,9985.7 gap,Held fixed,—,0.800,0.835,—
+Prefill,Outside trace edges,—,Held fixed,—,0.089,0.093,—
+Prefill,Total,—,—,—,100.000,100.000,-4.140
+Decode,Reset metadata,58.8 run,Same path,—,0.001,0.001,—
+Decode,KV reset,191.8 host excess,67.5 GPU excess,-77.103 vs host,0.289,0.288,—
+Decode,Incoming KV transfer,1253.9 group,Same groups,—,1.765,1.764,—
+Decode,QKV,31.0 run,Gates between calls,Layer test,3.560,3.557,—
+Decode,KV cache writes,6.1 run,Same path,—,0.701,0.700,—
+Decode,FA3 attention,94.5 run,Gates between calls,Layer test,45.735,45.705,—
+Decode,Attention output GEMM,23.5 run,Gates between calls,Layer test,3.094,3.092,—
+Decode,MLP gate-up,108.9 run,Gates between calls,Layer test,13.624,13.615,—
+Decode,SiLU × gate and FP8 quantization,14.6 run,Same path,—,1.874,1.873,—
+Decode,MLP down,63.2 run,Gates between calls,Layer test,7.624,7.619,—
+Decode,"Embedding, norms and other fused ops",8.6 run,Same path,—,3.055,3.053,—
+Decode,Output to vocabulary,456.4 run,66.3 / 111.4 · 513.0 prior max,+8.600,1.046,1.135,+0.090
+Decode,Final commit gate,4.8 run,Same path,—,0.009,0.009,—
+Decode,Commit headers and copies,18.7 run,Same path,—,0.024,0.024,—
+Decode,Hash imported records,5067.9 run,307.2 / 314.7,-21.522,0.104,0.082,-0.022
+Decode,Hash new records,48.1 run,Same path,—,0.107,0.107,—
+Decode,Ledger hashing and reductions,25.2 run,Same path,—,0.100,0.100,—
+Decode,Other transfers and memsets,7.3 run,Same path,—,0.063,0.063,—
+Decode,Other kernels incl. sampling and metadata,16.7 run,Same path,—,0.166,0.166,—
+Decode,Gaps inside forward,2842.8 gap,Held fixed,—,1.878,1.877,—
+Decode,Gaps in commit,15.0 gap,Held fixed,—,0.112,0.112,—
+Decode,All other gaps,9142.9 gap,Held fixed,—,15.066,15.056,—
+Decode,Outside trace edges,—,Held fixed,—,0.003,0.003,—
+Decode,Total,—,—,—,100.000,100.000,+0.068

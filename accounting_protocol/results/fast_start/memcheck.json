@@ -1,0 +1,39 @@
+{
+  "source": "compute-sanitizer summaries linked to reduced GPU rows",
+  "script_sha256": "7f91e35c5c954af3acf076a1ab58942f1968028f7d1da5425f105e3dea85bb78",
+  "runs": [
+    {
+      "job_id": "local-20261216-233310-2504195",
+      "board": "board c",
+      "gpu": "NVIDIA H100 NVL",
+      "tool": "memcheck",
+      "command": "fast_start/tile.py results/fast_start/tile_small.json --small",
+      "row": "results/fast_start/tile_small.json",
+      "errors": 0,
+      "host_error": false,
+      "duplicate_contexts": false
+    },
+    {
+      "job_id": "local-20261216-233920-2506990",
+      "board": "board c",
+      "gpu": "NVIDIA H100 NVL",
+      "tool": "memcheck",
+      "command": "fast_start/study.py results/fast_start/small --small",
+      "row": "results/fast_start/small/capacity.json",
+      "errors": 0,
+      "host_error": true,
+      "duplicate_contexts": true
+    },
+    {
+      "job_id": "local-20261216-233951-2507104",
+      "board": "board c",
+      "gpu": "NVIDIA H100 NVL",
+      "tool": "memcheck",
+      "command": "fast_start/study.py results/fast_start/checked --small",
+      "row": "results/fast_start/checked/capacity.json",
+      "errors": 0,
+      "host_error": false,
+      "duplicate_contexts": false
+    }
+  ]
+}
