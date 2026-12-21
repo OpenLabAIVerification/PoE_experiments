@@ -1,0 +1,381 @@
+"""Accounting Protocol v3 — Unified multi-session offline auditor (SPEC §6.6)."""
+from __future__ import annotations
+
+import hashlib
+import math
+import random
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import blake3
+import torch
+
+from accounting_v3.core import crypto_v3 as c3
+from accounting_v3.core import filler_v3 as f3
+from .check1_v3 import Check1PublicInputs, DrawOutput, DrawTarget, verify_check1_interval
+from .check2_v3 import (
+    AuthenticatedSession,
+    ForwardOracle,
+    OutputOracle,
+    ProducerObligation,
+    verify_import_claim,
+    verify_local_fwd_claim,
+    verify_output_draw,
+    verify_residency_draw,
+)
+from .layout_v3 import ValidatedStepPlan, validate_step_plan
+from .log_v3 import PublicLogResult, ResolvedChallenge, TimingPolicy, WitnessLog, verify_public_log
+from .prover_helpers_v3 import SessionProverArchive
+
+VERDICT_ACCEPT = "Accept"
+VERDICT_REJECT = "Reject"
+VERDICT_PENDING = "Pending"
+VERDICT_INSUFFICIENT = "Insufficient evidence"
+
+
+@dataclass(frozen=True)
+class AuditPolicy:
+    timing: TimingPolicy
+    m_replies: Optional[int] = None           # None => use reply_fraction
+    reply_fraction: float = 1.0
+    intervals_per_reply: int = 4
+    balanced_slices: bool = True
+    coupled_draws_per_reply: int = 8
+    kv_overlap_scope_only: bool = False
+    residency_draws_per_reply: int = 4
+    output_draws_per_session: int = 4
+    min_challenges: int = 1
+    verify_filler_gpu: bool = True
+    audit_seed: bytes = b"PoE/v3/default-audit-seed\0\0\0\0\0\0\0"
+
+
+@dataclass
+class AuditStats:
+    sessions_checked: int = 0
+    total_challenges: int = 0
+    sampled_replies: int = 0
+    check1_intervals_verified: int = 0
+    coupled_draws_total: int = 0
+    coupled_non_kv_or_filler: int = 0
+    coupled_local_fwd: int = 0
+    coupled_import: int = 0
+    residency_draws_total: int = 0
+    residency_filler: int = 0
+    residency_local_fwd: int = 0
+    residency_import: int = 0
+    output_draws_verified: int = 0
+    producer_obligations_closed: int = 0
+    producer_obligations_pending: int = 0
+
+
+@dataclass
+class AuditReport:
+    verdict: str
+    reasons: List[str] = field(default_factory=list)
+    stats: AuditStats = field(default_factory=AuditStats)
+    pending_obligations: List[ProducerObligation] = field(default_factory=list)
+    public_results: Dict[bytes, PublicLogResult] = field(default_factory=dict)
+
+
+def recompute_filler_roots(setup, use_gpu: bool = True) -> Tuple[bytes, bytes]:
+    """Recompute public F_kv and F_pad from witness-supplied filler_seed (SPEC §3.3 & §6.1)."""
+    lay = setup.layout
+    if use_gpu and torch.cuda.is_available():
+        kv_buf = torch.empty(lay.kv_pages * c3.PAGE_BYTES, dtype=torch.uint8, device="cuda")
+        f3.fill_kv_gpu(kv_buf, setup.filler_seed, slot_bytes=lay.slot_bytes, L=lay.L)
+        f_kv = f3.public_filler_root_gpu(kv_buf)
+        del kv_buf
+        if lay.pad_pages > 0:
+            pad_buf = torch.empty(lay.pad_pages * c3.PAGE_BYTES, dtype=torch.uint8, device="cuda")
+            f3.fill_pad_gpu(pad_buf, setup.filler_seed)
+            f_pad = f3.public_filler_root_gpu(pad_buf)
+            del pad_buf
+        else:
+            f_pad = c3.merkle_root_bytes(b"", leaf_key=None)
+        return f_kv, f_pad
+
+    # CPU fallback (only practical for tiny unit-test geometries)
+    kv_chunks = [
+        f3.filler_chunk_cpu(setup.filler_seed, "kv", i, slot_bytes=lay.slot_bytes, L=lay.L, nslots=lay.n_slots)
+        for i in range(lay.kv_chunks)
+    ]
+    f_kv = c3.merkle_root_bytes(b"".join(kv_chunks), leaf_key=None)
+    if lay.pad_pages > 0:
+        pad_chunks = [f3.filler_chunk_cpu(setup.filler_seed, "pad", i) for i in range(lay.pad_chunks)]
+        f_pad = c3.merkle_root_bytes(b"".join(pad_chunks), leaf_key=None)
+    else:
+        f_pad = c3.merkle_root_bytes(b"", leaf_key=None)
+    return f_kv, f_pad
+
+
+def _rng_from_receipts(audit_seed: bytes, logs: Sequence[WitnessLog]) -> random.Random:
+    h = blake3.blake3(audit_seed)
+    for lg in sorted(logs, key=lambda x: x.setup.session_id):
+        h.update(lg.setup.session_id)
+        h.update(lg.receipt)
+    return random.Random(int.from_bytes(h.digest(), "little"))
+
+
+def _sample_intervals(
+    rng: random.Random,
+    nlanes: int,
+    nck: int,
+    G: int,
+    count: int,
+    balanced: bool,
+) -> List[Tuple[int, int]]:
+    total = nlanes * nck
+    k = min(count, total)
+    if k <= 0:
+        return []
+    if not balanced or k < G:
+        chosen = rng.sample(range(total), k)
+        return [(idx // nck, idx % nck) for idx in chosen]
+    # Balanced across slices g = 0..G-1
+    out: List[Tuple[int, int]] = []
+    base = k // G
+    rem = k % G
+    slices = list(range(G))
+    rng.shuffle(slices)
+    for rank, g in enumerate(slices):
+        want = base + (1 if rank < rem else 0)
+        lanes_in_g = list(range(g, nlanes, G))
+        pool = [(ln, ck) for ln in lanes_in_g for ck in range(nck)]
+        out.extend(rng.sample(pool, min(want, len(pool))))
+    return out
+
+
+def audit_sessions(
+    logs: Sequence[WitnessLog],
+    archives: Dict[bytes, SessionProverArchive],
+    policy: AuditPolicy,
+    forward_oracle: ForwardOracle,
+    output_oracle: OutputOracle,
+    allow_pending: bool = False,
+) -> AuditReport:
+    """Unified multi-session V3 audit (SPEC §6.1–§6.6). Zero tolerance for any failed check."""
+    report = AuditReport(verdict=VERDICT_ACCEPT)
+    stats = report.stats
+    rng = _rng_from_receipts(policy.audit_seed, logs)
+
+    def reject(reason: str) -> AuditReport:
+        report.verdict = VERDICT_REJECT
+        report.reasons.append(reason)
+        return report
+
+    # 1. Public log checks + verifier-recomputed F_kv / F_pad for every session
+    sessions: Dict[bytes, AuthenticatedSession] = {}
+    for lg in logs:
+        sid = lg.setup.session_id
+        stats.sessions_checked += 1
+        f_kv, f_pad = recompute_filler_roots(lg.setup, use_gpu=policy.verify_filler_gpu)
+        arch = archives.get(sid)
+        step_plans = {u: st.plan for u, st in arch.steps.items()} if arch is not None else None
+        pub_res = verify_public_log(
+            lg, policy.timing,
+            expected_f_kv=f_kv, expected_f_pad=f_pad, step_plans=step_plans,
+        )
+        report.public_results[sid] = pub_res
+        if not pub_res.ok:
+            for e in pub_res.errors:
+                report.reasons.append(f"session {sid.hex()[:8]} public log: {e}")
+            report.verdict = VERDICT_REJECT
+        else:
+            sessions[sid] = AuthenticatedSession(
+                setup=lg.setup, lam0=pub_res.lam0, commits_by_step=pub_res.commits_by_step
+            )
+            stats.total_challenges += len(pub_res.challenges)
+
+    if report.verdict == VERDICT_REJECT:
+        return report
+
+    # Collect pending producer obligations across all sessions
+    obligations: Dict[Tuple[bytes, int, int, bytes], ProducerObligation] = {}
+
+    # 2. Per-session offline sampling & verification
+    for lg in logs:
+        sid = lg.setup.session_id
+        setup = lg.setup
+        lay = setup.layout
+        pub_res = report.public_results[sid]
+        arch = archives.get(sid)
+        if arch is None:
+            return reject(f"session {sid.hex()[:8]} missing prover archive")
+
+        # Validate each paused step's S_{T+1} once
+        validated_plans: Dict[int, ValidatedStepPlan] = {}
+        for ch in pub_res.challenges:
+            if ch.l != c3.IDLE_LAYER_SENTINEL and (ch.T + 1) not in validated_plans:
+                if (ch.T + 1) not in arch.steps or ch.s_T1 is None or ch.n_T1 is None:
+                    return reject(f"session {sid.hex()[:8]} missing StepPlan for paused step {ch.T + 1}")
+                try:
+                    validated_plans[ch.T + 1] = validate_step_plan(
+                        arch.steps[ch.T + 1].plan, ch.s_T1, ch.n_T1, lay.n_slots
+                    )
+                except ValueError as exc:
+                    return reject(f"session {sid.hex()[:8]} step {ch.T + 1} plan invalid: {exc}")
+
+        # 2a. Sample Check 1 replies
+        N = len(pub_res.challenges)
+        if N > 0:
+            if policy.m_replies is not None:
+                m = min(policy.m_replies, N)
+            else:
+                m = min(N, max(1, math.ceil(policy.reply_fraction * N)))
+            sampled_ch: List[ResolvedChallenge] = rng.sample(pub_res.challenges, m)
+        else:
+            sampled_ch = []
+
+        draw_id_counter = 0
+        for ch in sampled_ch:
+            stats.sampled_replies += 1
+            if ch.cid not in arch.reply_ck_bytes:
+                return reject(f"session {sid.hex()[:8]} missing reconstructed ck for cid={ch.cid}")
+            vp = validated_plans.get(ch.T + 1) if ch.l != c3.IDLE_LAYER_SENTINEL else None
+
+            intervals = _sample_intervals(
+                rng, setup.nlanes, setup.nck, lay.G,
+                policy.intervals_per_reply, policy.balanced_slices,
+            )
+
+            # Build read-position candidate pool BEFORE inspecting any bytes (SPEC §6.3)
+            candidates: List[Tuple[int, int, int, int]] = []  # (iv_idx, lane, r_off, pick_ord)
+            for iv_idx, (lane, _ck_idx) in enumerate(intervals):
+                if policy.kv_overlap_scope_only and not lay.slice_has_kv(lane % lay.G):
+                    continue
+                for r_off in range(setup.C):
+                    for pick_ord in range(c3.READS_PER_ROUND):
+                        candidates.append((iv_idx, lane, r_off, pick_ord))
+
+            D = min(policy.coupled_draws_per_reply, len(candidates))
+            picked_pos = rng.sample(candidates, D) if D > 0 else []
+            targets_by_iv: Dict[int, List[DrawTarget]] = {}
+            for iv_idx, _lane, r_off, pick_ord in picked_pos:
+                draw_id_counter += 1
+                targets_by_iv.setdefault(iv_idx, []).append(
+                    DrawTarget(draw_id=draw_id_counter, r_off=r_off, pick_ord=pick_ord)
+                )
+
+            # Execute Check 1 for each selected interval and collect authenticated DrawOutputs
+            coupled_outputs: List[DrawOutput] = []
+            for iv_idx, (lane, ck_idx) in enumerate(intervals):
+                dts = tuple(targets_by_iv.get(iv_idx, ()))
+                pub_in = Check1PublicInputs(
+                    setup=setup, nonce=ch.nonce, eff_nonce=ch.eff_nonce,
+                    obs_id=ch.cid, T=ch.T, l=ch.l, r_done=ch.r_done, i_done=ch.i_done,
+                    lam_T=ch.lam_T, lam_T1=ch.lam_T1, s_T1=ch.s_T1, n_T1=ch.n_T1,
+                    response_root=ch.response_root, lane=lane, ck_idx=ck_idx,
+                    draw_targets=dts,
+                )
+                wit = arch.build_check1_witness(pub_in, ch.cid, use_gpu_ck_tree=policy.verify_filler_gpu)
+                ok1, why1 = verify_check1_interval(pub_in, wit, validated_plan=vp)
+                if not ok1:
+                    return reject(f"session {sid.hex()[:8]} cid={ch.cid} ({lane},{ck_idx}) Check 1 failed: {why1}")
+                stats.check1_intervals_verified += 1
+                coupled_outputs.extend(wit.draw_outputs)
+
+            # 2b. Coupled Check 2 draws (branch-dispatched by authenticated C_draw(d))
+            for do in coupled_outputs:
+                stats.coupled_draws_total += 1
+                if do.branch_kind == c3.BRANCH_NON_KV_OR_FILLER:
+                    stats.coupled_non_kv_or_filler += 1
+                elif do.branch_kind == c3.BRANCH_LOCAL_FWD:
+                    stats.coupled_local_fwd += 1
+                    hdr = c3.KvHeader.unpack(do.hdr)
+                    cl = arch.build_local_fwd_claim(hdr.write_step, hdr.slot, archives)
+                    ok2, why2 = verify_local_fwd_claim(cl, sessions, forward_oracle, coupled_draw=(ch.cid, do))
+                    if not ok2:
+                        if why2 == "pending_producer_session" and allow_pending:
+                            stats.producer_obligations_pending += 1
+                            report.reasons.append("pending producer session on LOCAL_FWD feedback")
+                        else:
+                            return reject(f"session {sid.hex()[:8]} coupled LOCAL_FWD draw {do.draw_id} failed: {why2}")
+                elif do.branch_kind == c3.BRANCH_IMPORT:
+                    stats.coupled_import += 1
+                    hdr = c3.KvHeader.unpack(do.hdr)
+                    cl = arch.build_import_claim(hdr.write_step, hdr.slot, archives)
+                    ok2, why2, obl = verify_import_claim(cl, sessions, coupled_draw=(ch.cid, do))
+                    if not ok2:
+                        if why2 == "pending_producer_session" and allow_pending:
+                            stats.producer_obligations_pending += 1
+                            report.reasons.append(f"pending producer session {cl.producer_session_id.hex()[:8]}")
+                        else:
+                            return reject(f"session {sid.hex()[:8]} coupled IMPORT draw {do.draw_id} failed: {why2}")
+                    elif obl is not None:
+                        obligations[obl.key] = obl
+                else:
+                    return reject(f"unknown draw branch_kind={do.branch_kind}")
+
+            # 2c. Independent byte-weighted KV residency draws
+            for _ in range(policy.residency_draws_per_reply):
+                slot = rng.randrange(lay.n_slots)
+                layer = rng.randrange(lay.L)
+                rw = arch.build_residency_witness(ch.T, ch.l, ch.r_done, ch.i_done, slot, layer, archives)
+                okr, whyr, obl = verify_residency_draw(
+                    sid, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, forward_oracle
+                )
+                stats.residency_draws_total += 1
+                if not okr:
+                    if whyr == "pending_producer_session" and allow_pending:
+                        stats.producer_obligations_pending += 1
+                        report.reasons.append("pending producer session on residency draw")
+                    else:
+                        return reject(f"session {sid.hex()[:8]} residency ({slot},{layer}) failed: {whyr}")
+                elif rw.is_filler:
+                    stats.residency_filler += 1
+                elif rw.local_claim is not None:
+                    stats.residency_local_fwd += 1
+                else:
+                    stats.residency_import += 1
+                    if obl is not None:
+                        obligations[obl.key] = obl
+
+        # 2d. Separate M_u output / final-token draws
+        all_outputs: List[Tuple[int, int]] = []
+        for u in sorted(arch.steps.keys()):
+            st = arch.steps[u]
+            for oi in range(len(st.meta.outputs)):
+                all_outputs.append((u, oi))
+        if all_outputs and policy.output_draws_per_session > 0:
+            picked_outs = rng.sample(all_outputs, min(policy.output_draws_per_session, len(all_outputs)))
+            for u, oi in picked_outs:
+                oc = arch.build_output_claim(u, oi)
+                oko, whyo = verify_output_draw(oc, sessions, output_oracle)
+                if not oko:
+                    return reject(f"session {sid.hex()[:8]} output ({u},{oi}) failed: {whyo}")
+                stats.output_draws_verified += 1
+
+    # 3. Resolve all delegated producer LOCAL_FWD obligations (IMPORT closure)
+    for obl in obligations.values():
+        parch = archives.get(obl.producer_session_id)
+        if parch is None or obl.producer_step not in parch.steps:
+            if allow_pending:
+                report.pending_obligations.append(obl)
+                stats.producer_obligations_pending += 1
+                continue
+            return reject(
+                f"unclosed producer obligation session={obl.producer_session_id.hex()[:8]} "
+                f"step={obl.producer_step} slot={obl.producer_slot}"
+            )
+        pcl = parch.build_local_fwd_claim(obl.producer_step, obl.producer_slot, archives)
+        if pcl.rec != obl.prod_rec or pcl.kv_dig != obl.prod_kv_dig:
+            return reject("producer LOCAL_FWD claim does not match IMPORT obligation")
+        okp, whyp = verify_local_fwd_claim(pcl, sessions, forward_oracle)
+        if not okp:
+            return reject(f"producer LOCAL_FWD closure failed: {whyp}")
+        stats.producer_obligations_closed += 1
+
+    # 4. Final 4-way closure verdict (SPEC §6.6)
+    if stats.producer_obligations_pending > 0:
+        report.verdict = VERDICT_PENDING
+        return report
+
+    if stats.total_challenges < policy.min_challenges:
+        report.verdict = VERDICT_INSUFFICIENT
+        report.reasons.append(
+            f"total_challenges={stats.total_challenges} < min_challenges={policy.min_challenges}"
+        )
+        return report
+
+    report.verdict = VERDICT_ACCEPT
+    return report
