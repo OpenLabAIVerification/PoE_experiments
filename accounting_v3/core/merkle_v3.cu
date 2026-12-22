@@ -546,6 +546,32 @@ int launch_subtree_cv_v3(
   return (int)cudaMemcpyAsync(out_cv, src, 32, cudaMemcpyDeviceToDevice, stream);
 }
 
+int launch_subtree_levels_v3(
+    const uint8_t* data, u64 nbytes, u64 chunk_offset,
+    const u32* key_words_or_null,
+    u32* level_bufs_flat,
+    cudaStream_t stream)
+{
+  const u64 nchunks = (nbytes == 0ull) ? 1ull : ((nbytes + 1023ull) >> 10);
+  const u32 tpb = 256u;
+  chunks_v3_kernel<<<(unsigned)((nchunks + tpb - 1ull) / tpb), tpb, 0, stream>>>(
+      data, nbytes, nchunks, chunk_offset, 0, key_words_or_null, level_bufs_flat);
+  cudaError_t e = cudaGetLastError();
+  if (e != cudaSuccess) return (int)e;
+  u32* src = level_bufs_flat;
+  u64 cur = nchunks;
+  while (cur > 1ull) {
+    const u64 nxt = (cur + 1ull) >> 1;
+    u32* dst = src + cur * 8ull;
+    reduce_level_unkeyed_kernel<<<(unsigned)((nxt + tpb - 1ull) / tpb), tpb, 0, stream>>>(src, cur, 0, dst);
+    e = cudaGetLastError();
+    if (e != cudaSuccess) return (int)e;
+    src = dst;
+    cur = nxt;
+  }
+  return 0;
+}
+
 int launch_merkle_levels_v3(
     const uint8_t* data, u64 nbytes,
     const u32* key_words_or_null,

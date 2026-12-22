@@ -53,6 +53,8 @@ def merkle_lib() -> ct.CDLL:
     lib.launch_merkle_root_v3.restype = ct.c_int
     lib.launch_subtree_cv_v3.argtypes = [p, u64, u64, p, p, p, p, p]
     lib.launch_subtree_cv_v3.restype = ct.c_int
+    lib.launch_subtree_levels_v3.argtypes = [p, u64, u64, p, p, p]
+    lib.launch_subtree_levels_v3.restype = ct.c_int
     lib.launch_merkle_levels_v3.argtypes = [p, u64, p, p, p]
     lib.launch_merkle_levels_v3.restype = ct.c_int
     lib.launch_hid_digests_v3.argtypes = [p, u64, u32, u32, p, p]
