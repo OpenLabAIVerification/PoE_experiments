@@ -1,4 +1,0 @@
-verifier image: setup 20 s, 47168 pages (record: 47168); filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 16.6}; free after setup 3 MiB
-verifying 50 of 50 challenges
-verdict: REJECTED: challenge 41: the rerun over the rebuilt image gives another response root (26.5 s)
-done

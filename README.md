@@ -8,9 +8,11 @@ a prover that skips them is detectable in its outputs.
 [`commitment/`](commitment/): the commitment to the declared weights and its checks: the declared table, the
 committed formats and the inspection of committed weights. [`challenges/`](challenges/): timed memory challenges that
 read the committed weights, how fast an honest GPU answers them, and how they work during serving.
-[`accounting_protocol/`](accounting_protocol/): an accounting protocol for all of a serving GPU's memory (weights, KV
-cache, activations and the rest); its [Qwen3-32B demo](accounting_protocol/coverage_lab/DEMO.md) runs live vLLM
-inference and checks each observed challenge and commitment by replay on a fresh worker.
+[`accounting_protocol/`](accounting_protocol/): Serving Accounting Protocol v3 for all of a serving GPU's memory
+(weights, KV cache, filler, and remainder); its [specification](accounting_protocol/SPEC.md),
+[wire format](accounting_protocol/CRYPTO_AND_WIRE.md), and [Qwen3-32B implementation](accounting_protocol/README.md)
+run live interruptible vLLM inference with timed memory challenges and offline paused-image and selective-replay
+verification.
 [`incompressible_encodings/`](incompressible_encodings/): whether a prover can keep weights or KV compressed and
 rebuild them in time to answer.
 
@@ -66,12 +68,12 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 8. **Incompressible encodings in decode.** At the H100 NVL's 400 W cap no costed encoding meets 1.2× in decode, even
    in the best case; prefill meets it from about 512–2,048 tokens per pass. How much memory a cheater may free
    undetected is not decided. [`incompressible_encodings/`](incompressible_encodings/)
-9. **How far do the serving results transfer?** The [live runs](accounting_protocol/coverage_lab/DEMO.md)
-   used one H100 NVL and a local witness. Prefill and decode ran separately with prepared KV. The independent
-   worker reproduced the live outputs in plaintext. Decode sequences differed from stock vLLM. The
-   [controls](accounting_protocol/coverage_lab/DEMO.md#decode-controls) investigate attention grouping.
-   Open questions include output quality, rare response delays, deadlines across boards, how much KV can
-   leave undetected, challenging a whole NVLink domain and implementing a zero-knowledge proof.
+9. **How far do the serving results transfer?** The [serving runs](accounting_protocol/README.md) used single H100 NVL
+   boards and a local stateless witness, covering 4-way controls, a 30-minute 4 Hz endurance soak, fresh-process
+   prefill→decode KV handoffs, and offline paused-image and selective single-request replay on a fresh verifier GPU.
+   Decode sequences with the interruptible coverage schedule differ from stock vLLM (bit-exact with vs without online
+   accounting). Open questions include output quality under the coverage schedule, deadlines across boards, challenging
+   a whole NVLink domain, and replacing plaintext selective replay with a zero-knowledge proof.
 
 ## Decisions
 | Date | Decision |
@@ -90,6 +92,7 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
 | 2026-12-15 | Accounting protocol: one commit per engine step (no grouped decode commits); the prover holds its public record (layout, engine settings, where the verifier's filler lies, the account profile) and commits to it at setup. |
 | 2026-12-15 | Accounting protocol, revised: no draw after the reply; verification by replaying the committed inference behind the memory at a challenge and rerunning the whole challenge; an age limit per KV slot and on the workspace (prefill unit 0 steps, decode unit 256), stale content reset to the verifier's filler; scheduler events in the chain value; records kept; no reply deadline, response times reported. KV moved off the GPU and deadlines across boards are parked. |
 | 2026-12-16 | Accounting protocol: the second source, `dynamic_hbm/` of the Codex branch that observed vLLM, archived unchanged inside the study (`accounting_protocol/second_source/`) instead of kept as a branch. |
+| 2026-12-22 | Accounting protocol v3: replaced the earlier emulation/demo tree in `accounting_protocol/` with the standalone v3 specification, single aligned `lane128_v3` challenge, history-free offline verification (Check 1 paused-image binding + Check 2 selective single-request replay + real producer `IMPORT` closure), and Qwen3-32B FP8 serving benchmarks. |
 
 ## Layout
 The studies are grouped by the part of the protocol they study: the transforms of the weights, the commitment to the
@@ -128,7 +131,7 @@ whether stored weights and KV can be encoded so that a cheater can't keep them c
 **All of memory**
 | Folder | Question |
 |---|---|
-| [`accounting_protocol/`](accounting_protocol/) | How much does memory accounting cost during live prefill and decode, how long does the witness wait, and can another worker reproduce each reply and step commitment? [Live results](accounting_protocol/coverage_lab/DEMO.md) and [earlier emulation](accounting_protocol/README.md#question) |
+| [`accounting_protocol/`](accounting_protocol/) | How much does memory accounting cost during live prefill and decode, how long does the witness wait, and can an offline verifier reconstruct paused GPU images and selectively verify inference and cross-worker KV handoffs? [Specification](accounting_protocol/SPEC.md), [wire format](accounting_protocol/CRYPTO_AND_WIRE.md), and [live results](accounting_protocol/README.md) |
 
 **Incompressible encodings**
 | Folder | Question |
@@ -227,9 +230,7 @@ paths specific to the original server are replaced by placeholders (`<venv>`, `<
 - **Identifiers replaced.** In every row, log, README and release asset, the original host names are replaced by
   `sxm-node` (the H100 SXM server of almost every run), `nvl-node` (an H100 NVL) and `rtx-node` (an RTX server), the
   node IP by `<node-ip>`, and the GPU UUIDs by `GPU-01` to `GPU-09` (one label per physical GPU, the same in every
-  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before. The accounting studies
-  use board labels. The [emulation](accounting_protocol/README.md#setup) uses `board a` and `board b`.
-  The [full replay runs](accounting_protocol/coverage_lab/DEMO.md#runs-and-source-records) use `board c`.
+  file). The lane chain's H100 NVL update (2026-12-13) ran on another H100 NVL server, `nvl-node-2`, GPU `GPU-10`. The incompressible-encodings study (2026-12-14/15) ran on the same server, on `GPU-10`, `GPU-11` and `GPU-12`. Nothing else in these files changed; every table script prints the same output as before. The [accounting protocol](accounting_protocol/README.md) records sanitized H100 NVL (`400 W`) runs in `accounting_protocol/results/`.
 - **Old folders.** Rows, logs and release assets made before 19 December 2026 name the old folders (`honest_cost/`,
   `cheating/`, `memory_challenges/`); their new paths are in [Folders before 19 December 2026](#folders-before-19-december-2026).
 - **Labels kept from the original runs:** "M1" = quality (M1a FP8, M1b INT4, M1c gpt-oss MXFP4), "M2" = detectability;
@@ -245,6 +246,4 @@ Code (Python, CUDA and shell sources, the code cells of the notebooks, `requirem
 (`LICENSE`). Specifications, documentation, data, results, logs, figures and notebook outputs, including the release
 assets: CC BY 4.0 (`LICENSE-CC-BY-4.0.md`). Third-party code and data: `THIRD_PARTY.md` (Pearl Research Labs' BLAKE3 round,
 ISC; CUTLASS example 67, BSD-3-Clause; the BLAKE3 test vectors, CC0; verification-arena's chase kernels,
-Apache-2.0; Amodo Memory-Accounting's kernels, no licence file, provenance stated; DeepGEMM, MIT, as patched in the
-serving study; the BLAKE3 portable C files in the accounting protocol's archived second source, CC0 or Apache-2.0;
-the prompt corpus, public domain).
+Apache-2.0; Amodo Memory-Accounting's kernels, no licence file, provenance stated; DeepGEMM, MIT, as patched in the serving study; the prompt corpus, public domain).

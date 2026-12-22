@@ -1,5 +1,0 @@
-image: setup 55 s (weights 12 s); 707 weight tensors; KV 5527 blocks = 21.59 GiB; pad 7.81 GiB; covered 91.88 GiB of 93.09 (CUDA) / 93.58 (NVML)
-  account (bytes): covered 98650030080, pad 8390705152, CUDA free 21561344, NVML used 100463476736, torch reserved 98836676608, allocated 98802416128, pages 47040
-memory at setup end (MiB): NVML total 95830.0 = challenged 94080.0 (pad 8002.0) + remainder 1750.0: NVML reserve 508.6, CUDA context and libraries 1042.8, PyTorch outside the layout 178.0 (of it allocator slack 32.7), free 20.6 (margin 4.0 + pad rounding 16.0); module loading LAZY, limits {'stack': 1024, 'printf_fifo': 1048576, 'malloc_heap': 8388608}, prealloc True; CHEAT {'spec': 'devarray:256', 'nontorch_growth': 268435456, 'info': 'module loaded, data written'}
-account check FAIL: total 95,830.0 MiB - challenged 94,080.0 MiB = remainder 1,750.0 MiB; expected 1,509.4 MiB + tolerance 2.0 MiB = limit 1,511.4 MiB (over by 238.6 MiB) [profile h100nvl_prealloc_lazy_stack1k]
-done (setup only)

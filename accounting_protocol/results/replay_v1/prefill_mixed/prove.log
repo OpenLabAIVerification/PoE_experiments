@@ -1,6 +1,0 @@
-setup: 19 s; KV 5527 blocks = 21.59 GiB, pad 8.06 GiB, 47168 pages; record {'unit': 'prefill', 'kv_age': 0, 'ws_age': 0}; filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 17.0}
-witness process: Poisson schedule, mean rate 1.0 Hz, no draw; 489 steps of mixed
-  step 200/489: commit 200, challenges 153, 172 s; age limit {'kv_slots': 1691152, 'restore_slots': 84816, 'inject_slots': 0, 'ws_bytes': 0}
-  step 400/489: commit 400, challenges 328, 347 s; age limit {'kv_slots': 3410368, 'restore_slots': 178560, 'inject_slots': 0, 'ws_bytes': 0}
-prover: 489 steps, 489 commits, 409 challenges in 427 s; age limit {'kv_slots': 4181616, 'kv_runs': 79575, 'kv_bytes': 1096185544704, 'kv_ms': 30752.00906431023, 'led_ms': 1810.1849611103535, 'ws_bytes': 224133120, 'ws_scrubs': 1, 'ws_ms': 3.929663896560669, 'host_ms': 10679.110013647005, 'steps_with_kv': 487, 'restore_slots': 224688, 'restore_bytes': 58900611072, 'inject_slots': 0}; rule {'reset_slots': 4181616, 'restore_slots': 224688, 'steps_with_resets': 487, 'steps_with_restores': 132, 'same_step_shared_slots': 2976}; kept 276.6 MB; witness response ms {'n': 409, 'median': 2.5936, 'p99': 688.9375600000006, 'max': 740.9525}
-done
