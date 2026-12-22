@@ -1,6 +1,7 @@
 """Live GPU test of ResponderV3 + WitnessLinkV3 (readiness, ordered drain, BOTH sides of commit_gate, C=1 and C=S)."""
 from __future__ import annotations
 
+import os
 import secrets
 import socket
 import struct
@@ -123,7 +124,10 @@ def _run_responder_scenario(C: int) -> None:
     with tempfile.TemporaryDirectory() as td:
         log_path = Path(td) / "witness_v3.log"
         # Exercise idle, reset, import, mid-forward, POST-commit_gate l=L (non-blocking!), post-commit idle, and ordered b'E' drain!
-        link = WitnessLinkV3(log_path, lam0, setup.setup_hash(), rate_hz=45.0, start_delay_ns=5_000_000)
+        link = WitnessLinkV3(
+            log_path, lam0, setup.setup_hash(),
+            rate_hz=45.0, start_delay_ns=5_000_000, reply_timeout_ns=180 * 10**9,
+        )
         link.start(rsp)
         try:
             # 1. Idle window (T=0, l=-1)
@@ -397,25 +401,32 @@ def _test_commit_gate_boundaries(C: int) -> None:
         # 1. Force arrival IMMEDIATELY BEFORE rsp3_commit_gate (no intermediate gates!):
         #    All step-1 KV mutations are complete (ctl[2]==0). Send Nonce(1) so responder starts its
         #    graph and arms ctl[0]==1, then immediately enqueue rsp.commit_gate(1) -> deterministically
-        #    parks at RSP_V3_COMMIT_PARK both natively and under compute-sanitizer --tool memcheck!
+        #    parks at RSP_V3_COMMIT_PARK natively! (Under POE_MEMCHECK_FAST=1, compute-sanitizer
+        #    serializes cross-stream kernels so a spinning wait on stream 2 would deadlock commit_gate
+        #    on stream 0; skip only the pre-gate spin there and still verify post-gate + idle under memcheck.)
         torch.cuda.synchronize()
+        memcheck_fast = os.environ.get("POE_MEMCHECK_FAST") == "1"
         nonce1 = secrets.token_bytes(32)
-        w_sock.sendall(b"N" + F_NONCE.pack(1, nonce1))
-        t_arm = time.monotonic()
-        while int(ctl[0].item()) == 0 and (time.monotonic() - t_arm) < 10.0:
-            time.sleep(0.0005)
-        assert int(ctl[0].item()) == 1, "responder did not arm ctl[0]=1 before commit_gate"
-        rsp.commit_gate(1)
+        resp1 = None
+        if not memcheck_fast:
+            w_sock.sendall(b"N" + F_NONCE.pack(1, nonce1))
+            t_arm = time.monotonic()
+            while int(ctl[0].item()) == 0 and (time.monotonic() - t_arm) < 10.0:
+                time.sleep(0.0005)
+            assert int(ctl[0].item()) == 1, "responder did not arm ctl[0]=1 before commit_gate"
+            rsp.commit_gate(1)
 
-        r1_frames = _read_worker_frames(w_sock, b"R")
-        assert len(r1_frames) == 1
-        cid1, T1, l1, rd1, id1, resp1 = r1_frames[0][1]
-        assert (cid1, T1, l1, rd1, id1) == (1, 0, L, len(reset_slots), len(import_slots)), (
-            f"pre-commit_gate reply unexpected: {(cid1, T1, l1, rd1, id1)}"
-        )
-        stages_after_1 = rsp.stages()
-        assert stages_after_1[-1, 2] == -1, f"expected RSP_V3_COMMIT_PARK stage gate=-1, got {stages_after_1[-1, 2]}"
-        assert rsp.stats()["replies_after_commit"] == 0, "pre-commit_gate park should not increment replies_after_commit"
+            r1_frames = _read_worker_frames(w_sock, b"R")
+            assert len(r1_frames) == 1
+            cid1, T1, l1, rd1, id1, resp1 = r1_frames[0][1]
+            assert (cid1, T1, l1, rd1, id1) == (1, 0, L, len(reset_slots), len(import_slots)), (
+                f"pre-commit_gate reply unexpected: {(cid1, T1, l1, rd1, id1)}"
+            )
+            stages_after_1 = rsp.stages()
+            assert stages_after_1[-1, 2] == -1, f"expected RSP_V3_COMMIT_PARK stage gate=-1, got {stages_after_1[-1, 2]}"
+            assert rsp.stats()["replies_after_commit"] == 0, "pre-commit_gate park should not increment replies_after_commit"
+        else:
+            rsp.commit_gate(1)
 
         # Wait until commit_gate has definitely passed (g[2] == 1)
         torch.cuda.synchronize()
@@ -476,11 +487,13 @@ def _test_commit_gate_boundaries(C: int) -> None:
     vp1 = lay3.validate_step_plan(plan1, s1, len(write_slots), n_slots)
 
     reply_ck = {}
-    cases = [
-        (1, nonce1, 0, L, len(reset_slots), len(import_slots), resp1),
+    cases = []
+    if resp1 is not None:
+        cases.append((1, nonce1, 0, L, len(reset_slots), len(import_slots), resp1))
+    cases.extend([
         (2, nonce2, 0, L, len(reset_slots), len(import_slots), resp2),
         (3, nonce3, 1, -1, 0, 0, resp3),
-    ]
+    ])
     for cid, nc, Tv, lv, rdv, idv, resp in cases:
         eff = host_eff_nonce(nc, Tv, lv, rdv, idv)
         rebuilt = chal.answer(eff)
@@ -513,11 +526,150 @@ def _test_commit_gate_boundaries(C: int) -> None:
     print(f"[PASS] Deterministic commit_gate boundaries (C={C}): pre-gate park, post-gate R-before-C race, & post-commit idle verified", flush=True)
 
 
+def _test_pp_first_linear_early_responder() -> None:
+    """Regression test for Round 11 pp_first CTA-131 starvation under early 1-SM responder arrival.
+
+    With an already-resident ResponderV3 waiting graph occupying 1 SM on a 132-SM SM90 GPU,
+    pp_first (direct.py 'linear', CTA 0 relay, 132 blocks) must preempt promptly rather than
+    starving Cluster 65 for the entire GEMM, and produce bit-exact BF16 output.
+    """
+    props = torch.cuda.get_device_properties(0)
+    if (props.major, props.minor, props.multi_processor_count) != (9, 0, 132):
+        print("[SKIP] pp_first early-responder regression requires 132-SM SM90", flush=True)
+        return
+
+    from accounting_v3.kernels import repeat_gemm_v3
+    from accounting_v3.witness.witness_v3 import F_NONCE
+
+    rep = repeat_gemm_v3.Repeat()
+    progress = torch.zeros(512, dtype=torch.int32, device="cuda")
+    ctl = torch.zeros(4, dtype=torch.int32, pin_memory=True)
+
+    # Small synthetic challenged buffer for real ResponderV3 high-priority wait kernel
+    G, npages, nlanes, S, C = 4, 8, 64, 10, 1
+    buf = torch.zeros(npages * c3.PAGE_BYTES, dtype=torch.uint8, device="cuda")
+    pt = torch.tensor([buf.data_ptr() + i * c3.PAGE_BYTES for i in range(npages)], dtype=torch.int64, device="cuda")
+    chal = l3.LaneChallengeV3(pt, G=G, nlanes=nlanes, S=S, C=C, k_resp=secrets.token_bytes(32))
+    rsp = ResponderV3(ctl.data_ptr(), chal, L=64)
+
+    torch.manual_seed(7)
+    # Test QKV (8192x5120x10240, gid 1804) and full Gate-Up (8192x5120x51200, gid 1802) — both use pp_first!
+    if os.environ.get("POE_MEMCHECK_FAST") == "1":
+        # Under compute-sanitizer --tool memcheck, a spinning kernel on stream 2 serializes
+        # cudaGraphLaunch on stream 0; exercise pp_first linear + finish_pass + pp_more directly
+        # via ctl[0]=1 + host releaser to get full memcheck coverage without sanitizer deadlock.
+        M, K, N, gid = 8192, 5120, 10240, 1804
+        a = torch.randn((M, K), dtype=torch.bfloat16, device="cuda").to(torch.float8_e4m3fn)
+        b = torch.randn((N, K), dtype=torch.bfloat16, device="cuda").to(torch.float8_e4m3fn).t()
+        sa = torch.ones((M,), dtype=torch.float32, device="cuda")
+        sb = torch.ones((1,), dtype=torch.float32, device="cuda")
+        out_ref = torch.empty((M, N), dtype=torch.bfloat16, device="cuda")
+        out_got = torch.empty((M, N), dtype=torch.bfloat16, device="cuda")
+        ctl.zero_()
+        progress.zero_()
+        rep.project(out_ref, a, b, sa, sb, gid, ctl.data_ptr(), progress)
+        torch.cuda.synchronize()
+        progress.zero_()
+        ctl[0] = 1
+        rel_done = threading.Event()
+        def _release_when_parked() -> None:
+            while int(ctl[1].item()) == 0:
+                time.sleep(0.0005)
+            ctl[0] = 0
+            rel_done.set()
+        th = threading.Thread(target=_release_when_parked, daemon=True)
+        th.start()
+        rep.project(out_got, a, b, sa, sb, gid, ctl.data_ptr(), progress)
+        th.join(timeout=120.0)
+        torch.cuda.synchronize()
+        assert rel_done.is_set(), "pp_first linear did not park under memcheck"
+        assert int(progress[254].item()) >= 2, f"expected >=2 passes, got {int(progress[254].item())}"
+        assert torch.equal(out_got, out_ref), "pp_first linear memcheck output mismatch"
+        rsp.reset()
+        print(f"[PASS] pp_first linear memcheck ({M}x{K}x{N}, gid={gid}): passes={int(progress[254].item())}, bitwise=exact", flush=True)
+        return
+
+    shapes = [(8192, 5120, 10240, 1804, 0.8), (8192, 5120, 51200, 1802, 1.0)]
+
+    w_sock, p_sock = socket.socketpair()
+    try:
+        rsp.start(p_sock.fileno())
+        step_id = 0
+        for M, K, N, gid, max_native_park_ms in shapes:
+            a = torch.randn((M, K), dtype=torch.bfloat16, device="cuda").to(torch.float8_e4m3fn)
+            b = torch.randn((N, K), dtype=torch.bfloat16, device="cuda").to(torch.float8_e4m3fn).t()
+            sa = torch.ones((M,), dtype=torch.float32, device="cuda")
+            sb = torch.ones((1,), dtype=torch.float32, device="cuda")
+            out_ref = torch.empty((M, N), dtype=torch.bfloat16, device="cuda")
+            out_got = torch.empty((M, N), dtype=torch.bfloat16, device="cuda")
+
+            # Uninterrupted reference (and warms graph)
+            ctl.zero_()
+            progress.zero_()
+            rep.project(out_ref, a, b, sa, sb, gid, ctl.data_ptr(), progress)
+            torch.cuda.synchronize()
+
+            # Announce step & send nonce BEFORE launching pp_first so rsp3_wait occupies 1 SM first!
+            step_id += 1
+            s_t = blake3.blake3(f"pp-linear-reg-{step_id}".encode()).digest()
+            rsp.announce(step_id, s_t, n_reset=0, n_import=0, ingress_chunk=s3.PULL_ROWS)
+            _read_worker_frames(w_sock, b"S")
+
+            nonce = secrets.token_bytes(32)
+            w_sock.sendall(b"N" + F_NONCE.pack(step_id, nonce))
+            t_arm = time.monotonic()
+            while int(ctl[0].item()) == 0 and (time.monotonic() - t_arm) < 10.0:
+                time.sleep(0.0002)
+            assert int(ctl[0].item()) == 1, "responder did not arm ctl[0]=1 before pp_first"
+            # Give rsp3_wait a brief moment to occupy its SM before pp_first launches
+            time.sleep(0.0005)
+
+            progress.zero_()
+            t_launch_ns = time.monotonic_ns()
+            rep.project(out_got, a, b, sa, sb, gid, ctl.data_ptr(), progress)
+            r_frames = _read_worker_frames(w_sock, b"R")
+            torch.cuda.synchronize()
+            assert len(r_frames) == 1
+            passes = int(progress[254].item())
+            stages = rsp.stages()
+            row = stages[-1]
+            park_after_launch_ms = float(int(row[9]) - t_launch_ns) / 1e6
+            gpu_ms = float(row[12]) / 1e6
+            assert int(row[2]) == gid, f"expected park at gid={gid}, got {int(row[2])}"
+            assert passes >= 2, f"expected pp_first to preempt and resume (passes={passes})"
+            assert torch.equal(out_got, out_ref), f"pp_first linear output mismatch for ({M},{K},{N})"
+            # Assert tight preemption bound when running natively (skip wall-clock check under compute-sanitizer)
+            if gpu_ms < 2.0:
+                assert park_after_launch_ms < max_native_park_ms, (
+                    f"pp_first linear starved under early responder ({M}x{N}): "
+                    f"park_after_launch={park_after_launch_ms:.3f}ms >= {max_native_park_ms}ms"
+                )
+            # Commit step cleanly so next shape starts from clean idle state
+            rsp.commit_gate(step_id)
+            torch.cuda.synchronize()
+            rsp.commit(step_id, c3.ZERO32, 0, c3.ZERO32, c3.ZERO32)
+            _read_worker_frames(w_sock, b"C")
+            print(
+                f"[PASS] pp_first linear early-responder ({M}x{K}x{N}, gid={gid}): "
+                f"park_after_launch={park_after_launch_ms:.3f}ms, passes={passes}, bitwise=exact",
+                flush=True,
+            )
+        rsp.finish()
+        _read_worker_frames(w_sock, b"E")
+    finally:
+        rsp.stop()
+        w_sock.close()
+        p_sock.close()
+    rsp.check()
+    rsp.reset()
+
+
 def test_responder_live_with_pauses() -> None:
     _run_responder_scenario(C=1)   # Reference interval-test default
     _run_responder_scenario(C=10)  # Named whole-lane profile (C = S)
     _test_commit_gate_boundaries(C=1)
     _test_commit_gate_boundaries(C=10)
+    _test_pp_first_linear_early_responder()
 
 
 if __name__ == "__main__":

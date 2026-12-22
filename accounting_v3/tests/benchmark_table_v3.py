@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import struct
 from collections import defaultdict
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -12,6 +13,59 @@ import numpy as np
 
 RUN_RE = re.compile(r"^(decode|prefill)-r(\d+)-(bare|sync|schedule|live)$")
 MODES = ("bare", "sync", "schedule", "live")
+
+
+def _pooled_reply_records(run_dir: Path) -> Optional[List[tuple[float, bool]]]:
+    """Extract exact per-challenge (reply_latency_ms, is_idle) from witness_v3.log if present."""
+    wlog = run_dir / "witness_v3.log"
+    if not wlog.exists():
+        return None
+    data = wlog.read_bytes()
+    if len(data) < 48 or data[:8] != b"POEV3LOG":
+        return None
+    off = 48  # HDR_LOG = <8s32sQ
+    nonces: Dict[int, int] = {}
+    recs: List[tuple[float, bool]] = []
+    while off < len(data):
+        kind = data[off]
+        if kind == 0xFF:
+            break
+        k, plen = struct.unpack_from("<BI", data, off)
+        off += 5
+        pay = data[off:off + plen]
+        off += plen
+        if k == 4:  # KIND_NONCE: <QQ32s
+            ts_ns, cid = struct.unpack_from("<QQ", pay, 0)
+            nonces[cid] = ts_ns
+        elif k == 5:  # KIND_REPLY: <QQQiii32s (ts, cid, T, l, r_done, i_done, root)
+            ts_ns, cid, _T, l_v = struct.unpack_from("<QQQi", pay, 0)
+            if cid in nonces:
+                recs.append(((ts_ns - nonces[cid]) / 1e6, l_v == -1))
+    return recs
+
+
+def _pooled_reply_latencies_ms(run_dir: Path) -> Optional[List[float]]:
+    """Back-compatible wrapper returning all pooled reply latencies (ms)."""
+    recs = _pooled_reply_records(run_dir)
+    return None if recs is None else [lat for lat, _ in recs]
+
+
+def _reply_dist(lats: List[float]) -> Optional[dict]:
+    if not lats:
+        return None
+    pa = np.asarray(lats, dtype=np.float64)
+    return dict(
+        n=int(len(pa)),
+        p50=float(np.percentile(pa, 50)),
+        p95=float(np.percentile(pa, 95)),
+        p99=float(np.percentile(pa, 99)),
+        p99_9=float(np.percentile(pa, 99.9)),
+        max=float(pa.max()),
+        gt_3ms=int(np.sum(pa > 3.0)),
+        gt_10ms=int(np.sum(pa > 10.0)),
+        gt_15ms=int(np.sum(pa > 15.0)),
+        gt_50ms=int(np.sum(pa > 50.0)),
+    )
 
 
 def sanitize_row(unit: str, repeat: int, mode: str, raw: dict) -> dict:
@@ -30,6 +84,18 @@ def sanitize_row(unit: str, repeat: int, mode: str, raw: dict) -> dict:
         async_scheduling=raw.get("async_scheduling"),
         coverage=raw.get("coverage"),
         stride=raw.get("stride"),
+        rate_hz=raw.get("rate_hz"),
+        check=raw.get("check"),
+        filler_seed_supplied=raw.get("filler_seed_supplied"),
+        memory_policy=raw.get("memory_policy"),
+        gpu_numa_node=raw.get("gpu_numa_node"),
+        numa_bind=raw.get("numa_bind"),
+        warm_requests=raw.get("warm_requests"),
+        warm_peak_concurrent=raw.get("warm_peak_concurrent"),
+        warm_seconds=raw.get("warm_seconds"),
+        engine_open_seconds=raw.get("engine_open_seconds"),
+        setup_seconds=raw.get("setup_seconds"),
+        ready_seconds=raw.get("ready_seconds"),
         quick=raw.get("quick"),
         requests=w["requests"],
         steps=w["steps"],
@@ -39,6 +105,9 @@ def sanitize_row(unit: str, repeat: int, mode: str, raw: dict) -> dict:
         max_concurrent=w.get("max_concurrent"),
         seconds=w["seconds"],
         tokens_per_second=w["tokens_per_second"],
+        step_ms=w.get("step_ms"),
+        step_ms_max=w.get("step_ms_max"),
+        step_ms_top5=w.get("step_ms_top5"),
         ttft_p50_ms=w["first_token_ms"].get("p50"),
         gap_p50_ms=w["token_gap_ms"].get("p50"),
         request_latency_p50_ms=w["request_latency_ms"].get("p50"),
@@ -104,7 +173,12 @@ def aggregate_benchmark(base_dir: Path) -> dict:
         raw = json.loads(sf.read_text())
         if raw.get("source_sha256") != raw.get("source_end_sha256"):
             raise RuntimeError(f"source_sha256 changed in {sub.name}")
-        rows.append(sanitize_row(unit, int(rep_s), mode, raw))
+        row = sanitize_row(unit, int(rep_s), mode, raw)
+        if mode == "live":
+            recs = _pooled_reply_records(sub)
+            if recs is not None:
+                row["_reply_records"] = recs
+        rows.append(row)
 
     if not rows:
         raise ValueError(f"no matched control runs found under {base_dir}")
@@ -122,7 +196,7 @@ def aggregate_benchmark(base_dir: Path) -> dict:
         torch=rows[0]["torch"],
         cuda=rows[0]["cuda"],
         units={},
-        runs=[{k: v for k, v in r.items() if k != "output_hashes"} for r in rows],
+        runs=[{k: v for k, v in r.items() if k not in ("output_hashes", "_reply_records")} for r in rows],
     )
 
     for unit in ("decode", "prefill"):
@@ -171,13 +245,28 @@ def aggregate_benchmark(base_dir: Path) -> dict:
             )
             if mode == "live":
                 plist = [r["protocol"] for r in mlist]
+                recs_all = [rec for r in mlist for rec in r.get("_reply_records", [])]
+                pooled_stats = _reply_dist([lat for lat, _ in recs_all])
+                non_idle_stats = _reply_dist([lat for lat, idle in recs_all if not idle])
+                idle_stats = _reply_dist([lat for lat, idle in recs_all if idle])
                 agg["live"] = dict(
                     all_public_log_ok=all(p["public_log_ok"] for p in plist),
+                    stride=sorted({r["stride"] for r in mlist if r.get("stride") is not None}),
+                    rate_hz=sorted({r["rate_hz"] for r in mlist if r.get("rate_hz") is not None}),
+                    check=sorted({r["check"] for r in mlist if r.get("check") is not None}),
+                    memory_policy=sorted({r["memory_policy"] for r in mlist if r.get("memory_policy") is not None}),
+                    warm_requests=sorted({r["warm_requests"] for r in mlist if r.get("warm_requests") is not None}),
+                    warm_seconds_median=float(np.median([r["warm_seconds"] for r in mlist if r.get("warm_seconds") is not None]))
+                    if any(r.get("warm_seconds") is not None for r in mlist) else None,
                     total_challenges=sum(p["challenges"] for p in plist),
                     challenges_per_run=[p["challenges"] for p in plist],
                     reply_p50_ms_median=float(np.median([p["reply_ms"]["p50"] for p in plist])),
                     reply_p95_ms_max=max(p["reply_ms"]["p95"] for p in plist),
                     reply_max_ms_overall=max(p["max_reply_ms"] for p in plist),
+                    pooled_reply_ms=pooled_stats,
+                    pooled_non_idle_reply_ms=non_idle_stats,
+                    pooled_idle_reply_ms=idle_stats,
+                    max_after_ms_overall=max(p["max_after_ms"] for p in plist),
                     gpu_chal_p50_ms_median=float(np.median([p["gpu_challenge_ms"]["p50"] for p in plist])),
                     reset_rows_per_run=[p["reset_rows"] for p in plist],
                     replies_after_commit_total=sum(p["replies_after_commit"] for p in plist),
@@ -230,12 +319,38 @@ def render_markdown(agg: dict) -> str:
         if "live" in um and "live" in um["live"]:
             lv = um["live"]["live"]
             mem = lv["memory"]
+            meta_bits = []
+            if lv.get("stride"):
+                meta_bits.append(f"C={lv['stride'][0] if len(lv['stride']) == 1 else lv['stride']}")
+            if lv.get("rate_hz"):
+                meta_bits.append(f"{lv['rate_hz'][0] if len(lv['rate_hz']) == 1 else lv['rate_hz']} Hz")
+            if lv.get("check"):
+                meta_bits.append(f"check={lv['check'][0] if len(lv['check']) == 1 else lv['check']}")
+            if lv.get("memory_policy"):
+                meta_bits.append(f"mem={lv['memory_policy'][0] if len(lv['memory_policy']) == 1 else lv['memory_policy']}")
+            if lv.get("warm_requests"):
+                meta_bits.append(f"warm={lv['warm_requests'][0] if len(lv['warm_requests']) == 1 else lv['warm_requests']}")
+            meta_str = ", ".join(meta_bits) if meta_bits else "live"
             lines.append("")
+            ps = lv.get("pooled_reply_ms")
+            ni = lv.get("pooled_non_idle_reply_ms")
+            idl = lv.get("pooled_idle_reply_ms")
+            pooled_str = (
+                f"pooled all ({ps['n']}) p50/p95/p99/max **{ps['p50']:.3f} / {ps['p95']:.3f} / {ps['p99']:.3f} / {ps['max']:.3f} ms** "
+                f"(>3 ms: {ps['gt_3ms']}, >15 ms: {ps['gt_15ms']}, >50 ms: {ps['gt_50ms']})"
+                if ps is not None
+                else f"run-median p50 **{lv['reply_p50_ms_median']:.2f} ms**, max run p95 **{lv['reply_p95_ms_max']:.2f} ms**, overall max **{lv['reply_max_ms_overall']:.2f} ms**"
+            )
+            split_str = ""
+            if ni is not None:
+                split_str += f"; non-idle ({ni['n']}) p50/p99/max **{ni['p50']:.3f} / {ni['p99']:.3f} / {ni['max']:.3f} ms** (>3 ms: {ni['gt_3ms']})"
+            if idl is not None:
+                split_str += f"; idle ({idl['n']}) max **{idl['max']:.3f} ms** (>3 ms: {idl['gt_3ms']})"
             lines.append(
-                f"*Live (`C=1`, `2 Hz`, `--check`):* {lv['total_challenges']} challenges across {um['live']['repeats']} repeats "
-                f"(`public_log_ok={lv['all_public_log_ok']}`), reply p50 **{lv['reply_p50_ms_median']:.2f} ms**, "
-                f"max p95 **{lv['reply_p95_ms_max']:.2f} ms**, overall max **{lv['reply_max_ms_overall']:.2f} ms**, "
-                f"GPU chal p50 **{lv['gpu_chal_p50_ms_median']:.2f} ms**, "
+                f"*Live ({meta_str}):* {lv['total_challenges']} challenges across {um['live']['repeats']} repeats "
+                f"(`public_log_ok={lv['all_public_log_ok']}`), {pooled_str}{split_str}, "
+                f"run-median GPU chal p50 **{lv['gpu_chal_p50_ms_median']:.2f} ms**, "
+                f"max_after_ms **{lv.get('max_after_ms_overall', 0.0):.2f} ms**, "
                 f"post-`commit_gate` `l=L` hits={lv['replies_after_commit_total']}, resets/run={lv['reset_rows_per_run']}, "
                 f"challenged={mem['challenged_bytes']/(1<<30):.2f} GiB (W={mem['challenged_weight_bytes']/(1<<30):.2f} GiB + "
                 f"KV={mem['kv_bytes']/(1<<30):.2f} GiB + pad={mem['pad_bytes']/(1<<30):.2f} GiB; tails={mem['weight_tail_bytes']:,} B)."

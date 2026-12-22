@@ -1,0 +1,2581 @@
+{
+  "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+  "devices": [
+    "NVIDIA H100 NVL, 400.00 W, 595.112.07"
+  ],
+  "vllm": "0.28.1rc1.dev472+gd9105ea80",
+  "torch": "2.13.0+cu129",
+  "cuda": "12.9",
+  "units": {
+    "decode": {
+      "bare": {
+        "repeats": 3,
+        "steps": [
+          1960
+        ],
+        "requests": 32,
+        "forward_tokens": 33854,
+        "injected_tokens": 425984,
+        "max_concurrent": 27,
+        "seconds_median": 70.357833714,
+        "seconds_min": 70.34522001,
+        "seconds_max": 71.050828826,
+        "seconds_spread": 0.7056088159999945,
+        "tps_median": 481.16887932642015,
+        "tps_min": 476.47579288493296,
+        "tps_max": 481.2551584199672,
+        "ttft_p50_median_ms": 151.87201149999999,
+        "gap_p50_median_ms": 44.747986,
+        "vs_bare_pct": 0.0,
+        "vs_sync_pct": -1.6799334213482342,
+        "vs_schedule_pct": -5.49380870992241,
+        "repeat_deterministic": true,
+        "match_vs_bare": "32/32",
+        "match_vs_schedule": "0/32"
+      },
+      "sync": {
+        "repeats": 3,
+        "steps": [
+          1958
+        ],
+        "requests": 32,
+        "forward_tokens": 33854,
+        "injected_tokens": 425984,
+        "max_concurrent": 27,
+        "seconds_median": 71.559993969,
+        "seconds_min": 71.504364076,
+        "seconds_max": 72.567610557,
+        "seconds_spread": 1.063246480999993,
+        "tps_median": 473.0855625094889,
+        "tps_min": 466.5166696291943,
+        "tps_max": 473.4536197541387,
+        "ttft_p50_median_ms": 76.8759005,
+        "gap_p50_median_ms": 45.520678,
+        "vs_bare_pct": 1.708637391945178,
+        "vs_sync_pct": 0.0,
+        "vs_schedule_pct": -3.8790405878369127,
+        "repeat_deterministic": true,
+        "match_vs_bare": "30/32",
+        "match_vs_schedule": "0/32"
+      },
+      "schedule": {
+        "repeats": 3,
+        "steps": [
+          1958
+        ],
+        "requests": 32,
+        "forward_tokens": 33854,
+        "injected_tokens": 425984,
+        "max_concurrent": 27,
+        "seconds_median": 74.447856541,
+        "seconds_min": 74.393852915,
+        "seconds_max": 75.297359643,
+        "seconds_spread": 0.9035067279999964,
+        "tps_median": 454.73438152454924,
+        "tps_min": 449.60407855612283,
+        "tps_max": 455.0644801080606,
+        "ttft_p50_median_ms": 80.14938799999999,
+        "gap_p50_median_ms": 47.989143,
+        "vs_bare_pct": 5.8131733328028234,
+        "vs_sync_pct": 4.03558246979594,
+        "vs_schedule_pct": 0.0,
+        "repeat_deterministic": true,
+        "match_vs_bare": "0/32",
+        "match_vs_schedule": "32/32"
+      },
+      "live": {
+        "repeats": 3,
+        "steps": [
+          1958
+        ],
+        "requests": 32,
+        "forward_tokens": 33854,
+        "injected_tokens": 425984,
+        "max_concurrent": 27,
+        "seconds_median": 77.307074933,
+        "seconds_min": 77.121159384,
+        "seconds_max": 77.718757418,
+        "seconds_spread": 0.5975980340000007,
+        "tps_median": 437.91593498189354,
+        "tps_min": 435.5962591877372,
+        "tps_max": 438.97161648510627,
+        "ttft_p50_median_ms": 82.901722,
+        "gap_p50_median_ms": 49.034876,
+        "vs_bare_pct": 9.876997133323083,
+        "vs_sync_pct": 8.031136736106559,
+        "vs_schedule_pct": 3.8405650946113923,
+        "repeat_deterministic": true,
+        "match_vs_bare": "0/32",
+        "match_vs_schedule": "32/32",
+        "live": {
+          "all_public_log_ok": true,
+          "stride": [
+            1
+          ],
+          "rate_hz": [
+            2.0
+          ],
+          "check": [
+            true
+          ],
+          "memory_policy": [
+            "prefer:0"
+          ],
+          "warm_requests": [
+            25
+          ],
+          "warm_seconds_median": 2.617971692,
+          "total_challenges": 468,
+          "challenges_per_run": [
+            161,
+            160,
+            147
+          ],
+          "reply_p50_ms_median": 1.9463275,
+          "reply_p95_ms_max": 2.02221445,
+          "reply_max_ms_overall": 2.290614,
+          "pooled_reply_ms": {
+            "n": 468,
+            "p50": 1.9460060000000001,
+            "p95": 2.0158413,
+            "p99": 2.06751967,
+            "p99_9": 2.245908090000007,
+            "max": 2.290614,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "pooled_non_idle_reply_ms": {
+            "n": 445,
+            "p50": 1.947923,
+            "p95": 2.0168625999999996,
+            "p99": 2.07071644,
+            "p99_9": 2.248109880000004,
+            "max": 2.290614,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "pooled_idle_reply_ms": {
+            "n": 23,
+            "p50": 1.919312,
+            "p95": 1.9781575999999998,
+            "p99": 1.98925082,
+            "p99_9": 1.991105882,
+            "max": 1.991312,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "max_after_ms_overall": 528.860308,
+          "gpu_chal_p50_ms_median": 1.716544,
+          "reset_rows_per_run": [
+            367627,
+            367627,
+            367627
+          ],
+          "replies_after_commit_total": 10,
+          "memory": {
+            "total_bytes": 100485038080,
+            "challenged_bytes": 94455726080,
+            "remainder_bytes": 6029312000,
+            "limit_bytes": 6039797760,
+            "total_weight_param_bytes": 34318625792,
+            "weight_tail_bytes": 72133632,
+            "challenged_weight_bytes": 34246492160,
+            "kv_bytes": 51539607552,
+            "pad_bytes": 8669626368,
+            "checkpoints_bytes": 10137600,
+            "ledger_bytes": 12582912,
+            "ok": true,
+            "profile": "h100nvl_fp8_v3_48g"
+          }
+        }
+      }
+    },
+    "prefill": {
+      "bare": {
+        "repeats": 3,
+        "steps": [
+          30
+        ],
+        "requests": 32,
+        "forward_tokens": 235122,
+        "injected_tokens": 294912,
+        "max_concurrent": 24,
+        "seconds_median": 37.683603764,
+        "seconds_min": 37.636223737,
+        "seconds_max": 37.685849507,
+        "seconds_spread": 0.04962576999999868,
+        "tps_median": 6239.37141130375,
+        "tps_min": 6238.999600004426,
+        "tps_max": 6247.226120320159,
+        "ttft_p50_median_ms": 19042.639785500003,
+        "gap_p50_median_ms": 0.0,
+        "vs_bare_pct": 0.0,
+        "vs_sync_pct": -0.6232166549131724,
+        "vs_schedule_pct": 6.547551157870735,
+        "repeat_deterministic": true,
+        "match_vs_bare": "32/32",
+        "match_vs_schedule": "32/32"
+      },
+      "sync": {
+        "repeats": 3,
+        "steps": [
+          29
+        ],
+        "requests": 32,
+        "forward_tokens": 235122,
+        "injected_tokens": 294912,
+        "max_concurrent": 24,
+        "seconds_median": 37.919927065,
+        "seconds_min": 37.747939719,
+        "seconds_max": 38.08894524,
+        "seconds_spread": 0.3410055209999996,
+        "tps_median": 6200.486609506615,
+        "tps_min": 6172.972197536232,
+        "tps_max": 6228.737296665067,
+        "ttft_p50_median_ms": 19101.260756,
+        "gap_p50_median_ms": 0.0,
+        "vs_bare_pct": 0.6271250023750952,
+        "vs_sync_pct": 0.0,
+        "vs_schedule_pct": 7.215737490600138,
+        "repeat_deterministic": true,
+        "match_vs_bare": "32/32",
+        "match_vs_schedule": "32/32"
+      },
+      "schedule": {
+        "repeats": 3,
+        "steps": [
+          29
+        ],
+        "requests": 32,
+        "forward_tokens": 235122,
+        "injected_tokens": 294912,
+        "max_concurrent": 24,
+        "seconds_median": 35.367874113,
+        "seconds_min": 35.313250976,
+        "seconds_max": 35.542549885,
+        "seconds_spread": 0.2292989090000006,
+        "tps_median": 6647.897446388426,
+        "tps_min": 6615.225997030348,
+        "tps_max": 6658.1805271850035,
+        "ttft_p50_median_ms": 17953.092635499997,
+        "gap_p50_median_ms": 0.0,
+        "vs_bare_pct": -6.14519159447342,
+        "vs_sync_pct": -6.730110391893507,
+        "vs_schedule_pct": 0.0,
+        "repeat_deterministic": true,
+        "match_vs_bare": "32/32",
+        "match_vs_schedule": "32/32"
+      },
+      "live": {
+        "repeats": 3,
+        "steps": [
+          29
+        ],
+        "requests": 32,
+        "forward_tokens": 235122,
+        "injected_tokens": 294912,
+        "max_concurrent": 24,
+        "seconds_median": 36.31668421,
+        "seconds_min": 36.175620529,
+        "seconds_max": 36.355608409,
+        "seconds_spread": 0.17998787999999877,
+        "tps_median": 6474.214403507076,
+        "tps_min": 6467.28277395007,
+        "tps_max": 6499.460038605714,
+        "ttft_p50_median_ms": 18407.423904,
+        "gap_p50_median_ms": 0.0,
+        "vs_bare_pct": -3.627358897414823,
+        "vs_sync_pct": -4.227969247545826,
+        "vs_schedule_pct": 2.6826890809681148,
+        "repeat_deterministic": true,
+        "match_vs_bare": "32/32",
+        "match_vs_schedule": "32/32",
+        "live": {
+          "all_public_log_ok": true,
+          "stride": [
+            1
+          ],
+          "rate_hz": [
+            2.0
+          ],
+          "check": [
+            true
+          ],
+          "memory_policy": [
+            "prefer:0"
+          ],
+          "warm_requests": [
+            6
+          ],
+          "warm_seconds_median": 4.914697152,
+          "total_challenges": 196,
+          "challenges_per_run": [
+            75,
+            65,
+            56
+          ],
+          "reply_p50_ms_median": 2.030277,
+          "reply_p95_ms_max": 2.185505,
+          "reply_max_ms_overall": 2.407971,
+          "pooled_reply_ms": {
+            "n": 196,
+            "p50": 2.033123,
+            "p95": 2.178074,
+            "p99": 2.2938885,
+            "p99_9": 2.386830855000004,
+            "max": 2.407971,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "pooled_non_idle_reply_ms": {
+            "n": 195,
+            "p50": 2.034538,
+            "p95": 2.178379,
+            "p99": 2.2939482,
+            "p99_9": 2.386939266000001,
+            "max": 2.407971,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "pooled_idle_reply_ms": {
+            "n": 1,
+            "p50": 1.882936,
+            "p95": 1.882936,
+            "p99": 1.882936,
+            "p99_9": 1.882936,
+            "max": 1.882936,
+            "gt_3ms": 0,
+            "gt_10ms": 0,
+            "gt_15ms": 0,
+            "gt_50ms": 0
+          },
+          "max_after_ms_overall": 24.731465,
+          "gpu_chal_p50_ms_median": 1.831632,
+          "reset_rows_per_run": [
+            190434,
+            190434,
+            190434
+          ],
+          "replies_after_commit_total": 2,
+          "memory": {
+            "total_bytes": 100485038080,
+            "challenged_bytes": 94455726080,
+            "remainder_bytes": 6029312000,
+            "limit_bytes": 6039797760,
+            "total_weight_param_bytes": 34318625792,
+            "weight_tail_bytes": 72133632,
+            "challenged_weight_bytes": 34246492160,
+            "kv_bytes": 51539607552,
+            "pad_bytes": 8669626368,
+            "checkpoints_bytes": 10137600,
+            "ledger_bytes": 12582912,
+            "ok": true,
+            "profile": "h100nvl_fp8_v3_48g"
+          }
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "bare",
+      "job_id": "local-20261222-191641-3371330",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.438143468,
+      "engine_open_seconds": 27.753026625025086,
+      "setup_seconds": null,
+      "ready_seconds": 76.02778562298045,
+      "quick": false,
+      "requests": 32,
+      "steps": 1960,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 71.050828826,
+      "tokens_per_second": 476.47579288493296,
+      "step_ms": {
+        "p50": 43.149964,
+        "p95": 49.24129095,
+        "p99": 73.87708164000024
+      },
+      "step_ms_max": 109.0042,
+      "step_ms_top5": [
+        [
+          21,
+          109.004
+        ],
+        [
+          620,
+          105.215
+        ],
+        [
+          25,
+          98.378
+        ],
+        [
+          13,
+          97.339
+        ],
+        [
+          20,
+          93.236
+        ]
+      ],
+      "ttft_p50_ms": 151.87201149999999,
+      "gap_p50_ms": 45.069076,
+      "request_latency_p50_ms": 46418.1564265,
+      "outputs_digest": "044d362fb2175945a7571fec33cb72b47a23197a4ca4c2c3f888f3decedf361e"
+    },
+    {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "live",
+      "job_id": "local-20261222-192543-3381023",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.622695653,
+      "engine_open_seconds": 34.46147990296595,
+      "setup_seconds": 2.1261709159589373,
+      "ready_seconds": 83.21674294798868,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 77.121159384,
+      "tokens_per_second": 438.97161648510627,
+      "step_ms": {
+        "p50": 47.244855,
+        "p95": 51.555997149999996,
+        "p99": 75.9102443200002
+      },
+      "step_ms_max": 140.795649,
+      "step_ms_top5": [
+        [
+          618,
+          140.796
+        ],
+        [
+          21,
+          134.773
+        ],
+        [
+          13,
+          121.88
+        ],
+        [
+          914,
+          112.85
+        ],
+        [
+          5,
+          112.384
+        ]
+      ],
+      "ttft_p50_ms": 82.901722,
+      "gap_p50_ms": 49.034876,
+      "request_latency_p50_ms": 50159.061805000005,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 1958,
+        "challenges": 161,
+        "reply_ms": {
+          "p50": 1.951611,
+          "p95": 2.010642,
+          "p99": 2.0684926000000003
+        },
+        "max_reply_ms": 2.194884,
+        "gpu_challenge_ms": {
+          "p50": 1.716544,
+          "p95": 1.74592,
+          "p99": 1.7738752
+        },
+        "max_span_b0_ms": 2875.603357,
+        "on_time": 161,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 367627,
+        "before_step_p50_ms": 0.4982405,
+        "after_step_p50_ms": 1.3370055,
+        "max_after_ms": 17.216718,
+        "replies_after_commit": 4,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "schedule",
+      "job_id": "local-20261222-192241-3377320",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.632298168,
+      "engine_open_seconds": 38.526357440976426,
+      "setup_seconds": null,
+      "ready_seconds": 86.58452427195152,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 75.297359643,
+      "tokens_per_second": 449.60407855612283,
+      "step_ms": {
+        "p50": 46.4097385,
+        "p95": 50.663501000000004,
+        "p99": 72.8462002700001
+      },
+      "step_ms_max": 149.072307,
+      "step_ms_top5": [
+        [
+          21,
+          149.072
+        ],
+        [
+          13,
+          133.884
+        ],
+        [
+          5,
+          127.018
+        ],
+        [
+          24,
+          112.626
+        ],
+        [
+          19,
+          108.542
+        ]
+      ],
+      "ttft_p50_ms": 80.14938799999999,
+      "gap_p50_ms": 48.542346,
+      "request_latency_p50_ms": 49416.237305500006,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335"
+    },
+    {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "sync",
+      "job_id": "local-20261222-191931-3374320",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.59897725,
+      "engine_open_seconds": 22.45487229304854,
+      "setup_seconds": null,
+      "ready_seconds": 71.06313446594868,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 72.567610557,
+      "tokens_per_second": 466.5166696291943,
+      "step_ms": {
+        "p50": 44.3733735,
+        "p95": 47.74729565,
+        "p99": 70.28495186000008
+      },
+      "step_ms_max": 144.496915,
+      "step_ms_top5": [
+        [
+          21,
+          144.497
+        ],
+        [
+          13,
+          133.309
+        ],
+        [
+          5,
+          127.386
+        ],
+        [
+          24,
+          113.175
+        ],
+        [
+          19,
+          109.407
+        ]
+      ],
+      "ttft_p50_ms": 76.87203550000001,
+      "gap_p50_ms": 46.25009,
+      "request_latency_p50_ms": 46959.7053235,
+      "outputs_digest": "7c9b76bad7931b5c88c8a14ade67d882addd5593afea302bd1297943df27ccb6"
+    },
+    {
+      "unit": "decode",
+      "repeat": 2,
+      "mode": "bare",
+      "job_id": "local-20261222-193743-3393953",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.427440008,
+      "engine_open_seconds": 27.145160810032394,
+      "setup_seconds": null,
+      "ready_seconds": 71.82076979603153,
+      "quick": false,
+      "requests": 32,
+      "steps": 1960,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 70.34522001,
+      "tokens_per_second": 481.2551584199672,
+      "step_ms": {
+        "p50": 42.77428999999999,
+        "p95": 48.5474445,
+        "p99": 73.8741033100001
+      },
+      "step_ms_max": 107.739901,
+      "step_ms_top5": [
+        [
+          21,
+          107.74
+        ],
+        [
+          620,
+          105.165
+        ],
+        [
+          25,
+          98.466
+        ],
+        [
+          13,
+          96.607
+        ],
+        [
+          20,
+          94.201
+        ]
+      ],
+      "ttft_p50_ms": 152.0155585,
+      "gap_p50_ms": 44.747986,
+      "request_latency_p50_ms": 46016.000478500006,
+      "outputs_digest": "044d362fb2175945a7571fec33cb72b47a23197a4ca4c2c3f888f3decedf361e"
+    },
+    {
+      "unit": "decode",
+      "repeat": 2,
+      "mode": "live",
+      "job_id": "local-20261222-192852-3383628",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.614995685,
+      "engine_open_seconds": 35.164930243976414,
+      "setup_seconds": 2.1279353750287555,
+      "ready_seconds": 83.96350074000657,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 77.718757418,
+      "tokens_per_second": 435.5962591877372,
+      "step_ms": {
+        "p50": 47.237019000000004,
+        "p95": 51.65458415,
+        "p99": 79.78233778000003
+      },
+      "step_ms_max": 576.529203,
+      "step_ms_top5": [
+        [
+          854,
+          576.529
+        ],
+        [
+          618,
+          142.467
+        ],
+        [
+          21,
+          134.599
+        ],
+        [
+          662,
+          124.426
+        ],
+        [
+          13,
+          121.064
+        ]
+      ],
+      "ttft_p50_ms": 82.80872550000001,
+      "gap_p50_ms": 48.869008,
+      "request_latency_p50_ms": 50727.7919785,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 1958,
+        "challenges": 160,
+        "reply_ms": {
+          "p50": 1.9463275,
+          "p95": 2.02221445,
+          "p99": 2.05375341
+        },
+        "max_reply_ms": 2.079951,
+        "gpu_challenge_ms": {
+          "p50": 1.718496,
+          "p95": 1.74056,
+          "p99": 1.76533408
+        },
+        "max_span_b0_ms": 3198.548358,
+        "on_time": 160,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 367627,
+        "before_step_p50_ms": 0.49464600000000003,
+        "after_step_p50_ms": 1.318125,
+        "max_after_ms": 528.860308,
+        "replies_after_commit": 3,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "decode",
+      "repeat": 2,
+      "mode": "schedule",
+      "job_id": "local-20261222-193159-3387570",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.616573118,
+      "engine_open_seconds": 34.255762957036495,
+      "setup_seconds": null,
+      "ready_seconds": 80.75579823699081,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 74.447856541,
+      "tokens_per_second": 454.73438152454924,
+      "step_ms": {
+        "p50": 45.636773500000004,
+        "p95": 49.993120499999996,
+        "p99": 72.84624702000008
+      },
+      "step_ms_max": 149.159769,
+      "step_ms_top5": [
+        [
+          21,
+          149.16
+        ],
+        [
+          13,
+          134.341
+        ],
+        [
+          5,
+          126.928
+        ],
+        [
+          24,
+          112.037
+        ],
+        [
+          19,
+          108.1
+        ]
+      ],
+      "ttft_p50_ms": 80.14202750000001,
+      "gap_p50_ms": 47.989143,
+      "request_latency_p50_ms": 48849.031659,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335"
+    },
+    {
+      "unit": "decode",
+      "repeat": 2,
+      "mode": "sync",
+      "job_id": "local-20261222-193453-3390147",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.588212756,
+      "engine_open_seconds": 23.18261811399134,
+      "setup_seconds": null,
+      "ready_seconds": 72.88273094996111,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 71.559993969,
+      "tokens_per_second": 473.0855625094889,
+      "step_ms": {
+        "p50": 43.729348,
+        "p95": 47.004152999999995,
+        "p99": 70.93756561000004
+      },
+      "step_ms_max": 146.485822,
+      "step_ms_top5": [
+        [
+          21,
+          146.486
+        ],
+        [
+          13,
+          135.135
+        ],
+        [
+          5,
+          128.458
+        ],
+        [
+          24,
+          113.058
+        ],
+        [
+          19,
+          109.006
+        ]
+      ],
+      "ttft_p50_ms": 76.94576699999999,
+      "gap_p50_ms": 45.520678,
+      "request_latency_p50_ms": 46320.816436,
+      "outputs_digest": "7c9b76bad7931b5c88c8a14ade67d882addd5593afea302bd1297943df27ccb6"
+    },
+    {
+      "unit": "decode",
+      "repeat": 3,
+      "mode": "bare",
+      "job_id": "local-20261222-194719-3402289",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.425899975,
+      "engine_open_seconds": 55.64382202696288,
+      "setup_seconds": null,
+      "ready_seconds": 103.83348116802517,
+      "quick": false,
+      "requests": 32,
+      "steps": 1960,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 70.357833714,
+      "tokens_per_second": 481.16887932642015,
+      "step_ms": {
+        "p50": 42.6080375,
+        "p95": 48.5027325,
+        "p99": 73.60332471
+      },
+      "step_ms_max": 108.626657,
+      "step_ms_top5": [
+        [
+          21,
+          108.627
+        ],
+        [
+          620,
+          105.084
+        ],
+        [
+          25,
+          98.072
+        ],
+        [
+          13,
+          96.558
+        ],
+        [
+          20,
+          95.132
+        ]
+      ],
+      "ttft_p50_ms": 151.1328125,
+      "gap_p50_ms": 44.70995,
+      "request_latency_p50_ms": 45998.442738,
+      "outputs_digest": "044d362fb2175945a7571fec33cb72b47a23197a4ca4c2c3f888f3decedf361e"
+    },
+    {
+      "unit": "decode",
+      "repeat": 3,
+      "mode": "live",
+      "job_id": "local-20261222-194348-3399369",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.617971692,
+      "engine_open_seconds": 42.9153331759735,
+      "setup_seconds": 2.4138386459671892,
+      "ready_seconds": 100.97975263401167,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 77.307074933,
+      "tokens_per_second": 437.91593498189354,
+      "step_ms": {
+        "p50": 47.208307,
+        "p95": 52.08601064999999,
+        "p99": 77.77486272000007
+      },
+      "step_ms_max": 142.187678,
+      "step_ms_top5": [
+        [
+          618,
+          142.188
+        ],
+        [
+          21,
+          133.112
+        ],
+        [
+          13,
+          123.121
+        ],
+        [
+          5,
+          112.041
+        ],
+        [
+          914,
+          111.358
+        ]
+      ],
+      "ttft_p50_ms": 83.4977375,
+      "gap_p50_ms": 49.099767,
+      "request_latency_p50_ms": 50290.4564095,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 1958,
+        "challenges": 147,
+        "reply_ms": {
+          "p50": 1.941121,
+          "p95": 1.9916587,
+          "p99": 2.119522599999999
+        },
+        "max_reply_ms": 2.290614,
+        "gpu_challenge_ms": {
+          "p50": 1.715392,
+          "p95": 1.7400352,
+          "p99": 1.76582272
+        },
+        "max_span_b0_ms": 3412.117045,
+        "on_time": 147,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 367627,
+        "before_step_p50_ms": 0.49237549999999997,
+        "after_step_p50_ms": 1.3402545,
+        "max_after_ms": 59.965935,
+        "replies_after_commit": 3,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "decode",
+      "repeat": 3,
+      "mode": "schedule",
+      "job_id": "local-20261222-195032-3405748",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.614496858,
+      "engine_open_seconds": 40.41184437798802,
+      "setup_seconds": null,
+      "ready_seconds": 92.54290320596192,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 74.393852915,
+      "tokens_per_second": 455.0644801080606,
+      "step_ms": {
+        "p50": 45.908638999999994,
+        "p95": 49.793786999999995,
+        "p99": 72.83317035000009
+      },
+      "step_ms_max": 148.534997,
+      "step_ms_top5": [
+        [
+          21,
+          148.535
+        ],
+        [
+          13,
+          133.883
+        ],
+        [
+          5,
+          127.193
+        ],
+        [
+          24,
+          112.209
+        ],
+        [
+          19,
+          108.137
+        ]
+      ],
+      "ttft_p50_ms": 80.25084849999999,
+      "gap_p50_ms": 47.880645,
+      "request_latency_p50_ms": 48763.305275,
+      "outputs_digest": "e583e6f11d3dcd79187d21ba15b736035be2c030eec5aedbec957db0fe9aa335"
+    },
+    {
+      "unit": "decode",
+      "repeat": 3,
+      "mode": "sync",
+      "job_id": "local-20261222-194031-3396983",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 25,
+      "warm_peak_concurrent": 25,
+      "warm_seconds": 2.57835795,
+      "engine_open_seconds": 23.50094763597008,
+      "setup_seconds": null,
+      "ready_seconds": 69.81127280695364,
+      "quick": false,
+      "requests": 32,
+      "steps": 1958,
+      "forward_tokens": 33854,
+      "injected_tokens": 425984,
+      "generated_tokens": 33854,
+      "max_concurrent": 27,
+      "seconds": 71.504364076,
+      "tokens_per_second": 473.4536197541387,
+      "step_ms": {
+        "p50": 43.6115865,
+        "p95": 47.0941965,
+        "p99": 70.17681059000002
+      },
+      "step_ms_max": 144.771422,
+      "step_ms_top5": [
+        [
+          21,
+          144.771
+        ],
+        [
+          13,
+          133.933
+        ],
+        [
+          5,
+          126.779
+        ],
+        [
+          24,
+          110.587
+        ],
+        [
+          19,
+          107.865
+        ]
+      ],
+      "ttft_p50_ms": 76.8759005,
+      "gap_p50_ms": 45.419802,
+      "request_latency_p50_ms": 46250.276484999995,
+      "outputs_digest": "7c9b76bad7931b5c88c8a14ade67d882addd5593afea302bd1297943df27ccb6"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 1,
+      "mode": "bare",
+      "job_id": "local-20261222-195605-3411377",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.174952763,
+      "engine_open_seconds": 25.69514598097885,
+      "setup_seconds": null,
+      "ready_seconds": 62.16426109103486,
+      "quick": false,
+      "requests": 32,
+      "steps": 30,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 37.685849507,
+      "tokens_per_second": 6238.999600004426,
+      "step_ms": {
+        "p50": 1277.7981465,
+        "p95": 1683.4836751499997,
+        "p99": 1917.8855232
+      },
+      "step_ms_max": 1992.292047,
+      "step_ms_top5": [
+        [
+          28,
+          1992.292
+        ],
+        [
+          20,
+          1735.718
+        ],
+        [
+          27,
+          1619.642
+        ],
+        [
+          10,
+          1585.224
+        ],
+        [
+          11,
+          1565.338
+        ]
+      ],
+      "ttft_p50_ms": 19064.6321695,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19064.6321695,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 1,
+      "mode": "live",
+      "job_id": "local-20261222-200240-3418591",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.912081231,
+      "engine_open_seconds": 36.889087981020566,
+      "setup_seconds": 2.124692260986194,
+      "ready_seconds": 77.22614520799834,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 36.31668421,
+      "tokens_per_second": 6474.214403507076,
+      "step_ms": {
+        "p50": 1250.097193,
+        "p95": 1604.5682807999997,
+        "p99": 1803.9974181599996
+      },
+      "step_ms_max": 1863.24761,
+      "step_ms_top5": [
+        [
+          27,
+          1863.248
+        ],
+        [
+          19,
+          1651.64
+        ],
+        [
+          10,
+          1533.961
+        ],
+        [
+          26,
+          1507.635
+        ],
+        [
+          4,
+          1489.536
+        ]
+      ],
+      "ttft_p50_ms": 18407.423904,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 18407.423904,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 29,
+        "challenges": 75,
+        "reply_ms": {
+          "p50": 2.030277,
+          "p95": 2.185505,
+          "p99": 2.2248266600000006
+        },
+        "max_reply_ms": 2.29956,
+        "gpu_challenge_ms": {
+          "p50": 1.835392,
+          "p95": 1.9174048000000001,
+          "p99": 1.93246784
+        },
+        "max_span_b0_ms": 1769.92446,
+        "on_time": 75,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 190434,
+        "before_step_p50_ms": 11.215378,
+        "after_step_p50_ms": 6.659568,
+        "max_after_ms": 24.731465,
+        "replies_after_commit": 1,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "prefill",
+      "repeat": 1,
+      "mode": "schedule",
+      "job_id": "local-20261222-200027-3416437",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.911710979,
+      "engine_open_seconds": 35.18765837303363,
+      "setup_seconds": null,
+      "ready_seconds": 73.43984953896143,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 35.313250976,
+      "tokens_per_second": 6658.1805271850035,
+      "step_ms": {
+        "p50": 1196.330212,
+        "p95": 1567.7353041999997,
+        "p99": 1768.0008693999998
+      },
+      "step_ms_max": 1827.629612,
+      "step_ms_top5": [
+        [
+          27,
+          1827.63
+        ],
+        [
+          19,
+          1614.67
+        ],
+        [
+          10,
+          1497.334
+        ],
+        [
+          26,
+          1475.068
+        ],
+        [
+          4,
+          1438.767
+        ]
+      ],
+      "ttft_p50_ms": 17953.092635499997,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 17953.092635499997,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 1,
+      "mode": "sync",
+      "job_id": "local-20261222-195814-3413103",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.193891018,
+      "engine_open_seconds": 27.387714718002826,
+      "setup_seconds": null,
+      "ready_seconds": 63.7532527440344,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 38.08894524,
+      "tokens_per_second": 6172.972197536232,
+      "step_ms": {
+        "p50": 1295.938924,
+        "p95": 1717.3868681999998,
+        "p99": 1955.9893669999997
+      },
+      "step_ms_max": 2025.830712,
+      "step_ms_top5": [
+        [
+          27,
+          2025.831
+        ],
+        [
+          19,
+          1776.397
+        ],
+        [
+          26,
+          1628.871
+        ],
+        [
+          10,
+          1602.104
+        ],
+        [
+          4,
+          1529.903
+        ]
+      ],
+      "ttft_p50_ms": 19256.072815500003,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19256.072815500003,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 2,
+      "mode": "bare",
+      "job_id": "local-20261222-201106-3429579",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.196857864,
+      "engine_open_seconds": 24.497278786962852,
+      "setup_seconds": null,
+      "ready_seconds": 60.89214131596964,
+      "quick": false,
+      "requests": 32,
+      "steps": 30,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 37.636223737,
+      "tokens_per_second": 6247.226120320159,
+      "step_ms": {
+        "p50": 1253.061252,
+        "p95": 1680.5301548499997,
+        "p99": 1910.89820789
+      },
+      "step_ms_max": 1985.469492,
+      "step_ms_top5": [
+        [
+          28,
+          1985.469
+        ],
+        [
+          20,
+          1728.327
+        ],
+        [
+          27,
+          1622.112
+        ],
+        [
+          10,
+          1577.966
+        ],
+        [
+          11,
+          1567.558
+        ]
+      ],
+      "ttft_p50_ms": 19016.867082,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19016.867082,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 2,
+      "mode": "live",
+      "job_id": "local-20261222-200456-3422084",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.914697152,
+      "engine_open_seconds": 35.247923309972975,
+      "setup_seconds": 2.1220165870036,
+      "ready_seconds": 75.72362421202706,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 36.355608409,
+      "tokens_per_second": 6467.28277395007,
+      "step_ms": {
+        "p50": 1264.656677,
+        "p95": 1607.3557565999997,
+        "p99": 1808.2463705999996
+      },
+      "step_ms_max": 1865.864772,
+      "step_ms_top5": [
+        [
+          27,
+          1865.865
+        ],
+        [
+          19,
+          1660.085
+        ],
+        [
+          10,
+          1528.262
+        ],
+        [
+          26,
+          1507.76
+        ],
+        [
+          4,
+          1499.15
+        ]
+      ],
+      "ttft_p50_ms": 18413.912938,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 18413.912938,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 29,
+        "challenges": 65,
+        "reply_ms": {
+          "p50": 2.026288,
+          "p95": 2.164875,
+          "p99": 2.26327
+        },
+        "max_reply_ms": 2.28071,
+        "gpu_challenge_ms": {
+          "p50": 1.821152,
+          "p95": 1.9087615999999998,
+          "p99": 1.9314752
+        },
+        "max_span_b0_ms": 2691.311171,
+        "on_time": 65,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 190434,
+        "before_step_p50_ms": 11.980875,
+        "after_step_p50_ms": 6.82193,
+        "max_after_ms": 24.441196,
+        "replies_after_commit": 0,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "prefill",
+      "repeat": 2,
+      "mode": "schedule",
+      "job_id": "local-20261222-200712-3425975",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.92526031,
+      "engine_open_seconds": 35.08628572698217,
+      "setup_seconds": null,
+      "ready_seconds": 73.40592420403846,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 35.367874113,
+      "tokens_per_second": 6647.897446388426,
+      "step_ms": {
+        "p50": 1201.117174,
+        "p95": 1571.4869083999997,
+        "p99": 1776.1346275199999
+      },
+      "step_ms_max": 1836.237143,
+      "step_ms_top5": [
+        [
+          27,
+          1836.237
+        ],
+        [
+          19,
+          1621.585
+        ],
+        [
+          10,
+          1496.339
+        ],
+        [
+          26,
+          1484.121
+        ],
+        [
+          4,
+          1435.31
+        ]
+      ],
+      "ttft_p50_ms": 17932.493758999997,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 17932.493758999997,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 2,
+      "mode": "sync",
+      "job_id": "local-20261222-200907-3428292",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.187931158,
+      "engine_open_seconds": 20.801124415011145,
+      "setup_seconds": null,
+      "ready_seconds": 57.174095478025265,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 37.919927065,
+      "tokens_per_second": 6200.486609506615,
+      "step_ms": {
+        "p50": 1278.923296,
+        "p95": 1713.5864789999998,
+        "p99": 1948.7079494799998
+      },
+      "step_ms_max": 2018.496685,
+      "step_ms_top5": [
+        [
+          27,
+          2018.497
+        ],
+        [
+          19,
+          1769.251
+        ],
+        [
+          26,
+          1630.089
+        ],
+        [
+          10,
+          1606.108
+        ],
+        [
+          4,
+          1537.556
+        ]
+      ],
+      "ttft_p50_ms": 19101.260756,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19101.260756,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 3,
+      "mode": "bare",
+      "job_id": "local-20261222-201725-3435812",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": true,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.181846345,
+      "engine_open_seconds": 25.51085979002528,
+      "setup_seconds": null,
+      "ready_seconds": 61.994304095976986,
+      "quick": false,
+      "requests": 32,
+      "steps": 30,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 37.683603764,
+      "tokens_per_second": 6239.37141130375,
+      "step_ms": {
+        "p50": 1262.6084835,
+        "p95": 1684.5632155499998,
+        "p99": 1913.4378388200003
+      },
+      "step_ms_max": 1985.702661,
+      "step_ms_top5": [
+        [
+          28,
+          1985.703
+        ],
+        [
+          20,
+          1736.514
+        ],
+        [
+          27,
+          1621.068
+        ],
+        [
+          10,
+          1582.367
+        ],
+        [
+          11,
+          1570.771
+        ]
+      ],
+      "ttft_p50_ms": 19042.639785500003,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19042.639785500003,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 3,
+      "mode": "live",
+      "job_id": "local-20261222-201522-3433398",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.920369224,
+      "engine_open_seconds": 38.75278817600338,
+      "setup_seconds": 2.1325489239534363,
+      "ready_seconds": 82.6544178990298,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 36.175620529,
+      "tokens_per_second": 6499.460038605714,
+      "step_ms": {
+        "p50": 1245.458352,
+        "p95": 1605.8708973999996,
+        "p99": 1800.0075263599997
+      },
+      "step_ms_max": 1857.476578,
+      "step_ms_top5": [
+        [
+          27,
+          1857.477
+        ],
+        [
+          19,
+          1652.23
+        ],
+        [
+          10,
+          1536.332
+        ],
+        [
+          26,
+          1486.455
+        ],
+        [
+          4,
+          1483.268
+        ]
+      ],
+      "ttft_p50_ms": 18383.258075,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 18383.258075,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 29,
+        "challenges": 56,
+        "reply_ms": {
+          "p50": 2.0567029999999997,
+          "p95": 2.17420225,
+          "p99": 2.34506145
+        },
+        "max_reply_ms": 2.407971,
+        "gpu_challenge_ms": {
+          "p50": 1.831632,
+          "p95": 1.930136,
+          "p99": 2.1069616000000004
+        },
+        "max_span_b0_ms": 4211.009193,
+        "on_time": 56,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 190434,
+        "before_step_p50_ms": 11.42579,
+        "after_step_p50_ms": 6.595158,
+        "max_after_ms": 24.215033,
+        "replies_after_commit": 1,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    {
+      "unit": "prefill",
+      "repeat": 3,
+      "mode": "schedule",
+      "job_id": "local-20261222-201938-3437573",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 4.923031838,
+      "engine_open_seconds": 35.18075460201362,
+      "setup_seconds": null,
+      "ready_seconds": 74.01760294602718,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 35.542549885,
+      "tokens_per_second": 6615.225997030348,
+      "step_ms": {
+        "p50": 1209.059221,
+        "p95": 1578.6006927999997,
+        "p99": 1778.2656186399997
+      },
+      "step_ms_max": 1837.93344,
+      "step_ms_top5": [
+        [
+          27,
+          1837.933
+        ],
+        [
+          19,
+          1624.834
+        ],
+        [
+          10,
+          1509.251
+        ],
+        [
+          26,
+          1488.468
+        ],
+        [
+          4,
+          1445.18
+        ]
+      ],
+      "ttft_p50_ms": 18053.388302,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 18053.388302,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    },
+    {
+      "unit": "prefill",
+      "repeat": 3,
+      "mode": "sync",
+      "job_id": "local-20261222-201302-3431332",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": false,
+      "stride": 1,
+      "rate_hz": 2.0,
+      "check": false,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 6,
+      "warm_peak_concurrent": 6,
+      "warm_seconds": 5.175499874,
+      "engine_open_seconds": 20.755780617997516,
+      "setup_seconds": null,
+      "ready_seconds": 57.03139375796309,
+      "quick": false,
+      "requests": 32,
+      "steps": 29,
+      "forward_tokens": 235122,
+      "injected_tokens": 294912,
+      "generated_tokens": 32,
+      "max_concurrent": 24,
+      "seconds": 37.747939719,
+      "tokens_per_second": 6228.737296665067,
+      "step_ms": {
+        "p50": 1284.34436,
+        "p95": 1707.1349185999995,
+        "p99": 1941.5368366799996
+      },
+      "step_ms_max": 2011.333954,
+      "step_ms_top5": [
+        [
+          27,
+          2011.334
+        ],
+        [
+          19,
+          1762.059
+        ],
+        [
+          26,
+          1624.749
+        ],
+        [
+          10,
+          1598.72
+        ],
+        [
+          9,
+          1526.932
+        ]
+      ],
+      "ttft_p50_ms": 19018.145130999997,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 19018.145130999997,
+      "outputs_digest": "024dd21bca69435a83fbf5ab3bfb2fd626c30d06119c55625d407de391133b01"
+    }
+  ],
+  "handoff": {
+    "handoff-prefill": {
+      "unit": "prefill",
+      "repeat": 1,
+      "mode": "live",
+      "job_id": "local-20261222-202356-3442071",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 4.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 2,
+      "warm_peak_concurrent": 2,
+      "warm_seconds": 2.336056684,
+      "engine_open_seconds": 38.71599570399849,
+      "setup_seconds": 2.1478063069516793,
+      "ready_seconds": 45.65315092500532,
+      "quick": false,
+      "requests": 6,
+      "steps": 3,
+      "forward_tokens": 24576,
+      "injected_tokens": 0,
+      "generated_tokens": 6,
+      "max_concurrent": 6,
+      "seconds": 3.050027809,
+      "tokens_per_second": 8057.63145092688,
+      "step_ms": {
+        "p50": 999.675984,
+        "p95": 1120.037151,
+        "p99": 1130.7359213999998
+      },
+      "step_ms_max": 1133.410614,
+      "step_ms_top5": [
+        [
+          2,
+          1133.411
+        ],
+        [
+          3,
+          999.676
+        ],
+        [
+          1,
+          911.673
+        ]
+      ],
+      "ttft_p50_ms": 3046.057624,
+      "gap_p50_ms": null,
+      "request_latency_p50_ms": 3046.057624,
+      "outputs_digest": "c7ff84be140feb01360c389a0b959bff37448a8f37ee06f4e7f20481d20d1bee",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 3,
+        "challenges": 9,
+        "reply_ms": {
+          "p50": 2.152919,
+          "p95": 2.2309614,
+          "p99": 2.23407148
+        },
+        "max_reply_ms": 2.234849,
+        "gpu_challenge_ms": {
+          "p50": 1.92,
+          "p95": 1.9531456,
+          "p99": 1.95445632
+        },
+        "max_span_b0_ms": 673.217029,
+        "on_time": 9,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 0,
+        "before_step_p50_ms": 4.542489,
+        "after_step_p50_ms": 6.607008,
+        "max_after_ms": 7.789278,
+        "replies_after_commit": 0,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    "handoff-decode-c1": {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "live",
+      "job_id": "local-20261222-202457-3443278",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 1,
+      "rate_hz": 4.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 3,
+      "warm_peak_concurrent": 3,
+      "warm_seconds": 0.159761028,
+      "engine_open_seconds": 35.352987035992555,
+      "setup_seconds": 2.1381782030221075,
+      "ready_seconds": 41.955401637998875,
+      "quick": false,
+      "requests": 5,
+      "steps": 36,
+      "forward_tokens": 169,
+      "injected_tokens": 20480,
+      "generated_tokens": 160,
+      "max_concurrent": 5,
+      "seconds": 0.772395106,
+      "tokens_per_second": 218.799936311352,
+      "step_ms": {
+        "p50": 19.1826425,
+        "p95": 25.654699,
+        "p99": 57.922549299999936
+      },
+      "step_ms_max": 74.393641,
+      "step_ms_top5": [
+        [
+          1,
+          74.394
+        ],
+        [
+          4,
+          27.333
+        ],
+        [
+          5,
+          25.095
+        ],
+        [
+          3,
+          23.514
+        ],
+        [
+          2,
+          23.164
+        ]
+      ],
+      "ttft_p50_ms": 25.531313,
+      "gap_p50_ms": 19.187017,
+      "request_latency_p50_ms": 637.837819,
+      "outputs_digest": "601a54f68cedbb1790ff7b3f482deeae2036fdb7f15a7eb576fca1da6cbc21b2",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 36,
+        "challenges": 6,
+        "reply_ms": {
+          "p50": 1.937012,
+          "p95": 2.041433,
+          "p99": 2.052069
+        },
+        "max_reply_ms": 2.054728,
+        "gpu_challenge_ms": {
+          "p50": 1.705488,
+          "p95": 1.798696,
+          "p99": 1.8077776
+        },
+        "max_span_b0_ms": 226.897805,
+        "on_time": 6,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 0,
+        "before_step_p50_ms": 0.250872,
+        "after_step_p50_ms": 0.9477884999999999,
+        "max_after_ms": 7.785668,
+        "replies_after_commit": 0,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 10137600,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    },
+    "handoff-decode-c150": {
+      "unit": "decode",
+      "repeat": 1,
+      "mode": "live",
+      "job_id": "local-20261222-202554-3444869",
+      "device": "NVIDIA H100 NVL, 400.00 W, 595.112.07",
+      "source_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "source_end_sha256": "bcd81235d53b9844f259fb5d1a2c9c8fa65373f712d475f70223a7b5c3aeccb5",
+      "vllm": "0.28.1rc1.dev472+gd9105ea80",
+      "torch": "2.13.0+cu129",
+      "cuda": "12.9",
+      "async_scheduling": false,
+      "coverage": true,
+      "stride": 150,
+      "rate_hz": 4.0,
+      "check": true,
+      "filler_seed_supplied": false,
+      "memory_policy": "prefer:0",
+      "gpu_numa_node": 0,
+      "numa_bind": "preferred",
+      "warm_requests": 3,
+      "warm_peak_concurrent": 3,
+      "warm_seconds": 0.157319876,
+      "engine_open_seconds": 34.31880100996932,
+      "setup_seconds": 2.126563291007187,
+      "ready_seconds": 40.719392947037704,
+      "quick": false,
+      "requests": 5,
+      "steps": 36,
+      "forward_tokens": 169,
+      "injected_tokens": 20480,
+      "generated_tokens": 160,
+      "max_concurrent": 5,
+      "seconds": 0.76032312,
+      "tokens_per_second": 222.27391954094463,
+      "step_ms": {
+        "p50": 19.020041,
+        "p95": 25.07159175,
+        "p99": 55.345972299999936
+      },
+      "step_ms_max": 71.433695,
+      "step_ms_top5": [
+        [
+          1,
+          71.434
+        ],
+        [
+          4,
+          25.469
+        ],
+        [
+          5,
+          24.939
+        ],
+        [
+          3,
+          23.469
+        ],
+        [
+          2,
+          22.924
+        ]
+      ],
+      "ttft_p50_ms": 25.328952,
+      "gap_p50_ms": 19.019426,
+      "request_latency_p50_ms": 629.529366,
+      "outputs_digest": "601a54f68cedbb1790ff7b3f482deeae2036fdb7f15a7eb576fca1da6cbc21b2",
+      "protocol": {
+        "public_log_ok": true,
+        "commitments": 36,
+        "challenges": 3,
+        "reply_ms": {
+          "p50": 1.875046,
+          "p95": 1.911316,
+          "p99": 1.91454
+        },
+        "max_reply_ms": 1.915346,
+        "gpu_challenge_ms": {
+          "p50": 1.66224,
+          "p95": 1.6799520000000001,
+          "p99": 1.6815264
+        },
+        "max_span_b0_ms": 332.550958,
+        "on_time": 3,
+        "slightly_late": 0,
+        "very_late": 0,
+        "reset_rows": 0,
+        "before_step_p50_ms": 0.238637,
+        "after_step_p50_ms": 0.881378,
+        "max_after_ms": 7.92193,
+        "replies_after_commit": 0,
+        "memory": {
+          "total_bytes": 100485038080,
+          "challenged_bytes": 94455726080,
+          "remainder_bytes": 6029312000,
+          "limit_bytes": 6039797760,
+          "total_weight_param_bytes": 34318625792,
+          "weight_tail_bytes": 72133632,
+          "challenged_weight_bytes": 34246492160,
+          "kv_bytes": 51539607552,
+          "pad_bytes": 8669626368,
+          "checkpoints_bytes": 67584,
+          "ledger_bytes": 12582912,
+          "ok": true,
+          "profile": "h100nvl_fp8_v3_48g"
+        }
+      }
+    }
+  }
+}

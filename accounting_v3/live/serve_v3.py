@@ -6,28 +6,124 @@ import dataclasses
 import hashlib
 import json
 import os
+import re
 import secrets
+import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-import numpy as np
-import torch
-
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from accounting_v3.kernels import cut_v3 as cut
-from accounting_v3.kernels import gates_v3
-from accounting_v3.kernels import schedule_v3 as s3
-from accounting_v3.live import engine_v3 as e
-from accounting_v3.live import placement_v3 as p3
-from accounting_v3.live import transfer_v3 as transfer
-from accounting_v3.live import workload_v3 as workload
-from accounting_v3.live.image_v3 import ImageV3
-from accounting_v3.live.online_v3 import OnlineV3
+
+def _current_numa_policy() -> str:
+    maps = Path("/proc/self/numa_maps")
+    if not maps.exists():
+        return "unknown"
+    try:
+        with maps.open() as f:
+            first = f.readline().split()
+        if len(first) >= 2:
+            return first[1]
+    except OSError:
+        pass
+    return "unknown"
+
+
+def _probe_gpu_info() -> tuple[int | None, str]:
+    """Resolve GPU-local NUMA node and device string in a single nvidia-smi call (cached across re-exec)."""
+    cached_node = os.environ.get("_POE_V3_GPU_NUMA_NODE")
+    cached_dev = os.environ.get("_POE_V3_DEVICE_INFO")
+    if cached_dev is not None:
+        node = int(cached_node) if cached_node and cached_node.isdigit() else None
+        return node, cached_dev
+    dev = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0].strip() or "0"
+    node: int | None = None
+    dev_info = "unknown"
+    try:
+        line = subprocess.check_output(
+            [
+                "nvidia-smi",
+                f"--id={dev}",
+                "--query-gpu=pci.bus_id,name,power.limit,driver_version",
+                "--format=csv,noheader",
+            ],
+            text=True,
+            timeout=5.0,
+        ).strip()
+        parts = [x.strip() for x in line.split(",", 3)]
+        if len(parts) == 4:
+            bus = parts[0].lower()
+            dev_info = ", ".join(parts[1:])
+            for cand in (bus[4:] if bus.startswith("00000000:") else bus, bus):
+                p = Path("/sys/bus/pci/devices") / cand / "numa_node"
+                if p.exists():
+                    try:
+                        v = int(p.read_text().strip())
+                        node = v if v >= 0 else None
+                    except ValueError:
+                        node = None
+                    break
+    except Exception:
+        pass
+    os.environ["_POE_V3_GPU_NUMA_NODE"] = "" if node is None else str(node)
+    os.environ["_POE_V3_DEVICE_INFO"] = dev_info
+    return node, dev_info
+
+
+def _numa_node_free_gib(node: int) -> float | None:
+    p = Path(f"/sys/devices/system/node/node{node}/meminfo")
+    if not p.exists():
+        return None
+    try:
+        for line in p.read_text().splitlines():
+            if "MemFree:" in line:
+                parts = line.split()
+                return int(parts[-2]) / (1024.0 * 1024.0)
+    except (OSError, ValueError, IndexError):
+        return None
+    return None
+
+
+def _maybe_bind_local_numa(mode: str, min_bind_free_gib: float = 72.0) -> tuple[str, int | None, str]:
+    """Apply whole-worker NUMA policy before importing torch/vLLM; respect any existing explicit policy."""
+    policy = _current_numa_policy()
+    gpu_node, dev_info = _probe_gpu_info()
+    if mode == "off":
+        return policy, gpu_node, dev_info
+    # Respect any explicit policy already set by the caller (prefer:*, local, bind:*, interleave:*)
+    if policy not in ("default", "unknown"):
+        return policy, gpu_node, dev_info
+    if os.environ.get("_POE_V3_NUMA_REEXEC") == "1":
+        return policy, gpu_node, dev_info
+    if not Path("/sys/devices/system/node/node1").exists():
+        return policy, gpu_node, dev_info
+    if shutil.which("numactl") is None:
+        return policy, gpu_node, dev_info
+    if mode == "local":
+        flag = "--localalloc"
+    else:
+        if gpu_node is None:
+            return policy, gpu_node, dev_info
+        if mode == "bind":
+            free_gib = _numa_node_free_gib(gpu_node)
+            if free_gib is not None and free_gib < min_bind_free_gib:
+                print(
+                    f"[V3] Falling back from --membind={gpu_node} to --preferred={gpu_node}: "
+                    f"only {free_gib:.1f} GiB free (< {min_bind_free_gib:.1f} GiB)",
+                    flush=True,
+                )
+                flag = f"--preferred={gpu_node}"
+            else:
+                flag = f"--membind={gpu_node}"
+        else:
+            flag = f"--preferred={gpu_node}"
+    os.environ["_POE_V3_NUMA_REEXEC"] = "1"
+    os.execvp("numactl", ["numactl", flag, sys.executable, *sys.argv])
+    return policy, gpu_node, dev_info
 
 
 def source_sha256() -> str:
@@ -40,22 +136,14 @@ def source_sha256() -> str:
     return h.hexdigest()
 
 
-def device_info() -> str:
-    dev = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0].strip() or "0"
+def device_info(cached: str = "unknown") -> str:
+    if cached and cached != "unknown":
+        return cached
     try:
-        out = subprocess.check_output(
-            [
-                "nvidia-smi",
-                f"--id={dev}",
-                "--query-gpu=name,power.limit,driver_version",
-                "--format=csv,noheader",
-            ],
-            text=True,
-            timeout=5.0,
-        ).strip()
-        return out
-    except Exception:
+        import torch
         return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "unknown"
+    except Exception:
+        return "unknown"
 
 
 def parse_args():
@@ -80,14 +168,38 @@ def parse_args():
     p.add_argument("--coverage", action="store_true", help="Full V3 interruptible coverage schedule")
     p.add_argument("--account", choices=("fixed", "profile"), default="fixed")
     p.add_argument("--submission-window", type=int, default=0)
+    p.add_argument(
+        "--warm-requests",
+        type=int,
+        default=None,
+        help="Warmup request count (default: min(25, requests) for decode, min(6, requests) for prefill)",
+    )
+    p.add_argument(
+        "--numa-bind",
+        choices=("preferred", "local", "bind", "off"),
+        default="preferred",
+        help="Whole-worker NUMA policy via numactl before engine open (default: preferred on GPU-local node)",
+    )
     p.add_argument("--save-tokens", action="store_true", help="Save private raw output tokens for diff debugging")
     p.add_argument("--no-persist-steps", action="store_true", help="Skip saving steps/{t}.npz (benchmarking only)")
     return p.parse_args()
 
 
-@torch.inference_mode()
 def main() -> None:
     a = parse_args()
+    memory_policy, gpu_numa_node, cached_dev = _maybe_bind_local_numa(a.numa_bind)
+    import numpy as np
+    import torch
+    from accounting_v3.kernels import cut_v3 as cut
+    from accounting_v3.kernels import gates_v3
+    from accounting_v3.kernels import schedule_v3 as s3
+    from accounting_v3.live import engine_v3 as e
+    from accounting_v3.live import placement_v3 as p3
+    from accounting_v3.live import transfer_v3 as transfer
+    from accounting_v3.live import workload_v3 as workload
+    from accounting_v3.live.image_v3 import ImageV3
+    from accounting_v3.live.online_v3 import OnlineV3
+
     os.umask(0o077)
     a.out.mkdir(mode=0o700, parents=True, exist_ok=False)
 
@@ -95,6 +207,18 @@ def main() -> None:
         bad = [m for m in sys.modules if "accounting_protocol" in m or m in ("b3k", "chal", "verify", "seedfill")]
         if bad:
             raise RuntimeError(f"V2 leakage detected in V3 live worker: {bad}")
+
+    with torch.inference_mode():
+        _run_main(
+            a, memory_policy, gpu_numa_node, cached_dev, check_no_v2,
+            np, torch, cut, gates_v3, s3, e, p3, transfer, workload, ImageV3, OnlineV3,
+        )
+
+
+def _run_main(
+    a, memory_policy, gpu_numa_node, cached_dev, check_no_v2,
+    np, torch, cut, gates_v3, s3, e, p3, transfer, workload, ImageV3, OnlineV3,
+) -> None:
 
     src_hash = source_sha256()
     t_begin = time.perf_counter()
@@ -110,7 +234,11 @@ def main() -> None:
         os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
         gates = gates_v3.GateBank(s3.LAYERS, 1, cut.Cut(plan)).install()
 
-    print(f"[V3] Opening engine mode={a.mode} unit={a.unit} coverage={a.coverage} stride={a.stride}", flush=True)
+    print(
+        f"[V3] Opening engine mode={a.mode} unit={a.unit} coverage={a.coverage} "
+        f"stride={a.stride} memory_policy={memory_policy}",
+        flush=True,
+    )
     t_open = time.perf_counter()
     llm = e.open_engine(baseline=baseline)
     open_s = time.perf_counter() - t_open
@@ -140,25 +268,37 @@ def main() -> None:
                 include_continuation=(not a.no_continuation),
                 tokenizer=llm.get_tokenizer(),
             )
-            warm = [dataclasses.replace(s, output=min(6, s.output)) for s in sessions[:min(3, len(sessions))]]
+            warm_n = min(len(sessions), 25 if a.warm_requests is None else max(1, a.warm_requests))
+            warm_out = max(32, warm_n + 4) if warm_n > 6 else 6
+            warm = [dataclasses.replace(s, output=min(warm_out, s.output)) for s in sessions[:warm_n]]
         else:
             if a.bank is None:
                 raise ValueError("supply --bank <dir> (or --split-handoff / --producer)")
             corpus_arr = e.corpus(llm)
             entries = transfer.read_manifest(a.bank)
             sessions = workload.workload(a.unit, a.requests, entries, corpus_arr, a.quick)
-            warm = workload.workload(a.unit, min(6, a.requests), entries, corpus_arr, True)
+            default_warm = min(25, a.requests) if a.unit == "decode" else min(6, a.requests)
+            warm_n = min(a.requests, default_warm if a.warm_requests is None else max(1, a.warm_requests))
+            warm = workload.workload(a.unit, warm_n, entries, corpus_arr, True)
+            if a.unit == "decode":
+                warm_out = max(32, warm_n + 4)
+                warm = [dataclasses.replace(s, output=min(s.output, warm_out)) for s in warm]
             transfer.load_bank(a.bank, {s.source for s in sessions + warm if s.source is not None}, corpus_arr)
 
         stagger = a.unit == "decode" and not a.burst
         print(f"[V3] Warming {len(warm)} requests", flush=True)
-        workload.run(llm, warm, stagger=stagger)
+        warm_res = workload.run(llm, warm, stagger=stagger)
+        print(
+            f"[V3] Warmup done in {warm_res['seconds']:.2f}s "
+            f"(peak_concurrent={warm_res['max_concurrent']}, steps={warm_res['steps']})",
+            flush=True,
+        )
 
         job_id = f"local-{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{os.getpid()}"
         row: dict = dict(
             protocol_version="v3",
             job_id=job_id,
-            device=device_info(),
+            device=device_info(cached_dev),
             source_sha256=src_hash,
             unit=a.unit,
             mode=a.mode,
@@ -166,6 +306,14 @@ def main() -> None:
             stride=a.stride,
             age=age,
             quick=a.quick,
+            check=a.check,
+            filler_seed_supplied=(a.filler_seed is not None),
+            memory_policy=memory_policy,
+            gpu_numa_node=gpu_numa_node,
+            numa_bind=a.numa_bind,
+            warm_requests=len(warm),
+            warm_peak_concurrent=warm_res["max_concurrent"],
+            warm_seconds=warm_res["seconds"],
             split_handoff=a.split_handoff,
             requests=len(sessions),
             rate_hz=a.rate,

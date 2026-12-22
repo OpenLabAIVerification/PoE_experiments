@@ -54,7 +54,9 @@ def _generated():
         cases = dict(
             co_first=tile_ext.sources(),
             co_more=resume_ext.sources(),
-            pp_first=direct.sources("tail", 2),
+            # Use CTA 0 ("linear") rather than CTA 131 ("tail") so an already-resident
+            # 1-SM responder wait kernel cannot starve the sole pause-flag relay cluster.
+            pp_first=direct.sources("linear", 2),
             pp_more=pp_resume_ext.sources(),
         )
         for key, files in cases.items():

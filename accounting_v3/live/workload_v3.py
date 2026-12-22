@@ -200,7 +200,7 @@ def run(
     ]
     outputs = [[] for _ in sessions]
     issued, last = {}, {}
-    ttft, intervals, latency = [], [], []
+    ttft, intervals, latency, step_ms = [], [], [], []
     issued_at = active = finished = load = peak = step = 0
     sizes = Counter()
     limit = sum(s.output + 16 for s in sessions)
@@ -227,8 +227,10 @@ def run(
         peak = max(active, peak)
         sizes[active] += 1
         step += 1
+        t_step0 = time.perf_counter_ns()
         result = engine.step()
         now = time.perf_counter_ns()
+        step_ms.append((now - t_step0) / 1e6)
         for item in result:
             q = int(item.request_id)
             new = item.outputs[0].token_ids
@@ -268,6 +270,12 @@ def run(
         output_hashes=[blake3.blake3(np.asarray(row, "<i4").tobytes()).hexdigest() for row in outputs],
         outputs_digest=blake3.blake3(np.asarray([x for row in outputs for x in row], dtype="<i4").tobytes()).hexdigest(),
         first_token_ms=quantiles(ttft), token_gap_ms=quantiles(intervals), request_latency_ms=quantiles(latency),
+        step_ms=quantiles(step_ms),
+        step_ms_max=float(max(step_ms)) if step_ms else 0.0,
+        step_ms_top5=[
+            [int(idx + 1), round(float(val), 3)]
+            for idx, val in sorted(enumerate(step_ms), key=lambda kv: -kv[1])[:5]
+        ],
     )
     if return_tokens:
         res["outputs"] = outputs

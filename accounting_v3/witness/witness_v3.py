@@ -17,6 +17,7 @@ Control channel (ctl socketpair, setup/lifecycle only):
 """
 from __future__ import annotations
 
+import gc
 import json
 import math
 import os
@@ -32,6 +33,9 @@ import time
 from pathlib import Path
 from typing import List, Optional, Sequence, Tuple
 
+import blake3
+
+from accounting_v3.core import crypto_v3 as c3
 from accounting_v3.verifier import layout_v3 as lay3
 from accounting_v3.verifier import log_v3 as log3
 
@@ -114,7 +118,8 @@ def worker(
         return 2
 
     start_ns = time.monotonic_ns()
-    entries: List[log3.LogMessage] = []
+    last_ts_ns = start_ns
+    entry_count = 0
     open_cid: Optional[int] = None
     open_deadline: Optional[int] = None
     next_cid = 1
@@ -123,18 +128,23 @@ def worker(
     buf = bytearray()
 
     log_path = Path(path)
-    with log_path.open("xb") as f:
-        def append_msg(msg: log3.LogMessage) -> None:
-            kind, payload = log3._pack_message(msg)
+    gc_was_enabled = gc.isenabled()
+    with log_path.open("x+b") as f:
+        def append_raw(kind: int, ts_ns: int, payload: bytes) -> None:
+            nonlocal last_ts_ns, entry_count
             f.write(REC_HDR.pack(kind, len(payload)))
             f.write(payload)
-            entries.append(msg)
+            last_ts_ns = ts_ns
+            entry_count += 1
 
         f.write(HDR_LOG.pack(LOG_MAGIC, setup_hash, start_ns))
-        append_msg(log3.GenesisMsg(start_ns, lam0, setup_hash))
+        append_raw(log3.KIND_GENESIS, start_ns, struct.pack("<Q", start_ns) + lam0 + setup_hash)
 
         next_at = start_ns + (start_delay_ns if start_delay_ns > 0 else next_gap())
 
+        # Suspend cyclic GC during timed observation & drain; restore unconditionally on exit.
+        # Combined with O(1) streaming storage (no retained entries list), this eliminates witness GC pauses.
+        gc.disable()
         try:
             while not stop or open_cid is not None:
                 now = time.monotonic_ns()
@@ -149,8 +159,8 @@ def worker(
                     cid = next_cid
                     next_cid += 1
                     nonce = secrets.token_bytes(32)
-                    issue_ts = max(entries[-1].ts_ns, time.monotonic_ns())
-                    append_msg(log3.NonceMsg(issue_ts, cid, nonce))
+                    issue_ts = max(last_ts_ns, time.monotonic_ns())
+                    append_raw(log3.KIND_NONCE, issue_ts, struct.pack("<QQ", issue_ts, cid) + nonce)
                     sock.sendall(b"N" + F_NONCE.pack(cid, nonce))
                     open_cid = cid
                     open_deadline = (issue_ts + reply_timeout_ns) if reply_timeout_ns is not None else None
@@ -170,7 +180,7 @@ def worker(
                     continue
 
                 chunk = sock.recv(65536)
-                recv_ts = max(entries[-1].ts_ns, time.monotonic_ns())
+                recv_ts = max(last_ts_ns, time.monotonic_ns())
                 if open_cid is not None and open_deadline is not None and recv_ts >= open_deadline:
                     status = 3
                     break
@@ -200,12 +210,12 @@ def worker(
                         if stop:
                             raise ValueError("late announce frame after end marker")
                         t, s_t = fmt.unpack(raw)
-                        append_msg(log3.AnnounceMsg(recv_ts, t, s_t))
+                        append_raw(log3.KIND_ANNOUNCE, recv_ts, struct.pack("<QI", recv_ts, t) + s_t)
                     elif tag == b"C":
                         if stop:
                             raise ValueError("late commit frame after end marker")
                         t, lam_t, n_t, m_t, r_t = fmt.unpack(raw)
-                        append_msg(log3.CommitMsg(recv_ts, t, lam_t, n_t, m_t, r_t))
+                        append_raw(log3.KIND_COMMIT, recv_ts, struct.pack("<QII", recv_ts, t, n_t) + lam_t + m_t + r_t)
                     elif tag == b"R":
                         cid, T, l_v, r_done, i_done, resp = fmt.unpack(raw)
                         if open_cid is None or cid != open_cid:
@@ -214,7 +224,11 @@ def worker(
                             status = 3
                             timed_out = True
                             break
-                        append_msg(log3.ReplyMsg(recv_ts, cid, T, l_v, r_done, i_done, resp))
+                        append_raw(
+                            log3.KIND_REPLY,
+                            recv_ts,
+                            struct.pack("<QQQiii", recv_ts, cid, T, l_v, r_done, i_done) + resp,
+                        )
                         open_cid = None
                         open_deadline = None
                         # Memoryless skip-while-busy: draw fresh exponential wait after reply
@@ -225,10 +239,27 @@ def worker(
                 raise ValueError("truncated trailing witness frame")
         except (ValueError, ConnectionError, EOFError, OSError):
             status = 2
+        finally:
+            if gc_was_enabled:
+                gc.enable()
 
-        end_ns = max(entries[-1].ts_ns if entries else start_ns, time.monotonic_ns())
-        receipt = log3.seal_log(setup_hash, entries, start_ns, end_ns)
-        f.write(TRAILER_FMT.pack(TRAILER_KIND, end_ns, len(entries), receipt))
+        end_ns = max(last_ts_ns, time.monotonic_ns())
+        # Stream-seal exact canonical receipt directly from written log (O(1) RAM; identical to log3.seal_log)
+        f.flush()
+        f.seek(HDR_LOG.size)
+        cur = blake3.blake3(c3.DOM_LOG_LINE + setup_hash + struct.pack("<QQ", start_ns, end_ns)).digest()
+        for seq in range(entry_count):
+            hdr = f.read(REC_HDR.size)
+            if len(hdr) != REC_HDR.size:
+                raise RuntimeError("witness log truncated during streaming seal")
+            kind, plen = REC_HDR.unpack(hdr)
+            payload = f.read(plen)
+            if len(payload) != plen:
+                raise RuntimeError("witness log payload truncated during streaming seal")
+            cur = blake3.blake3(c3.DOM_LOG_LINE + cur + struct.pack("<QI", seq, kind) + payload).digest()
+        receipt = cur
+        f.seek(0, os.SEEK_END)
+        f.write(TRAILER_FMT.pack(TRAILER_KIND, end_ns, entry_count, receipt))
         f.flush()
 
     if status == 0:
