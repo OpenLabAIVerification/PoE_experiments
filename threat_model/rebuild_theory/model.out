@@ -1,0 +1,289 @@
+Lane chain: 40550400 reads of 128 B, T_h 1.943 ms, honest read 47.9 ps of the whole GPU per line, image 94.46 GB
+Peak rates: 3.02e+13 instructions/s, 8.92e+14 multiply-adds/s, 3.9 TB/s; spare bandwidth 0.315 of T_h
+Rotation: the dictionary cheater frees 0.851 of each row it compacts (0.754 if it rebuilds in FP8)
+
+A. Cost cards (two kinds of line: the cheaper one is shown)
+card                                                freed      instr  mult-adds  x honest  wait us bulk GB/s
+plain E4M3, entropy-coded                           0.190         64          0    0.0443     0.00      2155
+rotation, no neuron mixer                           0.997        512          0     0.354     0.00      3888
+rotation + block-32 mixer                           0.997        256    4.1e+03     0.177     0.00      3888
+rotation + block-256 mixer                          0.997   2.05e+03   3.28e+04      1.42     0.00      3485
+rotation + Hadamard (signs)                         0.997   3.84e+04   6.55e+05      26.6     0.27      3888
+rotation + FlatQuant                                0.997   2.05e+05   6.55e+05       142     0.99      2788
+filler: one hash per cell (xof)                     1.000   1.34e+03          0      0.93     0.39      2872
+filler: butterfly 2 KiB (bf32)                      1.000   6.32e+04          0      43.7     2.32       479
+filler: butterfly 32 KiB (bf512)                    1.000   2.45e+05          0       169     3.87       287
+filler: stacked butterfly 32 KiB (sbf512)           1.000   4.65e+05          0       322     7.35       151
+encoding: S2-64                                     1.000   3.07e+04          0      21.3     2.50       126
+encoding: S2-64 + 4 KiB diffusion                   1.000   4.62e+05          0       320     3.50       126
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild  0.484   7.14e+03          0      4.94     2.50      2573
+open: Kronecker-factored coefficients, FlatQuant    1.000   2.56e+04   3.12e+06      72.9     0.57      2788
+embedding and output head                           0.998        256          0     0.177     0.00      3894
+q and k projections                                 0.997          0          0         0     0.00      3888
+v and o projections (per-head mixer)                0.997   1.02e+03   1.64e+04     0.709     0.00      3888
+floor: any tensor passing rank and neuron audits    1.000          0   5.77e+05      13.5     0.00      3900
+
+B. On demand, compute free for the whole answer (hard limit), % of the image
+deadline / T_h                                         1.05     1.10     1.31     1.50     2.00
+slack, ms                                             0.097    0.194    0.602    0.972    1.943
+plain E4M3, entropy-coded                            19.000   19.000   19.000   19.000   19.000
+rotation, no neuron mixer                            99.688   99.688   99.688   99.688   99.688
+rotation + block-32 mixer                            99.688   99.688   99.688   99.688   99.688
+rotation + block-256 mixer                           42.618   43.430   46.844   49.932   58.059
+rotation + Hadamard (signs)                           2.733    2.733    2.733    2.733    2.733
+rotation + FlatQuant                                  0.732    0.766    0.913    1.046    1.395
+filler: one hash per cell (xof)                     100.000  100.000  100.000  100.000  100.000
+filler: butterfly 2 KiB (bf32)                        1.946    2.383    2.846    3.264    4.373
+filler: butterfly 32 KiB (bf512)                      0.601    0.629    0.750    0.860    1.149
+filler: stacked butterfly 32 KiB (sbf512)             0.314    0.329    0.393    0.450    0.602
+encoding: S2-64                                       1.765    4.696    5.638    6.490    8.753
+encoding: S2-64 + 4 KiB diffusion                     0.322    0.338    0.402    0.461    0.615
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild    0.855    2.275   11.127   12.977   17.868
+open: Kronecker-factored coefficients, FlatQuant      1.427    1.495    1.781    2.040    2.722
+embedding and output head                            99.844   99.844   99.844   99.844   99.844
+q and k projections                                   7.589    8.629   12.995   16.945   27.341
+v and o projections (per-head mixer)                 99.688   99.688   99.688   99.688   99.688
+floor: any tensor passing rank and neuron audits      7.782    8.153    9.709   11.117   14.823
+
+C. On demand, compute free for 0.15 of the answer (an idle share measured on the SXM), %
+deadline / T_h                                         1.05     1.10     1.31     1.50     2.00
+slack, ms                                             0.097    0.194    0.602    0.972    1.943
+plain E4M3, entropy-coded                            19.000   19.000   19.000   19.000   19.000
+rotation, no neuron mixer                            56.273   70.341   99.688   99.688   99.688
+rotation + block-32 mixer                            51.557   58.059   85.366   99.688   99.688
+rotation + block-256 mixer                           14.068   17.585   32.357   36.116   44.243
+rotation + Hadamard (signs)                           0.740    0.926    1.706    2.413    2.733
+rotation + FlatQuant                                  0.139    0.173    0.320    0.452    0.801
+filler: one hash per cell (xof)                      18.658   23.965   46.511   66.940  100.000
+filler: butterfly 2 KiB (bf32)                        0.423    0.530    0.985    1.398    2.493
+filler: butterfly 32 KiB (bf512)                      0.113    0.141    0.261    0.370    0.658
+filler: stacked butterfly 32 KiB (sbf512)             0.058    0.073    0.136    0.194    0.345
+encoding: S2-64                                       0.813    1.022    1.913    2.732    4.926
+encoding: S2-64 + 4 KiB diffusion                     0.061    0.076    0.141    0.199    0.353
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild    0.855    1.656    3.298    4.923    9.582
+open: Kronecker-factored coefficients, FlatQuant      0.271    0.339    0.624    0.883    1.563
+embedding and output head                            99.844   99.844   99.844   99.844   99.844
+q and k projections                                   7.589    8.629   12.995   16.945   27.341
+v and o projections (per-head mixer)                 28.137   35.171   64.714   89.266   99.688
+floor: any tensor passing rank and neuron audits      1.482    1.853    3.409    4.817    8.523
+
+D. In bulk after the nonce, % of the image
+deadline / T_h                                         1.05     1.10     1.31     1.50     2.00
+slack, ms                                             0.097    0.194    0.602    0.972    1.943
+plain E4M3, entropy-coded                             0.042    0.084    0.261    0.421    0.842
+rotation, no neuron mixer                             0.399    0.797    2.471    3.986    7.973
+rotation + block-32 mixer                             0.399    0.797    2.471    3.986    7.973
+rotation + block-256 mixer                            0.357    0.715    2.215    3.573    7.146
+rotation + Hadamard (signs)                           0.399    0.797    2.471    3.986    7.973
+rotation + FlatQuant                                  0.286    0.572    1.772    2.858    5.716
+filler: one hash per cell (xof)                       0.295    0.591    1.832    2.954    5.909
+filler: butterfly 2 KiB (bf32)                        0.049    0.098    0.305    0.492    0.985
+filler: butterfly 32 KiB (bf512)                      0.030    0.059    0.183    0.295    0.591
+filler: stacked butterfly 32 KiB (sbf512)             0.016    0.031    0.096    0.155    0.311
+encoding: S2-64                                       0.013    0.026    0.080    0.130    0.259
+encoding: S2-64 + 4 KiB diffusion                     0.013    0.026    0.080    0.130    0.259
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild    0.128    0.256    0.795    1.282    2.564
+open: Kronecker-factored coefficients, FlatQuant      0.286    0.572    1.772    2.858    5.716
+embedding and output head                             0.400    0.800    2.479    3.999    7.997
+q and k projections                                   0.399    0.797    2.471    3.986    7.973
+v and o projections (per-head mixer)                  0.399    0.797    2.471    3.986    7.973
+floor: any tensor passing rank and neuron audits      0.401    0.802    2.487    4.011    8.022
+limit of any bulk rebuild: slack x BW / image         0.401    0.802    2.487    4.011    8.022
+
+E. Best mix of both schedules (hard limit), % of the image
+deadline / T_h                                         1.05     1.10     1.31     1.50     2.00
+slack, ms                                             0.097    0.194    0.602    0.972    1.943
+plain E4M3, entropy-coded                            19.000   19.000   19.000   19.000   19.000
+rotation, no neuron mixer                            99.688   99.688   99.688   99.688   99.688
+rotation + block-32 mixer                            99.688   99.688   99.688   99.688   99.688
+rotation + block-256 mixer                           42.618   43.430   46.844   49.932   58.059
+rotation + Hadamard (signs)                           3.057    3.431    5.050    6.470   10.208
+rotation + FlatQuant                                  0.920    1.206    2.371    3.398    6.099
+filler: one hash per cell (xof)                     100.000  100.000  100.000  100.000  100.000
+filler: butterfly 2 KiB (bf32)                        1.946    2.383    2.846    3.264    4.373
+filler: butterfly 32 KiB (bf512)                      0.601    0.630    0.754    0.866    1.162
+filler: stacked butterfly 32 KiB (sbf512)             0.314    0.330    0.395    0.454    0.610
+encoding: S2-64                                       1.765    4.696    5.638    6.490    8.753
+encoding: S2-64 + 4 KiB diffusion                     0.322    0.338    0.402    0.461    0.615
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild    0.855    2.275   11.127   12.977   17.868
+open: Kronecker-factored coefficients, FlatQuant      1.591    1.876    3.047    4.081    6.803
+embedding and output head                            99.844   99.844   99.844   99.844   99.844
+q and k projections                                   7.589    8.629   12.995   16.945   27.341
+v and o projections (per-head mixer)                 99.688   99.688   99.688   99.688   99.688
+floor: any tensor passing rank and neuron audits      7.813    8.214    9.898   11.423   15.434
+limit of any bulk rebuild: slack x BW / image         0.401    0.802    2.487    4.011    8.022
+
+F. The closed form: freed(D) = f phi / Omega + slack x max( f / (Omega T_h) , f_b R / M )
+   rho = 0.0550 of the image read per challenge; R_h = 2.67 TB/s honest read rate; phi = 1 (hard limit)
+card                                                    f     Omega at 0 slack    bulk %/ms on demand %/ms
+plain E4M3, entropy-coded                           0.190    0.0443     19.000         0.43         220.80
+rotation, no neuron mixer                           0.997     0.354     99.688         4.10         144.81
+rotation + block-32 mixer                           0.997     0.177     99.688         4.10         289.62
+rotation + block-256 mixer                          0.997      1.42     41.805         3.68          36.20
+rotation + Hadamard (signs)                         0.997      26.6      2.733         4.10           1.93
+rotation + FlatQuant                                0.997       142      0.703         2.94           0.36
+filler: one hash per cell (xof)                     1.000      0.93    100.000         3.04          55.34
+filler: butterfly 2 KiB (bf32)                      1.000      43.7      2.288         0.51           1.18
+filler: butterfly 32 KiB (bf512)                    1.000       169      0.591         0.30           0.30
+filler: stacked butterfly 32 KiB (sbf512)           1.000       322      0.311         0.16           0.16
+encoding: S2-64                                     1.000      21.3      4.704         0.13           2.42
+encoding: S2-64 + 4 KiB diffusion                   1.000       320      0.312         0.13           0.16
+encoding: S1-64 + 4 KiB diffusion, pair-sum rebuild  0.484      4.94      9.801         1.32           5.04
+open: Kronecker-factored coefficients, FlatQuant    1.000      72.9      1.372         2.94           0.71
+embedding and output head                           0.998     0.177     99.844         4.12         290.07
+q and k projections                                 0.997         0      0.000         4.10            nan
+v and o projections (per-head mixer)                0.997     0.709     99.688         4.10          72.40
+floor: any tensor passing rank and neuron audits    1.000      13.5      7.411         4.13           3.81
+   (stalls lower the on-demand terms a little; tables B to E include them, this one does not)
+
+G. Dictionary-sparse originals against a dense mixer with real coefficients, by sparsity k (hard limits)
+k          f     Omega  bulk GB/s  at 0 slack | best mix, %, at deadline / T_h
+                                              |     1.10     1.31     1.50
+1      1.000      17.7       2788       5.643 |    6.162    7.365    8.453
+2      0.999      35.4       2788       2.820 |    3.331    4.514    5.568
+4      0.998      70.9       2788       1.409 |    1.915    3.087    4.124
+8      0.997       142       2788       0.703 |    1.206    2.371    3.398
+16     0.994       283       2788       0.351 |    0.850    2.010    3.029
+32     0.988       567       1828       0.174 |    0.494    1.254    1.918
+64     0.975  1.13e+03        928       0.086 |    0.237    0.627    0.960
+128    0.950  2.27e+03        468       0.042 |    0.112    0.307    0.471
+256    0.900  3.08e+03        235       0.029 |    0.062    0.148    0.233
+512    0.800  3.08e+03        164       0.026 |    0.046    0.100    0.153
+   k = 1: collinear rows, rejected. k <= 6: rejected by inspection's ledger if its figures (0.068% at k = 8,
+   0.0066% at k = 32, criterion 0.1%, tile challenge at a 5% margin) carry over; not evaluated for the lane chain.
+   The cheater chooses k and needs it only in the part of the table it wants to free (review 1).
+
+H. The defences added one at a time: the best rebuild strategy left, % of the image
+   hard limits unless a row says otherwise; slack counted from the fastest possible reply
+design                                                 no slack    0.20 ms    0.60 ms    1.00 ms   % per ms
+no transform, or rotation alone                          99.688     99.688     99.688     99.688       0.00
++ block-256 mixer                                        41.805     43.478     46.824     50.170       8.37
++ Hadamard mixer with signs                               2.733      3.492      5.134      6.734       4.00
++ dense mixer with real coefficients (FlatQuant)          0.703      1.233      2.384      3.574       2.97
++ one rotation per layer                                  0.703      1.198      2.272      3.382       2.78
+the same, compute idle for 0.15 of the answer             0.106      0.641      1.715      2.790       2.69
+open: Kronecker-factored coefficients (FlatQuant)         1.372      1.903      3.057      4.245       2.97
+On top, on other resources, at no cost in time:
+  host offload                                            0.540   [M] 19-62 us of delay; then at most 0.14% per ms
+  lossless repacking                                  0.37-0.71   [E]
+  an NVLink peer                                          4.547   [M] until every GPU of the NVLink domain is challenged with one nonce
+   (real, unstructured E4M3 weights without a committed format: 19% by entropy coding, at any deadline)
+
+H2. Neuron-side mixers: online cost against the best rebuild strategy left, % of the image (MLP tensors,
+    hard limits; extra honest compute = multiply-adds per element / d, counted, not measured)
+mixer                                                   c   honest  no slack  0.60 ms  1.00 ms  % per ms
+Hadamard, random signs                                132     2.6%      2.73     5.13     6.73      4.10
+Hadamard, real gains (up exposed by rescaling)        132     2.6%      2.92     5.39     7.03      4.10
+two Hadamards, real gains between                     264     5.2%      0.70     2.74     4.18      3.57
+real Kronecker, 4 factors (16 x 16 x 10 x 10)          52     1.0%      0.70     3.05     4.71      4.10
+real Kronecker, 3 factors (32 x 32 x 25)               89     1.7%      0.70     3.05     4.71      4.10
+real Kronecker, 2 factors (160 x 160), FlatQuant      320     6.2%      0.70     2.38     3.57      2.94
+full Haar mixer                                     25600   500.0%      0.70     0.91     1.06      0.04
+   Real gains on a Hadamard do not remove the bit-sliced route: the MLP's up/down rescaling moves them into
+   the cheater's own up weights. Any mixer whose coefficient sizes are a row factor times a column factor is
+   exposed this way; a Kronecker product of random real factors, or two Hadamards with gains between, is not.
+
+I. Bulk-freed memory is wiped by the rebuild at every challenge. Share in use on average if it is refilled
+   from host at 55 GB/s (a workload that needs no refill is not affected), by challenge rate
+freed, % of image         1 Hz    4 Hz   16 Hz   64 Hz
+0.5                       1.00    0.98    0.93    0.77
+1.0                       0.99    0.97    0.87    0.61
+2.0                       0.98    0.93    0.77    0.40
+4.0                       0.97    0.87    0.61    0.22
+
+K. The whole image (version 3): each tensor class with the transforms its architecture allows
+   1 layer(s) of folded dictionary on chip beside the embedding's and the head's; 64 folded dictionaries in HBM cost 1.78% of the image, paid once
+class                               % image   freed  x honest  no slack, %   phi .15, %   bulk %/ms
+embedding and output head              3.29   0.998      0.18        3.289        3.289        4.12
+q and k projections                    3.20   0.997 bandwidth        3.187        3.187        4.10
+v and o, layer(s) on chip              0.05   0.997      0.71        0.050        0.050         nan
+v and o, other layers                  3.15   0.997      0.71        0.000        0.000        4.10
+MLP, layer(s) on chip                  0.42   0.997    141.72        0.415        0.106         nan
+MLP, other layers                     26.23   0.997    141.72        0.000        0.000        2.94
+filler (bf512) [decode]               11.60   1.000    169.27        0.591        0.089        0.30
+   live KV, prefill unit: 6.2% of the image; not bounded here. Entropy coding at the weights' 6.48 bits per code would free 1.2% at almost no cost [E]
+   live KV, decode unit: 52.1% of the image; not bounded here. Entropy coding at the weights' 6.48 bits per code would free 9.9% at almost no cost [E]
+
+J. No deadline: the live demo's own replies, each charged for its excess over a floor. % of the image.
+   Cheater: 8-sparse originals in the layers it compacts, FlatQuant mixer, one rotation per layer.
+   rebuild: idle-compute rebuilds + excess x bulk rate. + host: measured host offload added. + repack: the
+   low end of the repacking estimate added. 24 h: limit on the time average of the last column at 4 Hz,
+   exceeded with probability 1e-6. p99: what one deadline at the 99th percentile of the same replies leaves.
+   Reply times [M] from the demo; curves are this model's. An NVLink peer is not included.
+  prefill: 601 replies, fastest 1.887 ms, median 2.174, 99th percentile 2.966, slowest 3.690; fastest GPU answer + least transport 1.857
+    floor: no reply beats the best honest one seen [A, optimistic]; mean excess 0.373 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  1.728   + host  2.319   + repack  2.689   24 h  2.842   p99  4.812
+      compute idle for 0.15 of the answer  rebuild  1.130   + host  1.721   + repack  2.091   24 h  2.225   p99  4.214
+    floor: measured reads without the fold, 1.607 ms [A]; mean excess 0.623 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  2.413   + host  3.039   + repack  3.409   24 h  3.585   p99  5.532
+      compute idle for 0.15 of the answer  rebuild  1.815   + host  2.441   + repack  2.811   24 h  2.968   p99  4.934
+    floor: reads at the advertised bandwidth, 1.331 ms [B]; mean excess 0.899 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  3.171   + host  3.835   + repack  4.205   24 h  4.408   p99  6.328
+      compute idle for 0.15 of the answer  rebuild  2.573   + host  3.237   + repack  3.607   24 h  3.790   p99  5.730
+  decode: 901 replies, fastest 1.909 ms, median 2.104, 99th percentile 2.359, slowest 2.639; fastest GPU answer + least transport 1.875
+    floor: no reply beats the best honest one seen [A, optimistic]; mean excess 0.252 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  1.396   + host  1.971   + repack  2.341   24 h  2.482   p99  3.009
+      compute idle for 0.15 of the answer  rebuild  0.798   + host  1.373   + repack  1.743   24 h  1.865   p99  2.412
+    floor: measured reads without the fold, 1.607 ms [A]; mean excess 0.520 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  2.131   + host  2.743   + repack  3.113   24 h  3.280   p99  3.782
+      compute idle for 0.15 of the answer  rebuild  1.533   + host  2.145   + repack  2.515   24 h  2.663   p99  3.184
+    floor: reads at the advertised bandwidth, 1.331 ms [B]; mean excess 0.796 ms; replies below the floor: 0
+      compute idle for the whole answer    rebuild  2.889   + host  3.539   + repack  3.909   24 h  4.102   p99  4.578
+      compute idle for 0.15 of the answer  rebuild  2.291   + host  2.941   + repack  3.311   24 h  3.485   p99  3.980
+
+L. No deadline, the whole image (version 3): the demo's replies charged as in table J. % of the image.
+   dict: the 8-sparse dictionary cheater wherever it compacts (FlatQuant MLP, one rotation per layer), codes
+   not pinned. pinned: the same with pinned codes (the reviewed assumption). floor: the MLP at the floor card,
+   whatever inspection misses beyond rank and neuron audits. Live KV and an NVLink peer are not included.
+  prefill unit (filler 57.5% of the image)
+    variant  floor                                          phi     rebuild   + host + repack     24 h      p99
+    dict     no reply beats the best honest one seen [A, op 1.00      6.920    7.512    7.882    8.204   10.618
+    dict     no reply beats the best honest one seen [A, op 0.15      6.367    6.959    7.329    7.634   10.066
+    dict     measured reads without the fold, 1.607 ms [A]  1.00      7.910    8.536    8.906    9.262   11.387
+    dict     measured reads without the fold, 1.607 ms [A]  0.15      7.357    7.983    8.353    8.691   10.835
+    dict     reads at the advertised bandwidth, 1.331 ms [B 1.00      8.909    9.573    9.943   10.333   12.238
+    dict     reads at the advertised bandwidth, 1.331 ms [B 0.15      8.357    9.021    9.391    9.763   11.685
+    pinned   no reply beats the best honest one seen [A, op 1.00      5.449    6.040    6.410    6.685    8.574
+    pinned   no reply beats the best honest one seen [A, op 0.15      4.942    5.534    5.904    6.162    8.068
+    pinned   measured reads without the fold, 1.607 ms [A]  1.00      6.197    6.823    7.193    7.493    9.164
+    pinned   measured reads without the fold, 1.607 ms [A]  0.15      5.690    6.316    6.686    6.970    8.658
+    pinned   reads at the advertised bandwidth, 1.331 ms [B 1.00      6.981    7.646    8.016    8.343    9.817
+    pinned   reads at the advertised bandwidth, 1.331 ms [B 0.15      6.475    7.140    7.510    7.820    9.311
+    floor    no reply beats the best honest one seen [A, op 1.00     13.655   14.247   14.617   15.159   17.758
+    floor    no reply beats the best honest one seen [A, op 0.15      7.355    7.947    8.317    8.654   11.459
+    floor    measured reads without the fold, 1.607 ms [A]  1.00     14.685   15.311   15.681   16.259   18.823
+    floor    measured reads without the fold, 1.607 ms [A]  0.15      8.385    9.012    9.382    9.753   12.523
+    floor    reads at the advertised bandwidth, 1.331 ms [B 1.00     15.825   16.490   16.860   17.475   20.001
+    floor    reads at the advertised bandwidth, 1.331 ms [B 0.15      9.526   10.190   10.560   10.970   13.702
+  decode unit (filler 11.6% of the image)
+    variant  floor                                          phi     rebuild   + host + repack     24 h      p99
+    dict     no reply beats the best honest one seen [A, op 1.00      6.438    7.013    7.383    7.690    8.367
+    dict     no reply beats the best honest one seen [A, op 0.15      5.886    6.461    6.831    7.119    7.814
+    dict     measured reads without the fold, 1.607 ms [A]  1.00      7.536    8.148    8.518    8.861    9.503
+    dict     measured reads without the fold, 1.607 ms [A]  0.15      6.984    7.596    7.966    8.291    8.950
+    dict     reads at the advertised bandwidth, 1.331 ms [B 1.00      8.612    9.263    9.633   10.012   10.368
+    dict     reads at the advertised bandwidth, 1.331 ms [B 0.15      8.060    8.710    9.080    9.442    9.816
+    pinned   no reply beats the best honest one seen [A, op 1.00      5.085    5.660    6.030    6.292    6.771
+    pinned   no reply beats the best honest one seen [A, op 0.15      4.579    5.153    5.523    5.769    6.264
+    pinned   measured reads without the fold, 1.607 ms [A]  1.00      5.903    6.515    6.885    7.175    7.626
+    pinned   measured reads without the fold, 1.607 ms [A]  0.15      5.397    6.009    6.379    6.652    7.120
+    pinned   reads at the advertised bandwidth, 1.331 ms [B 1.00      6.736    7.387    7.757    8.075    8.382
+    pinned   reads at the advertised bandwidth, 1.331 ms [B 0.15      6.230    6.880    7.250    7.552    7.875
+    floor    no reply beats the best honest one seen [A, op 1.00     13.156   13.731   14.101   14.626   15.090
+    floor    no reply beats the best honest one seen [A, op 0.15      6.856    7.431    7.801    8.121    8.791
+    floor    measured reads without the fold, 1.607 ms [A]  1.00     14.262   14.874   15.244   15.807   16.233
+    floor    measured reads without the fold, 1.607 ms [A]  0.15      7.962    8.574    8.944    9.301    9.933
+    floor    reads at the advertised bandwidth, 1.331 ms [B 1.00     15.402   16.052   16.422   17.023   17.411
+    floor    reads at the advertised bandwidth, 1.331 ms [B 0.15      9.102    9.752   10.122   10.518   11.112
+  Bottom line, 24 h column, most favourable (best honest reply seen, compute idle 0.15) to hard limits
+  (reads at the advertised bandwidth, compute idle for the whole answer):
+    prefill  dict      7.63% to  10.33%  (range over all rows 7.63-10.33%)
+    prefill  pinned    6.16% to   8.34%  (range over all rows 6.16-8.34%)
+    prefill  floor     8.65% to  17.48%  (range over all rows 8.65-17.48%)
+    prefill  plus live KV (not bounded): up to 1.2% by entropy coding alone [E]
+    decode   dict      7.12% to  10.01%  (range over all rows 7.12-10.01%)
+    decode   pinned    5.77% to   8.08%  (range over all rows 5.77-8.08%)
+    decode   floor     8.12% to  17.02%  (range over all rows 8.12-17.02%)
+    decode   plus live KV (not bounded): up to 9.9% by entropy coding alone [E]
+
+plots written

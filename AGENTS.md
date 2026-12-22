@@ -49,6 +49,8 @@ python incompressible_encodings/synthesis/cost_model.py --print
 python incompressible_encodings/nvl_constants/tables.py
 python incompressible_encodings/demo/decoder/tables.py
 python incompressible_encodings/demo/vllm/tables.py
+python threat_model/sketches.py
+python threat_model/rebuild_theory/model.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms
 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python commitment/declared_table/pipeline.py test
 ```
@@ -63,6 +65,7 @@ rows. GPU commands are in each study's README ("Running it").
 | `challenges/` | timed memory challenges: read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving, network round trips (`network_rtt/`) |
 | `accounting_protocol/` | an accounting protocol for all of a serving GPU's memory, emulated on one H100 NVL |
 | `incompressible_encodings/` | encodings of weights and KV that a cheater can't keep compressed: the cost model, the H100 NVL constants it needs, the KV referees' reports, an S2-64 decoder and its vLLM integration, the 7 Dec record |
+| `threat_model/` | the analysis across the studies: attack surfaces on the weights and their sizes, and the rebuild theory (`rebuild_theory/`); arithmetic only |
 | `common/` | modules used by more than one study; `corpus/` the prompt text |
 
 ## Knowledge base
