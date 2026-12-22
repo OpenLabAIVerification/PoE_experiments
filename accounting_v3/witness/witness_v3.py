@@ -2,17 +2,23 @@
 
 Wire framing (1-byte tag + fixed little-endian binary payload, zero JSON on wire, no variant selector):
   prover -> witness:
-    b'G' + 64 B: lam0(32B) || setup_hash(32B)
     b'S' + 36 B: t(u32) || s_t(32B)
     b'C' + 104 B: t(u32) || lam_t(32B) || n_t(u32) || m_t(32B) || r_t(32B)
     b'R' + 56 B: cid(u32) || T(u64) || l(i32) || r_done(i32) || i_done(i32) || response_root(32B)
-    b'X' + 0 B: close & seal session log
+    b'E' + 0 B: ordered end-of-observation marker (sent under responder mutex; drains any racing reply)
   witness -> prover:
     b'N' + 36 B: cid(u32) || nonce(32B)
+
+Control channel (ctl socketpair, setup/lifecycle only):
+  prover -> witness: lam0(32B) || setup_hash(32B)
+  witness -> prover: b'Y' (ready barrier)
+  prover -> witness: b'G' (open observation window [start_ns, end_ns] & log genesis)
+  witness -> prover: receipt(32B) (after ordered b'E' + drain + seal + witness.receipt write)
 """
 from __future__ import annotations
 
 import json
+import math
 import os
 import queue
 import secrets
@@ -31,17 +37,17 @@ from accounting_v3.verifier import log_v3 as log3
 
 NS = 10**9
 NEVER = 10**18
-CLOSE = b"X"
+END_OBS = b"E"
+DEFAULT_REPLY_TIMEOUT_NS = 30 * NS
 
 # Exact SPEC §4.3 wire structs
-F_GENESIS = struct.Struct("<32s32s")           # 64 B
+F_GENESIS = struct.Struct("<32s32s")           # 64 B (over ctl handshake)
 F_ANNOUNCE = struct.Struct("<I32s")            # 36 B
 F_COMMIT = struct.Struct("<I32sI32s32s")       # 104 B
 F_NONCE = struct.Struct("<I32s")               # 36 B
 F_REPLY = struct.Struct("<IQiii32s")           # 56 B
 
 INBOUND_FRAMES = {
-    b"G": F_GENESIS,
     b"S": F_ANNOUNCE,
     b"C": F_COMMIT,
     b"R": F_REPLY,
@@ -70,14 +76,25 @@ def _recv_exact(sock: socket.socket, n: int) -> bytes:
 
 def worker(
     sock: socket.socket,
+    ctl: socket.socket,
     path: str | Path,
     *,
     rate_hz: float = 1.0,
-    reply_timeout_ns: Optional[int] = None,
+    reply_timeout_ns: Optional[int] = DEFAULT_REPLY_TIMEOUT_NS,
     gaps_ns: Optional[Sequence[int]] = None,
     start_delay_ns: int = 0,
 ) -> int:
-    """Stateless V3 witness event loop (separate process, no GPU, framing checks only)."""
+    """Stateless V3 witness event loop (separate process, no GPU, framing & timeout checks only).
+
+    Round 08 lifecycle & timing semantics:
+      - Readiness handshake over ctl: recv(lam0 || setup_hash) -> send(b'Y') -> recv(b'G').
+      - Skip-while-busy Poisson opportunities (memorylessly draws a fresh Exp(rate_hz) wait after each reply;
+        no backlog queueing) with explicit [start_ns, end_ns] bounds for B_k.
+      - Absolute pending-reply expiry (cannot be starved by incoming S/C frames).
+      - Ordered b'E' end-of-observation marker stops new nonces and drains any racing in-flight reply before sealing.
+    """
+    if gaps_ns is None and (not math.isfinite(rate_hz) or rate_hz <= 0):
+        return 2
     rng = secrets.SystemRandom()
     delays = iter(gaps_ns) if gaps_ns is not None else None
 
@@ -86,51 +103,49 @@ def worker(
             return next(delays, NEVER)
         return max(1, round(rng.expovariate(rate_hz) * NS))
 
+    # Readiness barrier before opening timed observation window
+    try:
+        lam0, setup_hash = F_GENESIS.unpack(_recv_exact(ctl, F_GENESIS.size))
+        ctl.sendall(b"Y")
+        go = _recv_exact(ctl, 1)
+        if go != b"G":
+            raise ValueError(f"expected go byte b'G', got {go!r}")
+    except Exception:
+        return 2
+
     start_ns = time.monotonic_ns()
     entries: List[log3.LogMessage] = []
-    setup_hash: Optional[bytes] = None
     open_cid: Optional[int] = None
     open_deadline: Optional[int] = None
     next_cid = 1
+    stop = False
     status = 0
+    buf = bytearray()
 
-    with open(path, "xb") as f:
+    log_path = Path(path)
+    with log_path.open("xb") as f:
         def append_msg(msg: log3.LogMessage) -> None:
             kind, payload = log3._pack_message(msg)
             f.write(REC_HDR.pack(kind, len(payload)))
             f.write(payload)
             entries.append(msg)
 
-        # Wait for genesis first (bounded framing check)
-        try:
-            k = sock.recv(1)
-            if k != b"G":
-                raise ValueError(f"expected genesis frame b'G', got {k!r}")
-            raw_g = _recv_exact(sock, F_GENESIS.size)
-            ts = max(start_ns, time.monotonic_ns())
-            lam0, setup_hash = F_GENESIS.unpack(raw_g)
-            f.write(HDR_LOG.pack(LOG_MAGIC, setup_hash, start_ns))
-            append_msg(log3.GenesisMsg(ts, lam0, setup_hash))
-        except Exception:
-            return 2
+        f.write(HDR_LOG.pack(LOG_MAGIC, setup_hash, start_ns))
+        append_msg(log3.GenesisMsg(start_ns, lam0, setup_hash))
 
-        next_at = time.monotonic_ns() + (start_delay_ns if start_delay_ns > 0 else next_gap())
-        due_count = 0
+        next_at = start_ns + (start_delay_ns if start_delay_ns > 0 else next_gap())
 
         try:
-            while True:
+            while not stop or open_cid is not None:
                 now = time.monotonic_ns()
-                if open_cid is not None and open_deadline is not None and now > open_deadline:
-                    # Hard reply timeout reached -> fail open challenge and stop issuing?
-                    # Keep stateless: record nothing bogus; leave open challenge unanswered so verifier rejects.
-                    open_deadline = None
 
-                while next_at <= now:
-                    due_count += 1
-                    next_at += next_gap()
+                # Enforce absolute pending-reply timeout (never starved by S/C traffic)
+                if open_cid is not None and open_deadline is not None and now >= open_deadline:
+                    status = 3
+                    break
 
-                if open_cid is None and due_count > 0:
-                    due_count -= 1
+                # Issue at most one open nonce when due (skip opportunities while busy; no backlog)
+                if not stop and open_cid is None and now >= next_at:
                     cid = next_cid
                     next_cid += 1
                     nonce = secrets.token_bytes(32)
@@ -141,40 +156,80 @@ def worker(
                     open_deadline = (issue_ts + reply_timeout_ns) if reply_timeout_ns is not None else None
                     continue
 
-                wake = next_at if open_deadline is None else min(next_at, open_deadline + 1)
+                if open_cid is not None:
+                    wake = open_deadline if open_deadline is not None else (now + NS)
+                elif stop:
+                    wake = now + NS
+                else:
+                    wake = next_at
                 wait_s = max(0.0, min(0.05, (wake - now) / NS))
-                if not select.select([sock], [], [], wait_s)[0]:
+                ready = select.select([sock, ctl], [], [], wait_s)[0]
+                if ctl in ready:
+                    raise ConnectionError("aborted by worker over control channel")
+                if sock not in ready:
                     continue
 
-                k = sock.recv(1)
-                if k in (b"", CLOSE):
+                chunk = sock.recv(65536)
+                recv_ts = max(entries[-1].ts_ns, time.monotonic_ns())
+                if not chunk:
+                    if not stop or open_cid is not None:
+                        raise EOFError("worker disconnected before ordered end/drain")
                     break
-                fmt = INBOUND_FRAMES.get(k)
-                if fmt is None:
-                    raise ValueError(f"unknown inbound frame {k!r}")
-                raw = _recv_exact(sock, fmt.size)
-                ts = max(entries[-1].ts_ns, time.monotonic_ns())
-                if k == b"G":
-                    raise ValueError("duplicate genesis")
-                elif k == b"S":
-                    t, s_t = F_ANNOUNCE.unpack(raw)
-                    append_msg(log3.AnnounceMsg(ts, t, s_t))
-                elif k == b"C":
-                    t, lam_t, n_t, m_t, r_t = F_COMMIT.unpack(raw)
-                    append_msg(log3.CommitMsg(ts, t, lam_t, n_t, m_t, r_t))
-                elif k == b"R":
-                    cid, T, l_v, r_done, i_done, resp = F_REPLY.unpack(raw)
-                    append_msg(log3.ReplyMsg(ts, cid, T, l_v, r_done, i_done, resp))
-                    if open_cid == cid:
+                buf.extend(chunk)
+
+                while buf:
+                    tag = bytes(buf[:1])
+                    if tag == END_OBS:
+                        if stop:
+                            raise ValueError("duplicate end-of-observation marker")
+                        stop = True
+                        del buf[0]
+                        continue
+                    fmt = INBOUND_FRAMES.get(tag)
+                    if fmt is None:
+                        raise ValueError(f"unknown inbound frame {tag!r}")
+                    if len(buf) < 1 + fmt.size:
+                        break
+                    raw = bytes(buf[1:1 + fmt.size])
+                    del buf[:1 + fmt.size]
+                    if tag == b"S":
+                        if stop:
+                            raise ValueError("late announce frame after end marker")
+                        t, s_t = fmt.unpack(raw)
+                        append_msg(log3.AnnounceMsg(recv_ts, t, s_t))
+                    elif tag == b"C":
+                        if stop:
+                            raise ValueError("late commit frame after end marker")
+                        t, lam_t, n_t, m_t, r_t = fmt.unpack(raw)
+                        append_msg(log3.CommitMsg(recv_ts, t, lam_t, n_t, m_t, r_t))
+                    elif tag == b"R":
+                        cid, T, l_v, r_done, i_done, resp = fmt.unpack(raw)
+                        if open_cid is None or cid != open_cid:
+                            raise ValueError(f"unexpected reply cid={cid} (open={open_cid})")
+                        append_msg(log3.ReplyMsg(recv_ts, cid, T, l_v, r_done, i_done, resp))
                         open_cid = None
                         open_deadline = None
-        except (ValueError, ConnectionError, OSError):
+                        # Memoryless skip-while-busy: draw fresh exponential wait after reply
+                        next_at = recv_ts + next_gap()
+            if buf:
+                raise ValueError("truncated trailing witness frame")
+        except (ValueError, ConnectionError, EOFError, OSError):
             status = 2
 
         end_ns = max(entries[-1].ts_ns if entries else start_ns, time.monotonic_ns())
         receipt = log3.seal_log(setup_hash, entries, start_ns, end_ns)
         f.write(TRAILER_FMT.pack(TRAILER_KIND, end_ns, len(entries), receipt))
         f.flush()
+
+    receipt_path = log_path.parent / "witness.receipt"
+    receipt_path.write_bytes(receipt)
+    if status == 0:
+        try:
+            ctl.sendall(receipt)
+            # Keep socket open while worker joins its native responder
+            ctl.recv(1)
+        except OSError:
+            pass
     return status
 
 
@@ -235,7 +290,7 @@ def read_witness_log(path: str | Path, setup: lay3.SetupRecord) -> log3.WitnessL
 
 
 class WitnessLinkV3:
-    """Prover-side handle spawning an isolated stateless V3 witness process over a Unix socketpair."""
+    """Prover-side handle spawning an isolated stateless V3 witness process over Unix socketpairs."""
 
     def __init__(
         self,
@@ -244,7 +299,7 @@ class WitnessLinkV3:
         setup_hash: bytes,
         *,
         rate_hz: float = 1.0,
-        reply_timeout_ns: Optional[int] = None,
+        reply_timeout_ns: Optional[int] = DEFAULT_REPLY_TIMEOUT_NS,
         gaps_ns: Optional[Sequence[int]] = None,
         start_delay_ns: int = 0,
         reader: bool = False,
@@ -252,6 +307,8 @@ class WitnessLinkV3:
         assert len(lam0) == 32 and len(setup_hash) == 32
         self.log_path = Path(log_path)
         self.socket, child = socket.socketpair()
+        self.ctl, ctl_child = socket.socketpair()
+        self.ctl.settimeout(45.0)
         cfg = dict(
             rate_hz=rate_hz,
             reply_timeout_ns=reply_timeout_ns,
@@ -260,17 +317,39 @@ class WitnessLinkV3:
         )
         repo_root = str(Path(__file__).resolve().parent.parent.parent)
         env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONPATH": repo_root}
+        fds = (child.fileno(), ctl_child.fileno())
         self.child = subprocess.Popen(
-            [sys.executable, "-m", "accounting_v3.witness.witness_v3", str(child.fileno()), str(self.log_path), json.dumps(cfg)],
-            pass_fds=(child.fileno(),),
+            [
+                sys.executable, "-m", "accounting_v3.witness.witness_v3",
+                str(fds[0]), str(fds[1]), str(self.log_path), json.dumps(cfg),
+            ],
+            pass_fds=fds,
             env=env,
         )
         child.close()
+        ctl_child.close()
+        self.ctl.sendall(F_GENESIS.pack(lam0, setup_hash))
+        if _recv_exact(self.ctl, 1) != b"Y":
+            raise RuntimeError("V3 witness readiness handshake failed")
+        self._started = False
+        self._finished = False
+        self.receipt: Optional[bytes] = None
         self.nonces: queue.Queue[Tuple[int, bytes]] = queue.Queue()
         self._reader = threading.Thread(target=self._read_loop, daemon=True) if reader else None
         if self._reader is not None:
             self._reader.start()
-        self.socket.sendall(b"G" + F_GENESIS.pack(lam0, setup_hash))
+            self.go()
+
+    def go(self) -> None:
+        """Open the timed observation window after the responder/reader is attached."""
+        if not self._started:
+            self.ctl.sendall(b"G")
+            self._started = True
+
+    def start(self, responder) -> None:
+        """Attach native responder and open the timed observation window."""
+        responder.start(self.socket.fileno())
+        self.go()
 
     def _read_loop(self) -> None:
         try:
@@ -297,20 +376,48 @@ class WitnessLinkV3:
         assert len(response_root) == 32
         self.socket.sendall(b"R" + F_REPLY.pack(cid, T, l_v, r_done, i_done, response_root))
 
+    def finish(self, responder=None) -> bytes:
+        """Send ordered b'E' (via responder mutex if native), drain racing reply, and receive 32 B receipt."""
+        if self._finished:
+            assert self.receipt is not None
+            return self.receipt
+        if responder is not None:
+            responder.finish()
+        else:
+            self.socket.sendall(END_OBS)
+        receipt = _recv_exact(self.ctl, 32)
+        if responder is not None:
+            responder.check()
+        self.receipt = receipt
+        self._finished = True
+        return receipt
+
     def close(self, timeout: float = 15.0) -> None:
         try:
-            self.socket.sendall(CLOSE)
-        except OSError:
-            pass
+            if not self._finished and self._started:
+                try:
+                    self.socket.sendall(END_OBS)
+                    self.receipt = _recv_exact(self.ctl, 32)
+                    self._finished = True
+                except OSError:
+                    pass
+        finally:
+            try:
+                self.socket.close()
+            except OSError:
+                pass
+            try:
+                self.ctl.close()
+            except OSError:
+                pass
         code = self.child.wait(timeout=timeout)
         if self._reader is not None:
             self._reader.join(timeout)
-        self.socket.close()
         if code != 0:
             raise RuntimeError(f"V3 witness process exited with status {code}")
 
 
 if __name__ == "__main__":
-    cfg = json.loads(sys.argv[3])
-    with socket.socket(fileno=int(sys.argv[1])) as ch:
-        sys.exit(worker(ch, sys.argv[2], **cfg))
+    cfg = json.loads(sys.argv[4])
+    with socket.socket(fileno=int(sys.argv[1])) as ch, socket.socket(fileno=int(sys.argv[2])) as ctl_s:
+        sys.exit(worker(ch, ctl_s, sys.argv[3], **cfg))

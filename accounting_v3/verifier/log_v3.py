@@ -209,6 +209,8 @@ def verify_public_log(
     expected_f_kv: Optional[bytes] = None,
     expected_f_pad: Optional[bytes] = None,
     step_plans: Optional[Dict[int, StepPlan]] = None,
+    expected_receipt: Optional[bytes] = None,
+    strict_single_socket: bool = False,
 ) -> PublicLogResult:
     """Verify sealed witness log in the clear (SPEC §6.1)."""
     res = PublicLogResult(ok=True)
@@ -222,6 +224,8 @@ def verify_public_log(
     # 1. Receipt seal & period bounds
     if log.start_ns > log.end_ns:
         err(f"invalid window bounds start_ns={log.start_ns} > end_ns={log.end_ns}")
+    if expected_receipt is not None and log.receipt != expected_receipt:
+        err("external witness receipt mismatch")
     if seal_log(setup_h, log.entries, log.start_ns, log.end_ns) != log.receipt:
         err("witness receipt seal mismatch")
 
@@ -266,6 +270,7 @@ def verify_public_log(
     lam_by_step: Dict[int, bytes] = {0: first.lam0}
     open_nonce: Optional[NonceMsg] = None
     last_cid = -1
+    pending_announce = False
 
     # Track pending replies (need successor closure check after scan)
     raw_replies: List[Tuple[NonceMsg, ReplyMsg, Optional[AnnounceMsg]]] = []
@@ -282,11 +287,14 @@ def verify_public_log(
                 err(f"duplicate announce for step {msg.t}")
             else:
                 res.announces_by_step[msg.t] = msg
+                pending_announce = True
         elif isinstance(msg, CommitMsg):
             if msg.t != cur_t + 1:
                 err(f"commit at entry {idx} has t={msg.t}, expected {cur_t + 1}")
                 continue
             ann = res.announces_by_step.get(msg.t)
+            if strict_single_socket and ann is None:
+                err(f"commit at step {msg.t} missing preceding announcement on single ordered channel")
             s_t = ann.s_t if ann is not None else None
             exp_r = c3.chain_step(cur_r, msg.t, msg.n_t, msg.lam_t, msg.m_t, s_t=s_t)
             if msg.r_t != exp_r:
@@ -295,6 +303,7 @@ def verify_public_log(
             cur_r = msg.r_t
             res.commits_by_step[msg.t] = msg
             lam_by_step[msg.t] = msg.lam_t
+            pending_announce = False
         elif isinstance(msg, NonceMsg):
             if open_nonce is not None:
                 err(f"overlapping challenge cid={msg.cid} while cid={open_nonce.cid} still open")
@@ -313,6 +322,8 @@ def verify_public_log(
             # Reply-time ordering
             if msg.T != cur_t:
                 err(f"reply cid={msg.cid} claims T={msg.T}, but latest commit by reply time is {cur_t}")
+            if strict_single_socket and (msg.l >= 0) != pending_announce:
+                err(f"reply cid={msg.cid} idle/pending mismatch: l={msg.l}, pending_announce={pending_announce}")
             ann_t1: Optional[AnnounceMsg] = None
             if msg.l == c3.IDLE_LAYER_SENTINEL:
                 if msg.r_done != 0 or msg.i_done != 0:
@@ -342,6 +353,8 @@ def verify_public_log(
 
     if open_nonce is not None:
         err(f"unanswered open challenge cid={open_nonce.cid} at end of log")
+    if strict_single_socket and pending_announce:
+        err("uncommitted trailing announcement at end of log")
 
     # 5. Strict successor closure, timing bands, optional reachable phase check, and B_k span
     intervals: List[Tuple[int, int]] = []

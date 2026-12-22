@@ -23,7 +23,9 @@ def read_manifest(directory: str | Path):
     return data["entries"]
 
 
-def load_bank(directory: str | Path, indices, corpus_arr: np.ndarray) -> None:
+def load_bank(directory: str | Path, indices, corpus_arr: np.ndarray, *, clear: bool = False) -> None:
+    if clear:
+        host.clear()
     entries = read_manifest(directory)
     for i in sorted(indices):
         if i in host:

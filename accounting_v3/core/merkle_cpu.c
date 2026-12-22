@@ -124,11 +124,13 @@ int merkle_root_leaves_cpu(const uint8_t* leaves, size_t n, uint8_t out[32]) {
 }
 
 // Batch compute M_t.imps_root directly from row arrays:
-//   rows_i: int32 [ni, 4] (req_id, pos, tok, slot)
+//   rows_i: int32 [ni, 4] (local_q, pos, tok, slot)
+//   req_ids_i: uint64 [ni] (full 64-bit private request identity)
 //   prod_refs: uint8 [ni, 32]
 //   recs: uint8 [ni, 32]
 int step_imps_root_cpu(
-    const int32_t* rows_i, const uint8_t* prod_refs, const uint8_t* recs,
+    const int32_t* rows_i, const uint64_t* req_ids_i,
+    const uint8_t* prod_refs, const uint8_t* recs,
     size_t ni, uint8_t out[32])
 {
   if (ni == 0) {
@@ -144,7 +146,7 @@ int step_imps_root_cpu(
     memcpy(msg, DOM_IMP, 16);
     u32 ord = (u32)j;
     u32 slot = (u32)rows_i[j * 4 + 3];
-    u64 req_id = (u64)(int64_t)rows_i[j * 4 + 0];
+    u64 req_id = req_ids_i[j];
     memcpy(msg + 16, &ord, 4);
     memcpy(msg + 20, &slot, 4);
     memcpy(msg + 24, &req_id, 8);
@@ -158,7 +160,8 @@ int step_imps_root_cpu(
 }
 
 // Batch compute M_t.rows_root directly from row arrays:
-//   rows_w: int32 [nw, 4] (req_id, pos, tok, slot)
+//   rows_w: int32 [nw, 4] (local_q, pos, tok, slot)
+//   req_ids_w: uint64 [nw] (full 64-bit private request identity)
 //   prefix_refs: uint8 [nw, 32]
 //   prefix_lens: uint32 [nw]
 //   prev_gen_sids: uint8 [nw, 32]
@@ -166,7 +169,8 @@ int step_imps_root_cpu(
 //   prev_gen_ords: uint32 [nw]
 //   recs: uint8 [nw, 32]
 int step_rows_root_cpu(
-    const int32_t* rows_w, const uint8_t* prefix_refs, const u32* prefix_lens,
+    const int32_t* rows_w, const uint64_t* req_ids_w,
+    const uint8_t* prefix_refs, const u32* prefix_lens,
     const uint8_t* prev_gen_sids, const u32* prev_gen_steps, const u32* prev_gen_ords,
     const uint8_t* recs, size_t nw, uint8_t out[32])
 {
@@ -182,7 +186,7 @@ int step_rows_root_cpu(
     uint8_t msg[148];
     memcpy(msg, DOM_ROW, 16);
     u32 ord = (u32)j;
-    u64 req_id = (u64)(int64_t)rows_w[j * 4 + 0];
+    u64 req_id = req_ids_w[j];
     u32 pos = (u32)rows_w[j * 4 + 1];
     u32 tok = (u32)rows_w[j * 4 + 2];
     u32 slot = (u32)rows_w[j * 4 + 3];
@@ -232,11 +236,11 @@ int prefix_chain_cpu(
 }
 
 // Compute all `n` producer record references for an imported prompt prefix in C + OpenMP:
-//   1. Sequential prefix_ref[k] from prefix_root_empty() (0.18 ms for 16K tokens).
-//   2. Parallel prod_rec_ref(prod_sid, prod_step, k, w_root, prefix_ref[k], k, enc_tag) (0.09 ms for 16K tokens).
+//   1. Sequential prefix_ref[k] from prefix_root_empty() (inclusive of token k).
+//   2. Parallel prod_rec_ref(prod_sid, prod_steps[k], prod_slots[k], w_root, prefix_ref[k], k, enc_tag).
 int import_prod_refs_cpu(
     const uint8_t init_pref[32], const int32_t* tokens, size_t n,
-    const uint8_t prod_sid[32], u32 prod_step,
+    const uint8_t prod_sid[32], const u32* prod_steps, const u32* prod_slots,
     const uint8_t w_root[32], u32 kv_encoding_tag,
     uint8_t* out_refs, uint8_t out_final_pref[32])
 {
@@ -253,11 +257,12 @@ int import_prod_refs_cpu(
   #pragma omp parallel for num_threads(4) schedule(static) if(n >= 256)
   for (size_t k = 0; k < n; k++) {
     uint8_t msg[126];
-    u32 slot = (u32)k;
+    u32 pstep = prod_steps[k];
+    u32 slot = prod_slots[k];
     u32 pos = (u32)k;
     memcpy(msg, DOM_IMP_REF, 14);
     memcpy(msg + 14, prod_sid, 32);
-    memcpy(msg + 46, &prod_step, 4);
+    memcpy(msg + 46, &pstep, 4);
     memcpy(msg + 50, &slot, 4);
     memcpy(msg + 54, w_root, 32);
     memcpy(msg + 86, prefs + k * 32, 32);

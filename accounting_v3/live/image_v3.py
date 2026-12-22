@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import time
-from typing import List, Tuple
+from dataclasses import asdict
+from pathlib import Path
+from typing import List, Optional, Tuple
 
 import blake3
 import numpy as np
@@ -26,8 +29,40 @@ S_DEFAULT = 150
 C_DEFAULT = 1
 
 
-def _collect_weight_pages(runner) -> Tuple[List[int], int, int, bytes]:
-    """Collect whole 2-MiB weight pages in canonical sorted parameter order + hash weight tails."""
+def canonical_json(obj) -> bytes:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=bytes.hex).encode()
+
+
+def save_setup_json(path: Path, setup: lay3.SetupRecord) -> None:
+    path.write_bytes(canonical_json(asdict(setup)))
+
+
+def read_setup_json(path: Path) -> lay3.SetupRecord:
+    data = json.loads(path.read_bytes())
+    data["layout"] = lay3.ChallengedLayout(**data["layout"])
+    bytes_fields = {"session_id", "profile_hash", "k_commit", "filler_seed", "w_root", "f_kv_root", "f_pad_root"}
+    for k in bytes_fields:
+        if isinstance(data[k], str):
+            data[k] = bytes.fromhex(data[k])
+    return lay3.SetupRecord(**data)
+
+
+def _storage_flat_u8(t: torch.Tensor) -> torch.Tensor:
+    """Raw physical storage-order uint8 view of a validated dense (C- or F-contiguous) tensor."""
+    if not (t.is_contiguous() or (t.ndim == 2 and t.T.is_contiguous())):
+        raise ValueError(f"non-dense weight storage: shape={tuple(t.shape)} stride={tuple(t.stride())}")
+    flat = t.detach().as_strided((t.numel(),), (1,)).view(torch.uint8)
+    assert flat.data_ptr() == t.data_ptr() and flat.numel() == t.nbytes
+    return flat
+
+
+def _collect_weight_pages(runner) -> Tuple[List[int], int, int, bytes, List[list]]:
+    """Collect whole 2-MiB weight pages in physical storage order + exact physical-order tail digest.
+
+    Fixes Round 08 transposed-tensor tail bug: pages and tails both follow raw physical storage order
+    so challenged pages + physical tail partition every tensor's [0, nbytes) exactly once.
+    Note: the ~72.13 MiB of sub-2 MiB tensors and tails sit outside timed memory challenges (W).
+    """
     tensors = sorted(runner.get_model().named_parameters())
     if sum(t.dtype == torch.float8_e4m3fn for _, t in tensors) != 4 * s3.LAYERS:
         raise ValueError("not a Qwen3-32B W8A8 FP8 profile")
@@ -43,29 +78,38 @@ def _collect_weight_pages(runner) -> Tuple[List[int], int, int, bytes]:
 
     pages: List[int] = []
     ranges: List[Tuple[int, int]] = []
+    weight_meta: List[list] = []
     total_wbytes = 0
+    total_tail_bytes = 0
     tail_hasher = blake3.blake3(b"PoE/v3/weight_tails\0")
 
     for name, t in tensors:
-        if not t.is_cuda or not (t.is_contiguous() or (t.ndim == 2 and t.T.is_contiguous())):
-            raise ValueError(f"non-dense weight storage: {name}")
+        if not t.is_cuda:
+            raise ValueError(f"weight not on CUDA: {name}")
+        flat = _storage_flat_u8(t)
         ptr, nb = t.data_ptr(), t.nbytes
         total_wbytes += nb
         ranges.append((ptr, ptr + nb))
         count = nb // c3.PAGE_BYTES
+        challenged_nb = count * c3.PAGE_BYTES
+        weight_meta.append([name, str(t.dtype), list(t.shape), list(t.stride()), nb, challenged_nb])
         if count > 0:
             if ptr % 16:
                 raise ValueError(f"unaligned weight pages: {name}")
-            pages.extend(range(ptr, ptr + count * c3.PAGE_BYTES, c3.PAGE_BYTES))
-        tail_off = count * c3.PAGE_BYTES
-        if tail_off < nb:
-            tail = t.detach().reshape(-1).view(torch.uint8)[tail_off:].cpu().numpy().tobytes()
+            pages.extend(range(ptr, ptr + challenged_nb, c3.PAGE_BYTES))
+        tail_len = nb - challenged_nb
+        assert challenged_nb + tail_len == nb
+        if tail_len > 0:
+            tail = flat[challenged_nb:].cpu().numpy().tobytes()
+            assert len(tail) == tail_len
+            total_tail_bytes += tail_len
             tail_hasher.update(name.encode() + b"\0" + tail)
 
     ranges.sort()
     if any(a[1] > b[0] for a, b in zip(ranges, ranges[1:])):
         raise ValueError("overlapping weight storage")
-    return pages, total_wbytes, total_wbytes - len(pages) * c3.PAGE_BYTES, tail_hasher.digest()
+    assert len(pages) * c3.PAGE_BYTES + total_tail_bytes == total_wbytes
+    return pages, total_wbytes, total_tail_bytes, tail_hasher.digest(), weight_meta
 
 
 def _compute_weights_root_gpu(w_page_ptrs: List[int], k_w: bytes, device) -> bytes:
@@ -102,6 +146,9 @@ class ImageV3:
         k_w: bytes | None = None,
         k_rec: bytes | None = None,
         k_resp: bytes | None = None,
+        producer_dir: Path | None = None,
+        age: int = 0,
+        plan: dict | None = None,
         account: str = "fixed",
         ingress_chunk: int = s3.PULL_ROWS,
         G: int = G_DEFAULT,
@@ -111,13 +158,36 @@ class ImageV3:
         kv_encoding_tag: int = 0,
     ):
         assert len(filler_seed) == 32 and unit in ("prefill", "decode") and account in ("fixed", "profile")
+        assert S > 0 and C > 0 and S % C == 0
         self.unit = unit
         self.account_mode = account
         self.ingress_chunk = int(ingress_chunk)
         self.filler_seed = filler_seed
+        self.age = int(age)
+        self.plan = dict(plan) if plan is not None else dict(s3.COVERAGE[unit])
+
+        parent_setup: Optional[lay3.SetupRecord] = None
+        parent_profile: Optional[dict] = None
+        if producer_dir is not None:
+            pdir = Path(producer_dir)
+            parent_setup = read_setup_json(pdir / "setup.json")
+            parent_profile = json.loads((pdir / "profile.json").read_text())
+            pkeys = (pdir / "keys.bin").read_bytes()
+            if len(pkeys) != 96 or c3.key_commitment(pkeys[:32], pkeys[32:64], pkeys[64:96]) != parent_setup.k_commit:
+                raise ValueError("producer keys.bin does not match producer setup.json K_commit")
+            # Compatible V3 handoff shares (W, K_w) while keeping K_rec and K_resp strictly independent per worker!
+            k_w = pkeys[:32] if k_w is None else k_w
+            if k_w != pkeys[:32]:
+                raise ValueError("explicit k_w differs from producer K_w")
+
         self.k_w = k_w or secrets.token_bytes(32)
         self.k_rec = k_rec or secrets.token_bytes(32)
         self.k_resp = k_resp or secrets.token_bytes(32)
+        if producer_dir is not None:
+            # Guard against accidental K_rec or K_resp reuse across workers
+            pkeys = (Path(producer_dir) / "keys.bin").read_bytes()
+            if self.k_rec == pkeys[32:64] or self.k_resp == pkeys[64:96]:
+                raise ValueError("consumer must use independent K_rec and K_resp from producer")
         self.session_id = secrets.token_bytes(32)
 
         self.stages = [rem.device_snapshot("before setup")]
@@ -125,7 +195,7 @@ class ImageV3:
         t0 = time.perf_counter()
 
         runner = e.runner_of(llm)
-        w_page_ptrs, self.wbytes, self.weight_tails_bytes, tails_dig = _collect_weight_pages(runner)
+        w_page_ptrs, self.wbytes, self.weight_tails_bytes, self.tails_digest, self.weight_meta = _collect_weight_pages(runner)
         self.kv = e.pool(llm)  # [64, N_SLOTS, 2048] uint8 = 48 GiB
         dev = self.kv.device
         self.n_slots = s3.N_SLOTS
@@ -135,6 +205,10 @@ class ImageV3:
 
         # Compute exact W over all challenged weight pages
         self.w_root = _compute_weights_root_gpu(w_page_ptrs, self.k_w, dev)
+        if parent_setup is not None and self.w_root != parent_setup.w_root:
+            raise ValueError("consumer W root does not match producer W root")
+        if parent_profile is not None and parent_profile.get("weight_tails_digest") != self.tails_digest.hex():
+            raise ValueError("consumer physical weight_tails_digest does not match producer")
         self.timing["weights"] = time.perf_counter() - t0
 
         # Allocate unchallenged V3 protocol buffers (led, temp ck, publication staging, reset buffer) BEFORE sizing pad!
@@ -206,13 +280,23 @@ class ImageV3:
 
         # Assemble immutable SetupRecord & verify setup account check (SPEC §7)
         self.profile_name = prof_name
-        self.profile_hash = blake3.blake3(
-            b"PoE/v3/profile\0"
-            + prof_name.encode()
-            + b"\0"
-            + json.dumps(e.PROFILE, sort_keys=True).encode()
-            + tails_dig
-        ).digest()
+        self.profile_dict = dict(
+            profile_name=prof_name,
+            engine=e.PROFILE,
+            version=e.VLLM,
+            unit=unit,
+            age=self.age,
+            schedule=self.plan,
+            weights=self.weight_meta,
+            weight_tails_bytes=self.weight_tails_bytes,
+            weight_tails_digest=self.tails_digest.hex(),
+            weight_tails_note="Physical storage-order sub-2 MiB weight tensors and tails; outside timed memory challenges (W).",
+            sampling=dict(temperature=0, ignore_eos=True, tag=0),
+            hidden="canonical unkeyed BLAKE3 Merkle root of BF16 pre-lm_head hidden row (little endian)",
+            kv_dig="canonical unkeyed BLAKE3 Merkle root of 1-KiB KV chunks across all layers",
+        )
+        self.profile_bytes = canonical_json(self.profile_dict)
+        self.profile_hash = blake3.blake3(self.profile_bytes).digest()
         self.layout = lay3.ChallengedLayout(
             w_pages=len(w_page_ptrs), kv_pages=kv_pages, pad_pages=pad_pages,
             L=s3.LAYERS, n_slots=self.n_slots, slot_bytes=s3.SLOT, G=G,
@@ -248,6 +332,15 @@ class ImageV3:
         torch.cuda.current_stream().synchronize()
         self.stages.append(rem.device_snapshot("setup end"))
         self.memory = self.measure()
+
+    def save_artifacts(self, out_dir: Path) -> None:
+        """Persist canonical setup.json, profile.json, and private keys.bin (0o600) for post-exit audit."""
+        out_dir = Path(out_dir)
+        save_setup_json(out_dir / "setup.json", self.setup)
+        (out_dir / "profile.json").write_bytes(self.profile_bytes)
+        keys_path = out_dir / "keys.bin"
+        keys_path.write_bytes(self.k_w + self.k_rec + self.k_resp)
+        os.chmod(keys_path, 0o600)
 
     def gated_reset(self, rs: np.ndarray, chunk: int, gate_cb) -> None:
         """Interruptible chunked bf512 KV reset on forward stream (pause gate after each chunk)."""

@@ -282,7 +282,7 @@ def build_two_session_scenario():
     assert uP["setup"].role == "prefill"
 
     prompt_toks = [101, 202, 303]
-    req_id = 4242
+    req_id = (1 << 63) | 4242  # Round 08: test high-bit-set 64-bit private req_id across producer->consumer!
     batch_tag_P = 0x1111
     gen_tag = 0x9001
 
@@ -646,6 +646,7 @@ def test_two_session_e2e_and_tampers() -> None:
         sid: ck2.AuthenticatedSession(
             setup=archives[sid].setup, lam0=rep.public_results[sid].lam0,
             commits_by_step=rep.public_results[sid].commits_by_step,
+            announces_by_step=rep.public_results[sid].announces_by_step,
         )
         for sid in archives
     }
@@ -653,6 +654,30 @@ def test_two_session_e2e_and_tampers() -> None:
     assert ck2.verify_local_fwd_claim(lcl, auth_map, fwd_oracle)[0]
     assert not ck2.verify_local_fwd_claim(ck2.LocalFwdClaim(**{**lcl.__dict__, "prefix_tokens": lcl.prefix_tokens[:-1] + (lcl.prefix_tokens[-1] ^ 1,)}), auth_map, fwd_oracle)[0]
     assert not ck2.verify_local_fwd_claim(ck2.LocalFwdClaim(**{**lcl.__dict__, "prev_gen_feedback": None}), auth_map, fwd_oracle)[0]
+
+    # T8b (Round 08): Cross-session prev_gen_feedback rejects mismatched producer w_root!
+    bad_w_setup = lay3.SetupRecord(**{**arch_P.setup.__dict__, "w_root": bytes([arch_P.setup.w_root[0] ^ 1]) + arch_P.setup.w_root[1:]})
+    bad_w_auth = dict(auth_map)
+    bad_w_auth[arch_P.setup.session_id] = ck2.AuthenticatedSession(
+        setup=bad_w_setup, lam0=auth_map[arch_P.setup.session_id].lam0,
+        commits_by_step=auth_map[arch_P.setup.session_id].commits_by_step,
+        announces_by_step=auth_map[arch_P.setup.session_id].announces_by_step,
+    )
+    ok_bw, why_bw = ck2.verify_local_fwd_claim(lcl, bad_w_auth, fwd_oracle)
+    assert not ok_bw and "W mismatch" in why_bw, f"expected cross-session W mismatch rejection, got {(ok_bw, why_bw)}"
+
+    # T8c (Round 08): StepMetaOpening rejects mismatched s_t vs witness-logged AnnounceMsg!
+    bad_ann_auth = dict(auth_map)
+    bad_anns = dict(auth_map[arch_D.setup.session_id].announces_by_step)
+    a2 = bad_anns[2]
+    bad_anns[2] = log3.AnnounceMsg(a2.ts_ns, a2.t, bytes([a2.s_t[0] ^ 1]) + a2.s_t[1:])
+    bad_ann_auth[arch_D.setup.session_id] = ck2.AuthenticatedSession(
+        setup=arch_D.setup, lam0=auth_map[arch_D.setup.session_id].lam0,
+        commits_by_step=auth_map[arch_D.setup.session_id].commits_by_step,
+        announces_by_step=bad_anns,
+    )
+    ok_ba, why_ba = ck2.verify_local_fwd_claim(lcl, bad_ann_auth, fwd_oracle)
+    assert not ok_ba and "s_t mismatch" in why_ba, f"expected s_t vs AnnounceMsg rejection, got {(ok_ba, why_ba)}"
 
     ocl = arch_D.build_output_claim(2, 0)
     assert ck2.verify_output_draw(ocl, auth_map, out_oracle)[0]
@@ -666,13 +691,52 @@ def test_two_session_e2e_and_tampers() -> None:
     rep_close_fail = a3.audit_sessions([log_D], {arch_D.setup.session_id: arch_D}, policy, fwd_oracle, out_oracle, allow_pending=False)
     assert rep_close_fail.verdict == a3.VERDICT_REJECT, f"expected Reject at closure, got {rep_close_fail.verdict}"
 
-    # T10: Insufficient evidence (zero challenges with min_challenges=1)
+    # T10: Insufficient evidence enforced PER SESSION (even when another session has >= min_challenges!)
     empty_entries = [m for m in log_P.entries if not isinstance(m, (log3.NonceMsg, log3.ReplyMsg))]
     empty_log = log3.WitnessLog(log_P.setup, tuple(empty_entries), log_P.start_ns, log_P.end_ns, log3.seal_log(log_P.setup.setup_hash(), empty_entries, log_P.start_ns, log_P.end_ns))
-    rep_insuf = a3.audit_sessions([empty_log], {arch_P.setup.session_id: arch_P}, policy, fwd_oracle, out_oracle)
-    assert rep_insuf.verdict == a3.VERDICT_INSUFFICIENT, f"expected Insufficient evidence, got {rep_insuf.verdict} {rep_insuf.reasons}"
+    rep_insuf = a3.audit_sessions([empty_log, log_D], archives, policy, fwd_oracle, out_oracle)
+    assert rep_insuf.verdict == a3.VERDICT_INSUFFICIENT, f"expected per-session Insufficient evidence, got {rep_insuf.verdict} {rep_insuf.reasons}"
 
-    print("[PASS] All 15 adversarial tamper & 4-way closure checks passed")
+    # T11 (Round 08): strict_single_socket rejects forged idle reply while an announce is pending
+    bad_idle_entries = list(log_D.entries)
+    for idx, m in enumerate(bad_idle_entries):
+        if isinstance(m, log3.ReplyMsg) and m.cid == 1:
+            bad_idle_entries[idx] = log3.ReplyMsg(m.ts_ns, m.cid, m.T, -1, 0, 0, m.response_root)
+    bad_idle_log = log3.WitnessLog(log_D.setup, tuple(bad_idle_entries), log_D.start_ns, log_D.end_ns, log3.seal_log(log_D.setup.setup_hash(), bad_idle_entries, log_D.start_ns, log_D.end_ns))
+    r11 = log3.verify_public_log(bad_idle_log, timing, strict_single_socket=True)
+    assert not r11.ok and any("idle/pending mismatch" in s for s in r11.errors)
+
+    # T12 (Round 08): WitnessLinkV3 readiness barrier, ordered b'E' drain, & non-starvable absolute pending timeout
+    import tempfile, time as _time
+    from accounting_v3.witness.witness_v3 import WitnessLinkV3, read_witness_log
+    with tempfile.TemporaryDirectory() as td:
+        lp = Path(td) / "w_drain.log"
+        link = WitnessLinkV3(lp, log_P.setup.f_kv_root, log_P.setup.setup_hash(), rate_hz=80.0, start_delay_ns=2_000_000, reader=True)
+        cid1, _ = link.nonces.get(timeout=5.0)
+        # Send b'E' WHILE cid1 is still open, then reply to cid1 -> witness must drain cid1 and seal cleanly!
+        link.socket.sendall(b"E")
+        link.reply(cid1, 0, -1, 0, 0, bytes(32))
+        rec_bytes = link.ctl.recv(32)
+        link._finished = True
+        link.close()
+        assert len(rec_bytes) == 32 and (Path(td) / "witness.receipt").read_bytes() == rec_bytes
+
+        # Non-starvable timeout: keep sending S frames while ignoring open nonce -> witness MUST time out (status 3)!
+        lp2 = Path(td) / "w_timeout.log"
+        link2 = WitnessLinkV3(lp2, log_P.setup.f_kv_root, log_P.setup.setup_hash(), rate_hz=100.0, reply_timeout_ns=80_000_000, start_delay_ns=2_000_000, reader=True)
+        cid_t, _ = link2.nonces.get(timeout=5.0)
+        for step_i in range(1, 8):
+            try:
+                link2.announce(step_i, bytes(32))
+            except OSError:
+                break
+            _time.sleep(0.025)
+        code = link2.child.wait(timeout=5.0)
+        link2.socket.close()
+        link2.ctl.close()
+        assert code == 3, f"expected witness timeout exit code 3 despite S traffic, got {code}"
+
+    print("[PASS] All 20 adversarial tamper, Round 08 hardening, witness drain/timeout & 4-way closure checks passed")
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 """Accounting Protocol v3 — Check 2 (LOCAL_FWD, IMPORT, residency, and output) verifier (SPEC §6.5)."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Dict, Optional, Sequence, Tuple
 
 from accounting_v3.core import crypto_v3 as c3
 from .check1_v3 import DrawOutput
 from .layout_v3 import SetupRecord, ValidatedStepPlan, resolve_kv_coordinate
-from .log_v3 import CommitMsg
+from .log_v3 import AnnounceMsg, CommitMsg
 
 # Plaintext stand-in oracle signatures (M5 replaces these bodies with STARK circuits over the exact same I/O).
 ForwardOracle = Callable[[bytes, Sequence[int], int, int, int], Tuple[bytes, bytes]]
@@ -24,12 +24,17 @@ class AuthenticatedSession:
     setup: SetupRecord
     lam0: bytes
     commits_by_step: Dict[int, CommitMsg]
+    announces_by_step: Dict[int, AnnounceMsg] = field(default_factory=dict)
 
     def ledger_root(self, step: int) -> Optional[bytes]:
         if step == 0:
             return self.lam0
         cm = self.commits_by_step.get(step)
         return cm.lam_t if cm is not None else None
+
+    def expected_s_t(self, step: int) -> bytes:
+        ann = self.announces_by_step.get(step)
+        return ann.s_t if ann is not None else c3.ZERO32
 
 
 @dataclass(frozen=True)
@@ -47,9 +52,16 @@ class StepMetaOpening:
     n_outputs: int
     s_t: bytes
 
-    def verify_against_commit(self, setup: SetupRecord, commit: CommitMsg) -> Tuple[bool, str]:
+    def verify_against_commit(
+        self,
+        setup: SetupRecord,
+        commit: CommitMsg,
+        expected_s_t: Optional[bytes] = None,
+    ) -> Tuple[bool, str]:
         if self.n_write != commit.n_t:
             return False, f"M_u n_write={self.n_write} != commit n_t={commit.n_t}"
+        if expected_s_t is not None and self.s_t != expected_s_t:
+            return False, f"M_u s_t mismatch against witness-logged announcement for step {commit.t}"
         exp_hdr = c3.blake3.blake3(
             c3.DOM_STEP_HDR
             + setup.session_id
@@ -239,7 +251,7 @@ def verify_local_fwd_claim(
         return False, f"LOCAL_FWD rec not in Λ_{hdr.write_step} at slot {hdr.slot}"
 
     # Verify M_u and StepLocalRow
-    ok_m, why_m = claim.meta_open.verify_against_commit(setup, cm)
+    ok_m, why_m = claim.meta_open.verify_against_commit(setup, cm, expected_s_t=sess.expected_s_t(cm.t))
     if not ok_m:
         return False, why_m
     if claim.meta_open.n_write <= 0 or not (0 <= hdr.batch_row_ord < claim.meta_open.n_write):
@@ -275,13 +287,19 @@ def verify_local_fwd_claim(
         emit_sess = sessions.get(row.prev_gen_session_id)
         if emit_sess is None:
             return False, "pending_producer_session"
+        if emit_sess.setup.w_root != setup.w_root:
+            return False, "prev_gen_feedback model commitment W mismatch"
+        if emit_sess.setup.kv_encoding_tag != setup.kv_encoding_tag:
+            return False, "prev_gen_feedback kv_encoding_tag mismatch"
         if claim.prev_gen_feedback is None:
             return False, "missing prev_gen_feedback opening for generated token"
         fb = claim.prev_gen_feedback
         emit_cm = emit_sess.commits_by_step.get(row.prev_gen_step)
         if emit_cm is None:
             return False, f"prev_gen_step={row.prev_gen_step} missing in emitting session"
-        ok_em, why_em = fb.meta_open.verify_against_commit(emit_sess.setup, emit_cm)
+        ok_em, why_em = fb.meta_open.verify_against_commit(
+            emit_sess.setup, emit_cm, expected_s_t=emit_sess.expected_s_t(emit_cm.t)
+        )
         if not ok_em:
             return False, f"prev_gen M mismatch: {why_em}"
         if fb.meta_open.n_outputs <= 0 or not (0 <= row.prev_gen_out_ord < fb.meta_open.n_outputs):
@@ -346,7 +364,7 @@ def verify_import_claim(
     if not c3.verify_merkle_path(claim.rec, hdr.slot, clay.n_slots, claim.rec_path_in_lam_u, cm.lam_t):
         return False, f"IMPORT rec not in consumer Λ_{hdr.write_step} at slot {hdr.slot}", None
 
-    ok_m, why_m = claim.meta_open.verify_against_commit(csetup, cm)
+    ok_m, why_m = claim.meta_open.verify_against_commit(csetup, cm, expected_s_t=csess.expected_s_t(cm.t))
     if not ok_m:
         return False, why_m, None
     if claim.meta_open.n_import <= 0 or not (0 <= hdr.batch_row_ord < claim.meta_open.n_import):
@@ -532,7 +550,7 @@ def verify_output_draw(
     if cm is None:
         return False, f"output draw references missing commit step {claim.step}"
 
-    ok_m, why_m = claim.meta_open.verify_against_commit(setup, cm)
+    ok_m, why_m = claim.meta_open.verify_against_commit(setup, cm, expected_s_t=sess.expected_s_t(cm.t))
     if not ok_m:
         return False, why_m
 

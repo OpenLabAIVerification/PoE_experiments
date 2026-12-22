@@ -298,8 +298,8 @@ struct RspStateV3 {
   std::mutex mu;
   u64 t = 0, step = 0;
   int32_t step_n_reset = 0, step_n_import = 0, step_ingress_chunk = RSP_V3_PULL_ROWS;
-  bool announced = false, entry_open = false, want_idle = false, parked = false;
-  std::atomic<bool> stable_busy{false}, unresolved{false}, handoff{false};
+  bool announced = false, entry_open = false, parked = false;
+  std::atomic<bool> stable_busy{false}, unresolved{false};
   int fd = -1;
   std::thread th;
   std::atomic<bool> stop{false}, failed{false}, abort_{false}, running{false};
@@ -443,22 +443,15 @@ static void rsp3_nonce(RspStateV3& s, u32 cid, const unsigned char* nonce32) {
     const u64 cur_T = s.t;
     const int32_t nr = s.step_n_reset, ni = s.step_n_import, ic = s.step_ingress_chunk;
     if (rsp3_passed(s) >= (u32)step) {
-      s.want_idle = true; s.handoff.store(false);
-      lk.unlock();
-      if (have) {
-        rsp3_go(s, zero_eff, 1ull);
-        if (!rsp3_wait_done(s)) { rsp3_fail(s, rsp3_where(s, "no-op challenge timeout")); return; }
-        have = false;
-      }
-      const u64 w0 = rsp3_now();
-      while (!s.handoff.load(std::memory_order_acquire)) {
-        if (rsp3_bad(s) || rsp3_now() - w0 > s.park_timeout_ns) { rsp3_fail(s, "no commit after commit gate"); return; }
-        _mm_pause();
-      }
-      commit_wait += rsp3_now() - w0;
+      // Forward + lm_head + chunked GPU kv_records are complete; remaining sampling/M_t/led
+      // never mutate [w | kv | pad]. Answer immediately at l=L on the stable pending image
+      // while holding rsp3_commit until this reply is serialized (Round 08).
+      gate = -1LL;
+      out_l = s.L; out_r = nr; out_i = ni;
+      s.stable_busy.store(true);
+      T = s.t;
+      stable = true;
       s.commit_waits.fetch_add(1);
-      lk.lock();
-      T = s.t; gate = RSP_V3_IDLE_GATE; pending = false; out_l = -1; out_r = 0; out_i = 0; stable = true;
       break;
     }
     if (!have) {
@@ -795,19 +788,40 @@ void rsp3_commit(int64_t t, std::string lam_t, int64_t n_t, std::string m_t, std
   bool ok = false; std::string why;
   {
     pybind11::gil_scoped_release nogil;
-    std::lock_guard<std::mutex> lk(s.mu);
-    if (s.failed.load()) why = "responder_v3 failed";
+    std::unique_lock<std::mutex> lk(s.mu);
+    while ((s.stable_busy.load() || s.unresolved.load() || s.parked) && !rsp3_bad(s)) {
+      lk.unlock();
+      _mm_pause();
+      lk.lock();
+    }
+    if (rsp3_bad(s)) why = "responder_v3 failed";
     else if (!s.announced || s.step != (u64)t || s.parked || s.entry_open || s.stable_busy.load())
       why = "commit out of order";
     else if (!rsp3_frame_c(s, (u32)t, lam_t, (u32)n_t, m_t, r_t)) why = "commit send failed";
     else {
       s.t = (u64)t; s.announced = false; ok = true;
-      if (s.want_idle) {
-        s.want_idle = false;
-        s.stable_busy.store(true);
-        s.handoff.store(true, std::memory_order_release);
-      }
     }
+  }
+  TORCH_CHECK(ok, "responder_v3: ", why, " ", rsp3_error(s));
+}
+
+// Send ordered end-of-observation marker b'E' under s.mu (serialized with rsp3_frame_r).
+void rsp3_finish() {
+  RspStateV3& s = rsp3_state();
+  bool ok = false; std::string why;
+  {
+    pybind11::gil_scoped_release nogil;
+    std::unique_lock<std::mutex> lk(s.mu);
+    while ((s.stable_busy.load() || s.unresolved.load() || s.parked) && !rsp3_bad(s)) {
+      lk.unlock();
+      _mm_pause();
+      lk.lock();
+    }
+    const unsigned char e = 'E';
+    if (rsp3_bad(s)) why = "responder_v3 failed";
+    else if (s.announced) why = "cannot finish with uncommitted step";
+    else if (!rsp3_send(s, &e, 1)) why = "end marker send failed";
+    else ok = true;
   }
   TORCH_CHECK(ok, "responder_v3: ", why, " ", rsp3_error(s));
 }
@@ -856,6 +870,7 @@ int64_t rsp3_announce(int64_t t, std::string s_t, int64_t n_reset, int64_t n_imp
 bool rsp3_close_entry(int64_t t);
 void rsp3_commit_gate_launch(int64_t stream, int64_t t);
 void rsp3_commit(int64_t t, std::string lam_t, int64_t n_t, std::string m_t, std::string r_t);
+void rsp3_finish();
 void rsp3_abort();
 void rsp3_stop();
 std::string rsp3_last_error();
@@ -866,7 +881,7 @@ pybind11::bytes rsp3_eff_nonce_py(std::string nonce, int64_t T, int64_t l, int64
 
 FUNCTIONS = [
     "rsp3_reset", "rsp3_setup", "rsp3_run", "rsp3_start", "rsp3_announce", "rsp3_close_entry",
-    "rsp3_commit_gate_launch", "rsp3_commit", "rsp3_abort", "rsp3_stop",
+    "rsp3_commit_gate_launch", "rsp3_commit", "rsp3_finish", "rsp3_abort", "rsp3_stop",
     "rsp3_last_error", "rsp3_stages", "rsp3_stats", "rsp3_eff_nonce_py",
 ]
 
@@ -993,6 +1008,9 @@ class ResponderV3:
 
     def commit(self, t: int, lam_t: bytes, n_t: int, m_t: bytes, r_t: bytes) -> None:
         self.x.rsp3_commit(int(t), lam_t, int(n_t), m_t, r_t)
+
+    def finish(self) -> None:
+        self.x.rsp3_finish()
 
     def abort(self) -> None:
         self.x.rsp3_abort()

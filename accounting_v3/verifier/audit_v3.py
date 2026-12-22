@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import math
 import random
+import secrets
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -46,7 +47,7 @@ class AuditPolicy:
     output_draws_per_session: int = 4
     min_challenges: int = 1
     verify_filler_gpu: bool = True
-    audit_seed: bytes = b"PoE/v3/default-audit-seed\0\0\0\0\0\0\0"
+    audit_seed: Optional[bytes] = None        # None => fresh post-seal verifier randomness (Round 08)
 
 
 @dataclass
@@ -108,8 +109,9 @@ def recompute_filler_roots(setup, use_gpu: bool = True) -> Tuple[bytes, bytes]:
     return f_kv, f_pad
 
 
-def _rng_from_receipts(audit_seed: bytes, logs: Sequence[WitnessLog]) -> random.Random:
-    h = blake3.blake3(audit_seed)
+def _rng_from_receipts(audit_seed: Optional[bytes], logs: Sequence[WitnessLog]) -> random.Random:
+    seed_bytes = secrets.token_bytes(32) if audit_seed is None else audit_seed
+    h = blake3.blake3(seed_bytes)
     for lg in sorted(logs, key=lambda x: x.setup.session_id):
         h.update(lg.setup.session_id)
         h.update(lg.receipt)
@@ -182,7 +184,10 @@ def audit_sessions(
             report.verdict = VERDICT_REJECT
         else:
             sessions[sid] = AuthenticatedSession(
-                setup=lg.setup, lam0=pub_res.lam0, commits_by_step=pub_res.commits_by_step
+                setup=lg.setup,
+                lam0=pub_res.lam0,
+                commits_by_step=pub_res.commits_by_step,
+                announces_by_step=pub_res.announces_by_step,
             )
             stats.total_challenges += len(pub_res.challenges)
 
@@ -331,10 +336,23 @@ def audit_sessions(
                         obligations[obl.key] = obl
 
         # 2d. Separate M_u output / final-token draws
+        # Authenticate every committed step's StepMetaOpening (including n_outputs & s_t) against
+        # witness-logged CommitMsg.m_t BEFORE constructing the output draw population (Round 08).
+        sess = sessions[sid]
         all_outputs: List[Tuple[int, int]] = []
-        for u in sorted(arch.steps.keys()):
+        for u in sorted(pub_res.commits_by_step.keys()):
+            if u not in arch.steps:
+                return reject(f"session {sid.hex()[:8]} missing StepArchive for committed step {u}")
             st = arch.steps[u]
-            for oi in range(len(st.meta.outputs)):
+            meta_open = st.meta_opening()
+            ok_m, why_m = meta_open.verify_against_commit(
+                setup, pub_res.commits_by_step[u], expected_s_t=sess.expected_s_t(u)
+            )
+            if not ok_m:
+                return reject(f"session {sid.hex()[:8]} step {u} M_u authentication failed: {why_m}")
+            if len(st.meta.outputs) != meta_open.n_outputs:
+                return reject(f"session {sid.hex()[:8]} step {u} archive output count mismatch")
+            for oi in range(meta_open.n_outputs):
                 all_outputs.append((u, oi))
         if all_outputs and policy.output_draws_per_session > 0:
             picked_outs = rng.sample(all_outputs, min(policy.output_draws_per_session, len(all_outputs)))
@@ -358,8 +376,12 @@ def audit_sessions(
                 f"step={obl.producer_step} slot={obl.producer_slot}"
             )
         pcl = parch.build_local_fwd_claim(obl.producer_step, obl.producer_slot, archives)
-        if pcl.rec != obl.prod_rec or pcl.kv_dig != obl.prod_kv_dig:
-            return reject("producer LOCAL_FWD claim does not match IMPORT obligation")
+        if (
+            pcl.rec != obl.prod_rec
+            or pcl.kv_dig != obl.prod_kv_dig
+            or pcl.local_row.prefix_ref != obl.producer_prefix_ref
+        ):
+            return reject("producer LOCAL_FWD claim does not match IMPORT obligation (rec/kv_dig/prefix_ref)")
         okp, whyp = verify_local_fwd_claim(pcl, sessions, forward_oracle)
         if not okp:
             return reject(f"producer LOCAL_FWD closure failed: {whyp}")
@@ -370,12 +392,15 @@ def audit_sessions(
         report.verdict = VERDICT_PENDING
         return report
 
-    if stats.total_challenges < policy.min_challenges:
-        report.verdict = VERDICT_INSUFFICIENT
-        report.reasons.append(
-            f"total_challenges={stats.total_challenges} < min_challenges={policy.min_challenges}"
-        )
-        return report
+    for lg in logs:
+        sid = lg.setup.session_id
+        n_ch = len(report.public_results[sid].challenges)
+        if n_ch < policy.min_challenges:
+            report.verdict = VERDICT_INSUFFICIENT
+            report.reasons.append(
+                f"session {sid.hex()[:8]} challenges={n_ch} < min_challenges={policy.min_challenges}"
+            )
+            return report
 
     report.verdict = VERDICT_ACCEPT
     return report

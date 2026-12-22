@@ -181,10 +181,10 @@ def _merkle_cpu_lib():
     lib = _ct.CDLL(str(so_path))
     lib.merkle_root_leaves_cpu.argtypes = [_ct.c_void_p, _ct.c_size_t, _ct.c_void_p]
     lib.merkle_root_leaves_cpu.restype = _ct.c_int
-    lib.step_imps_root_cpu.argtypes = [_ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_size_t, _ct.c_void_p]
+    lib.step_imps_root_cpu.argtypes = [_ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_size_t, _ct.c_void_p]
     lib.step_imps_root_cpu.restype = _ct.c_int
     lib.step_rows_root_cpu.argtypes = [
-        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p,
+        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p,
         _ct.c_void_p, _ct.c_void_p, _ct.c_void_p,
         _ct.c_void_p, _ct.c_size_t, _ct.c_void_p,
     ]
@@ -193,25 +193,42 @@ def _merkle_cpu_lib():
     lib.prefix_chain_cpu.restype = _ct.c_int
     lib.import_prod_refs_cpu.argtypes = [
         _ct.c_void_p, _ct.c_void_p, _ct.c_size_t,
-        _ct.c_void_p, _ct.c_uint32, _ct.c_void_p, _ct.c_uint32,
+        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_uint32,
         _ct.c_void_p, _ct.c_void_p,
     ]
     lib.import_prod_refs_cpu.restype = _ct.c_int
     return lib
 
 
-def step_imps_root_fast(rows_i: np.ndarray, prod_refs: np.ndarray, recs_i: np.ndarray) -> bytes:
-    """Fast C OpenMP computation of M_t.imps_root (bit-identical to StepImportRow Merkle root)."""
+def alloc_private_req_id(used: set[int]) -> int:
+    """Allocate a fresh, secretly generated unique 64-bit private request ID (Round 08)."""
+    import secrets as _secrets
+    while True:
+        rid = _secrets.randbits(64)
+        if rid not in used:
+            used.add(rid)
+            return rid
+
+
+def step_imps_root_fast(
+    rows_i: np.ndarray,
+    req_ids_i: np.ndarray,
+    prod_refs: np.ndarray,
+    recs_i: np.ndarray,
+) -> bytes:
+    """Fast C OpenMP computation of M_t.imps_root with full 64-bit private req_ids."""
     ni = len(rows_i)
     if ni == 0:
         return ZERO32
     lib = _merkle_cpu_lib()
     assert lib is not None
     r_i = np.ascontiguousarray(rows_i, dtype=np.int32)
+    q_i = np.ascontiguousarray(req_ids_i, dtype=np.uint64)
     p_r = np.ascontiguousarray(prod_refs, dtype=np.uint8)
     rc_i = np.ascontiguousarray(recs_i, dtype=np.uint8)
+    assert len(q_i) == ni
     out = np.empty(32, dtype=np.uint8)
-    rc = lib.step_imps_root_cpu(r_i.ctypes.data, p_r.ctypes.data, rc_i.ctypes.data, ni, out.ctypes.data)
+    rc = lib.step_imps_root_cpu(r_i.ctypes.data, q_i.ctypes.data, p_r.ctypes.data, rc_i.ctypes.data, ni, out.ctypes.data)
     if rc != 0:
         raise RuntimeError(f"step_imps_root_cpu failed ({rc})")
     return out.tobytes()
@@ -219,6 +236,7 @@ def step_imps_root_fast(rows_i: np.ndarray, prod_refs: np.ndarray, recs_i: np.nd
 
 def step_rows_root_fast(
     rows_w: np.ndarray,
+    req_ids_w: np.ndarray,
     prefix_refs: np.ndarray,
     prefix_lens: np.ndarray,
     prev_gen_sids: np.ndarray,
@@ -226,22 +244,24 @@ def step_rows_root_fast(
     prev_gen_ords: np.ndarray,
     recs_w: np.ndarray,
 ) -> bytes:
-    """Fast C OpenMP computation of M_t.rows_root (bit-identical to StepLocalRow Merkle root)."""
+    """Fast C OpenMP computation of M_t.rows_root with full 64-bit private req_ids."""
     nw = len(rows_w)
     if nw == 0:
         return ZERO32
     lib = _merkle_cpu_lib()
     assert lib is not None
     r_w = np.ascontiguousarray(rows_w, dtype=np.int32)
+    q_w = np.ascontiguousarray(req_ids_w, dtype=np.uint64)
     pr = np.ascontiguousarray(prefix_refs, dtype=np.uint8)
     pl = np.ascontiguousarray(prefix_lens, dtype=np.uint32)
     pgs = np.ascontiguousarray(prev_gen_sids, dtype=np.uint8)
     pgst = np.ascontiguousarray(prev_gen_steps, dtype=np.uint32)
     pgo = np.ascontiguousarray(prev_gen_ords, dtype=np.uint32)
     rc_w = np.ascontiguousarray(recs_w, dtype=np.uint8)
+    assert len(q_w) == nw
     out = np.empty(32, dtype=np.uint8)
     rc = lib.step_rows_root_cpu(
-        r_w.ctypes.data, pr.ctypes.data, pl.ctypes.data,
+        r_w.ctypes.data, q_w.ctypes.data, pr.ctypes.data, pl.ctypes.data,
         pgs.ctypes.data, pgst.ctypes.data, pgo.ctypes.data,
         rc_w.ctypes.data, nw, out.ctypes.data,
     )
@@ -273,14 +293,18 @@ def prefix_chain_fast(init_pref: bytes, tokens_i32: np.ndarray) -> Tuple[np.ndar
 def import_prod_refs_fast(
     tokens_i32: np.ndarray,
     prod_sid: bytes,
-    prod_step: int,
+    prod_steps: np.ndarray,
+    prod_slots: np.ndarray,
     w_root: bytes,
     kv_encoding_tag: int = 0,
 ) -> Tuple[np.ndarray, bytes]:
-    """Fast C + OpenMP computation of all `n` IMPORT prod_rec_ref bindings + final prefix_ref."""
+    """Fast C + OpenMP computation of all `n` IMPORT prod_rec_ref bindings (per-row producer step & physical slot) + final prefix_ref."""
     assert len(prod_sid) == 32 and len(w_root) == 32
     toks = np.ascontiguousarray(tokens_i32, dtype=np.int32)
+    psteps = np.ascontiguousarray(prod_steps, dtype=np.uint32)
+    pslots = np.ascontiguousarray(prod_slots, dtype=np.uint32)
     n = len(toks)
+    assert len(psteps) == n and len(pslots) == n
     init_pref = prefix_root_empty()
     out = np.empty((n, 32), dtype=np.uint8)
     final = np.empty(32, dtype=np.uint8)
@@ -291,7 +315,8 @@ def import_prod_refs_fast(
         wr_arr = np.frombuffer(w_root, dtype=np.uint8)
         rc = lib.import_prod_refs_cpu(
             init_arr.ctypes.data, toks.ctypes.data, n,
-            ps_arr.ctypes.data, int(prod_step), wr_arr.ctypes.data, int(kv_encoding_tag),
+            ps_arr.ctypes.data, psteps.ctypes.data if n else 0, pslots.ctypes.data if n else 0,
+            wr_arr.ctypes.data, int(kv_encoding_tag),
             out.ctypes.data if n else 0, final.ctypes.data,
         )
         if rc == 0:
@@ -299,7 +324,10 @@ def import_prod_refs_fast(
     cur = init_pref
     for k in range(n):
         cur = prefix_extend(cur, int(toks[k]))
-        out[k] = np.frombuffer(prod_rec_ref(prod_sid, prod_step, k, w_root, cur, k, kv_encoding_tag), dtype=np.uint8)
+        out[k] = np.frombuffer(
+            prod_rec_ref(prod_sid, int(psteps[k]), int(pslots[k]), w_root, cur, k, kv_encoding_tag),
+            dtype=np.uint8,
+        )
     return out, cur
 
 
