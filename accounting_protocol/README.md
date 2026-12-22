@@ -197,7 +197,7 @@ messages are one-way.
   is appended to the nonce before any byte is read.
 - The challenge reads the whole layout as lane chains: 4,224 lanes × 600 rounds × 16 dependent random reads of 128
   bytes, addresses from a keyed fold of the data just read, through a page table, in 16 slices
-  (`../memory_challenges/lane_chain/`). Workspace and KV pages are read as they are, live activations included.
+  (`../challenges/lane_chain/`). Workspace and KV pages are read as they are, live activations included.
 - The reply is 64 bytes: the commit count t, the gate, the kind, and the root over every lane's state after every
   round. This exchange, nonce then reply, is the only timed part (R6).
 - The witness logs the reply, then derives and sends the draw: m = 128 elements, from its key and the reply bytes.
@@ -887,3 +887,9 @@ results/vllm_trace` and their own options.
 - **Moved.** Until commit b6af0d8 this folder was `memory_challenges/serving_accounting_protocol/`. Earlier designs
   (keyed workspace fill at each challenge, a challenge beside the forward on a high-priority stream, the ledger root
   committed only at the challenge) were measured and dropped with their code; none of their numbers appear here.
+- **Two files changed after their rows, in a folder name only.** `SPEC.md` (the chain example) and
+  `live/responder.py` (one comment) named `memory_challenges/lane_chain/` and
+  `memory_challenges/serving/pause_kernels.cuh`; since the folders moved on 19 December 2026 they name
+  `challenges/lane_chain/` and `challenges/serving/pause_kernels.cuh`. Row files that recorded the two files' SHA-256
+  before that therefore list them as differing in `tables.py` (section 0), which counts any change. The versions
+  those rows recorded are the ones before that change in the git history.
