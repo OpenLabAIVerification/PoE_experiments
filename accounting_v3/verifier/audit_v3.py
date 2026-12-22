@@ -24,7 +24,7 @@ from .check2_v3 import (
     verify_output_draw,
     verify_residency_draw,
 )
-from .layout_v3 import ValidatedStepPlan, validate_step_plan
+from .layout_v3 import ValidatedStepPlan, profile_digest, validate_step_plan
 from .log_v3 import PublicLogResult, ResolvedChallenge, TimingPolicy, WitnessLog, verify_public_log
 from .prover_helpers_v3 import SessionProverArchive
 
@@ -47,7 +47,8 @@ class AuditPolicy:
     output_draws_per_session: int = 4
     min_challenges: int = 1
     verify_filler_gpu: bool = True
-    audit_seed: Optional[bytes] = None        # None => fresh post-seal verifier randomness (Round 08)
+    strict_single_socket: bool = True         # Default strict single-socket witness framing (Round 10)
+    audit_seed: Optional[bytes] = None        # None => OS CSPRNG (secrets.SystemRandom)
 
 
 @dataclass
@@ -110,8 +111,9 @@ def recompute_filler_roots(setup, use_gpu: bool = True) -> Tuple[bytes, bytes]:
 
 
 def _rng_from_receipts(audit_seed: Optional[bytes], logs: Sequence[WitnessLog]) -> random.Random:
-    seed_bytes = secrets.token_bytes(32) if audit_seed is None else audit_seed
-    h = blake3.blake3(seed_bytes)
+    if audit_seed is None:
+        return secrets.SystemRandom()
+    h = blake3.blake3(audit_seed)
     for lg in sorted(logs, key=lambda x: x.setup.session_id):
         h.update(lg.setup.session_id)
         h.update(lg.receipt)
@@ -153,9 +155,11 @@ def audit_sessions(
     policy: AuditPolicy,
     forward_oracle: ForwardOracle,
     output_oracle: OutputOracle,
+    expected_receipts: Dict[bytes, bytes],
+    profiles: Dict[bytes, dict],
     allow_pending: bool = False,
 ) -> AuditReport:
-    """Unified multi-session V3 audit (SPEC §6.1–§6.6). Zero tolerance for any failed check."""
+    """Unified multi-session V3 audit (SPEC §5). Zero tolerance for any failed check."""
     report = AuditReport(verdict=VERDICT_ACCEPT)
     stats = report.stats
     rng = _rng_from_receipts(policy.audit_seed, logs)
@@ -165,17 +169,38 @@ def audit_sessions(
         report.reasons.append(reason)
         return report
 
-    # 1. Public log checks + verifier-recomputed F_kv / F_pad for every session
+    # 1. Public log checks, required trusted receipts, authenticated canonical profiles, & recomputed filler
     sessions: Dict[bytes, AuthenticatedSession] = {}
+    auth_profiles: Dict[bytes, dict] = {}
     for lg in logs:
         sid = lg.setup.session_id
         stats.sessions_checked += 1
+        exp_rec = expected_receipts.get(sid)
+        if exp_rec is None:
+            report.reasons.append(f"session {sid.hex()[:8]} missing trusted expected_receipt")
+            report.verdict = VERDICT_REJECT
+            continue
+        prof = profiles.get(sid)
+        if prof is None:
+            report.reasons.append(f"session {sid.hex()[:8]} missing canonical profile")
+            report.verdict = VERDICT_REJECT
+            continue
+        if profile_digest(prof) != lg.setup.profile_hash:
+            report.reasons.append(f"session {sid.hex()[:8]} profile digest mismatch against setup.profile_hash")
+            report.verdict = VERDICT_REJECT
+            continue
+        auth_profiles[sid] = prof
+
         f_kv, f_pad = recompute_filler_roots(lg.setup, use_gpu=policy.verify_filler_gpu)
         arch = archives.get(sid)
         step_plans = {u: st.plan for u, st in arch.steps.items()} if arch is not None else None
         pub_res = verify_public_log(
             lg, policy.timing,
-            expected_f_kv=f_kv, expected_f_pad=f_pad, step_plans=step_plans,
+            expected_f_kv=f_kv,
+            expected_f_pad=f_pad,
+            step_plans=step_plans,
+            expected_receipt=exp_rec,
+            strict_single_socket=policy.strict_single_socket,
         )
         report.public_results[sid] = pub_res
         if not pub_res.ok:
@@ -194,8 +219,59 @@ def audit_sessions(
     if report.verdict == VERDICT_REJECT:
         return report
 
-    # Collect pending producer obligations across all sessions
+    # Collect pending producer obligations across all sessions & cache verified linked-worker pairs
     obligations: Dict[Tuple[bytes, int, int, bytes], ProducerObligation] = {}
+    verified_worker_pairs: set[Tuple[bytes, bytes]] = set()
+
+    def record_obligation(obl: ProducerObligation) -> Optional[str]:
+        """Coalesce identical producer obligations to share one replay; reject any conflict immediately."""
+        existing = obligations.get(obl.key)
+        if existing is not None:
+            if existing != obl:
+                return (
+                    f"conflicting IMPORT obligations for producer "
+                    f"{obl.producer_session_id.hex()[:8]} step={obl.producer_step} "
+                    f"slot={obl.producer_slot}"
+                )
+            return None
+        obligations[obl.key] = obl
+        return None
+
+    def check_worker_compatibility(prod_sid: bytes, cons_sid: bytes) -> Tuple[bool, str]:
+        """Enforce shared (W, kv_encoding_tag, weight_tails_digest, K_w) and distinct (K_rec, K_resp)."""
+        if prod_sid == cons_sid:
+            return False, "cross-worker handoff link references same session"
+        pair = (prod_sid, cons_sid)
+        if pair in verified_worker_pairs:
+            return True, "ok"
+        psess = sessions.get(prod_sid)
+        parch = archives.get(prod_sid)
+        pprof = auth_profiles.get(prod_sid)
+        if psess is None or parch is None or pprof is None:
+            return False, "pending_producer_session"
+        csess = sessions[cons_sid]
+        carch = archives[cons_sid]
+        cprof = auth_profiles[cons_sid]
+        if psess.setup.w_root != csess.setup.w_root:
+            return False, "linked workers model commitment W mismatch"
+        if psess.setup.kv_encoding_tag != csess.setup.kv_encoding_tag:
+            return False, "linked workers kv_encoding_tag mismatch"
+        ptail = pprof.get("weight_tails_digest")
+        ctail = cprof.get("weight_tails_digest")
+        if not ptail or not ctail or ptail != ctail:
+            return False, "linked workers authenticated weight_tails_digest missing or mismatched"
+        if c3.key_commitment(parch.k_w, parch.k_rec, parch.k_resp) != psess.setup.k_commit:
+            return False, "linked producer archive K_commit mismatch"
+        if c3.key_commitment(carch.k_w, carch.k_rec, carch.k_resp) != csess.setup.k_commit:
+            return False, "linked consumer archive K_commit mismatch"
+        if parch.k_w != carch.k_w:
+            return False, "linked workers K_w must match"
+        if parch.k_rec == carch.k_rec:
+            return False, "linked workers K_rec must be distinct"
+        if parch.k_resp == carch.k_resp:
+            return False, "linked workers K_resp must be distinct"
+        verified_worker_pairs.add(pair)
+        return True, "ok"
 
     # 2. Per-session offline sampling & verification
     for lg in logs:
@@ -289,6 +365,8 @@ def audit_sessions(
                     hdr = c3.KvHeader.unpack(do.hdr)
                     cl = arch.build_local_fwd_claim(hdr.write_step, hdr.slot, archives)
                     ok2, why2 = verify_local_fwd_claim(cl, sessions, forward_oracle, coupled_draw=(ch.cid, do))
+                    if ok2 and cl.local_row.prev_gen_step != c3.NO_PREV_GEN and cl.local_row.prev_gen_session_id != sid:
+                        ok2, why2 = check_worker_compatibility(cl.local_row.prev_gen_session_id, sid)
                     if not ok2:
                         if why2 == "pending_producer_session" and allow_pending:
                             stats.producer_obligations_pending += 1
@@ -300,6 +378,8 @@ def audit_sessions(
                     hdr = c3.KvHeader.unpack(do.hdr)
                     cl = arch.build_import_claim(hdr.write_step, hdr.slot, archives)
                     ok2, why2, obl = verify_import_claim(cl, sessions, coupled_draw=(ch.cid, do))
+                    if ok2:
+                        ok2, why2 = check_worker_compatibility(cl.producer_session_id, sid)
                     if not ok2:
                         if why2 == "pending_producer_session" and allow_pending:
                             stats.producer_obligations_pending += 1
@@ -307,7 +387,9 @@ def audit_sessions(
                         else:
                             return reject(f"session {sid.hex()[:8]} coupled IMPORT draw {do.draw_id} failed: {why2}")
                     elif obl is not None:
-                        obligations[obl.key] = obl
+                        conflict = record_obligation(obl)
+                        if conflict is not None:
+                            return reject(conflict)
                 else:
                     return reject(f"unknown draw branch_kind={do.branch_kind}")
 
@@ -319,6 +401,13 @@ def audit_sessions(
                 okr, whyr, obl = verify_residency_draw(
                     sid, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, forward_oracle
                 )
+                if okr and not rw.is_filler:
+                    if rw.local_claim is not None:
+                        lr = rw.local_claim.local_row
+                        if lr.prev_gen_step != c3.NO_PREV_GEN and lr.prev_gen_session_id != sid:
+                            okr, whyr = check_worker_compatibility(lr.prev_gen_session_id, sid)
+                    elif rw.import_claim is not None:
+                        okr, whyr = check_worker_compatibility(rw.import_claim.producer_session_id, sid)
                 stats.residency_draws_total += 1
                 if not okr:
                     if whyr == "pending_producer_session" and allow_pending:
@@ -333,7 +422,9 @@ def audit_sessions(
                 else:
                     stats.residency_import += 1
                     if obl is not None:
-                        obligations[obl.key] = obl
+                        conflict = record_obligation(obl)
+                        if conflict is not None:
+                            return reject(conflict)
 
         # 2d. Separate M_u output / final-token draws
         # Authenticate every committed step's StepMetaOpening (including n_outputs & s_t) against
@@ -383,7 +474,13 @@ def audit_sessions(
         ):
             return reject("producer LOCAL_FWD claim does not match IMPORT obligation (rec/kv_dig/prefix_ref)")
         okp, whyp = verify_local_fwd_claim(pcl, sessions, forward_oracle)
+        if okp and pcl.local_row.prev_gen_step != c3.NO_PREV_GEN and pcl.local_row.prev_gen_session_id != obl.producer_session_id:
+            okp, whyp = check_worker_compatibility(pcl.local_row.prev_gen_session_id, obl.producer_session_id)
         if not okp:
+            if whyp == "pending_producer_session" and allow_pending:
+                report.pending_obligations.append(obl)
+                stats.producer_obligations_pending += 1
+                continue
             return reject(f"producer LOCAL_FWD closure failed: {whyp}")
         stats.producer_obligations_closed += 1
 

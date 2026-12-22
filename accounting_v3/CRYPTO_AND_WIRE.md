@@ -1,6 +1,6 @@
-# Accounting Protocol v3 — Cryptographic Instantiation & Wire Format
+# Accounting Protocol v3 — Cryptographic Instantiation & Wire Format (v3.0)
 
-Normative byte-level instantiation for [SPEC.md](SPEC.md). All multi-byte integers are little-endian (`le32`, `le64`).
+Normative byte-level instantiation for [SPEC.md](SPEC.md). All multi-byte integers are little-endian (`le32`, `le64`, signed `i32`).
 
 ---
 
@@ -47,8 +47,11 @@ rec = chunk_cv(kv_dig(32B) || aux_dig(32B) || hdr(40B), counter=0, key=K_rec, ro
 - `hdr` (40 B LE): `(origin_kind: u32, write_step: u32, slot: u32, batch_row_ord: u32, req_id: u64, pos: u32, tok: u32, batch_tag: u64)`.
 - **`req_id`:** Secretly allocated unsigned 64-bit private ID (never dense engine-local indices). Inherited across generated-token handoffs; freshly allocated for prompt continuations.
 - **Inclusive `prefix_ref` (`prefix_len = pos + 1`):**
-  `prefix_ref_0 = BLAKE3("PoE/v3/prefix\0" || 0^32 || le32(0) || le32(tok_0))`;
-  `prefix_ref_p = BLAKE3("PoE/v3/prefix\0" || prefix_ref_{p-1} || le32(p) || le32(tok_p))`.
+  ```
+  prefix_empty = BLAKE3("PoE/v3/prefix0\0")
+  prefix_ext(prev_ref, tok) = BLAKE3("PoE/v3/prefix_ext\0" || prev_ref(32B) || le32(tok))
+  ```
+  Starting from `cur = prefix_empty`, fold `tok[0..pos]` in order via `cur = prefix_ext(cur, tok_i)`. Token count is bound separately by `prefix_len = pos + 1` and `hdr.pos`.
 - **Ledger root:** `Λ_t = MerkleRoot_unkeyed(led[0 .. N_slots - 1])`.
 
 ### Step Announcement `S_t`, Completion `M_t`, and Chain `R_t`
@@ -63,7 +66,25 @@ rec = chunk_cv(kv_dig(32B) || aux_dig(32B) || hdr(40B), counter=0, key=K_rec, ro
 
 ---
 
-## 4. Wire Payloads (Excluding Framing)
+## 4. Setup Record, Wire Payloads, and Log Seal
+
+### Setup Record Digest (`setup_hash`)
+`profile_hash = BLAKE3(canonical_json(profile_dict))` (sorted-key compact UTF-8 JSON with `,` / `:` separators; hex-encoded bytes). `setup_hash` hashes the exact binary encoding:
+```
+setup_hash = BLAKE3(
+    "PoE/v3/setup\0" || session_id(32B)
+    || le32(len(role)) || ascii(role)
+    || profile_hash(32B)
+    || le32(w_pages) || le32(kv_pages) || le32(pad_pages) || le32(L)
+    || le32(n_slots) || le32(slot_bytes) || le32(G)
+    || le64(gpu_total_bytes) || le64(profile_expected_remainder) || le64(remainder_tolerance)
+    || le32(nlanes) || le32(S) || le32(C) || le32(kv_encoding_tag)
+    || le32(len(phase_order)) || ascii(phase_order)
+    || k_commit(32B) || filler_seed(32B) || w_root(32B) || f_kv_root(32B) || f_pad_root(32B)
+)
+```
+
+### Wire Payloads (Excluding Framing)
 
 | Direction | Message | Payload | Size | Timed |
 |---|---|---|---|---|
@@ -72,6 +93,22 @@ rec = chunk_cv(kv_dig(32B) || aux_dig(32B) || hdr(40B), counter=0, key=K_rec, ro
 | prover → witness | `commit` | `t`, `Λ_t`, `n_t`, `M_t`, `R_t` | 104 B | no |
 | witness → prover | `nonce` | `cid`, `nonce` | 36 B | **start clock** |
 | prover → witness | `reply` | `cid`, `T`, `l`, `r_done`, `i_done`, `response_root` | 56 B | **stop clock** |
+
+### Sealed Witness Log Receipt (`seal_log`)
+Logged entry encodings (`kind`, `payload`):
+- `1` (`genesis`): `le64(ts_ns) || lam0(32B) || setup_hash(32B)`
+- `2` (`announce`): `le64(ts_ns) || le32(t) || s_t(32B)`
+- `3` (`commit`): `le64(ts_ns) || le32(t) || le32(n_t) || lam_t(32B) || m_t(32B) || r_t(32B)`
+- `4` (`nonce`): `le64(ts_ns) || le64(cid) || nonce(32B)`
+- `5` (`reply`): `le64(ts_ns) || le64(cid) || le64(T) || i32(l) || i32(r_done) || i32(i_done) || response_root(32B)`
+
+Receipt chaining over `(setup_hash, start_ns, end_ns, entries[0..k-1])`:
+```
+cur = BLAKE3("PoE/v3/log\0" || setup_hash(32B) || le64(start_ns) || le64(end_ns))
+for seq, (kind, payload) in enumerate(entries):
+    cur = BLAKE3("PoE/v3/log\0" || cur || le64(seq) || le32(kind) || payload)
+receipt = cur
+```
 
 ---
 
@@ -93,3 +130,20 @@ rec = chunk_cv(kv_dig(32B) || aux_dig(32B) || hdr(40B), counter=0, key=K_rec, ro
   3. **128-bit PHT + parallel Davies-Meyer `mix64`:**
      `u0 = x0 ^ h0; u1r = rotl32(x1 ^ h1); a = u0 + u1r; b = a + u1r; t0 = mix64(a) ^ h0; t1 = mix64(b) ^ h1; x0_out = t0 + t1; x1_out = x0_out + t1` (adds mod `2^64`).
 - **Response root:** Write `(x0, x1)` after rounds `C-1, 2C-1, ..., S-1` into lane-major `ck` (`nlanes * (S/C) * 16` B); compute `response_root = MerkleRoot(ck, leaf_key=K_resp, unkeyed_parents)`, then immediately release/reuse `ck`.
+
+---
+
+## 6. Reference Test Vectors (`v3.0`)
+
+Pinned in `tests/test_core_and_audit.py` (`test_reference_vectors_v3`):
+- Inputs: `tokens = [7, 42]`, `prod_sid = 0x11*32`, `w_root = 0x22*32`, `prod_step = 3`, `prod_slot = 19`, `pos = 1`, `kv_encoding_tag = 0`; `layout = (w=2, kv=2, pad=0, L=2, n_slots=1024, slot_bytes=2048, G=4)`, `session_id = 0x01*32`, `role = "decode"`, `profile = {"unit": "decode", "weight_tails_digest": "99"*32}`, `gpu_total_bytes = challenged + 4 MiB`, `expected_rem = 4 MiB`, `tol = 1 MiB`, `(nlanes=16, S=10, C=1)`, `k_commit = 0x33*32`, `filler_seed = 0x44*32`, `f_kv = 0x55*32`, `f_pad = 0x66*32`, `lam0 = 0x77*32`, log `[Genesis(1000), Nonce(2000, cid=1, 0x88*32), Reply(3000, cid=1, T=0, l=-1, r=0, i=0, 0xaa*32)]`, `[start_ns=1000, end_ns=4000]`.
+
+| Vector | Expected BLAKE3 Digest (hex) |
+|---|---|
+| `prefix_root_empty()` | `e9583bedba239eb94e65ebadb02de02de6db0cb4a3927999ac11962511119ae2` |
+| `prefix_hash([7])` | `0934a79423fde189649396f613fceb19e78d4aad380a4bb7fce76a6354692743` |
+| `prefix_hash([7, 42])` | `9bc9b63c75038291ae71eda141c9e8e614fe6393ecdc2c642ebae429ef41d202` |
+| `prod_rec_ref(...)` | `355c113b359cad87cbd8bd97ed546843d507cb9a4d7ef9bcebfd3f4d2cbd3f92` |
+| `profile_digest(profile)` | `f5e95dcd9652edd1324119d3e12f135d335e43f9b76c9395ae330614e2a853e4` |
+| `setup.setup_hash()` | `caab42aac119aafd3d89713a8e4858c60146c97485e1d984d52e63ef4c08134a` |
+| `seal_log(...)` | `53fc2e76f023ab735b8f3f0e24474812d665c491e05609e3f78905f2743078f1` |

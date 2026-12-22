@@ -171,12 +171,16 @@ def worker(
 
                 chunk = sock.recv(65536)
                 recv_ts = max(entries[-1].ts_ns, time.monotonic_ns())
+                if open_cid is not None and open_deadline is not None and recv_ts >= open_deadline:
+                    status = 3
+                    break
                 if not chunk:
                     if not stop or open_cid is not None:
                         raise EOFError("worker disconnected before ordered end/drain")
                     break
                 buf.extend(chunk)
 
+                timed_out = False
                 while buf:
                     tag = bytes(buf[:1])
                     if tag == END_OBS:
@@ -206,12 +210,18 @@ def worker(
                         cid, T, l_v, r_done, i_done, resp = fmt.unpack(raw)
                         if open_cid is None or cid != open_cid:
                             raise ValueError(f"unexpected reply cid={cid} (open={open_cid})")
+                        if open_deadline is not None and recv_ts >= open_deadline:
+                            status = 3
+                            timed_out = True
+                            break
                         append_msg(log3.ReplyMsg(recv_ts, cid, T, l_v, r_done, i_done, resp))
                         open_cid = None
                         open_deadline = None
                         # Memoryless skip-while-busy: draw fresh exponential wait after reply
                         next_at = recv_ts + next_gap()
-            if buf:
+                if timed_out:
+                    break
+            if status == 0 and buf:
                 raise ValueError("truncated trailing witness frame")
         except (ValueError, ConnectionError, EOFError, OSError):
             status = 2
@@ -221,9 +231,9 @@ def worker(
         f.write(TRAILER_FMT.pack(TRAILER_KIND, end_ns, len(entries), receipt))
         f.flush()
 
-    receipt_path = log_path.parent / "witness.receipt"
-    receipt_path.write_bytes(receipt)
     if status == 0:
+        receipt_path = log_path.parent / "witness.receipt"
+        receipt_path.write_bytes(receipt)
         try:
             ctl.sendall(receipt)
             # Keep socket open while worker joins its native responder

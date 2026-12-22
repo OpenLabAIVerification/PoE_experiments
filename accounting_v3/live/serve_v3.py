@@ -40,6 +40,24 @@ def source_sha256() -> str:
     return h.hexdigest()
 
 
+def device_info() -> str:
+    dev = os.environ.get("CUDA_VISIBLE_DEVICES", "0").split(",")[0].strip() or "0"
+    try:
+        out = subprocess.check_output(
+            [
+                "nvidia-smi",
+                f"--id={dev}",
+                "--query-gpu=name,power.limit,driver_version",
+                "--format=csv,noheader",
+            ],
+            text=True,
+            timeout=5.0,
+        ).strip()
+        return out
+    except Exception:
+        return torch.cuda.get_device_name(0) if torch.cuda.is_available() else "unknown"
+
+
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("out", type=Path, help="Fresh output directory under $POE_SCRATCH")
@@ -136,8 +154,11 @@ def main() -> None:
         print(f"[V3] Warming {len(warm)} requests", flush=True)
         workload.run(llm, warm, stagger=stagger)
 
+        job_id = f"local-{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{os.getpid()}"
         row: dict = dict(
             protocol_version="v3",
+            job_id=job_id,
+            device=device_info(),
             source_sha256=src_hash,
             unit=a.unit,
             mode=a.mode,
@@ -153,6 +174,7 @@ def main() -> None:
             torch=torch.__version__,
             cuda=torch.version.cuda,
             engine_open_seconds=open_s,
+            start_utc_ns=time.time_ns(),
         )
 
         observer = None
@@ -222,6 +244,7 @@ def main() -> None:
 
         check_no_v2()
         row["work"] = work_res
+        row["end_utc_ns"] = time.time_ns()
         row["source_end_sha256"] = source_sha256()
         if row["source_end_sha256"] != src_hash:
             raise RuntimeError("source changed during serving")

@@ -1,6 +1,7 @@
 """Accounting Protocol v3 — Layout, setup record, step-plan validation, and shared paused-image resolver."""
 from __future__ import annotations
 
+import json
 import struct
 from dataclasses import dataclass
 from typing import Dict, Optional, Sequence, Tuple
@@ -10,6 +11,16 @@ import blake3
 from accounting_v3.core import crypto_v3 as c3
 
 DOM_SETUP = b"PoE/v3/setup\0"
+
+
+def canonical_json(obj) -> bytes:
+    """Canonical sorted-key compact JSON encoding used to hash worker profiles."""
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), default=bytes.hex).encode()
+
+
+def profile_digest(profile: dict) -> bytes:
+    """BLAKE3 digest of canonical JSON profile matching SetupRecord.profile_hash."""
+    return blake3.blake3(canonical_json(profile)).digest()
 
 
 @dataclass(frozen=True)

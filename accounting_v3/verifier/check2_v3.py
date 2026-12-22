@@ -400,6 +400,10 @@ def verify_import_claim(
     if claim.producer_pos != hdr.pos:
         return False, f"producer_pos={claim.producer_pos} != consumer hdr.pos={hdr.pos}", None
 
+    # Enforce cross-unit identity & compatible-worker key policy (Round 08/10)
+    if claim.producer_session_id == claim.consumer_session_id:
+        return False, "IMPORT cannot reference the same session as producer", None
+
     # Check producer session in registry (if absent, caller may treat as Pending prior to closure)
     psess = sessions.get(claim.producer_session_id)
     if psess is None:
@@ -423,6 +427,12 @@ def verify_import_claim(
 
     if c3.key_commitment(claim.k_w_producer, claim.k_rec_producer, claim.k_resp_producer) != psetup.k_commit:
         return False, "producer K_commit mismatch", None
+    if claim.k_w_producer != claim.k_w_consumer:
+        return False, "producer and consumer K_w must match across compatible handoff", None
+    if claim.k_rec_producer == claim.k_rec_consumer:
+        return False, "producer and consumer K_rec must be distinct", None
+    if claim.k_resp_producer == claim.k_resp_consumer:
+        return False, "producer and consumer K_resp must be distinct", None
     if not c3.verify_merkle_path(
         claim.prod_rec, claim.producer_slot, psetup.layout.n_slots, claim.prod_rec_path_in_lam_p, pcm.lam_t
     ):
