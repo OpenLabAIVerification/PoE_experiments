@@ -206,9 +206,14 @@ class Cut:
             from . import gemm_gates_v3
             gemm_gates_v3.uninstall()
 
-    def validate(self) -> None:
-        if not self.calls:
-            raise RuntimeError("V3 decode attention cut never ran")
+    def validate(self, *, require_cut: bool = True) -> None:
+        if require_cut:
+            prefill_ran = bool(self.prefill is not None and self.prefill._counts.get("batches", 0) > 0)
+            if self.plan.get("gemm") == "repeat":
+                if not prefill_ran and not self.calls:
+                    raise RuntimeError("V3 prefill attention cut never ran")
+            elif not self.calls:
+                raise RuntimeError("V3 decode attention cut never ran")
         if self.plan.get("gemm_gates"):
             from . import gemm_gates_v3
             gemm_gates_v3.validate(s3.LAYERS)

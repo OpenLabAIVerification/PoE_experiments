@@ -65,11 +65,11 @@ class GateBank:
         FlashAttentionImpl.forward = gated
         return self
 
-    def validate(self) -> None:
+    def validate(self, *, require_cut: bool = True) -> None:
         if self._seen != set(self.gate_ids):
             raise RuntimeError(f"unvisited pause gates: {sorted(set(self.gate_ids) - self._seen)[:8]}")
         if self.cut is not None:
-            self.cut.validate()
+            self.cut.validate(require_cut=require_cut)
 
     def uninstall(self) -> None:
         from vllm.v1.attention.backends.flash_attn import FlashAttentionImpl

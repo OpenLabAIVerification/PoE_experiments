@@ -32,6 +32,7 @@ import gc
 import json
 import multiprocessing as mp
 import os
+os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
 import random
 import secrets
 import struct
@@ -396,7 +397,10 @@ class LoadedLiveRun:
         self.profile = json.loads(self.profile_bytes)
         self.unit = str(self.profile["unit"])
         self.plan_cfg = dict(self.profile["schedule"])
-        _req(self.profile["engine"] == e.PROFILE and self.profile["version"] == e.VLLM, "engine profile mismatch")
+        _req(
+            self.profile["engine"] in (e.PROFILE, e.unit_profile(self.unit)) and self.profile["version"] == e.VLLM,
+            "engine profile mismatch",
+        )
 
         keys = (self.run_dir / "keys.bin").read_bytes()
         _req(len(keys) == 96, "keys.bin must be 96 bytes")
@@ -731,9 +735,13 @@ class PrefixProviderV3:
         """Inject incoming prefix into GPU KV pool. Returns True if loaded from cache, False if recomputed."""
         n = len(batch_rows)
         if self.recompute_imports or self.kv_source_dir is None:
-            # Regenerate incoming prefix directly on Qwen3-32B FP8 from committed tokens (zero .kv files read)
-            for off in range(0, n, e.STEP):
-                model.forward(batch_rows[off:off + e.STEP], {local_q: blocks}, keep={local_q})
+            # Regenerate incoming prefix directly on Qwen3-32B FP8 from committed tokens (zero .kv files read).
+            # Cap chunk at 1024 (> s3.BATCH=256 so the same GEMM/FA3 path executes) to keep Check 1 peak
+            # activations well inside tight decode remainder budgets while image.pad is resident.
+            chunk = min(int(model.limits["max_tokens"]), 1024)
+            torch.cuda.empty_cache()
+            for off in range(0, n, chunk):
+                model.forward(batch_rows[off:off + chunk], {local_q: blocks}, keep={local_q})
             return False
         _req(src_idx is not None, f"missing source index for imported request {local_q}")
         host_kv = self.load_kv_tensor(src_idx, n)
@@ -870,14 +878,17 @@ class VerifierEngine:
     ImageV3 buffers (pad, led, ck, filler Merkle trees) between passes.
     """
 
-    def __init__(self, plan_cfg: dict):
+    def __init__(self, plan_cfg: dict, engine_profile: Optional[dict] = None):
         os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
         self.plan_cfg = dict(plan_cfg)
+        self.engine_profile = dict(engine_profile) if engine_profile is not None else None
         self.plan_key = _canonical_plan_key(self.plan_cfg)
+        self.engine_key = _canonical_plan_key(self.engine_profile or e.PROFILE)
         self.gates = gates_v3.GateBank(s3.LAYERS, 1, cut.Cut(self.plan_cfg)).install()
         try:
-            self.llm = e.open_engine(baseline=False, connector=False)
-            self.gates.validate()
+            self.llm = e.open_engine(baseline=False, connector=False, engine_profile=self.engine_profile)
+            cc = (self.engine_profile or {}).get("compilation_config") or {}
+            self.gates.validate(require_cut=(cc.get("cudagraph_mode") != "NONE"))
             self.model = RecomputeV3(e.runner_of(self.llm))
         except BaseException:
             if hasattr(self, "llm"):
@@ -893,8 +904,14 @@ class VerifierEngine:
             _canonical_plan_key(run.plan_cfg) == self.plan_key,
             "run profile schedule does not match VerifierEngine coverage schedule",
         )
+        run_engine = run.profile.get("engine")
+        _req(
+            _canonical_plan_key(run_engine or e.PROFILE) == self.engine_key,
+            "run profile engine config does not match VerifierEngine engine config",
+        )
         gc.collect()
         torch.cuda.empty_cache()
+        prof_name = run.profile.get("profile_name")
         image = ImageV3(
             self.llm,
             run.unit,
@@ -904,13 +921,15 @@ class VerifierEngine:
             k_resp=run.k_resp,
             age=int(run.profile["age"]),
             plan=run.plan_cfg,
-            account="fixed" if run.profile.get("profile_name") == rem.FIXED_PROFILE else "profile",
+            account="fixed" if prof_name in rem.ALL_FIXED_PROFILES else "profile",
             ingress_chunk=s3.PULL_ROWS,
             G=run.setup.layout.G,
             nlanes=run.setup.nlanes,
             S=run.setup.S,
             C=run.setup.C,
             kv_encoding_tag=run.setup.kv_encoding_tag,
+            profile_name=prof_name,
+            engine_profile=run_engine,
         )
         # Authenticate fresh verifier GPU weights, tails, layout, and public filler against setup.json!
         _req(image.w_root == run.setup.w_root, "independent verifier GPU W root mismatch against setup.w_root")
@@ -1397,7 +1416,7 @@ def _audit_single_worker_on_gpu(
     """Run full GPU live audit on one worker session (Check 1 + Check 2 + obligation closure)."""
     t0 = time.perf_counter()
     owns_engine = engine is None
-    eng = VerifierEngine(run.plan_cfg) if owns_engine else engine
+    eng = VerifierEngine(run.plan_cfg, engine_profile=run.profile.get("engine")) if owns_engine else engine
     image: Optional[ImageV3] = None
     try:
         image = eng.mount_image(run)
@@ -1557,7 +1576,9 @@ def _audit_single_worker_on_gpu(
             if tamper_hook is not None:
                 tamper_hook("after_paused_rebuild", image=image, ch=ch)
 
-            # Full 4,224-lane GPU challenge on reconstructed 87.97 GiB paused image!
+            # Full 4,224-lane GPU challenge on reconstructed paused image!
+            if replayed_steps > 0:
+                eng.gates.validate(require_cut=True)
             rebuilt_root = image.chal.answer(ch.eff_nonce)
             torch.cuda.current_stream().synchronize()
             _req(

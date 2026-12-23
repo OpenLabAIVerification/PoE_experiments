@@ -25,6 +25,12 @@ Normative byte-level instantiation for [SPEC.md](SPEC.md). All multi-byte intege
 - **Weights (`W`) and tails:** Each parameter tensor's backing storage is flattened in physical stride-1 storage order (`[0, nbytes)`) and split into whole 2-MiB challenged pages `[0, npages_t * 2 MiB)` (hashed into `W`) and unaligned tail `[npages_t * 2 MiB, nbytes)` (excluded from timed `W`, separately hashed into `weight_tails_digest` for offline consistency).
 - **KV pool:** Layer-major `[L, N_slots, slot_bytes]` with `slot_bytes % 1024 == 0` and `L * N_slots * slot_bytes == kv_pages * 2 MiB`.
 - **Filler (`bf512`)** is generated on the GPU from the public 32-byte `filler_seed` in deterministic 32-KiB blocks aligned to KV slots. Each slot can be regenerated independently. Public roots `F_kv` (layer-major `kv` filler) and `F_pad` (linear `pad` filler) combine as `F = parent_unkeyed(F_kv, F_pad, root=True)`.
+- **Unchallenged remainder and physical floor:** User-space memory challenges cannot cover 100% of physical GPU HBM. The unchallenged remainder holds:
+  1. Hardware/driver reserve outside CUDA-visible memory (`NVML_total - CUDA_visible`, e.g. ~0.5% on H100 NVL), which is inaccessible to both honest code and attackers.
+  2. Opaque CUDA driver context, loaded kernel code (cubins/PTX), and any captured CUDA graph pools, which have no verifier-reconstructible user pointers.
+  3. Transient mid-step activations and serving-engine allocator/scratch buffers, plus unaligned sub-2-MiB weight tails and protocol buffers (`led`, temporary `ck`).
+
+  Because an attacker is not restricted to a heavy framework runtime and can run a minimal C++/CUDA binary (~300–500 MiB context/runtime floor) to pocket excess allowed headroom ("lean-stack arbitrage"), deployment profiles should size `profile_expected_remainder` separately per worker role (`prefill` vs. `decode`) and tighten runtime overhead (lazy CUDA module loading, disabling unused CUDA graphs on prefill, bounding graph capture sizes and chunked batch tokens) as tightly as practical.
 
 ---
 

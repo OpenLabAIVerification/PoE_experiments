@@ -10,33 +10,56 @@ PAGE = 2 << 20
 MiB = 1 << 20
 # NVIDIA H100 NVL total VRAM (95,830 MiB = 100,485,038,080 B)
 H100_NVL_TOTAL = 95830 * MiB
-# V3 fixed budget (includes unchallenged led [12 MiB] + temp ck [10.14 MiB] + runtime overhead)
-MAX_REMAINDER = 5760 * MiB
-FIXED_PROFILE = "h100nvl_fp8_v3_48g"
+# Legacy shared budget retained for auditing earlier archived runs
+MAX_REMAINDER_LEGACY = 5760 * MiB
+FIXED_PROFILE_LEGACY = "h100nvl_fp8_v3_48g"
+MAX_REMAINDER = MAX_REMAINDER_LEGACY
+FIXED_PROFILE = FIXED_PROFILE_LEGACY
+
+# Per-unit deterministic remainder caps (lazy CUDA module loading + trimmed/disabled CUDA graphs + 2048-tok step)
+# Leaves comfortable peak-activation safety margin while lifting HBM coverage to ~97.5% (prefill) / ~97.7% (decode)
+# of physical HBM (~98.0% / ~98.3% of CUDA-visible HBM excluding the 508.6 MiB NVML hardware reserve).
+MAX_REMAINDER_BY_UNIT = {
+    "prefill": 2432 * MiB,
+    "decode": 2176 * MiB,
+}
+FIXED_PROFILE_BY_UNIT = {
+    "prefill": "h100nvl_fp8_v3_prefill_48g",
+    "decode": "h100nvl_fp8_v3_decode_48g",
+}
+ALL_FIXED_PROFILES = frozenset({FIXED_PROFILE_LEGACY, *FIXED_PROFILE_BY_UNIT.values()})
 MARGIN = 64 * MiB
 ALLOWANCE = 16 * MiB
 
-# Conservative profile budgets for V3 (note V3 retires challenged hid [12 MiB] and moves led [12 MiB] to remainder)
+# Measured H100 NVL (CUDA 12.9 / vLLM 0.28) component budgets for dynamic profile mode
 _COMMON = dict(
     nvml_reserve=533331968,
-    context=1418526720,
-    graph_pool=383778816,
-    weight_tails=72133632,
-    vllm_buffers=315490816,
-    protocol_buffers=88 * MiB,  # unchallenged led (12 MiB) + temp ck (10.14 MiB) + staging/headers/scratch
+    context=765460480,      # ~730 MiB lazy CUDA driver context (no unused CUDA graphs)
+    weight_tails=72133632,  # 68.8 MiB unaligned sub-2 MiB weight tails
+    vllm_buffers=251658240, # ~240 MiB vLLM resident buffers & scales
+    protocol_buffers=48 * MiB,  # unchallenged led (12 MiB) + temp ck (9.7 MiB) + publication staging (~20 MiB)
 )
 PROFILES = {
     "h100nvl_fp8_v3_prefill": dict(
         unit="prefill", filler="bf512", margin=MARGIN, allowance=ALLOWANCE,
-        tolerance=4 * MiB, growth=256 * MiB,
-        parts=dict(_COMMON, peak_activations=1350599168, allocator_reserve=606695424),
+        tolerance=4 * MiB, growth=192 * MiB,
+        parts=dict(_COMMON, graph_pool=0, peak_activations=367001600, allocator_reserve=268435456),
     ),
     "h100nvl_fp8_v3_decode": dict(
         unit="decode", filler="bf512", margin=MARGIN, allowance=ALLOWANCE,
         tolerance=4 * MiB, growth=64 * MiB,
-        parts=dict(_COMMON, peak_activations=24900096, allocator_reserve=518914048),
+        parts=dict(_COMMON, graph_pool=287309824, peak_activations=33554432, allocator_reserve=134217728),
     ),
 }
+
+
+def fixed_budget(unit: str, profile_name: str | None = None) -> tuple[str, int]:
+    """Return (profile_name, max_remainder_bytes) for deterministic fixed-cap sizing."""
+    if profile_name == FIXED_PROFILE_LEGACY:
+        return FIXED_PROFILE_LEGACY, MAX_REMAINDER_LEGACY
+    if unit not in MAX_REMAINDER_BY_UNIT:
+        raise ValueError(f"unsupported worker unit {unit!r}")
+    return FIXED_PROFILE_BY_UNIT[unit], MAX_REMAINDER_BY_UNIT[unit]
 
 
 def profile_name(unit: str) -> str:

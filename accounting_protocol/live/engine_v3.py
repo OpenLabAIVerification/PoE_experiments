@@ -39,6 +39,28 @@ PROFILE = dict(
 )
 
 
+UNIT_ENGINE_OVERRIDES = {
+    "prefill": dict(
+        max_num_seqs=64,
+        max_num_batched_tokens=2048,
+        compilation_config={"cudagraph_mode": "NONE"},
+    ),
+    "decode": dict(
+        max_num_seqs=64,
+        max_num_batched_tokens=2048,
+        compilation_config={"cudagraph_capture_sizes": [1, 2, 4, 8, 16, 24, 32, 48, 64]},
+    ),
+}
+
+
+def unit_profile(unit: str | None = None) -> dict:
+    """Return canonical vLLM engine profile for a worker role (tight per-unit VRAM budget)."""
+    base = dict(PROFILE)
+    if unit in UNIT_ENGINE_OVERRIDES:
+        base.update(UNIT_ENGINE_OVERRIDES[unit])
+    return base
+
+
 def runner_of(llm):
     return llm.llm_engine.engine_core.engine_core.model_executor.driver_worker.worker.model_runner
 
@@ -51,7 +73,13 @@ def close_llm(llm) -> None:
         dist.destroy_process_group()
 
 
-def open_engine(*, baseline: bool = False, connector: bool = True):
+def open_engine(
+    unit: str | None = None,
+    *,
+    baseline: bool = False,
+    connector: bool = True,
+    engine_profile: dict | None = None,
+):
     if os.environ.get("VLLM_ENABLE_V1_MULTIPROCESSING") != "0":
         raise RuntimeError("set VLLM_ENABLE_V1_MULTIPROCESSING=0 for in-process V1 worker")
     if baseline:
@@ -61,6 +89,7 @@ def open_engine(*, baseline: bool = False, connector: bool = True):
     import vllm
     if not vllm.__version__.startswith(VLLM):
         raise RuntimeError(f"review worker API for vLLM {vllm.__version__}, expected {VLLM}")
+    prof = dict(engine_profile) if engine_profile is not None else unit_profile(unit)
     opts = {} if baseline else {"async_scheduling": False}
     if connector:
         opts["kv_transfer_config"] = dict(
@@ -68,7 +97,7 @@ def open_engine(*, baseline: bool = False, connector: bool = True):
             kv_connector_module_path="accounting_protocol.live.transfer_v3",
             kv_role="kv_both",
         )
-    return vllm.LLM(**PROFILE, **opts)
+    return vllm.LLM(**prof, **opts)
 
 
 def pool_view(caches) -> torch.Tensor:

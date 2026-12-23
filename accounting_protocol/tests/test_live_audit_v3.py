@@ -27,6 +27,7 @@ import hashlib
 import json
 import multiprocessing as mp
 import os
+os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
 import shutil
 import struct
 import sys
@@ -481,7 +482,7 @@ def _decode_stage(q, bench_dir: Path, bank_dir: Path | None, skip_fullbank: bool
         control_results: dict = {}
         all_obls: List = []
 
-        with VerifierEngine(plan_cfg) as eng:
+        with VerifierEngine(plan_cfg, engine_profile=lr_c1.profile.get("engine")) as eng:
             # 1a. Real two-worker handoff C=1: zero-cache --recompute-imports + --producer + partial-import cid=1!
             print("=== [Live Audit 1a] handoff-decode-c1 (C=1, --recompute-imports + --producer, cids=[1,2,6]) ===", flush=True)
             rep_c1, obls_c1 = audit_single_worker(
@@ -592,7 +593,8 @@ def _prefill_stage(q, bench_dir: Path, bank_dir: Path | None, skip_fullbank: boo
     try:
         prefill_h = bench_dir / "handoff-prefill"
         p_rcpt = _pin_receipt(prefill_h)
-        plan_cfg = LoadedLiveRun(prefill_h, expected_receipt=p_rcpt).plan_cfg
+        lr_ph = LoadedLiveRun(prefill_h, expected_receipt=p_rcpt)
+        plan_cfg = lr_ph.plan_cfg
         handoff_results: dict = {}
         control_results: dict = {}
 
@@ -610,7 +612,7 @@ def _prefill_stage(q, bench_dir: Path, bank_dir: Path | None, skip_fullbank: boo
             residency_draws_per_reply=8, output_draws_per_session=4, min_challenges=1,
         )
 
-        with VerifierEngine(plan_cfg) as eng:
+        with VerifierEngine(plan_cfg, engine_profile=lr_ph.profile.get("engine")) as eng:
             print(
                 f"=== [Live Audit 5a] Producer handoff-prefill + closing {len(obls)} real IMPORT obligations ===",
                 flush=True,
