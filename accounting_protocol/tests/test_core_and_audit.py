@@ -1020,7 +1020,52 @@ def test_two_session_e2e_and_tampers() -> None:
             assert st_code == 3, f"clock test ({drain_order}): expected status 3 on recv_ts > deadline, got {st_code}"
             assert not (cdir / "witness.receipt").exists(), f"clock test ({drain_order}): must NOT write witness.receipt on status 3"
 
-    print("[PASS] All 30+ adversarial tamper, Round 08/10 soundness, live-contract, witness clock/timeout & 4-way closure checks passed")
+    # Nonce-crossing announce/commit band check (SPEC §5.1):
+    # Case 1: announce(1) logged BETWEEN nonce(1) and mid-step reply(1)
+    sh_p = log_P.setup.setup_hash()
+    ann1 = next(m for m in log_P.entries if isinstance(m, log3.AnnounceMsg) and m.t == 1)
+    com1 = next(m for m in log_P.entries if isinstance(m, log3.CommitMsg) and m.t == 1)
+    gen0 = log_P.entries[0]
+    n_cross_a = log3.NonceMsg(ts_ns=gen0.ts_ns + 100, cid=1, nonce=bytes([0x51]) * 32)
+    ann1_c = log3.AnnounceMsg(ts_ns=gen0.ts_ns + 200, t=1, s_t=ann1.s_t)
+    rep_a = log3.ReplyMsg(ts_ns=gen0.ts_ns + 300, cid=1, T=0, l=0, r_done=0, i_done=0, response_root=bytes(32))
+    com1_c = log3.CommitMsg(ts_ns=gen0.ts_ns + 400, t=1, lam_t=com1.lam_t, n_t=com1.n_t, m_t=com1.m_t, r_t=com1.r_t)
+    ents_a = [gen0, n_cross_a, ann1_c, rep_a, com1_c]
+    wlog_a = log3.WitnessLog(
+        setup=log_P.setup, start_ns=gen0.ts_ns, end_ns=gen0.ts_ns + 500,
+        entries=tuple(ents_a), receipt=log3.seal_log(sh_p, ents_a, gen0.ts_ns, gen0.ts_ns + 500),
+    )
+    res_a_ok = log3.verify_public_log(
+        wlog_a, log3.TimingPolicy(15_000_000, 50_000_000, 500_000_000, max_crossing_replies=1), strict_single_socket=True
+    )
+    assert res_a_ok.ok and res_a_ok.crossing_announce_count == 1 and res_a_ok.crossing_commit_count == 0 and res_a_ok.crossing_reply_count == 1
+    assert res_a_ok.challenges[0].crossed_announce and not res_a_ok.challenges[0].crossed_commit
+    res_a_bad = log3.verify_public_log(
+        wlog_a, log3.TimingPolicy(15_000_000, 50_000_000, 500_000_000, max_crossing_replies=0), strict_single_socket=True
+    )
+    assert not res_a_bad.ok and any("crossing_reply_count=1 > max_crossing_replies=0" in e for e in res_a_bad.errors)
+
+    # Case 2: commit(1) logged BETWEEN nonce(1) and idle reply(1) referencing T=1
+    ann1_b = log3.AnnounceMsg(ts_ns=gen0.ts_ns + 100, t=1, s_t=ann1.s_t)
+    n_cross_c = log3.NonceMsg(ts_ns=gen0.ts_ns + 200, cid=1, nonce=bytes([0x52]) * 32)
+    com1_b = log3.CommitMsg(ts_ns=gen0.ts_ns + 300, t=1, lam_t=com1.lam_t, n_t=com1.n_t, m_t=com1.m_t, r_t=com1.r_t)
+    rep_c = log3.ReplyMsg(ts_ns=gen0.ts_ns + 400, cid=1, T=1, l=-1, r_done=0, i_done=0, response_root=bytes(32))
+    ents_c = [gen0, ann1_b, n_cross_c, com1_b, rep_c]
+    wlog_c = log3.WitnessLog(
+        setup=log_P.setup, start_ns=gen0.ts_ns, end_ns=gen0.ts_ns + 500,
+        entries=tuple(ents_c), receipt=log3.seal_log(sh_p, ents_c, gen0.ts_ns, gen0.ts_ns + 500),
+    )
+    res_c_ok = log3.verify_public_log(
+        wlog_c, log3.TimingPolicy(15_000_000, 50_000_000, 500_000_000, max_crossing_replies=1), strict_single_socket=True
+    )
+    assert res_c_ok.ok and res_c_ok.crossing_commit_count == 1 and res_c_ok.crossing_announce_count == 0 and res_c_ok.crossing_reply_count == 1
+    assert res_c_ok.challenges[0].crossed_commit and not res_c_ok.challenges[0].crossed_announce
+    res_c_bad = log3.verify_public_log(
+        wlog_c, log3.TimingPolicy(15_000_000, 50_000_000, 500_000_000, max_crossing_replies=0), strict_single_socket=True
+    )
+    assert not res_c_bad.ok and any("crossing_reply_count=1 > max_crossing_replies=0" in e for e in res_c_bad.errors)
+
+    print("[PASS] All 30+ adversarial tamper, Round 08/10 soundness, live-contract, witness clock/timeout, nonce-crossing & 4-way closure checks passed")
 
 
 if __name__ == "__main__":

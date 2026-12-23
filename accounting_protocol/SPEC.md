@@ -14,7 +14,7 @@ Concrete hash encodings, binary wire structs, and challenge arithmetic live in [
 - **Witness (online, verifier-owned):** Monotonic clock + fresh randomness. Logs every prover message with its arrival timestamp, sends unpredictable timed challenges, checks framing only, and seals the log with a closing receipt.
 - **Verifier (offline):** Authenticates the sealed log against the witness receipt, runs public checks in the clear, draws post-seal audit samples, and verifies Check 1 (memory binding) and Check 2 (inference and output provenance).
 
-**Scope boundaries:** Single GPU per accounting unit; compatible prefill→decode handoffs sharing one model commitment and KV encoding; single aligned challenge family; plaintext re-execution as a stand-in for offline ZKPs. Multi-GPU domains, cross-slot KV deduplication masking, third-party workload attestation, sparse challenge variants, and crash recovery are out of scope.
+**Scope boundaries:** Single GPU per accounting unit; compatible prefill→decode handoffs sharing one model commitment and KV encoding; single aligned challenge family; plaintext re-execution as a stand-in for offline ZKPs. Multi-GPU domains, cross-slot KV deduplication masking, third-party workload attestation, sparse challenge variants, and crash recovery are out of scope. A passing audit alone does not establish a numerical memory-residency bound; any residency estimate belongs to a deployment profile specifying the challenge family, data representation/encoding, and assumed adversary resources.
 
 **Privacy boundary:**
 - *Private:* Model weights, input/output tokens, KV cache bytes, activations/hidden states, prover secret keys, challenge checkpoints, and derived read addresses.
@@ -73,7 +73,7 @@ All commitments use one hash function with **leaf-only hiding**: private leaves 
 ## 5. Offline Verification and Audit Closure
 
 ### 5.1 Public Log Checks (In the Clear)
-Verify the witness receipt, monotonic timestamps, `genesis`, setup account check, recomputed public filler root `F`, strict commit ordering and chain `R_t`, single-open-challenge rule, reply-time ordering, monotonic progress `(r_done, i_done, l)` per pending step, strict successor closure, and latency/coverage bounds (`D_1`, `D_2`, hard close `H`, continuous span `B_k`).
+Verify the witness receipt, monotonic timestamps, `genesis`, setup account check, recomputed public filler root `F`, strict commit ordering and chain `R_t`, single-open-challenge rule, reply-time ordering, monotonic progress `(r_done, i_done, l)` per pending step, strict successor closure, nonce-crossing reply count (`commit(T)` or `announce(T+1)` logged between `nonce` and `reply`, capped in its own policy band), and latency/coverage bounds (`D_1`, `D_2`, hard close `H`, continuous span `B_k`).
 
 ### 5.2 Shared Paused-Image Contract
 Both Check 1 and Check 2 resolve KV coordinate `(slot s, layer h)` at `(T, l, r_done, i_done)` identically:
@@ -93,7 +93,7 @@ Using fresh post-seal verifier randomness:
   - *Output draw:* Open `M_u`, link to producing `LOCAL_FWD` row and `hid_dig`, and verify the emitted token under `W` and declared sampling settings.
 
 ### 5.4 Audit Verdict
-- **Reject** on any failed public check, exceeded latency cap, failed Check 1/Check 2 check (zero tolerance), or missing evidence/producer proof at closure.
+- **Reject** on any failed public check, exceeded latency or nonce-crossing cap, failed Check 1/Check 2 check (zero tolerance), or missing evidence/producer proof at closure.
 - **Pending** while delegated producer checks remain outstanding prior to closure.
 - **Insufficient evidence** if all checks pass but the window fails its minimum challenge / statistical target.
 - **Accept** only when every obligation is discharged and all policy requirements pass.

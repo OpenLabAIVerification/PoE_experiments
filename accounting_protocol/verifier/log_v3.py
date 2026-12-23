@@ -112,6 +112,7 @@ class TimingPolicy:
     hard_close_ns: int
     max_slightly_late: int = 0
     max_very_late: int = 0
+    max_crossing_replies: Optional[int] = None
     max_span_ns: Optional[int] = None
     span_k: int = 0
 
@@ -120,6 +121,8 @@ class TimingPolicy:
             raise ValueError("require 0 < d1_ns <= d2_ns <= hard_close_ns")
         if self.max_slightly_late < 0 or self.max_very_late < 0 or self.span_k < 0:
             raise ValueError("negative timing count cap")
+        if self.max_crossing_replies is not None and self.max_crossing_replies < 0:
+            raise ValueError("negative max_crossing_replies")
 
 
 @dataclass(frozen=True)
@@ -140,6 +143,8 @@ class ResolvedChallenge:
     lam_T1: Optional[bytes]
     s_T1: Optional[bytes]
     n_T1: Optional[int]
+    crossed_commit: bool = False
+    crossed_announce: bool = False
 
 
 @dataclass
@@ -153,6 +158,9 @@ class PublicLogResult:
     on_time_count: int = 0
     slightly_late_count: int = 0
     very_late_count: int = 0
+    crossing_commit_count: int = 0
+    crossing_announce_count: int = 0
+    crossing_reply_count: int = 0
     max_span_ns: int = 0
     unchallenged_bytes: int = 0
 
@@ -268,12 +276,15 @@ def verify_public_log(
     cur_t = 0
     cur_r = c3.chain_init(setup_h, first.lam0)
     lam_by_step: Dict[int, bytes] = {0: first.lam0}
+    commit_idx_by_step: Dict[int, int] = {}
+    announce_idx_by_step: Dict[int, int] = {}
     open_nonce: Optional[NonceMsg] = None
+    open_nonce_idx = -1
     last_cid = -1
     pending_announce = False
 
-    # Track pending replies (need successor closure check after scan)
-    raw_replies: List[Tuple[NonceMsg, ReplyMsg, Optional[AnnounceMsg]]] = []
+    # Track pending replies (need successor closure + nonce-crossing checks after scan)
+    raw_replies: List[Tuple[int, NonceMsg, int, ReplyMsg, Optional[AnnounceMsg]]] = []
     # Progress monotonicity per pending step T+1 across ALL mid-step replies in witness order
     max_prog_by_step: Dict[int, Tuple[int, int, int]] = {}
 
@@ -287,6 +298,7 @@ def verify_public_log(
                 err(f"duplicate announce for step {msg.t}")
             else:
                 res.announces_by_step[msg.t] = msg
+                announce_idx_by_step[msg.t] = idx
                 pending_announce = True
         elif isinstance(msg, CommitMsg):
             if msg.t != cur_t + 1:
@@ -302,6 +314,7 @@ def verify_public_log(
             cur_t = msg.t
             cur_r = msg.r_t
             res.commits_by_step[msg.t] = msg
+            commit_idx_by_step[msg.t] = idx
             lam_by_step[msg.t] = msg.lam_t
             pending_announce = False
         elif isinstance(msg, NonceMsg):
@@ -311,6 +324,7 @@ def verify_public_log(
                 err(f"non-increasing cid={msg.cid} after {last_cid}")
             last_cid = msg.cid
             open_nonce = msg
+            open_nonce_idx = idx
         elif isinstance(msg, ReplyMsg):
             if open_nonce is None:
                 err(f"orphan reply cid={msg.cid} with no open challenge")
@@ -318,6 +332,7 @@ def verify_public_log(
             if msg.cid != open_nonce.cid:
                 err(f"reply cid={msg.cid} does not match open challenge cid={open_nonce.cid}")
                 open_nonce = None
+                open_nonce_idx = -1
                 continue
             # Reply-time ordering
             if msg.T != cur_t:
@@ -346,8 +361,9 @@ def verify_public_log(
                             f"{prog} after {prev_prog}"
                         )
                 max_prog_by_step[msg.T + 1] = prog
-            raw_replies.append((open_nonce, msg, ann_t1))
+            raw_replies.append((open_nonce_idx, open_nonce, idx, msg, ann_t1))
             open_nonce = None
+            open_nonce_idx = -1
         else:
             err(f"unknown message type at entry {idx}: {type(msg)}")
 
@@ -356,9 +372,9 @@ def verify_public_log(
     if strict_single_socket and pending_announce:
         err("uncommitted trailing announcement at end of log")
 
-    # 5. Strict successor closure, timing bands, optional reachable phase check, and B_k span
+    # 5. Strict successor closure, timing bands, nonce-crossing band, optional phase check, and B_k span
     intervals: List[Tuple[int, int]] = []
-    for nmsg, rmsg, ann_t1 in raw_replies:
+    for n_idx, nmsg, r_idx, rmsg, ann_t1 in raw_replies:
         lat = rmsg.reply_ts_ns - nmsg.ts_ns if hasattr(rmsg, "reply_ts_ns") else rmsg.ts_ns - nmsg.ts_ns
         if lat < 0:
             err(f"negative latency at cid={rmsg.cid}")
@@ -404,6 +420,23 @@ def verify_public_log(
                 except ValueError as exc:
                     err(f"cid={rmsg.cid} invalid step plan {rmsg.T + 1}: {exc}")
 
+        crossed_com = (
+            rmsg.T > 0
+            and rmsg.T in commit_idx_by_step
+            and n_idx < commit_idx_by_step[rmsg.T] < r_idx
+        )
+        crossed_ann = (
+            rmsg.l != c3.IDLE_LAYER_SENTINEL
+            and (rmsg.T + 1) in announce_idx_by_step
+            and n_idx < announce_idx_by_step[rmsg.T + 1] < r_idx
+        )
+        if crossed_com:
+            res.crossing_commit_count += 1
+        if crossed_ann:
+            res.crossing_announce_count += 1
+        if crossed_com or crossed_ann:
+            res.crossing_reply_count += 1
+
         eff = c3.effective_nonce(nmsg.nonce, rmsg.T, rmsg.l, rmsg.r_done, rmsg.i_done)
         res.challenges.append(
             ResolvedChallenge(
@@ -423,6 +456,8 @@ def verify_public_log(
                 lam_T1=lam_T1,
                 s_T1=s_T1,
                 n_T1=n_T1,
+                crossed_commit=crossed_com,
+                crossed_announce=crossed_ann,
             )
         )
 
@@ -430,6 +465,8 @@ def verify_public_log(
         err(f"slightly_late_count={res.slightly_late_count} > max_slightly_late={policy.max_slightly_late}")
     if res.very_late_count > policy.max_very_late:
         err(f"very_late_count={res.very_late_count} > max_very_late={policy.max_very_late}")
+    if policy.max_crossing_replies is not None and res.crossing_reply_count > policy.max_crossing_replies:
+        err(f"crossing_reply_count={res.crossing_reply_count} > max_crossing_replies={policy.max_crossing_replies}")
 
     res.max_span_ns = compute_span_bk(intervals, log.start_ns, log.end_ns, policy.span_k)
     if policy.max_span_ns is not None and res.max_span_ns > policy.max_span_ns:

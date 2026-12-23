@@ -123,6 +123,7 @@ def _policy_summary(
             hard_close_ms=policy.timing.hard_close_ns / 1e6,
             max_slightly_late=policy.timing.max_slightly_late,
             max_very_late=policy.timing.max_very_late,
+            max_crossing_replies=policy.timing.max_crossing_replies,
         ),
         min_challenges=policy.min_challenges,
         m_replies=policy.m_replies,
@@ -2136,6 +2137,7 @@ def _audit_single_worker_on_gpu(
             all_steps_meta_authenticated=len(pub.commits_by_step),
             total_authenticated_outputs=len(all_outs),
             total_challenges=len(pub.challenges),
+            crossing_replies=pub.crossing_reply_count,
             check1_replies=check1_reports,
             check2=dict(
                 **c2_stats,
@@ -2508,6 +2510,7 @@ def main() -> None:
     p.add_argument("--min-challenges", type=int, default=1, help="Minimum challenges required for Accept (else Insufficient evidence)")
     p.add_argument("--max-slightly-late", type=int, default=0, help="Timing policy max replies in (D_1, D_2]")
     p.add_argument("--max-very-late", type=int, default=0, help="Timing policy max replies in (D_2, hard_close]")
+    p.add_argument("--max-crossing-replies", type=int, default=None, help="Optional cap on replies whose commit(T) or announce(T+1) crossed between nonce and reply")
     p.add_argument("--check-partial-import-boundaries", action="store_true", help="Verify both sides of i_done on partial-import challenges")
     p.add_argument("--seed", type=str, default=None, help="Optional deterministic audit seed (default: OS CSPRNG)")
     p.add_argument("--out", type=Path, default=None, help="Optional JSON report output path")
@@ -2520,6 +2523,7 @@ def main() -> None:
             hard_close_ns=500_000_000,
             max_slightly_late=a.max_slightly_late,
             max_very_late=a.max_very_late,
+            max_crossing_replies=a.max_crossing_replies,
         ),
         m_replies=a.sample,
         intervals_per_reply=a.intervals,
