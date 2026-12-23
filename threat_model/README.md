@@ -191,9 +191,12 @@ the best rebuilding cheater frees per unit of time on the live demo's layout and
     transformed originals, or an encoding applied after the prover's last lossy step
     (`../incompressible_encodings/`). Spot checks of whole columns at positions the verifier picks would bound the
     altered share. None of this is built.
-- **Power is not a security assumption.** A cap acts over times much longer than a response: on the H100 SXM, bursts
-  reached 895 W against a 700 W cap (`../challenges/redteam/README.md`, section 7). That study's energy row lowers its
-  rebuild bounds 1.4–2.9× (its section 4), so those bounds do not meet this rule. `rebuild_theory/` charges no energy.
+- **Power is not a security assumption.** A cap is a setting that differs between GPU models, and it is not a hard limit
+  within a response: on the H100 SXM, bursts reached 895 W against a 700 W cap (`../challenges/redteam/README.md`,
+  section 7). It is not absent either: in single launches of a challenge's length on the H100 NVL, random 128-byte reads
+  ran at 1,329 of 1,785 MHz (`../incompressible_encodings/nvl_constants/CONSTANTS.md`, section 5; the cause was not
+  isolated). The red-team study's energy row lowers its rebuild bounds 1.4–2.9× (its section 4), so those bounds do not
+  meet this rule. `rebuild_theory/` charges no energy.
 - **The idle share of compute needs measuring.** `rebuild_theory/` gives each result twice: with compute idle for the
   whole answer, and with an idle share of 0.15. That share was the integer units' on the H100 SXM
   (`../incompressible_encodings/kv2/sloth/`). A cheater that rebuilds on other units is not bound by it, so only the
