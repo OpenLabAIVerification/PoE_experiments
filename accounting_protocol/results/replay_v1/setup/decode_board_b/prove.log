@@ -1,4 +1,0 @@
-setup: 19 s; KV 5527 blocks = 21.59 GiB, pad 8.06 GiB, 47168 pages; record {'unit': 'decode', 'kv_age': 256, 'ws_age': 0}; filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 16.7}
-account check PASS: total 95,830.0 MiB - challenged 94,336.0 MiB = remainder 1,494.0 MiB; expected 1,521.4 MiB + tolerance 2.0 MiB = limit 1,523.4 MiB (room left 29.4 MiB) [profile h100nvl_prealloc_lazy_stack1k_meta]
-memory, ready to serve (MiB): NVML total 95830.0 = challenged 94336.0 (pad 8250.0) + remainder 1494.0: NVML reserve 508.6, CUDA context and libraries 792.8, PyTorch outside the layout 190.0 (of it allocator slack 49.5), free 2.6 (margin 4.0 + pad rounding 0.0); module loading (unset), limits {'stack': 1024, 'printf_fifo': 8650752, 'malloc_heap': 8388608}
-done

@@ -1,4 +1,0 @@
-verifier image: setup 19 s, 47168 pages (record: 47168); filler host copies {'bytes': {'kv': 23181918208, 'act': 1558183936, 'hid': 2829824}, 'seconds': 16.6}; free after setup 3 MiB
-verifying 335 of 335 challenges
-verdict: REJECTED: commit 6: the announcement is not the step's slot list, resets and restores (the prover's kept resets or restores differ from the rule's) (131.0 s)
-done

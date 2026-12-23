@@ -1,0 +1,913 @@
+{
+  "suite_passed": true,
+  "real_handoffs": {
+    "verdict": "Accept",
+    "policy_note": "Strict SPEC \u00a75.4 mode with external pinned receipts, timing max_slightly_late=0, min_challenges=1 (short functional handoffs; production min_challenges thresholds are set by deployment policy).",
+    "handoff_decode_c1_recompute": {
+      "verdict": "Accept",
+      "run": "handoff-decode-c1",
+      "unit": "decode",
+      "stride": 1,
+      "session_id": "922dee220c130883",
+      "receipt": "98f6abe8e9e3f645a45e5eb580d966ae3e27c7e9d689eabe7cba28e6d97d4e78",
+      "receipt_source": "external_pinned",
+      "replay_mode": "recompute_imports",
+      "kv_cache_files_read": 0,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1,
+        2,
+        6
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 3,
+        "intervals_per_reply": 16,
+        "coupled_draws_per_reply": 16,
+        "residency_draws_per_reply": 8,
+        "output_draws_per_session": 4,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": false,
+        "allow_pending": false
+      },
+      "setup_seconds": 9.17,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 36,
+      "total_authenticated_outputs": 160,
+      "total_challenges": 6,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 0,
+          "l": 0,
+          "r_done": 0,
+          "i_done": 10720,
+          "reply_ms": 2.055,
+          "resident_requests": 1,
+          "replayed_steps": 1,
+          "replayed_live_rows": 1,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 8.03
+        },
+        {
+          "cid": 2,
+          "T": 3,
+          "l": 39,
+          "r_done": 0,
+          "i_done": 2048,
+          "reply_ms": 2.002,
+          "resident_requests": 4,
+          "replayed_steps": 4,
+          "replayed_live_rows": 19,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 6.46
+        },
+        {
+          "cid": 6,
+          "T": 23,
+          "l": 64,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 1.936,
+          "resident_requests": 5,
+          "replayed_steps": 24,
+          "replayed_live_rows": 119,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 6.95
+        }
+      ],
+      "check2": {
+        "coupled_total": 48,
+        "coupled_non_kv_or_filler": 47,
+        "coupled_local_fwd": 0,
+        "coupled_import_verified": 1,
+        "coupled_import_skipped_bank": 0,
+        "residency_total": 24,
+        "residency_filler": 23,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 1,
+        "residency_import_skipped_bank": 0,
+        "output_draws": 4,
+        "obligations_opened": 5,
+        "obligations_closed": 0,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 0,
+        "recomputed_import_slots": 23040,
+        "selective_single_req_replays": 7,
+        "selective_steps_replayed": 97,
+        "selective_live_rows": 115,
+        "selective_inert_rows": 367,
+        "lm_head_greedy_checks": 5,
+        "seconds": 17.06
+      },
+      "deliberate_checks": {
+        "partial_import_boundaries": [
+          {
+            "cid": 1,
+            "T": 0,
+            "l": 0,
+            "r_done": 0,
+            "i_done": 10720,
+            "n_import": 14336,
+            "completed_ordinal": 10719,
+            "completed_slot": 6255,
+            "uncompleted_ordinal": 10720,
+            "uncompleted_slot": 6224,
+            "uncompleted_expected": "filler_F_kv",
+            "uncompleted_retained_step": null,
+            "uncompleted_retained_local_q": null,
+            "gpu_paused_bytes_verified": true,
+            "completed_residency_check": "import_verified(pstep=2,pslot=7743)",
+            "uncompleted_residency_check": "filler_inactive"
+          }
+        ],
+        "active_residency_probes": [
+          {
+            "cid": 1,
+            "slot": 6255,
+            "layer": 0,
+            "probe": "completed_T1_import",
+            "result": "import_verified(pstep=2,pslot=7743)"
+          },
+          {
+            "cid": 2,
+            "slot": 2609,
+            "layer": 45,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=2,q=0)"
+          },
+          {
+            "cid": 2,
+            "slot": 2575,
+            "layer": 20,
+            "probe": "active_T_import",
+            "result": "import_verified(pstep=3,pslot=14399)"
+          },
+          {
+            "cid": 6,
+            "slot": 20576,
+            "layer": 11,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=9,q=1)"
+          },
+          {
+            "cid": 6,
+            "slot": 7896,
+            "layer": 9,
+            "probe": "active_T_import",
+            "result": "import_verified(pstep=2,pslot=2936)"
+          }
+        ],
+        "final_output_probe": {
+          "step": 36,
+          "out_ord": 0,
+          "is_final": 1,
+          "emitted_tok": 36256
+        }
+      }
+    },
+    "handoff_decode_c1_standalone_check2": {
+      "verdict": "Accept",
+      "run": "handoff-decode-c1",
+      "unit": "decode",
+      "stride": 1,
+      "session_id": "922dee220c130883",
+      "receipt": "98f6abe8e9e3f645a45e5eb580d966ae3e27c7e9d689eabe7cba28e6d97d4e78",
+      "receipt_source": "external_pinned",
+      "replay_mode": "cached_authenticated_producer",
+      "kv_cache_files_read": 2,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 1,
+        "intervals_per_reply": 4,
+        "coupled_draws_per_reply": 4,
+        "residency_draws_per_reply": 4,
+        "output_draws_per_session": 0,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": false,
+        "allow_pending": false
+      },
+      "setup_seconds": 6.61,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 36,
+      "total_authenticated_outputs": 160,
+      "total_challenges": 6,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 0,
+          "l": 0,
+          "r_done": 0,
+          "i_done": 10720,
+          "reply_ms": 2.055,
+          "resident_requests": 1,
+          "replayed_steps": 1,
+          "replayed_live_rows": 1,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 4,
+          "seconds": 5.88
+        }
+      ],
+      "check2": {
+        "coupled_total": 4,
+        "coupled_non_kv_or_filler": 4,
+        "coupled_local_fwd": 0,
+        "coupled_import_verified": 0,
+        "coupled_import_skipped_bank": 0,
+        "residency_total": 4,
+        "residency_filler": 4,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 0,
+        "residency_import_skipped_bank": 0,
+        "output_draws": 0,
+        "obligations_opened": 0,
+        "obligations_closed": 0,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 1024,
+        "recomputed_import_slots": 0,
+        "selective_single_req_replays": 1,
+        "selective_steps_replayed": 1,
+        "selective_live_rows": 10,
+        "selective_inert_rows": 1,
+        "lm_head_greedy_checks": 0,
+        "seconds": 2.86
+      },
+      "deliberate_checks": {
+        "standalone_check2": [
+          {
+            "step": 2,
+            "slot": 1568,
+            "local_q": 1,
+            "replayed_in_check1": false,
+            "verified": true
+          }
+        ]
+      }
+    },
+    "handoff_decode_c150": {
+      "verdict": "Accept",
+      "run": "handoff-decode-c150",
+      "unit": "decode",
+      "stride": 150,
+      "session_id": "4e7064d9b1232678",
+      "receipt": "7d44b3acf5840e45bb60f51e3d810213593e3499a4b265e4ac3dd04de5c609d1",
+      "receipt_source": "external_pinned",
+      "replay_mode": "cached_authenticated_producer",
+      "kv_cache_files_read": 5,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1,
+        2
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 2,
+        "intervals_per_reply": 1,
+        "coupled_draws_per_reply": 16,
+        "residency_draws_per_reply": 8,
+        "output_draws_per_session": 4,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": false,
+        "allow_pending": false
+      },
+      "setup_seconds": 6.59,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 36,
+      "total_authenticated_outputs": 160,
+      "total_challenges": 3,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 13,
+          "l": 19,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 1.915,
+          "resident_requests": 5,
+          "replayed_steps": 14,
+          "replayed_live_rows": 69,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 1,
+          "seconds": 8.0
+        },
+        {
+          "cid": 2,
+          "T": 20,
+          "l": 5,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 1.851,
+          "resident_requests": 5,
+          "replayed_steps": 21,
+          "replayed_live_rows": 104,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 1,
+          "seconds": 9.45
+        }
+      ],
+      "check2": {
+        "coupled_total": 32,
+        "coupled_non_kv_or_filler": 32,
+        "coupled_local_fwd": 0,
+        "coupled_import_verified": 0,
+        "coupled_import_skipped_bank": 0,
+        "residency_total": 16,
+        "residency_filler": 14,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 2,
+        "residency_import_skipped_bank": 0,
+        "output_draws": 4,
+        "obligations_opened": 4,
+        "obligations_closed": 0,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 23040,
+        "recomputed_import_slots": 0,
+        "selective_single_req_replays": 7,
+        "selective_steps_replayed": 114,
+        "selective_live_rows": 141,
+        "selective_inert_rows": 429,
+        "lm_head_greedy_checks": 5,
+        "seconds": 21.84
+      },
+      "deliberate_checks": {
+        "active_residency_probes": [
+          {
+            "cid": 1,
+            "slot": 20577,
+            "layer": 40,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=10,q=1)"
+          },
+          {
+            "cid": 1,
+            "slot": 5120,
+            "layer": 58,
+            "probe": "active_T_import",
+            "result": "import_verified(pstep=2,pslot=6608)"
+          },
+          {
+            "cid": 2,
+            "slot": 1580,
+            "layer": 56,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=5,q=1)"
+          },
+          {
+            "cid": 2,
+            "slot": 260,
+            "layer": 11,
+            "probe": "active_T_import",
+            "result": "import_verified(pstep=3,pslot=16676)"
+          }
+        ],
+        "final_output_probe": {
+          "step": 35,
+          "out_ord": 1,
+          "is_final": 1,
+          "emitted_tok": 22
+        }
+      }
+    },
+    "handoff_prefill": {
+      "verdict": "Accept",
+      "run": "handoff-prefill",
+      "unit": "prefill",
+      "stride": 1,
+      "session_id": "21fdaf9385659dac",
+      "receipt": "39f9ce0ec26e025495c69eae01cc8ce27a90c8f2894e6a50aa56ec6e538585d3",
+      "receipt_source": "external_pinned",
+      "replay_mode": "cached_authenticated_bank",
+      "kv_cache_files_read": 0,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1,
+        5
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 2,
+        "intervals_per_reply": 16,
+        "coupled_draws_per_reply": 16,
+        "residency_draws_per_reply": 8,
+        "output_draws_per_session": 4,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": false,
+        "allow_pending": false
+      },
+      "setup_seconds": 9.24,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 3,
+      "total_authenticated_outputs": 6,
+      "total_challenges": 9,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 0,
+          "l": 31,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 2.235,
+          "resident_requests": 2,
+          "replayed_steps": 1,
+          "replayed_live_rows": 8192,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 5.64
+        },
+        {
+          "cid": 5,
+          "T": 2,
+          "l": -1,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 1.984,
+          "resident_requests": 1,
+          "replayed_steps": 2,
+          "replayed_live_rows": 12288,
+          "replayed_inert_rows": 4096,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 4.2
+        }
+      ],
+      "check2": {
+        "coupled_total": 32,
+        "coupled_non_kv_or_filler": 32,
+        "coupled_local_fwd": 0,
+        "coupled_import_verified": 0,
+        "coupled_import_skipped_bank": 0,
+        "residency_total": 16,
+        "residency_filler": 16,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 0,
+        "residency_import_skipped_bank": 0,
+        "output_draws": 4,
+        "obligations_opened": 0,
+        "obligations_closed": 9,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 0,
+        "recomputed_import_slots": 0,
+        "selective_single_req_replays": 14,
+        "selective_steps_replayed": 19,
+        "selective_live_rows": 79360,
+        "selective_inert_rows": 76288,
+        "lm_head_greedy_checks": 5,
+        "seconds": 25.31
+      },
+      "deliberate_checks": {
+        "active_residency_probes": [
+          {
+            "cid": 5,
+            "slot": 9930,
+            "layer": 10,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=1,q=1)"
+          }
+        ],
+        "final_output_probe": {
+          "step": 1,
+          "out_ord": 0,
+          "is_final": 1,
+          "emitted_tok": 518
+        }
+      }
+    },
+    "producer_obligations_opened": 9,
+    "producer_obligations_closed": 9
+  },
+  "bank_controls": {
+    "verdict": "ControlPass",
+    "policy_note": "Prepared-bank controls use synthetic offline KV bank provenance (not a V3 producer session); IMPORT skips are reported explicitly and kept separate from SPEC Accept.",
+    "decode_r1_live": {
+      "verdict": "ControlPass",
+      "run": "decode-r1-live",
+      "unit": "decode",
+      "stride": 1,
+      "session_id": "e24cae03e493527d",
+      "receipt": "df69aba3bd5ca9bb7faccb01bf160501ce7f3eecd21c34aee63166f88c4e6151",
+      "receipt_source": "external_pinned",
+      "replay_mode": "cached_authenticated_bank",
+      "kv_cache_files_read": 32,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1,
+        49,
+        94
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 3,
+        "intervals_per_reply": 16,
+        "coupled_draws_per_reply": 16,
+        "residency_draws_per_reply": 8,
+        "output_draws_per_session": 4,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": true,
+        "allow_pending": false
+      },
+      "setup_seconds": 9.28,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 1958,
+      "total_authenticated_outputs": 33854,
+      "total_challenges": 161,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 18,
+          "l": 62,
+          "r_done": 0,
+          "i_done": 16384,
+          "reply_ms": 2.077,
+          "resident_requests": 19,
+          "replayed_steps": 19,
+          "replayed_live_rows": 190,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 59.2
+        },
+        {
+          "cid": 49,
+          "T": 406,
+          "l": 64,
+          "r_done": 0,
+          "i_done": 0,
+          "reply_ms": 2.038,
+          "resident_requests": 27,
+          "replayed_steps": 407,
+          "replayed_live_rows": 10638,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 82.1
+        },
+        {
+          "cid": 94,
+          "T": 913,
+          "l": 0,
+          "r_done": 0,
+          "i_done": 5600,
+          "reply_ms": 2.016,
+          "resident_requests": 28,
+          "replayed_steps": 913,
+          "replayed_live_rows": 21377,
+          "replayed_inert_rows": 2453,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 116.37
+        }
+      ],
+      "check2": {
+        "coupled_total": 48,
+        "coupled_non_kv_or_filler": 24,
+        "coupled_local_fwd": 1,
+        "coupled_import_verified": 0,
+        "coupled_import_skipped_bank": 23,
+        "residency_total": 24,
+        "residency_filler": 5,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 0,
+        "residency_import_skipped_bank": 19,
+        "output_draws": 4,
+        "obligations_opened": 0,
+        "obligations_closed": 0,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 167936,
+        "recomputed_import_slots": 0,
+        "selective_single_req_replays": 9,
+        "selective_steps_replayed": 4261,
+        "selective_live_rows": 4261,
+        "selective_inert_rows": 107266,
+        "lm_head_greedy_checks": 5,
+        "seconds": 432.66
+      },
+      "deliberate_checks": {
+        "partial_import_boundaries": [
+          {
+            "cid": 94,
+            "T": 913,
+            "l": 0,
+            "r_done": 0,
+            "i_done": 5600,
+            "n_import": 16384,
+            "completed_ordinal": 5599,
+            "completed_slot": 37743,
+            "uncompleted_ordinal": 5600,
+            "uncompleted_slot": 37744,
+            "uncompleted_expected": "retained_lam_T",
+            "uncompleted_retained_step": 22,
+            "uncompleted_retained_local_q": 21,
+            "gpu_paused_bytes_verified": true,
+            "completed_residency_check": "import_skipped_bank",
+            "uncompleted_residency_check": "import_skipped_bank"
+          }
+        ],
+        "active_residency_probes": [
+          {
+            "cid": 1,
+            "slot": 258557,
+            "layer": 2,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=18,q=4)"
+          },
+          {
+            "cid": 1,
+            "slot": 269616,
+            "layer": 54,
+            "probe": "active_T_import",
+            "result": "import_skipped_bank"
+          },
+          {
+            "cid": 49,
+            "slot": 362004,
+            "layer": 15,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=219,q=6)"
+          },
+          {
+            "cid": 49,
+            "slot": 171361,
+            "layer": 54,
+            "probe": "active_T_import",
+            "result": "import_skipped_bank"
+          },
+          {
+            "cid": 94,
+            "slot": 216644,
+            "layer": 40,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=889,q=4)"
+          },
+          {
+            "cid": 94,
+            "slot": 91151,
+            "layer": 29,
+            "probe": "active_T_import",
+            "result": "import_skipped_bank"
+          }
+        ],
+        "final_output_probe": {
+          "step": 959,
+          "out_ord": 4,
+          "is_final": 1,
+          "emitted_tok": 15
+        }
+      }
+    },
+    "prefill_r1_live": {
+      "verdict": "ControlPass",
+      "run": "prefill-r1-live",
+      "unit": "prefill",
+      "stride": 1,
+      "session_id": "5da90cb1722b5c1d",
+      "receipt": "2ff9fb541a7cd536e3002d1a50cb8d6d5ebd5bb7d980e7d904db015e8997b091",
+      "receipt_source": "external_pinned",
+      "replay_mode": "cached_authenticated_bank",
+      "kv_cache_files_read": 9,
+      "selection_mode": "deliberate_cids",
+      "selected_cids": [
+        1,
+        33
+      ],
+      "policy": {
+        "timing": {
+          "d1_ms": 15.0,
+          "d2_ms": 50.0,
+          "hard_close_ms": 500.0,
+          "max_slightly_late": 0,
+          "max_very_late": 0
+        },
+        "min_challenges": 1,
+        "m_replies": 2,
+        "intervals_per_reply": 16,
+        "coupled_draws_per_reply": 16,
+        "residency_draws_per_reply": 8,
+        "output_draws_per_session": 4,
+        "strict_single_socket": true,
+        "allow_local_receipt": false,
+        "allow_unverified_bank_imports": true,
+        "allow_pending": false
+      },
+      "setup_seconds": 9.42,
+      "public_log_ok": true,
+      "all_steps_meta_authenticated": 29,
+      "total_authenticated_outputs": 32,
+      "total_challenges": 75,
+      "check1_replies": [
+        {
+          "cid": 1,
+          "T": 1,
+          "l": 35,
+          "r_done": 0,
+          "i_done": 28672,
+          "reply_ms": 2.143,
+          "resident_requests": 4,
+          "replayed_steps": 2,
+          "replayed_live_rows": 16384,
+          "replayed_inert_rows": 0,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 20.72
+        },
+        {
+          "cid": 33,
+          "T": 14,
+          "l": 64,
+          "r_done": 5677,
+          "i_done": 20480,
+          "reply_ms": 2.111,
+          "resident_requests": 6,
+          "replayed_steps": 5,
+          "replayed_live_rows": 39843,
+          "replayed_inert_rows": 1117,
+          "gpu_response_root_match": true,
+          "check1_intervals_verified": 16,
+          "seconds": 30.54
+        }
+      ],
+      "check2": {
+        "coupled_total": 32,
+        "coupled_non_kv_or_filler": 32,
+        "coupled_local_fwd": 0,
+        "coupled_import_verified": 0,
+        "coupled_import_skipped_bank": 0,
+        "residency_total": 16,
+        "residency_filler": 16,
+        "residency_local_fwd": 0,
+        "residency_import_verified": 0,
+        "residency_import_skipped_bank": 0,
+        "output_draws": 4,
+        "obligations_opened": 0,
+        "obligations_closed": 0,
+        "obligations_pending": 0,
+        "cached_import_slots_authenticated": 61440,
+        "recomputed_import_slots": 0,
+        "selective_single_req_replays": 7,
+        "selective_steps_replayed": 12,
+        "selective_live_rows": 42040,
+        "selective_inert_rows": 56264,
+        "lm_head_greedy_checks": 5,
+        "seconds": 46.57
+      },
+      "deliberate_checks": {
+        "active_residency_probes": [
+          {
+            "cid": 1,
+            "slot": 41717,
+            "layer": 58,
+            "probe": "active_T_local_fwd",
+            "result": "import_skipped_bank"
+          },
+          {
+            "cid": 33,
+            "slot": 38799,
+            "layer": 11,
+            "probe": "active_T_local_fwd",
+            "result": "local_fwd(step=13,q=15)"
+          },
+          {
+            "cid": 33,
+            "slot": 49597,
+            "layer": 12,
+            "probe": "active_T_import",
+            "result": "local_fwd(step=15,q=16)"
+          }
+        ],
+        "final_output_probe": {
+          "step": 22,
+          "out_ord": 0,
+          "is_final": 1,
+          "emitted_tok": 279
+        }
+      }
+    }
+  },
+  "policy_checks": {
+    "insufficient_evidence_when_below_min_challenges": {
+      "total_challenges": 6,
+      "min_challenges": 100,
+      "verdict": "Insufficient evidence",
+      "passed": true
+    },
+    "pending_when_producer_absent_and_allow_pending": {
+      "verdict": "Pending",
+      "obligations_pending": 1,
+      "passed": true
+    }
+  },
+  "negative_tests": [
+    {
+      "label": "missing external witness receipt (allow_local_receipt=False)",
+      "expected_stage": "external witness receipt required",
+      "actual_error": "external witness receipt required (pass expected_receipt or opt-in allow_local_receipt=True for local demos)",
+      "passed": true
+    },
+    {
+      "label": "true 1-byte flip at challenged KV coordinate -> Check 1 response_root mismatch",
+      "expected_stage": "reconstructed paused-image GPU response_root mismatch",
+      "actual_error": "cid=2: reconstructed paused-image GPU response_root mismatch!",
+      "passed": true,
+      "flipped_coord": {
+        "layer": 0,
+        "slot": 299887,
+        "byte_idx": 1024
+      }
+    },
+    {
+      "label": "forged forward hid_dig (consistently committed in M_1/\u039b_1) -> Qwen3-32B FP8 replay mismatch",
+      "expected_stage": "recomputed hid_dig mismatch",
+      "actual_error": "step 1: recomputed hid_dig mismatch at forward row 0",
+      "passed": true
+    },
+    {
+      "label": "forged emitted token (consistently committed in M_1) -> lm_head greedy argmax mismatch",
+      "expected_stage": "lm_head greedy token mismatch",
+      "actual_error": "step 1: lm_head greedy token mismatch at row 0 (got 1790 != committed 1791)",
+      "passed": true
+    },
+    {
+      "label": "reused producer K_rec (re-sealed witness log) -> compatible-worker key isolation",
+      "expected_stage": "linked workers K_rec must be distinct",
+      "actual_error": "linked workers K_rec must be distinct",
+      "passed": true
+    },
+    {
+      "label": "tampered physical weight_tails_digest (re-sealed log) -> independent GPU tail digest check",
+      "expected_stage": "independent verifier physical weight_tails_digest mismatch",
+      "actual_error": "independent verifier physical weight_tails_digest mismatch against profile.json",
+      "passed": true
+    },
+    {
+      "label": "strict mode missing producer on IMPORT draw -> no silent skip",
+      "expected_stage": "missing authenticated producer session",
+      "actual_error": "missing authenticated producer session for sampled IMPORT draw at slot 6255 (layer 0)",
+      "passed": true
+    },
+    {
+      "label": "omitted output in unsampled step 35 -> all-step M_35 authentication",
+      "expected_stage": "all-step M_35 authentication failed",
+      "actual_error": "all-step M_35 authentication failed: M_u root mismatch against witness-logged commit.m_t",
+      "passed": true
+    },
+    {
+      "label": "corrupted 1 byte in cached .kv during standalone Check 2 (0 Check 1) -> GPU kv_dig check",
+      "expected_stage": "cached import slot kv_dig mismatch",
+      "actual_error": "cached import slot kv_dig mismatch at step 2 slot 2592",
+      "passed": true
+    }
+  ]
+}

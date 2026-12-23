@@ -1,4 +1,0 @@
-========= COMPUTE-SANITIZER
-b3k selftest: 36 records, ledger, 7 roots, paths, slot chunks, fill: all match the blake3 package
-========= ERROR SUMMARY: 0 errors
-rc 0

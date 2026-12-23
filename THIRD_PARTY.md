@@ -3,8 +3,8 @@
 ## BLAKE3 round and permutation: Pearl Research Labs
 `challenges/read_physics/core_b3.py`, `b3_u32.py`, `b3_u64.py`, `b3_u128.py` and `b3_bulk.py`, and
 `challenges/lane_chain/lane_chain_kernels.cuh`, `cache_hard_kernels.cuh` and
-`challenges/serving/serve_challenge_kernels.cuh`, and the CUDA sources in
-`accounting_protocol/src/b3k.py` (also compiled into `src/chal.py`), contain the
+`challenges/serving/serve_challenge_kernels.cuh`, and the CUDA BLAKE3 sources in
+`accounting_protocol/core/` (`bf512_v3.cu`, `merkle_v3.cu`, `lane_v3.cu`), contain the
 BLAKE3 round and message permutation of Pearl Research Labs' CUDA code
 (github.com/pearl-research-labs/pearl, `miner/pearl-gemm/csrc/blake3/blake3.cuh`, commit d7c517d), used verbatim on
 plain register arrays. Licence of that repository:
@@ -29,11 +29,10 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
 ## CUTLASS sm90 GEMM kernels: NVIDIA
-`accounting_protocol/pause_lab/igemm.py` contains short fragments of CUTLASS 4.2.1's
+`accounting_protocol/kernels/vendor/pause_lab/igemm.py` contains short fragments of CUTLASS 4.2.1's
 `cutlass/gemm/kernel/sm90_gemm_tma_warpspecialized_pingpong.hpp` and `..._cooperative.hpp` (as installed with vLLM,
-`vllm/third_party/deep_gemm/include`) as patch anchors, and writes patched copies of those two files at build time;
-`accounting_protocol/pause_lab/igemm_cutlass.diff` is the patch with CUTLASS context lines. The headers themselves are
-not included. Licence: BSD-3-Clause, as in the next section.
+`vllm/third_party/deep_gemm/include`) as patch anchors, and writes patched copies of those two files at build time.
+The headers themselves are not included. Licence: BSD-3-Clause, as in the next section.
 
 ## CUTLASS example 67: NVIDIA
 `transforms/transform_overhead/hidden_kernels/bfp8_gemm_cutlass.cu` is adapted from CUTLASS 4.8.1,
@@ -74,13 +73,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 `common/blake3_test_vectors.json` is the official test-vector file of the BLAKE3 reference implementation
 (github.com/BLAKE3-team/BLAKE3, `test_vectors/test_vectors.json`), dedicated to the public domain under CC0 1.0 and
 also available under the Apache License 2.0.
-
-## BLAKE3 portable C implementation (archived second source)
-`accounting_protocol/second_source/dynamic_hbm/q32/standalone/vendor/blake3/` holds the portable C files of the
-BLAKE3 reference implementation, version 1.8.7 (github.com/BLAKE3-team/BLAKE3), as the archived branch
-`codex/dynamic-hbm-qwen3-32b` vendored them, with their licence files: CC0 1.0, Apache License 2.0, and Apache License
-2.0 with LLVM exception (`LICENSE_CC0`, `LICENSE_A2`, `LICENSE_A2LLVM` in that folder).
-`accounting_protocol/second_source/dynamic_hbm/dist/qwen3-hbm.tar.gz` bundles the same files with their licences.
 
 ## Prompt corpus
 `common/corpus/`: four novels from Project Gutenberg (IDs 135, 2600, 1184, 2701), in the US public domain, with
@@ -154,7 +146,7 @@ DeepGEMM files above.
 
 ## FlashAttention 3 prefill headers
 
-The generators in `accounting_protocol/fa3_stop/` use short patch anchors from
+The generators in `accounting_protocol/kernels/vendor/fa3_stop/` use short patch anchors from
 `hopper/flash_fwd_launch_template.h`, `hopper/flash_fwd_kernel_sm90.h`,
 `hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp` and `hopper/utils.h` in
 [vllm-flash-attn](https://github.com/vllm-project/flash-attention/tree/506341a143fcabd4bb79052a7605ada727d6b3f5/hopper).

@@ -42,9 +42,6 @@ python commitment/committed_formats/kernels/tables.py
 python commitment/committed_formats/packed/tables.py
 python challenges/comparison/tables.py
 python challenges/serving/serving_tables.py
-python accounting_protocol/tables.py
-python accounting_protocol/baseline/tables.py
-python accounting_protocol/anomalies/tables.py
 python incompressible_encodings/synthesis/cost_model.py --print
 python incompressible_encodings/nvl_constants/tables.py
 python incompressible_encodings/demo/decoder/tables.py
@@ -55,7 +52,8 @@ python common/neuron_quality.py selftest                             # CPU self-
 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python commitment/declared_table/pipeline.py test
 ```
 The analysis notebooks (`*/analysis.ipynb`, `transforms/quality_residual_rotation/*.ipynb`) rerun on a CPU from the
-rows. GPU commands are in each study's README ("Running it").
+rows. GPU commands are in each study's README ("Running it"). The [accounting protocol tests](accounting_protocol/README.md#reproduction-commands)
+include `python -m accounting_protocol.tests.test_core_and_audit`, which requires a scheduled GPU.
 
 ## Layout
 | Path | What |
@@ -63,7 +61,7 @@ rows. GPU commands are in each study's README ("Running it").
 | `transforms/` | the transforms of the weights: what they cost an honest prover in quality (residual rotation, neuron side) and kernel overhead, what a cheater who rebuilds the declared weights must store and compute (`cheater_overhead/`), whether a bypass shows (`detectability/`) |
 | `commitment/` | the commitment and its checks: the declared table, committed formats, inspection of committed weights (`inspection/`) |
 | `challenges/` | timed memory challenges: read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving, network round trips (`network_rtt/`) |
-| `accounting_protocol/` | an accounting protocol for all of a serving GPU's memory, emulated on one H100 NVL |
+| `accounting_protocol/` | Serving Accounting Protocol v3: specification, wire format, online interruptible Qwen3-32B FP8 serving with timed challenges, and offline paused-image & selective-replay verification on H100 NVL |
 | `incompressible_encodings/` | encodings of weights and KV that a cheater can't keep compressed: the cost model, the H100 NVL constants it needs, the KV referees' reports, an S2-64 decoder and its vLLM integration, the 7 Dec record |
 | `threat_model/` | the analysis across the studies: attack surfaces on the weights and their sizes, and the rebuild theory (`rebuild_theory/`); arithmetic only |
 | `common/` | modules used by more than one study; `corpus/` the prompt text |

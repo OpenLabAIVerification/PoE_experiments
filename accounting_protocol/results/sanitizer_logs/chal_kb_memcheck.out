@@ -1,4 +1,0 @@
-========= COMPUTE-SANITIZER
-replay: 5 lanes x 4 rounds equal to the host
-========= ERROR SUMMARY: 0 errors
-rc 0

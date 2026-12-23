@@ -32,10 +32,10 @@ Reading order:
    [`network_rtt/`](network_rtt/): CPU-to-GPU round trips with concurrent UDP listeners: whether an extra CPU reader
    prevents millisecond delays when a listener loses its CPU (a CPU-only witness; a responder on a GPU that serves
    inference).
-7. **All of memory, while serving.** The [accounting study](../accounting_protocol/) starts with an emulation
-   of recorded vLLM steps. The [live demo](../accounting_protocol/coverage_lab/DEMO.md) measures Qwen3 prefill
-   and decode with challenges during inference, KV resets, transfers and commitments. A fresh worker replays
-   each timed run and checks every observed response against the memory visible at its pause point.
+7. **All of memory, while serving.** The [serving accounting protocol](../accounting_protocol/) ([specification](../accounting_protocol/SPEC.md),
+   [live results](../accounting_protocol/README.md)) measures Qwen3-32B FP8 prefill and decode with timed challenges
+   over 87.97 GiB of GPU memory (`W | KV | pad`) during interruptible inference, KV resets, cross-worker KV handoffs,
+   and step commitments, verified offline via paused-image reconstruction and selective single-request replay.
 
 Both challenge families are kept on purpose: the tile designs came out of the iterative red-blue exercise, the
 lane chain out of optimising for a different target (cache hardness).
@@ -52,7 +52,6 @@ as `serving/` does. Times are as each study measured them, on the GPU named.
 | Lane chain, mode 15 | [`lane_chain/`](lane_chain/) | 4,224 independent lanes × 600 dependent rounds × 8 or 16 random 128-byte blocks; addresses from mix64 of the previous round's sum | E4M3 → FP16 tensor-core product with key tiles, a keyed sum over the FP32 output bits; keyed BLAKE3 of the lane records | finite E4M3 codes only | H100 SXM, 48,000 MiB: 1,033 µs (B = 8), 1,912 µs (B = 16), 1.046× and 1.029× the read-only chain; recomputed bit for bit on a second H100 | `read_physics/`; optimised for cache hardness |
 | Lane chain, slices and lean modes | [`lane_chain/`](lane_chain/), H100 NVL update | as mode 15, the memory split into 8 slices | as mode 15, in fewer instructions; the same addresses and reply bit for bit | finite E4M3 codes only | H100 NVL, 82.125 GiB, B = 16, full SM clock: 73.8% of 3.9 TB/s with the hash (read-only chain 81.6%) | mode 15 |
 | Lane chain in a serving engine | [`serving/`](serving/) | as mode 15, over a 16 GiB filler region beside vLLM | as mode 15; the responder runs inside the vLLM engine | finite E4M3 codes only | H100 SXM, B = 16, round trip on one node: median 1,864 µs with the engine idle, 2,048 µs while serving | mode 15 (its kernels, copied) |
-| Lane chain through a page table | [`../accounting_protocol/`](../accounting_protocol/) (`src/chal.py`) | 4,224 lanes × 600 rounds × 16 random 128-byte blocks over every region of memory, through a page table of 2 MiB pages, in 16 slices; a checkpoint after every C rounds | keyed 64-bit integer multiply-add over the words, then mix64; keyed BLAKE3 of the checkpoints | any | H100 NVL, 5.19 GB: 1.851–1.875 ms, 71.0–71.9% of 3.9 TB/s (read-only 82.0–82.8%) | the lane chain and its slices; an integer operation so that any bytes can be read |
-| The same with 1 KiB reads | [`../accounting_protocol/`](../accounting_protocol/) (`src/chal_kb.py`) | as above, 2 reads of 1 KiB per lane and round | as above | any | checked against the host replay and with compute-sanitizer; timings not in the published rows | the page-table chain; less sensitive to the SM clock after large forward steps |
+| Aligned 1-KiB lane chain (`lane128_v3`) | [`../accounting_protocol/`](../accounting_protocol/) (`core/lane_v3.cu`) | 4,224 lanes × 150 rounds × 8 random aligned 1-KiB chunks (5.19 GB) over `[W \| KV \| pad]` through a 2-MiB page table in 16 slices; checkpoint stride `C \| S` (`C = 1` or `C = 150`) | Goldilocks Toeplitz fold (`p = 2⁶⁴ - 2³² + 1`) + 128-bit PHT & parallel Davies-Meyer `mix64`; keyed BLAKE3 Merkle root over checkpoints | any | H100 NVL (`400 W`), 87.97 GiB challenged: GPU p50 1.72 ms (decode) / 1.83 ms (prefill); witness RTT p50 1.95–2.03 ms, 0 > 10 ms across 15,511 4 Hz soak replies | the page-table lane chain; aligned 1-KiB reads match Merkle chunk boundaries for interval Check 1 proofs |
 
 Two external designs, ported and timed like for like against ours: [`comparison/`](comparison/).
