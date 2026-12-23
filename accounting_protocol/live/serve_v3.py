@@ -187,6 +187,7 @@ def parse_args():
 
 def main() -> None:
     a = parse_args()
+    os.environ.setdefault("CUDA_MODULE_LOADING", "LAZY")
     memory_policy, gpu_numa_node, cached_dev = _maybe_bind_local_numa(a.numa_bind)
     import numpy as np
     import torch
@@ -240,7 +241,7 @@ def _run_main(
         flush=True,
     )
     t_open = time.perf_counter()
-    llm = e.open_engine(baseline=baseline)
+    llm = e.open_engine(a.unit, baseline=baseline)
     open_s = time.perf_counter() - t_open
     print(f"[V3] Engine open in {open_s:.2f}s", flush=True)
 
@@ -344,6 +345,7 @@ def _run_main(
                 account=a.account,
                 ingress_chunk=ingress_chunk,
                 C=a.stride,
+                engine_profile=e.unit_profile(a.unit),
             )
             row["setup_seconds"] = time.perf_counter() - t_setup
             row["setup_timing"] = image.timing

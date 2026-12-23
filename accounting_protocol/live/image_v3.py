@@ -1,6 +1,7 @@
 """Accounting Protocol v3 — Live 3-region GPU memory image [w | kv | pad] (SPEC §2, §4.1, §7)."""
 from __future__ import annotations
 
+import gc
 import json
 import os
 import secrets
@@ -156,6 +157,8 @@ class ImageV3:
         S: int = S_DEFAULT,
         C: int = C_DEFAULT,
         kv_encoding_tag: int = 0,
+        profile_name: str | None = None,
+        engine_profile: dict | None = None,
     ):
         assert len(filler_seed) == 32 and unit in ("prefill", "decode") and account in ("fixed", "profile")
         assert S > 0 and C > 0 and S % C == 0
@@ -217,19 +220,22 @@ class ImageV3:
             torch.empty(G, dtype=torch.int64, device=dev),
             G=G, nlanes=nlanes, S=S, C=C, k_resp=self.k_resp,
         )
-        self.publication = PublicationV3(self)
+        self.publication = PublicationV3(self, max_step_rows=65536)
         self._reset_ids_h = torch.empty(self.n_slots, dtype=torch.int32, pin_memory=True)
         self._reset_ids_d = torch.empty(self.n_slots, dtype=torch.int32, device=dev)
+        # Release any cached allocator blocks from engine init / warmup before sizing pad
+        gc.collect()
+        torch.cuda.empty_cache()
         self.stages.append(rem.device_snapshot("protocol buffers"))
 
         # Size pad to exhaust free VRAM down to remainder budget (multiple of G 2-MiB pages)
         gpu_total = rem.gpu_total_bytes()
         base_pages = len(w_page_ptrs) + kv_pages
         if account == "fixed":
-            exp_rem = rem.MAX_REMAINDER
+            prof_name, max_rem = rem.fixed_budget(unit, profile_name)
+            exp_rem = max_rem
             tol = 0
-            target_pages = (gpu_total - rem.MAX_REMAINDER + G * c3.PAGE_BYTES - 1) // (G * c3.PAGE_BYTES) * G
-            prof_name = rem.FIXED_PROFILE
+            target_pages = (gpu_total - max_rem + G * c3.PAGE_BYTES - 1) // (G * c3.PAGE_BYTES) * G
         else:
             prof_name = rem.profile_name(unit)
             pr = rem.PROFILES[prof_name]
@@ -239,8 +245,13 @@ class ImageV3:
             target_pages = (base_pages + free // c3.PAGE_BYTES) // G * G
 
         pad_pages = target_pages - base_pages
-        if pad_pages <= 0 or pad_pages * c3.PAGE_BYTES >= torch.cuda.mem_get_info()[0]:
-            raise ValueError(f"insufficient free device memory for pad_pages={pad_pages}")
+        cuda_free = torch.cuda.mem_get_info()[0]
+        if pad_pages <= 0 or pad_pages * c3.PAGE_BYTES >= cuda_free:
+            raise ValueError(
+                f"insufficient free device memory for pad_pages={pad_pages} "
+                f"(need {pad_pages * c3.PAGE_BYTES / (1<<20):.1f} MiB, free {cuda_free / (1<<20):.1f} MiB; "
+                f"ensure CUDA_MODULE_LOADING=LAZY and a warm torch.compile cache)"
+            )
 
         self.pad = torch.empty(pad_pages * c3.PAGE_BYTES, dtype=torch.uint8, device=dev)
         self.stages.append(rem.device_snapshot("pad"))
@@ -282,7 +293,7 @@ class ImageV3:
         self.profile_name = prof_name
         self.profile_dict = dict(
             profile_name=prof_name,
-            engine=e.PROFILE,
+            engine=dict(engine_profile) if engine_profile is not None else e.unit_profile(unit),
             version=e.VLLM,
             unit=unit,
             age=self.age,

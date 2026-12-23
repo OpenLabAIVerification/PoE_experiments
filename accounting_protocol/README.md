@@ -140,6 +140,16 @@ check each sampled output against the forward pass for its recorded input. The o
 audit did not record its job ID, GPU, software versions or source hash. New reports
 include these details.
 
+The shipped serving tables ([fullbank_controls.json](results/fullbank_controls.json),
+[soak_4hz.json](results/soak_4hz.json)) were measured under the earlier shared `5,760 MiB`
+remainder cap (`94.0%` of H100 NVL HBM). Current defaults use per-unit remainder caps
+(`2,432 MiB` prefill / `2,176 MiB` decode, `97.47%` / `97.74%` of physical HBM and
+`97.99%` / `98.26%` of CUDA-visible HBM) via lazy CUDA module loading, `max_num_seqs=64`,
+`max_num_batched_tokens=2048`, `cudagraph_mode="NONE"` on prefill, trimmed decode CUDA
+graphs (`[1, 2, 4, 8, 16, 24, 32, 48, 64]`), and `torch.cuda.empty_cache()` before `pad`
+allocation. The live auditor recognizes both the legacy `h100nvl_fp8_v3_48g` profile and
+the per-unit profiles so archived runs remain auditable.
+
 ## Reproduction Commands
 
 ```bash

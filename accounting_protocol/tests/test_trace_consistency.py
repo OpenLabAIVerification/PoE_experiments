@@ -97,7 +97,7 @@ def verify_saved_trace(
     prof = json.loads(profile_bytes)
     age = prof["age"]
     check(type(age) is int and age >= 0, "invalid inactive age")
-    check(prof["engine"] == e.PROFILE and prof["version"] == e.VLLM and prof["unit"] == info["unit"], "profile mismatch")
+    check(prof["engine"] in (e.PROFILE, e.unit_profile(prof["unit"])) and prof["version"] == e.VLLM and prof["unit"] == info["unit"], "profile mismatch")
     lay = setup.layout
     check((lay.G, lay.n_slots, lay.L, lay.slot_bytes) == (16, s3.N_SLOTS, s3.LAYERS, s3.SLOT), "KV geometry mismatch")
     check(sum(v[5] for v in prof["weights"]) == lay.w_pages * c3.PAGE_BYTES, "weight page sum mismatch")
