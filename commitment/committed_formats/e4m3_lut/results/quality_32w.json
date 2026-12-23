@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "model": "Qwen3-8B (all 36 layers)",
+    "dataset": "WikiText-2 test, first 32 contiguous 2048-token windows",
+    "rotation": "residual Haar Q_res + neuron-side Hadamard with random signs on MLP (gate, up, down); attention in 128x128 tile E4M3",
+    "codebook": "a = 0.75 (cb75, 256 symmetric levels), optimal E4M3 table scale = 70.587 (98/256 unique E4M3 codes)",
+    "gaussian_sqnr_db": {
+      "cb75_to_bf16": 36.45,
+      "cb75_to_e4m3": 30.37,
+      "direct_e4m3": 31.55
+    },
+    "date": "2026-12-23"
+  },
+  "bf16_master_ppl": 9.7927,
+  "rows": [
+    {
+      "variant": "Plain E4M3 (no rotation)",
+      "w8a16_ppl": 9.8246,
+      "w8a16_kl": 0.00547,
+      "w8a8_ppl": 9.8485,
+      "w8a8_kl": 0.00982
+    },
+    {
+      "variant": "Rotated MLP + E4M3",
+      "w8a16_ppl": 9.8863,
+      "w8a16_kl": 0.00794,
+      "w8a8_ppl": 9.9028,
+      "w8a8_kl": 0.01213
+    },
+    {
+      "variant": "Rotated MLP + cb75 -> BF16",
+      "w8a16_ppl": 9.8201,
+      "w8a16_kl": 0.00444,
+      "w8a8_ppl": 9.8445,
+      "w8a8_kl": 0.00883
+    },
+    {
+      "variant": "Rotated MLP + cb75 -> E4M3 LUT",
+      "w8a16_ppl": 9.8377,
+      "w8a16_kl": 0.00948,
+      "w8a8_ppl": 9.8543,
+      "w8a8_kl": 0.01404
+    }
+  ]
+}

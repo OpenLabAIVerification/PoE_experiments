@@ -1,0 +1,101 @@
+{
+  "meta": {
+    "gpu": "NVIDIA H100 NVL 94 GB",
+    "cuda": "13.4",
+    "date": "2026-12-22"
+  },
+  "coarse_code_qwen3_8b_32w": {
+    "model": "Qwen3-8B (all 36 layers)",
+    "dataset": "WikiText-2 test, first 32 contiguous 2048-token windows",
+    "transform": "OFTM-BCF C=4, D=4",
+    "bf16_master_ppl": 9.7927,
+    "rows": [
+      {
+        "variant": "OFTM-E4M3 honest (D=4)",
+        "ppl": 9.8271,
+        "delta_ppl": 0.0345,
+        "kl": 0.01062,
+        "l17_entropy_b_wt": null,
+        "freed_of_target_w_pct": 0.0
+      },
+      {
+        "variant": "OFTM-E4M3 7-bit keyed-LSB subgrid (all layers)",
+        "ppl": 10.0231,
+        "delta_ppl": 0.2304,
+        "kl": 0.03911,
+        "l17_entropy_b_wt": null,
+        "freed_of_target_w_pct": 12.5
+      },
+      {
+        "variant": "INT4 (tile amax) snapped into E4M3 (MLP only, RTN)",
+        "ppl": 12.008,
+        "delta_ppl": 2.2153,
+        "kl": 0.30724,
+        "l17_entropy_b_wt": 2.816,
+        "freed_of_target_w_pct": 11.7
+      }
+    ]
+  },
+  "burst_tc_h256_single_launch": {
+    "shape": [
+      51200,
+      5120
+    ],
+    "output_bytes": 262144000,
+    "mode": "single-launch cold burst (150 ms idle gap, 5 repeats median, no swap/quant)",
+    "rows": [
+      {
+        "dtype": "FP16",
+        "rounds": 2,
+        "median_ms": 1.033,
+        "gbps": 253.8,
+        "all_ms": [
+          1.03,
+          1.03,
+          1.04,
+          1.04,
+          1.02
+        ]
+      },
+      {
+        "dtype": "FP16",
+        "rounds": 3,
+        "median_ms": 1.494,
+        "gbps": 175.4,
+        "all_ms": [
+          1.51,
+          1.49,
+          1.49,
+          1.5,
+          1.49
+        ]
+      },
+      {
+        "dtype": "FP8",
+        "rounds": 2,
+        "median_ms": 0.669,
+        "gbps": 392.1,
+        "all_ms": [
+          0.68,
+          0.66,
+          0.68,
+          0.67,
+          0.67
+        ]
+      },
+      {
+        "dtype": "FP8",
+        "rounds": 3,
+        "median_ms": 0.901,
+        "gbps": 290.9,
+        "all_ms": [
+          0.9,
+          0.9,
+          0.91,
+          0.9,
+          0.91
+        ]
+      }
+    ]
+  }
+}

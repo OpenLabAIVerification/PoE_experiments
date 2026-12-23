@@ -59,12 +59,16 @@ server while it serves?
 | [`synthesis/`](synthesis/COST_MODEL.md) | The cost model: assumptions, equations, every scheme's parameters, tables for prefill, decode, MoE, tensor parallelism, KV and security, and checks against measurement | estimates, checked against measurement |
 | [`demo/decoder/`](demo/decoder/) | The S2-64 weight encoding as CUDA kernels: correctness, sanitizers, streaming rates, panels of real matrices | measured |
 | [`demo/vllm/`](demo/vllm/) | S2-64-encoded weights in vLLM: correctness and overhead for decode and prefill | measured |
+| [`s2_32mp/`](s2_32mp/) | Surviving 32-bit multi-prime Sloth candidate (`S2-32-MP` / `W512`), Hopper dual-issue probe, and first-principles hardware-scaling floors | measured, bounds |
+| [`rejected/`](rejected/) | Rejected candidate designs (`SRP-128K-T512`, `OFTM` / `OFTM-BCF`, `S1-32-MP(OFTM-E4M3)`): code, kernels and failure analyses | measured, bounds |
 | [`record/`](record/) | The first round (7 Dec): designs, refutations and SXM measurements | measured on the SXM, not rerun |
 
 ## Running it
 CPU, from the repository root, standard library:
 ```bash
 python incompressible_encodings/synthesis/cost_model.py --print     # the cost model's tables (without --print: rewrites COST_MODEL.md)
+python incompressible_encodings/s2_32mp/tables.py                  # S2-32-MP / W512, dual-issue probe and hardware-scaling bounds
+python incompressible_encodings/rejected/tables.py                 # rejected designs (SRP-128K-T512, OFTM / OFTM-BCF, S1-32-MP hybrid)
 (cd incompressible_encodings/kv2/keystream && python cone_count.py && python cost_model.py)
 (cd incompressible_encodings/kv2/sloth && python sloth_checks.py && python sloth_model.py)
 ```
