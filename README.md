@@ -72,8 +72,10 @@ studies, summarised here); 3–7 are stated where they apply and not resolved by
    boards and a local stateless witness, covering 4-way controls, a 30-minute 4 Hz endurance soak, fresh-process
    prefill→decode KV handoffs, and offline paused-image and selective single-request replay on a fresh verifier GPU.
    Decode sequences with the interruptible coverage schedule differ from stock vLLM (bit-exact with vs without online
-   accounting). Open questions include output quality under the coverage schedule, deadlines across boards, challenging
-   a whole NVLink domain, and replacing plaintext selective replay with a zero-knowledge proof.
+   accounting). Open questions include preventing duplicate KV across slots (an operator who repeats prompts can store
+   one physical copy of identical prefixes and pass every check), challenge designs resistant to remote partial-sum
+   offload, output quality under the coverage schedule, deadlines across boards, challenging a whole NVLink domain, and
+   replacing plaintext selective replay with a zero-knowledge proof.
 
 ## Decisions
 | Date | Decision |
