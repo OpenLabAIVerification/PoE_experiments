@@ -359,16 +359,36 @@ def render_markdown(agg: dict) -> str:
     return "\n".join(lines)
 
 
+def soak_split(base_dir: Path) -> dict:
+    """Rebuild the idle and non-idle reply distributions from the two raw witness logs."""
+    runs = {}
+    for unit in ("decode", "prefill"):
+        name = f"soak-{unit}-4hz"
+        folder = base_dir / name
+        summary = json.loads((folder / "summary_v3.json").read_text())
+        records = _pooled_reply_records(folder)
+        if not records or summary["unit"] != unit or len(records) != summary["protocol"]["challenges"]:
+            raise ValueError(f"{name} requires a matching summary and witness log")
+        runs[name] = dict(
+            job_id=summary["job_id"],
+            reply_dist_all=_reply_dist([ms for ms, _ in records]),
+            reply_dist_non_idle=_reply_dist([ms for ms, idle in records if not idle]),
+            reply_dist_idle=_reply_dist([ms for ms, idle in records if idle]),
+        )
+    return dict(description="Reply times in ms by witness layer (idle when l = -1)", runs=runs)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("bench_dir", type=Path)
     ap.add_argument("--export-json", type=Path, default=None)
+    ap.add_argument("--soak-split", action="store_true", help="Export the 4 Hz soak reply distributions")
     args = ap.parse_args()
-    agg = aggregate_benchmark(args.bench_dir)
+    agg = soak_split(args.bench_dir) if args.soak_split else aggregate_benchmark(args.bench_dir)
     if args.export_json is not None:
         args.export_json.parent.mkdir(parents=True, exist_ok=True)
         args.export_json.write_text(json.dumps(agg, indent=2) + "\n")
-    print(render_markdown(agg))
+    print(json.dumps(agg, indent=2) if args.soak_split else render_markdown(agg))
 
 
 if __name__ == "__main__":

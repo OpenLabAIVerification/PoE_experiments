@@ -128,6 +128,18 @@ Real two-worker handoffs run in strict mode (`allow_unverified_bank_imports=Fals
   - Policy verdicts: `min_challenges=100` on 6 challenges → `Insufficient evidence`; absent producer with `allow_pending=True` → `Pending`.
   - 9 stage-asserted rejections: missing external receipt (`external witness receipt required`), true 1-byte flip at a single challenged KV coordinate (`reconstructed paused-image GPU response_root mismatch`), forged `hid_dig` consistently committed into `M_1`/`Λ_1` (`recomputed hid_dig mismatch`), forged emitted token consistently committed into `M_1` (`lm_head greedy token mismatch`), reused producer `K_rec` with re-sealed witness log (`linked workers K_rec must be distinct`), tampered physical `weight_tails_digest` with updated `profile_hash` and re-sealed log (`independent verifier physical weight_tails_digest mismatch`), strict missing-producer `IMPORT` draw (`missing authenticated producer session`), omitted output in unsampled step 35 (`all-step M_35 authentication failed`), and 1-byte corrupted cached `.kv` during standalone Check 2 with zero Check 1 (`cached import slot kv_dig mismatch`).
 
+## Differences from the measured code
+
+The [original soak export](results/soak_4hz.json) counted idle replies as non-idle. Use the
+[corrected distributions](results/soak_4hz_split.json) for the split. The pooled measurements
+are unchanged. To regenerate the split from the two original witness logs, run
+`python -m accounting_protocol.tests.benchmark_table_v3 "$SOAK_DIR" --soak-split`.
+
+The [archived audit](results/live_audit.json) predates the change that makes both verifiers
+check each sampled output against the forward pass for its recorded input. The original
+audit did not record its job ID, GPU, software versions or source hash. New reports
+include these details.
+
 ## Reproduction Commands
 
 ```bash

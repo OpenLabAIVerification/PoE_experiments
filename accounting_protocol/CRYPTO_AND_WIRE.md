@@ -24,7 +24,7 @@ Normative byte-level instantiation for [SPEC.md](SPEC.md). All multi-byte intege
 - **Pages:** Challenged regions `[w | kv | pad]` consist of whole 2-MiB pages (`npages = w_pages + kv_pages + pad_pages`, divisible by slice count `G`, default `G = 16`).
 - **Weights (`W`) and tails:** Each parameter tensor's backing storage is flattened in physical stride-1 storage order (`[0, nbytes)`) and split into whole 2-MiB challenged pages `[0, npages_t * 2 MiB)` (hashed into `W`) and unaligned tail `[npages_t * 2 MiB, nbytes)` (excluded from timed `W`, separately hashed into `weight_tails_digest` for offline consistency).
 - **KV pool:** Layer-major `[L, N_slots, slot_bytes]` with `slot_bytes % 1024 == 0` and `L * N_slots * slot_bytes == kv_pages * 2 MiB`.
-- **Filler (`bf512`):** Derived deterministically from the public 32-byte `filler_seed` in 32-KiB blocks aligned to KV slots so individual slots regenerate on GPU without host copies. Public roots `F_kv` (layer-major `kv` filler) and `F_pad` (linear `pad` filler) combine as `F = parent_unkeyed(F_kv, F_pad, root=True)`.
+- **Filler (`bf512`)** is generated on the GPU from the public 32-byte `filler_seed` in deterministic 32-KiB blocks aligned to KV slots. Each slot can be regenerated independently. Public roots `F_kv` (layer-major `kv` filler) and `F_pad` (linear `pad` filler) combine as `F = parent_unkeyed(F_kv, F_pad, root=True)`.
 
 ---
 
@@ -104,9 +104,9 @@ Logged entry encodings (`kind`, `payload`):
 
 Receipt chaining over `(setup_hash, start_ns, end_ns, entries[0..k-1])`:
 ```
-cur = BLAKE3("PoE/v3/log\0" || setup_hash(32B) || le64(start_ns) || le64(end_ns))
+cur = BLAKE3("PoE/v3/log_line\0" || setup_hash(32B) || le64(start_ns) || le64(end_ns))
 for seq, (kind, payload) in enumerate(entries):
-    cur = BLAKE3("PoE/v3/log\0" || cur || le64(seq) || le32(kind) || payload)
+    cur = BLAKE3("PoE/v3/log_line\0" || cur || le64(seq) || le32(kind) || payload)
 receipt = cur
 ```
 

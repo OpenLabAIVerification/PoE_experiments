@@ -448,9 +448,16 @@ def audit_sessions(
         if all_outputs and policy.output_draws_per_session > 0:
             picked_outs = rng.sample(all_outputs, min(policy.output_draws_per_session, len(all_outputs)))
             for u, oi in picked_outs:
-                oc = arch.build_output_claim(u, oi)
-                oko, whyo = verify_output_draw(oc, sessions, output_oracle)
+                oc = arch.build_output_claim(u, oi, archives)
+                oko, whyo = verify_output_draw(oc, sessions, forward_oracle, output_oracle, selected=(sid, u, oi))
+                row = oc.producing.local_row
+                if oko and row.prev_gen_step != c3.NO_PREV_GEN and row.prev_gen_session_id != sid:
+                    oko, whyo = check_worker_compatibility(row.prev_gen_session_id, sid)
                 if not oko:
+                    if whyo == "pending_producer_session" and allow_pending:
+                        stats.producer_obligations_pending += 1
+                        report.reasons.append("pending producer session on output feedback")
+                        continue
                     return reject(f"session {sid.hex()[:8]} output ({u},{oi}) failed: {whyo}")
                 stats.output_draws_verified += 1
 

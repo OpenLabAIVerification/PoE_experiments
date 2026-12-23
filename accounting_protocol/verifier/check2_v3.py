@@ -171,19 +171,9 @@ class ResidencyDrawWitness:
 class OutputDrawClaim:
     """Witness for a separate M_u output draw (including final tokens of stopped requests)."""
 
-    session_id: bytes
-    step: int
-    k_w: bytes
-    k_rec: bytes
-    k_resp: bytes
-    meta_open: StepMetaOpening
+    producing: LocalFwdClaim
     output_row: c3.StepOutputRow
     output_path: Tuple[bytes, ...]
-    local_row: c3.StepLocalRow
-    local_row_path: Tuple[bytes, ...]
-    kv_dig: bytes
-    hdr_bytes: bytes
-    rec_path_in_lam_u: Tuple[bytes, ...]
     hidden_row_bytes: bytes
 
 
@@ -548,71 +538,35 @@ def verify_residency_draw(
 def verify_output_draw(
     claim: OutputDrawClaim,
     sessions: Dict[bytes, AuthenticatedSession],
+    forward_oracle: ForwardOracle,
     output_oracle: OutputOracle,
+    *,
+    selected: Tuple[bytes, int, int],
 ) -> Tuple[bool, str]:
-    """Verify separate M_u output / final-token draw with real hidden-row bytes (SPEC §6.5)."""
-    sess = sessions.get(claim.session_id)
-    if sess is None:
-        return False, "unknown session_id"
-    setup = sess.setup
-    lay = setup.layout
-    cm = sess.commits_by_step.get(claim.step)
-    if cm is None:
-        return False, f"output draw references missing commit step {claim.step}"
-
-    ok_m, why_m = claim.meta_open.verify_against_commit(setup, cm, expected_s_t=sess.expected_s_t(cm.t))
-    if not ok_m:
-        return False, why_m
-
+    """Bind the sampled (session, step, output ordinal) to one verified producing forward."""
+    sid, step, oi = selected
+    producer = claim.producing
     out = claim.output_row
-    if claim.meta_open.n_outputs <= 0 or not (0 <= out.out_ord < claim.meta_open.n_outputs):
-        return False, f"out_ord={out.out_ord} out of [0, {claim.meta_open.n_outputs})"
-    if not c3.verify_merkle_path(
-        out.leaf_digest(), out.out_ord, claim.meta_open.n_outputs,
-        claim.output_path, claim.meta_open.outs_root,
+    row = producer.local_row
+    meta = producer.meta_open
+    if producer.session_id != sid or out.out_ord != oi:
+        return False, "output draw session or ordinal mismatch"
+    if len(producer.hdr_bytes) != 40 or c3.KvHeader.unpack(producer.hdr_bytes).write_step != step:
+        return False, "output draw producing step mismatch"
+    if not 0 <= oi < meta.n_outputs or not c3.verify_merkle_path(
+        out.leaf_digest(), oi, meta.n_outputs, claim.output_path, meta.outs_root
     ):
         return False, "StepOutputRow Merkle path invalid under M_u.outs_root"
-
-    row = claim.local_row
-    if claim.meta_open.n_write <= 0 or not (0 <= out.producing_row_ord < claim.meta_open.n_write):
-        return False, "producing_row_ord out of bounds"
-    if not c3.verify_merkle_path(
-        row.leaf_digest(), out.producing_row_ord, claim.meta_open.n_write,
-        claim.local_row_path, claim.meta_open.rows_root,
-    ):
-        return False, "producing StepLocalRow Merkle path invalid under M_u.rows_root"
-
     if row.batch_row_ord != out.producing_row_ord or row.req_id != out.req_id or out.pred_pos != row.pos + 1:
         return False, "StepOutputRow / producing StepLocalRow linkage mismatch"
+    if producer.aux_dig != out.hid_dig or c3.hidden_row_digest(claim.hidden_row_bytes) != out.hid_dig:
+        return False, "output hidden row does not match the producing record"
 
-    if len(claim.hdr_bytes) != 40:
-        return False, "invalid KV header length"
-    hdr = c3.KvHeader.unpack(claim.hdr_bytes)
-    if (
-        hdr.origin_kind != c3.ORIGIN_LOCAL_FWD
-        or hdr.write_step != claim.step
-        or hdr.slot != row.slot
-        or hdr.batch_row_ord != row.batch_row_ord
-        or hdr.req_id != row.req_id
-        or hdr.pos != row.pos
-        or hdr.tok != row.tok
-        or hdr.batch_tag != claim.meta_open.batch_tag
-    ):
-        return False, "output draw producing KV header mismatch"
-
-    if c3.key_commitment(claim.k_w, claim.k_rec, claim.k_resp) != setup.k_commit:
-        return False, "output draw K_commit mismatch"
-    exp_rec = c3.kv_record(claim.k_rec, claim.kv_dig, out.hid_dig, claim.hdr_bytes)
-    if exp_rec != row.rec:
-        return False, "output draw hid_dig does not match producing KV record aux_dig"
-    if not c3.verify_merkle_path(row.rec, row.slot, lay.n_slots, claim.rec_path_in_lam_u, cm.lam_t):
-        return False, f"output draw producing rec not in Λ_{claim.step} at slot {row.slot}"
-
-    # Verify real hidden-row bytes against hid_dig BEFORE running output oracle
-    if c3.hidden_row_digest(claim.hidden_row_bytes) != out.hid_dig:
-        return False, "hidden_row_bytes digest mismatch against output_row.hid_dig"
-
-    if not output_oracle(setup.w_root, claim.hidden_row_bytes, out.gen_settings_tag, out.emitted_tok):
+    # A single LOCAL_FWD opening authenticates the same M_u and ledger record,
+    # including the inclusive prefix, feedback, KV and pre-head hidden digests.
+    ok, why = verify_local_fwd_claim(producer, sessions, forward_oracle)
+    if not ok:
+        return False, why
+    if not output_oracle(sessions[sid].setup.w_root, claim.hidden_row_bytes, out.gen_settings_tag, out.emitted_tok):
         return False, "output oracle rejected emitted_tok for verified hidden_row_bytes"
-
     return True, "ok"

@@ -2006,27 +2006,21 @@ def _audit_single_worker_on_gpu(
         def _verify_one_output(u: int, oi: int) -> dict:
             st = run.steps[u]
             orow = st.meta.outputs[oi]
-            lrow = st.meta.local_rows[orow.producing_row_ord]
-            ltree, lact = get_led(u)
-            ent = lact[lrow.slot]
-            h_bytes = oracle.get_hidden_row_bytes(u, ent.local_q, lrow.slot)
+            _req(0 <= orow.producing_row_ord < st.nw, "invalid producing row ordinal")
+            slot = st.meta.local_rows[orow.producing_row_ord].slot
+            producing, lq = _build_local_fwd_claim(run, u, slot, *get_led(u), all_runs_by_sid)
+            oracle.set_target(u, lq, slot)
+            # The forward oracle and head share the same cached single-request replay.
             ocl = ck2.OutputDrawClaim(
-                session_id=run.setup.session_id,
-                step=u,
-                k_w=run.k_w,
-                k_rec=run.k_rec,
-                k_resp=run.k_resp,
-                meta_open=st.meta_opening(),
+                producing=producing,
                 output_row=orow,
                 output_path=tuple(c3.merkle_path(st.out_lvls, oi)),
-                local_row=lrow,
-                local_row_path=tuple(c3.merkle_path(st.row_lvls, orow.producing_row_ord)),
-                kv_dig=ent.kv_dig,
-                hdr_bytes=ent.hdr_bytes,
-                rec_path_in_lam_u=ltree.path(lrow.slot),
-                hidden_row_bytes=h_bytes,
+                hidden_row_bytes=oracle.get_hidden_row_bytes(u, lq, slot),
             )
-            oko, whyo = ck2.verify_output_draw(ocl, sessions, oracle.output_oracle)
+            oko, whyo = ck2.verify_output_draw(
+                ocl, sessions, oracle.forward_oracle, oracle.output_oracle,
+                selected=(run.setup.session_id, u, oi),
+            )
             _req(oko, f"output draw (step={u}, out_ord={oi}) failed: {whyo}")
             return dict(step=u, out_ord=oi, is_final=orow.is_final, emitted_tok=orow.emitted_tok)
 

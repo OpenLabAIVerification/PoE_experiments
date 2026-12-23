@@ -369,23 +369,17 @@ class SessionProverArchive:
             import_claim=self.build_import_claim(sw.step, sw.slot, all_archives),
         )
 
-    def build_output_claim(self, step: int, out_ord: int) -> OutputDrawClaim:
+    def build_output_claim(
+        self, step: int, out_ord: int, all_archives: Dict[bytes, "SessionProverArchive"],
+    ) -> OutputDrawClaim:
         st = self.steps[step]
         out = st.meta.outputs[out_ord]
-        lrow = st.meta.local_rows[out.producing_row_ord]
-        sw = st.slot_writes[lrow.slot]
-        assert sw.hidden_row_bytes is not None
+        slot = st.meta.local_rows[out.producing_row_ord].slot
+        hidden = st.slot_writes[slot].hidden_row_bytes
+        assert hidden is not None
         return OutputDrawClaim(
-            session_id=self.setup.session_id,
-            step=step,
-            k_w=self.k_w, k_rec=self.k_rec, k_resp=self.k_resp,
-            meta_open=st.meta_opening(),
+            producing=self.build_local_fwd_claim(step, slot, all_archives),
             output_row=out,
             output_path=tuple(c3.merkle_path(st.out_lvls, out_ord)),
-            local_row=lrow,
-            local_row_path=tuple(c3.merkle_path(st.row_lvls, out.producing_row_ord)),
-            kv_dig=sw.kv_dig,
-            hdr_bytes=sw.hdr_bytes,
-            rec_path_in_lam_u=tuple(c3.merkle_path(st.ledger_levels, lrow.slot)),
-            hidden_row_bytes=sw.hidden_row_bytes,
+            hidden_row_bytes=hidden,
         )

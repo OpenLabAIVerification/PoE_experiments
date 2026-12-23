@@ -42,7 +42,6 @@ python commitment/committed_formats/kernels/tables.py
 python commitment/committed_formats/packed/tables.py
 python challenges/comparison/tables.py
 python challenges/serving/serving_tables.py
-python -m accounting_protocol.tests.test_core_and_audit
 python incompressible_encodings/synthesis/cost_model.py --print
 python incompressible_encodings/nvl_constants/tables.py
 python incompressible_encodings/demo/decoder/tables.py
@@ -51,7 +50,8 @@ python common/neuron_quality.py selftest                             # CPU self-
 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=4 python commitment/declared_table/pipeline.py test
 ```
 The analysis notebooks (`*/analysis.ipynb`, `transforms/quality_residual_rotation/*.ipynb`) rerun on a CPU from the
-rows. GPU commands are in each study's README ("Running it").
+rows. GPU commands are in each study's README ("Running it"). The [accounting protocol tests](accounting_protocol/README.md#reproduction-commands)
+include `python -m accounting_protocol.tests.test_core_and_audit`, which requires a scheduled GPU.
 
 ## Layout
 | Path | What |

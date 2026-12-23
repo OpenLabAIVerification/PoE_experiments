@@ -23,13 +23,17 @@ one fresh Qwen3-32B FP8 `VerifierEngine` and releases 100% of GPU VRAM on exit.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import multiprocessing as mp
+import os
 import shutil
 import struct
 import sys
 import tempfile
+import time
 from dataclasses import replace
+from importlib.metadata import version
 from pathlib import Path
 from typing import List, Tuple
 
@@ -42,6 +46,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from accounting_protocol.core import crypto_v3 as c3
 from accounting_protocol.live.image_v3 import read_setup_json, save_setup_json
+from accounting_protocol.live.serve_v3 import device_info, source_sha256
 from accounting_protocol.verifier import log_v3 as log3
 from accounting_protocol.verifier.live_audit_v3 import (
     VERDICT_ACCEPT,
@@ -577,7 +582,7 @@ def _decode_stage(q, bench_dir: Path, bank_dir: Path | None, skip_fullbank: bool
                 policy_checks, neg_records = _run_policy_and_negative_suite(prefill_h, decode_c1, eng)
 
         _check_no_v2()
-        q.put(("ok", (handoff_results, control_results, policy_checks, neg_records, all_obls)))
+        q.put(("ok", (handoff_results, control_results, policy_checks, neg_records, all_obls, device_info())))
     except BaseException:
         import traceback
         q.put(("err", traceback.format_exc()))
@@ -653,6 +658,27 @@ def _prefill_stage(q, bench_dir: Path, bank_dir: Path | None, skip_fullbank: boo
         q.put(("err", traceback.format_exc()))
 
 
+def _audit_provenance(args: argparse.Namespace) -> dict:
+    """Capture the audit job itself and keep machine-specific paths out of the command."""
+    import torch
+
+    cmd = 'python -m accounting_protocol.tests.test_live_audit_v3 "$OUT"'
+    if args.bank is not None:
+        cmd += ' --bank "$BANK"'
+    if args.skip_fullbank:
+        cmd += " --skip-fullbank"
+    if args.skip_tampers:
+        cmd += " --skip-tampers"
+    if args.out is not None:
+        cmd += ' --out "$AUDIT_JSON"'
+    return dict(
+        job_id=os.environ.get("SLURM_JOB_ID") or os.environ.get("POE_JOB_ID") or f"local-{time.strftime('%Y%m%d-%H%M%S', time.gmtime())}-{os.getpid()}",
+        command=cmd, vllm=version("vllm"), torch=str(torch.__version__),
+        cuda=torch.version.cuda, script_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        source_sha256=source_sha256(),
+    )
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("bench_dir", type=Path, help="Directory holding handoff-{prefill,decode-c1,decode-c150} (and optional r1-live runs)")
@@ -661,6 +687,7 @@ def main() -> None:
     p.add_argument("--skip-tampers", action="store_true", help="Skip policy/negative test suite")
     p.add_argument("--out", type=Path, default=None, help="Optional JSON summary output path")
     a = p.parse_args()
+    provenance = _audit_provenance(a)
 
     ctx = mp.get_context("spawn")
     q1 = ctx.Queue()
@@ -670,7 +697,8 @@ def main() -> None:
     p1.join()
     if st1 != "ok":
         raise RuntimeError(f"Decode live audit stage failed:\n{pay1}")
-    de_handoffs, de_controls, policy_checks, neg_records, all_obls = pay1
+    de_handoffs, de_controls, policy_checks, neg_records, all_obls, device = pay1
+    provenance["device"] = device
 
     q2 = ctx.Queue()
     p2 = ctx.Process(target=_prefill_stage, args=(q2, a.bench_dir, a.bank, a.skip_fullbank, all_obls))
@@ -681,7 +709,13 @@ def main() -> None:
         raise RuntimeError(f"Prefill live audit stage failed:\n{pay2}")
     pf_handoffs, pf_controls = pay2
 
+    if (
+        source_sha256() != provenance["source_sha256"]
+        or hashlib.sha256(Path(__file__).read_bytes()).hexdigest() != provenance["script_sha256"]
+    ):
+        raise RuntimeError("Audit source changed during this run")
     summary = dict(
+        provenance=provenance,
         suite_passed=True,
         real_handoffs=dict(
             verdict=VERDICT_ACCEPT,

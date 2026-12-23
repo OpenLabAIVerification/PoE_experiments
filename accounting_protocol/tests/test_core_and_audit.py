@@ -5,6 +5,7 @@ import os
 import secrets
 import struct
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
 
@@ -798,11 +799,21 @@ def test_two_session_e2e_and_tampers() -> None:
     )
     assert r_krec.verdict == a3.VERDICT_REJECT and any("K_rec" in s for s in r_krec.reasons), f"expected K_rec rejection, got {r_krec.reasons}"
 
-    ocl = arch_D.build_output_claim(2, 0)
-    assert ck2.verify_output_draw(ocl, auth_map, out_oracle)[0]
-    assert not ck2.verify_output_draw(ck2.OutputDrawClaim(**{**ocl.__dict__, "hidden_row_bytes": bytes([ocl.hidden_row_bytes[0] ^ 1]) + ocl.hidden_row_bytes[1:]}), auth_map, out_oracle)[0]
-    bad_out_row = c3.StepOutputRow(**{**ocl.output_row.__dict__, "emitted_tok": ocl.output_row.emitted_tok + 1})
-    assert not ck2.verify_output_draw(ck2.OutputDrawClaim(**{**ocl.__dict__, "output_row": bad_out_row}), auth_map, out_oracle)[0]
+    ocl = arch_D.build_output_claim(2, 0, archives)
+
+    def verify_output(claim, forward=fwd_oracle, selected=(sid_D, 2, 0)):
+        return ck2.verify_output_draw(claim, auth_map, forward, out_oracle, selected=selected)
+
+    assert verify_output(ocl)[0]
+    assert not verify_output(ocl, selected=(sid_D, 1, 0))[0]
+    assert not verify_output(ocl, selected=(sid_D, 2, 1))[0]
+    bad_hidden = bytes([ocl.hidden_row_bytes[0] ^ 1]) + ocl.hidden_row_bytes[1:]
+    assert not verify_output(replace(ocl, hidden_row_bytes=bad_hidden))[0]
+    assert not verify_output(replace(ocl, output_row=replace(ocl.output_row, emitted_tok=ocl.output_row.emitted_tok + 1)))[0]
+    # The output head still agrees with the committed hidden row. The producing forward must agree too.
+    ok, why = verify_output(ocl, lambda *_: (ocl.producing.kv_dig, c3.ZERO32))
+    assert not ok and "forward oracle hid_dig" in why, why
+    assert not verify_output(replace(ocl, producing=replace(ocl.producing, prefix_tokens=())))[0]
 
     # T9: Producer session absent => Pending (if allow_pending=True) vs Reject (if allow_pending=False)
     rep_pend = a3.audit_sessions([log_D], {sid_D: arch_D}, policy, fwd_oracle, out_oracle, {sid_D: log_D.receipt}, {sid_D: prof_D}, allow_pending=True)
