@@ -54,6 +54,8 @@ Memory layout for all `live` runs (`C = 1`, `rate = 2.0 Hz`, `--check`): **87.97
 | `schedule` | off | on | off | 74.448 [74.394–75.297] | 454.7 | +5.81% | +4.04% | — | 0/32 | 32/32 | yes |
 | `live` | off | on | on (`2 Hz`) | **77.307 [77.121–77.719]** | **437.9** | **+9.88%** | **+8.03%** | **+3.84%** | 0/32 | **32/32** | **yes** |
 
+The [decode wall-time study](results/decode_wall/README.md) compares `schedule` with `live` and separates host work, GPU timing and instrumentation overhead.
+
 *Decode live replies (`468` replies across 3 repeats, `public_log_ok=True`, `367,627` reset rows/run, `10` live post-`commit_gate` `l = L` hits):*
 - Pooled all (`468`): p50 / p95 / p99 / max **`1.946 / 2.016 / 2.068 / 2.291 ms`** (`0 > 3 ms`, `0 > 15 ms`, `0 > 50 ms`).
 - Non-idle (`445`): p50 / p99 / max **`1.948 / 2.071 / 2.291 ms`** (`0 > 3 ms`). Idle (`23`): max **`1.991 ms`** (`0 > 3 ms`).

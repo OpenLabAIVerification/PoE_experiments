@@ -1,0 +1,36 @@
+operation,region,control_s,live_s,delta_s,delta_full_s,delta_combined_halves_s,live_thread_s,median_live_us_without_import_reset_challenge
+plan,"Build placement, write plan and announcement digest",0.0,0.23370971,0.23370971,0.23350789,0.23391153,0.23320418,67.255
+placement,"Build placement, write plan and announcement digest",0.0,0.07334559,0.07334559,0.07402801,0.07266318,0.07349559,31.1
+plan_alloc,"Build placement, write plan and announcement digest",0.0,0.13913365,0.13913365,0.13553986,0.14272744,0.13922204,47.085
+plan_import,"Build placement, write plan and announcement digest",0.0,0.12805714,0.12805714,0.12840735,0.12770694,0.12794649,2.37
+plan_local,"Build placement, write plan and announcement digest",0.0,0.41754814,0.41754814,0.41735052,0.41774575,0.41772042,249.653
+plan_expiry,"Build placement, write plan and announcement digest",0.0,0.04983992,0.04983992,0.04969924,0.0499806,0.04970064,17.03
+plan_digest,"Build placement, write plan and announcement digest",0.0,0.0292948,0.0292948,0.02941524,0.02917435,0.02925486,13.25
+metadata_cpu,Pack metadata into pinned buffers,0.0,0.05568188,0.05568188,0.05576581,0.05559794,0.05572828,26.01
+announce,Send announcement and submit resets,0.0,0.05099409,0.05099409,0.05046356,0.05152462,0.050924,21.971
+reset_submit,Send announcement and submit resets,0.0,0.13967589,0.13967589,0.13935086,0.14000092,0.13967904,24.085
+runner_pre,"vLLM execution through logits, including waits",1.9107921,2.03292348,0.12213137,0.15818636,0.08607638,2.0326773,1095.26
+prepare_vllm,"vLLM execution through logits, including waits",0.88934061,0.88385905,-0.00548155,-0.00637168,-0.00459142,0.88522267,443.839
+connector,"vLLM execution through logits, including waits",0.28156984,0.22167723,-0.05989261,-0.05984658,-0.05993863,0.22165632,8.77
+graph_submit,"vLLM execution through logits, including waits",0.16416344,0.15843939,-0.00572405,-0.0023158,-0.0091323,0.15682906,84.496
+logits_wait,"vLLM execution through logits, including waits",70.47466657,69.70184288,-0.7728237,-0.77911299,-0.7665344,69.69302567,42670.428
+after_model,Submit record hashes and copies,0.0,0.06143156,0.06143156,0.06014602,0.0627171,0.06114473,29.9
+stage_upload,Submit record hashes and copies,0.0,0.27984231,0.27984231,0.27827634,0.28140827,0.28000811,142.416
+stage_hidden,Submit record hashes and copies,0.0,0.24833448,0.24833448,0.24724294,0.24942603,0.24869935,129.461
+stage_records,Submit record hashes and copies,0.0,0.12776062,0.12776062,0.12590737,0.12961386,0.1272751,52.146
+stage_download,Submit record hashes and copies,0.0,0.12012415,0.12012415,0.11672558,0.12352273,0.12018373,56.706
+sampler,"vLLM token sampling, including waits",0.61836753,0.60160732,-0.01676021,-0.00824518,-0.02527523,0.60265834,286.408
+emitted,Collect outputs and check GPU placement,0.0,0.038197,0.038197,0.03815498,0.03823902,0.03800444,19.925
+placement_check,Collect outputs and check GPU placement,0.0,0.07831236,0.07831236,0.07771752,0.0789072,0.07835087,40.355
+rows_imports,"Build row, import and output commitments",0.0,0.22638077,0.22638077,0.22226874,0.2304928,0.22653808,62.835
+outputs,"Build row, import and output commitments",0.0,0.18438047,0.18438047,0.18373674,0.18502419,0.18431608,103.846
+ledger_submit,"Update ledger, compute root and wait for result",0.0,0.30195695,0.30195695,0.2989028,0.30501109,0.30222617,147.161
+ledger_wait,"Update ledger, compute root and wait for result",0.0,0.1322128,0.1322128,0.13385048,0.13057512,0.13199572,67.0
+feedback,"Chain, archive and update feedback state",0.0,0.04201795,0.04201795,0.04113939,0.04289652,0.04203543,21.75
+chain_archive,"Chain, archive and update feedback state",0.0,0.05414226,0.05414226,0.05411521,0.0541693,0.05389032,21.741
+commit_send,Send step commitment to witness,0.0,0.06365261,0.06365261,0.06412261,0.0631826,0.06374786,31.631
+mem_info,Read free memory and collect step statistics,0.0,0.20135157,0.20135157,0.19957755,0.2031256,0.20138291,103.781
+post_commit,Read free memory and collect step statistics,0.0,0.0753908,0.0753908,0.07587989,0.07490171,0.07525621,33.475
+engine,"Engine, request loop and other work",1.19299428,1.31440848,0.1214142,0.15050373,0.09232466,1.31372132,720.266
+outside,"Engine, request loop and other work",0.11756644,0.12368468,0.00611825,0.00905687,0.00317963,,25.74
+meter,Read earlier timing events,0.08191426,0.1901741,0.10825984,0.11120499,0.10531469,0.17824875,91.696

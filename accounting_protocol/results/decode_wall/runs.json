@@ -1,0 +1,294 @@
+{
+  "revision": "06fef6a1ee6217b1dad12783c1751bf6edcd939d",
+  "gpu": "NVIDIA H100 NVL",
+  "limit_w": 400,
+  "driver": "595.112.07",
+  "vllm": "0.28.1rc1.dev472+gd9105ea80",
+  "torch": "2.13.0+cu129",
+  "cuda": "12.9",
+  "model": "Qwen3-32B FP8",
+  "requests": 32,
+  "tokens": 33854,
+  "steps": 1958,
+  "nvml_hz": 20,
+  "event_lag_steps": 16,
+  "runs": {
+    "p1s": {
+      "job_id": "local-20261223-160910-83894",
+      "mode": "schedule",
+      "source_sha256": "91a941eb9e9c5359e3bac8127ef5991ae72800740d3f5c974e5bfcbfc9165386",
+      "script_sha256": "70459f9db47b85d844a1eb320e075576e7dec5be122ddfd1286106117acac0e6",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode schedule --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1",
+      "seconds": 75.391685211,
+      "max_step_ms": 147.240529,
+      "timed_steps": 0
+    },
+    "p1l": {
+      "job_id": "local-20261223-161218-90894",
+      "mode": "live",
+      "source_sha256": "91a941eb9e9c5359e3bac8127ef5991ae72800740d3f5c974e5bfcbfc9165386",
+      "script_sha256": "70459f9db47b85d844a1eb320e075576e7dec5be122ddfd1286106117acac0e6",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode live --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1 --no-persist-steps --check",
+      "seconds": 77.860709459,
+      "max_step_ms": 141.910241,
+      "timed_steps": 0,
+      "public_log_ok": true,
+      "commitments": 1958,
+      "challenges": 146,
+      "gpu_challenge_ns": 253968384
+    },
+    "f1l": {
+      "job_id": "local-20261223-161614-94007",
+      "mode": "live",
+      "source_sha256": "c5773d39a77684e9ccbc372b25bbe3147d2e1fecc3df63ed5935e9554f6ed09b",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode live --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1 --no-persist-steps --check",
+      "seconds": 78.727153074,
+      "max_step_ms": 142.081712,
+      "timed_steps": 1958,
+      "public_log_ok": true,
+      "commitments": 1958,
+      "challenges": 156,
+      "gpu_challenge_ns": 271959456,
+      "timer_sha256": "db44661cae8972296569d9270540f924cc67f68861b508267f0d816f3bb3526e",
+      "nvml": {
+        "count": 1575,
+        "sm_clock_mhz": 1680.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 393.719,
+        "temp_c": 70.0,
+        "cap": 0.8666666666666667,
+        "thermal": 0.0
+      }
+    },
+    "f1s": {
+      "job_id": "local-20261223-161928-96670",
+      "mode": "schedule",
+      "source_sha256": "c5773d39a77684e9ccbc372b25bbe3147d2e1fecc3df63ed5935e9554f6ed09b",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode schedule --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1",
+      "seconds": 75.622800844,
+      "max_step_ms": 146.931506,
+      "timed_steps": 1958,
+      "timer_sha256": "db44661cae8972296569d9270540f924cc67f68861b508267f0d816f3bb3526e",
+      "nvml": {
+        "count": 1513,
+        "sm_clock_mhz": 1635.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 394.985,
+        "temp_c": 70.0,
+        "cap": 0.9246530072703238,
+        "thermal": 0.0
+      }
+    },
+    "a1s": {
+      "job_id": "local-20261223-162237-99641",
+      "mode": "schedule",
+      "source_sha256": "7bd88012775f63465da2be25246a32a33fc007b0cdeb2999e8150be4bdc7b69f",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode schedule --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1",
+      "seconds": 75.504503779,
+      "max_step_ms": 147.874474,
+      "timed_steps": 979,
+      "timer_sha256": "40f2df9f8e1aed7ebb2bdf219421c13349016d5b144fe82602f919ee941bd061",
+      "nvml": {
+        "count": 1510,
+        "sm_clock_mhz": 1635.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 394.922,
+        "temp_c": 70.0,
+        "cap": 0.9178807947019868,
+        "thermal": 0.0
+      }
+    },
+    "a1l": {
+      "job_id": "local-20261223-162545-102295",
+      "mode": "live",
+      "source_sha256": "7bd88012775f63465da2be25246a32a33fc007b0cdeb2999e8150be4bdc7b69f",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode live --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1 --no-persist-steps --check",
+      "seconds": 78.587063596,
+      "max_step_ms": 142.137712,
+      "timed_steps": 979,
+      "public_log_ok": true,
+      "commitments": 1958,
+      "challenges": 161,
+      "gpu_challenge_ns": 280807104,
+      "timer_sha256": "40f2df9f8e1aed7ebb2bdf219421c13349016d5b144fe82602f919ee941bd061",
+      "nvml": {
+        "count": 1572,
+        "sm_clock_mhz": 1665.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 393.4885,
+        "temp_c": 70.0,
+        "cap": 0.8740458015267175,
+        "thermal": 0.0
+      }
+    },
+    "b1l": {
+      "job_id": "local-20261223-162901-104777",
+      "mode": "live",
+      "source_sha256": "7bd88012775f63465da2be25246a32a33fc007b0cdeb2999e8150be4bdc7b69f",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode live --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1 --no-persist-steps --check",
+      "seconds": 78.518275051,
+      "max_step_ms": 142.0044,
+      "timed_steps": 979,
+      "public_log_ok": true,
+      "commitments": 1958,
+      "challenges": 142,
+      "gpu_challenge_ns": 247881312,
+      "timer_sha256": "40f2df9f8e1aed7ebb2bdf219421c13349016d5b144fe82602f919ee941bd061",
+      "nvml": {
+        "count": 1570,
+        "sm_clock_mhz": 1680.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 393.611,
+        "temp_c": 70.0,
+        "cap": 0.8687898089171975,
+        "thermal": 0.0
+      }
+    },
+    "b1s": {
+      "job_id": "local-20261223-163222-107420",
+      "mode": "schedule",
+      "source_sha256": "7bd88012775f63465da2be25246a32a33fc007b0cdeb2999e8150be4bdc7b69f",
+      "script_sha256": "8999a5817b24400db4b431fbaa08b29aec9b282b682ba8e4a6d838babc48d44f",
+      "command": "python -u accounting_protocol/live/serve_v3.py $OUT --unit decode --mode schedule --bank $BANK --requests 32 --save-tokens --coverage --rate 2.0 --stride 1",
+      "seconds": 75.917486923,
+      "max_step_ms": 147.527023,
+      "timed_steps": 979,
+      "timer_sha256": "40f2df9f8e1aed7ebb2bdf219421c13349016d5b144fe82602f919ee941bd061",
+      "nvml": {
+        "count": 1518,
+        "sm_clock_mhz": 1635.0,
+        "mem_clock_mhz": 2619.0,
+        "power_w": 394.5825,
+        "temp_c": 70.0,
+        "cap": 0.9150197628458498,
+        "thermal": 0.0
+      }
+    }
+  },
+  "counter_totals_ns": {
+    "pre": [
+      1258663722,
+      1310851101
+    ],
+    "post": [
+      2753240949,
+      2949656218
+    ],
+    "transfer": [
+      1150953073,
+      1154946554
+    ],
+    "reset": [
+      400243030,
+      404130764
+    ]
+  },
+  "planner": {
+    "script_sha256": "1de23c5f2e4b7dfa149e97170db1c7ed8e0566072d6df841c56fdcd294f1b66e",
+    "threads": 4,
+    "cores": 4,
+    "columns": [
+      "nested_timers",
+      "planner_ns",
+      "prefix_ns",
+      "imports_ns",
+      "announce_ns"
+    ],
+    "rows": [
+      [
+        0,
+        463002525,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        486634770,
+        165064282,
+        82838003,
+        9223581
+      ],
+      [
+        1,
+        483984290,
+        162740637,
+        83728411,
+        9063382
+      ],
+      [
+        0,
+        460502709,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        460518637,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        479564179,
+        162208345,
+        81910808,
+        9076063
+      ],
+      [
+        1,
+        482046846,
+        162064742,
+        82840833,
+        9166855
+      ],
+      [
+        0,
+        467377290,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        466280500,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        482773169,
+        162854415,
+        82667889,
+        9215869
+      ],
+      [
+        1,
+        483603905,
+        163017339,
+        83066497,
+        9285602
+      ],
+      [
+        0,
+        466232797,
+        0,
+        0,
+        0
+      ]
+    ],
+    "calls": [
+      33854,
+      32,
+      1958
+    ]
+  }
+}
