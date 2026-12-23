@@ -62,11 +62,79 @@ from accounting_protocol.live import remainder_v3 as rem
 from accounting_protocol.live import transfer_v3 as transfer
 from accounting_protocol.live.image_v3 import ImageV3, read_setup_json
 from accounting_protocol.live.recompute_v3 import RecomputeV3
+from accounting_protocol.verifier import audit_v3 as aud3
 from accounting_protocol.verifier import check1_v3 as ck1
 from accounting_protocol.verifier import check2_v3 as ck2
 from accounting_protocol.verifier import layout_v3 as lay3
 from accounting_protocol.verifier import log_v3 as log3
 from accounting_protocol.witness.witness_v3 import read_witness_log
+
+VERDICT_ACCEPT = aud3.VERDICT_ACCEPT
+VERDICT_REJECT = aud3.VERDICT_REJECT
+VERDICT_PENDING = aud3.VERDICT_PENDING
+VERDICT_INSUFFICIENT = aud3.VERDICT_INSUFFICIENT
+VERDICT_CONTROL_PASS = "ControlPass"
+
+DEFAULT_TIMING_POLICY = log3.TimingPolicy(
+    d1_ns=15_000_000,
+    d2_ns=50_000_000,
+    hard_close_ns=500_000_000,
+    max_slightly_late=0,
+    max_very_late=0,
+)
+
+
+def make_audit_policy(
+    *,
+    timing: Optional[log3.TimingPolicy] = None,
+    m_replies: int = 2,
+    intervals_per_reply: int = 16,
+    coupled_draws_per_reply: int = 16,
+    residency_draws_per_reply: int = 8,
+    output_draws_per_session: int = 4,
+    min_challenges: int = 1,
+    strict_single_socket: bool = True,
+    audit_seed: Optional[bytes] = None,
+) -> aud3.AuditPolicy:
+    return aud3.AuditPolicy(
+        timing=timing or DEFAULT_TIMING_POLICY,
+        m_replies=m_replies,
+        intervals_per_reply=intervals_per_reply,
+        coupled_draws_per_reply=coupled_draws_per_reply,
+        residency_draws_per_reply=residency_draws_per_reply,
+        output_draws_per_session=output_draws_per_session,
+        min_challenges=min_challenges,
+        strict_single_socket=strict_single_socket,
+        audit_seed=audit_seed,
+    )
+
+
+def _policy_summary(
+    policy: aud3.AuditPolicy,
+    *,
+    allow_local_receipt: bool,
+    allow_unverified_bank_imports: bool,
+    allow_pending: bool,
+) -> dict:
+    return dict(
+        timing=dict(
+            d1_ms=policy.timing.d1_ns / 1e6,
+            d2_ms=policy.timing.d2_ns / 1e6,
+            hard_close_ms=policy.timing.hard_close_ns / 1e6,
+            max_slightly_late=policy.timing.max_slightly_late,
+            max_very_late=policy.timing.max_very_late,
+        ),
+        min_challenges=policy.min_challenges,
+        m_replies=policy.m_replies,
+        intervals_per_reply=policy.intervals_per_reply,
+        coupled_draws_per_reply=policy.coupled_draws_per_reply,
+        residency_draws_per_reply=policy.residency_draws_per_reply,
+        output_draws_per_session=policy.output_draws_per_session,
+        strict_single_socket=policy.strict_single_socket,
+        allow_local_receipt=allow_local_receipt,
+        allow_unverified_bank_imports=allow_unverified_bank_imports,
+        allow_pending=allow_pending,
+    )
 
 
 class LiveAuditReject(ValueError):
@@ -261,6 +329,7 @@ class LiveStepData:
     nw: int
     plan: lay3.StepPlan
     meta: c3.StepCompletionMeta
+    m_root: bytes
     rows_root: bytes
     imps_root: bytes
     outs_root: bytes
@@ -314,6 +383,7 @@ class LoadedLiveRun:
         run_dir: Path,
         *,
         expected_receipt: Optional[bytes] = None,
+        allow_local_receipt: bool = False,
         producer_dir: Optional[Path] = None,
     ):
         self.run_dir = Path(run_dir)
@@ -332,9 +402,18 @@ class LoadedLiveRun:
         self.k_w, self.k_rec, self.k_resp = keys[:32], keys[32:64], keys[64:96]
         _req(c3.key_commitment(self.k_w, self.k_rec, self.k_resp) == self.setup.k_commit, "K_commit mismatch")
 
-        self.receipt = (self.run_dir / "witness.receipt").read_bytes()
-        _req(len(self.receipt) == 32, "witness.receipt must be 32 bytes")
-        _req(expected_receipt is None or self.receipt == expected_receipt, "external witness receipt mismatch")
+        if expected_receipt is None:
+            _req(
+                allow_local_receipt,
+                "external witness receipt required (pass expected_receipt or opt-in allow_local_receipt=True for local demos)",
+            )
+            self.receipt = (self.run_dir / "witness.receipt").read_bytes()
+            _req(len(self.receipt) == 32, "witness.receipt must be 32 bytes")
+            self.receipt_source = "local_file"
+        else:
+            _req(len(expected_receipt) == 32, "expected_receipt must be 32 bytes")
+            self.receipt = expected_receipt
+            self.receipt_source = "external_pinned"
 
         self.wlog = read_witness_log(self.run_dir / "witness_v3.log", self.setup)
         self.requests = json.loads((self.run_dir / "requests.json").read_text())
@@ -482,7 +561,7 @@ class LoadedLiveRun:
                 import_rows=tuple(imp_rows),
                 outputs=tuple(out_rows),
             )
-            _m_root, rr, ir, or_, rlv, ilv, olv = meta.build_trees()
+            m_root, rr, ir, or_, rlv, ilv, olv = meta.build_trees()
             for q in touched_qs:
                 self.step_slots_by_q[q].append(t)
 
@@ -490,21 +569,25 @@ class LoadedLiveRun:
                 t=t, rows=rows, req_ids=req_ids, release=release, bind=bind, inject=inject, rs=rs,
                 records=records, kv_dig=kv_dig, aux=aux, emitted=emitted,
                 prev_gen_sids=prev_gen_sids, prev_gen_steps=prev_gen_steps, prev_gen_ords=prev_gen_ords,
-                batch_tag=batch_tag, ni=ni, nw=nw, plan=plan, meta=meta,
+                batch_tag=batch_tag, ni=ni, nw=nw, plan=plan, meta=meta, m_root=m_root,
                 rows_root=rr, imps_root=ir, outs_root=or_, row_lvls=rlv, imp_lvls=ilv, out_lvls=olv,
             )
 
-    def verify_public(self, exp_f_kv: bytes, exp_f_pad: bytes) -> log3.PublicLogResult:
-        timing = log3.TimingPolicy(
-            d1_ns=15_000_000, d2_ns=50_000_000, hard_close_ns=500_000_000,
-            max_slightly_late=1000, max_very_late=1000,
-        )
+    def verify_public(
+        self,
+        exp_f_kv: bytes,
+        exp_f_pad: bytes,
+        *,
+        timing: Optional[log3.TimingPolicy] = None,
+        strict_single_socket: bool = True,
+    ) -> log3.PublicLogResult:
+        tpol = timing or DEFAULT_TIMING_POLICY
         step_plans = {t: st.plan for t, st in self.steps.items()}
         pub = log3.verify_public_log(
-            self.wlog, timing,
+            self.wlog, tpol,
             expected_f_kv=exp_f_kv, expected_f_pad=exp_f_pad,
             step_plans=step_plans, expected_receipt=self.receipt,
-            strict_single_socket=True,
+            strict_single_socket=strict_single_socket,
         )
         _req(pub.ok, f"public log verification failed: {pub.errors}")
         _req(len(pub.commits_by_step) == len(self.steps), "step archive count != committed steps")
@@ -517,9 +600,29 @@ class LoadedLiveRun:
         )
         return pub
 
+    def authenticate_all_steps(self) -> List[Tuple[int, int]]:
+        """Authenticate every committed step's StepMetaOpening (M_u & S_u) against CommitMsg.m_t
+        before building the output sampling population (SPEC §5.3, matching audit_v3.py:429-443)."""
+        _req(self.pub_result is not None and self.auth_session is not None, "verify_public must run first")
+        pub = self.pub_result
+        sess = self.auth_session
+        all_outs: List[Tuple[int, int]] = []
+        for u in sorted(pub.commits_by_step.keys()):
+            _req(u in self.steps, f"missing StepArchive for committed step {u}")
+            st = self.steps[u]
+            meta_open = st.meta_opening()
+            ok_m, why_m = meta_open.verify_against_commit(
+                self.setup, pub.commits_by_step[u], expected_s_t=sess.expected_s_t(u)
+            )
+            _req(ok_m, f"all-step M_{u} authentication failed: {why_m}")
+            _req(st.m_root == pub.commits_by_step[u].m_t, f"all-step M_{u} root mismatch")
+            _req(len(st.meta.outputs) == meta_open.n_outputs, f"step {u} archive output count mismatch")
+            for oi in range(meta_open.n_outputs):
+                all_outs.append((u, oi))
+        return all_outs
+
     def build_ledger_state(self, up_to_step: int) -> Tuple[IncrementalLedgerTree, Dict[int, ActiveSlotEntry]]:
         """Build exact IncrementalLedgerTree and active-slot map at end of step `up_to_step`."""
-        tree = IncrementalLedgerTree(self.setup.layout.n_slots)
         active: Dict[int, ActiveSlotEntry] = {}
         # Precompute running prefix_ref per request for IMPORT producer_prefix_ref
         prefix_by_q: Dict[int, bytes] = {int(r["local_q"]): c3.prefix_root_empty() for r in self.requests}
@@ -527,13 +630,9 @@ class LoadedLiveRun:
         for u in range(1, up_to_step + 1):
             st = self.steps[u]
             if len(st.rs):
-                rs_list = [int(x) for x in st.rs.tolist()]
-                tree.update(rs_list, [c3.ZERO32] * len(rs_list))
-                for s in rs_list:
-                    active.pop(s, None)
+                for s in st.rs.tolist():
+                    active.pop(int(s), None)
 
-            write_slots: List[int] = []
-            write_recs: List[bytes] = []
             for idx in range(len(st.rows)):
                 q, pos, tok, slot = (int(st.rows[idx, 0]), int(st.rows[idx, 1]), int(st.rows[idx, 2]), int(st.rows[idx, 3]))
                 uid = int(st.req_ids[idx])
@@ -558,10 +657,11 @@ class LoadedLiveRun:
                     ent.producer_prefix_ref = prefix_by_q[q]
                     ent.producer_pos = pos
                 active[slot] = ent
-                write_slots.append(slot)
-                write_recs.append(rec)
-            if write_slots:
-                tree.update(write_slots, write_recs)
+
+        tree = IncrementalLedgerTree(self.setup.layout.n_slots)
+        if active:
+            slots_sorted = sorted(active.keys())
+            tree.update(slots_sorted, [active[s].rec for s in slots_sorted])
         return tree, active
 
 
@@ -600,6 +700,8 @@ class PrefixProviderV3:
         self.kv_source_dir = Path(kv_source_dir) if kv_source_dir is not None else None
         self.recompute_imports = recompute_imports
         self._cache: Dict[int, torch.Tensor] = {}
+        self.kv_files_read = 0
+        self.kv_bytes_read = 0
 
     def load_kv_tensor(self, src_idx: int, expected_len: int) -> torch.Tensor:
         if src_idx in self._cache:
@@ -611,6 +713,8 @@ class PrefixProviderV3:
         with kv_file.open("rb") as f:
             nread = f.readinto(t.numpy())
             _req(nread == t.numel() and not f.read(1), f"invalid KV stream length in {kv_file}")
+        self.kv_files_read += 1
+        self.kv_bytes_read += int(nread)
         self._cache[src_idx] = t
         return t
 
@@ -622,17 +726,19 @@ class PrefixProviderV3:
         local_q: int,
         src_idx: Optional[int],
         blocks: Sequence[int],
-    ) -> None:
+    ) -> bool:
+        """Inject incoming prefix into GPU KV pool. Returns True if loaded from cache, False if recomputed."""
         n = len(batch_rows)
         if self.recompute_imports or self.kv_source_dir is None:
-            # Regenerate incoming prefix directly on Qwen3-32B FP8 from committed tokens
+            # Regenerate incoming prefix directly on Qwen3-32B FP8 from committed tokens (zero .kv files read)
             for off in range(0, n, e.STEP):
                 model.forward(batch_rows[off:off + e.STEP], {local_q: blocks}, keep={local_q})
-            return
+            return False
         _req(src_idx is not None, f"missing source index for imported request {local_q}")
         host_kv = self.load_kv_tensor(src_idx, n)
         for start, phys, cnt in e.runs(np.asarray(blocks[:n // e.BS])):
             e.copy_slots(kv_gpu, phys * e.BS, host_kv, start * e.BS, cnt * e.BS)
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -879,22 +985,135 @@ class SelectiveReplayOracleV3:
         image: ImageV3,
         model: RecomputeV3,
         prefixes: PrefixProviderV3,
+        *,
+        sessions: Dict[bytes, ck2.AuthenticatedSession],
+        get_led,
+        producer_run: Optional[LoadedLiveRun] = None,
+        get_prod_led=None,
     ):
         self.run = run
         self.image = image
         self.model = model
         self.prefixes = prefixes
+        self.sessions = sessions
+        self.get_led = get_led
+        self.producer_run = producer_run
+        self.get_prod_led = get_prod_led
         self.single_req_replays = 0
         self.single_req_steps_replayed = 0
         self.single_req_inert_rows = 0
         self.single_req_live_rows = 0
+        self.cached_import_slots_authenticated = 0
+        self.recomputed_import_slots = 0
         self.output_checks = 0
-        # Cache (local_q, step_t, slot) -> (kv_dig, hid_dig, hidden_row_bytes)
-        self._cache: Dict[Tuple[int, int, int], Tuple[bytes, bytes, bytes]] = {}
+        # Cache (local_q, step_t, slot) -> (kv_dig, hid_dig, hidden_row_bytes, executed_prefix_tokens, row_pos, row_tok, row_batch_tag)
+        self._cache: Dict[Tuple[int, int, int], Tuple[bytes, bytes, bytes, Tuple[int, ...], int, int, int]] = {}
         # Active target lookup set before invoking canonical check2_v3.verify_local_fwd_claim
         self._active_target: Optional[Tuple[int, int, int]] = None  # (step_u, local_q, slot)
 
-    def _replay_single_request(self, local_q: int, target_step: int, target_slot: int) -> Tuple[bytes, bytes, bytes]:
+    def _authenticate_cached_imports(
+        self,
+        step_u: int,
+        st: LiveStepData,
+        imp_start: int,
+        imp_rows: np.ndarray,
+        prior_prefix_ref: bytes,
+    ) -> bytes:
+        """GPU-authenticate cached imported KV bytes against committed consumer Λ_u (and producer Λ_p + prefix_ref)."""
+        n_tok = len(imp_rows)
+        dev = self.image.kv.device
+        idx_slice = slice(imp_start, imp_start + n_tok)
+
+        origins = np.full(n_tok, c3.ORIGIN_IMPORT, dtype=np.int32)
+        ords = np.arange(imp_start, imp_start + n_tok, dtype=np.int32)
+        slots_u32 = imp_rows[:, 3].astype(np.int32)
+        req_i64 = st.req_ids[idx_slice].view(np.int64)
+        pos_i32 = imp_rows[:, 1].astype(np.int32)
+        tok_i32 = imp_rows[:, 2].astype(np.int32)
+        btag_i64 = np.full(n_tok, st.batch_tag, dtype=np.int64)
+        aux_bytes = np.ascontiguousarray(st.aux[idx_slice], dtype=np.uint8)
+
+        rec_d = torch.empty((n_tok, 8), dtype=torch.int32, device=dev)
+        kvd_d = torch.empty((n_tok, 8), dtype=torch.int32, device=dev)
+        l3.gpu_kv_records(
+            self.image.kv, self.image.layer_bytes, s3.LAYERS, s3.SLOT,
+            torch.from_numpy(origins).to(dev),
+            step_u,
+            torch.from_numpy(slots_u32).to(dev),
+            torch.from_numpy(ords).to(dev),
+            torch.from_numpy(req_i64).to(dev),
+            torch.from_numpy(pos_i32).to(dev),
+            torch.from_numpy(tok_i32).to(dev),
+            torch.from_numpy(btag_i64).to(dev),
+            torch.from_numpy(aux_bytes.view(np.int32).reshape(n_tok, 8)).to(dev),
+            self.image.publication.k_rec_d,
+            ledger=None,
+            out_recs=rec_d,
+            out_kv_digs=kvd_d,
+        )
+        torch.cuda.current_stream().synchronize()
+        recomp_kvd = kvd_d.cpu().numpy().view(np.uint8).reshape(n_tok, 32)
+        recomp_rec = rec_d.cpu().numpy().view(np.uint8).reshape(n_tok, 32)
+        del rec_d, kvd_d
+
+        ltree, lact = self.get_led(step_u)
+        sess = self.sessions[self.run.setup.session_id]
+        _req(ltree.root() == sess.ledger_root(step_u), f"cached import auth: Λ_{step_u} root mismatch")
+
+        cur_pref = prior_prefix_ref
+        verified_prod_steps: Set[int] = set()
+        for k in range(n_tok):
+            slot = int(imp_rows[k, 3])
+            pos_k = int(imp_rows[k, 1])
+            tok_k = int(imp_rows[k, 2])
+            cur_pref = c3.prefix_extend(cur_pref, tok_k)
+            ent = lact.get(slot)
+            _req(
+                ent is not None and ent.origin_kind == c3.ORIGIN_IMPORT
+                and ent.step == step_u and ent.batch_row_ord == imp_start + k,
+                f"cached import slot {slot} missing from authenticated Λ_{step_u}",
+            )
+            kvd_b = recomp_kvd[k].tobytes()
+            rec_b = recomp_rec[k].tobytes()
+            _req(kvd_b == ent.kv_dig, f"cached import slot kv_dig mismatch at step {step_u} slot {slot}")
+            _req(rec_b == ent.rec, f"cached import slot rec mismatch at step {step_u} slot {slot}")
+
+            if self.producer_run is not None and self.get_prod_led is not None:
+                psid = self.producer_run.setup.session_id
+                _req(
+                    ent.producer_session_id == psid
+                    and ent.producer_step is not None
+                    and ent.producer_slot is not None,
+                    f"cached import slot {slot} missing producer linkage",
+                )
+                pstep = ent.producer_step
+                ptree, pact = self.get_prod_led(pstep)
+                if pstep not in verified_prod_steps:
+                    _req(
+                        ptree.root() == self.sessions[psid].ledger_root(pstep),
+                        f"cached import auth: producer Λ_{pstep} root mismatch",
+                    )
+                    verified_prod_steps.add(pstep)
+                pent = pact.get(ent.producer_slot)
+                _req(
+                    pent is not None and pent.origin_kind == c3.ORIGIN_LOCAL_FWD and pent.kv_dig == kvd_b,
+                    f"cached import slot {slot} disagrees with producer Λ_{pstep} slot {ent.producer_slot} kv_dig",
+                )
+                prod_row = self.producer_run.steps[pstep].meta.local_rows[pent.batch_row_ord]
+                _req(
+                    prod_row.prefix_ref == cur_pref and prod_row.pos == pos_k and prod_row.tok == tok_k,
+                    f"cached import slot {slot} producer inclusive prefix_ref/pos/tok mismatch at pos {pos_k}",
+                )
+
+        self.cached_import_slots_authenticated += n_tok
+        return cur_pref
+
+    def _replay_single_request(
+        self,
+        local_q: int,
+        target_step: int,
+        target_slot: int,
+    ) -> Tuple[bytes, bytes, bytes, Tuple[int, ...], int, int, int]:
         key = (local_q, target_step, target_slot)
         if key in self._cache:
             return self._cache[key]
@@ -908,6 +1127,11 @@ class SelectiveReplayOracleV3:
         req_meta = self.run.requests[local_q]
         src_idx = req_meta.get("source")
         dev = self.image.kv.device
+
+        # Accumulate the ACTUAL ordered (pos, tok) sequence fed to inject_into_gpu & model.forward!
+        executed_pos: List[int] = []
+        executed_tokens: List[int] = []
+        running_pref = c3.prefix_root_empty()
 
         # Replay ONLY steps where `local_q` participates up to `target_step`, keeping ONLY {local_q} live!
         steps_for_q = [t for t in self.run.step_slots_by_q[local_q] if t <= target_step]
@@ -924,15 +1148,30 @@ class SelectiveReplayOracleV3:
             cursor = 0
             for iq, _, n_tok in st.inject.tolist():
                 if iq == local_q:
-                    self.prefixes.inject_into_gpu(
-                        self.image.kv, self.model, st.rows[cursor:cursor + n_tok], local_q, src_idx, blocks
+                    imp_rows = st.rows[cursor:cursor + n_tok]
+                    executed_pos.extend(int(x) for x in imp_rows[:, 1].tolist())
+                    executed_tokens.extend(int(x) for x in imp_rows[:, 2].tolist())
+                    used_cache = self.prefixes.inject_into_gpu(
+                        self.image.kv, self.model, imp_rows, local_q, src_idx, blocks
                     )
+                    if used_cache:
+                        running_pref = self._authenticate_cached_imports(u, st, cursor, imp_rows, running_pref)
+                    else:
+                        for tk in imp_rows[:, 2].tolist():
+                            running_pref = c3.prefix_extend(running_pref, int(tk))
+                        self.recomputed_import_slots += n_tok
                 cursor += n_tok
 
             fw = st.rows[st.ni:]
             fw_mask = fw[:, 0] == local_q
             if not fw_mask.any():
                 continue
+
+            live_fw = fw[fw_mask]
+            executed_pos.extend(int(x) for x in live_fw[:, 1].tolist())
+            executed_tokens.extend(int(x) for x in live_fw[:, 2].tolist())
+            for tk in live_fw[:, 2].tolist():
+                running_pref = c3.prefix_extend(running_pref, int(tk))
 
             if len(fw) > 512:
                 torch.cuda.empty_cache()
@@ -950,6 +1189,14 @@ class SelectiveReplayOracleV3:
             matches = np.flatnonzero(fw_mask & (fw[:, 3] == target_slot))
             _req(len(matches) == 1, f"selective replay missing slot {target_slot} at step {u} for q={local_q}")
             row_idx = int(matches[0])
+            row_pos = int(fw[row_idx, 1])
+            row_tok = int(fw[row_idx, 2])
+            _req(
+                executed_pos == list(range(len(executed_tokens))) and row_pos < len(executed_tokens),
+                f"non-contiguous executed positions during selective replay for q={local_q} at step {u}",
+            )
+            exec_pref_toks = tuple(executed_tokens[:row_pos + 1])
+
             sel_h = hidden[row_idx:row_idx + 1].contiguous()
             del hidden
             hid_d = torch.empty((1, 8), dtype=torch.int32, device=dev)
@@ -972,7 +1219,7 @@ class SelectiveReplayOracleV3:
             hd_b = hid_d.cpu().numpy().view(np.uint8).tobytes()
             kvd_b = kvd_d.cpu().numpy().view(np.uint8).tobytes()
             hr_b = sel_h.cpu().view(torch.uint8).numpy().tobytes()
-            self._cache[key] = (kvd_b, hd_b, hr_b)
+            self._cache[key] = (kvd_b, hd_b, hr_b, exec_pref_toks, row_pos, row_tok, st.batch_tag)
             del sel_h, hid_d, kvd_d, rec_tmp
 
         return self._cache[key]
@@ -984,11 +1231,19 @@ class SelectiveReplayOracleV3:
         _req(w_root == self.run.setup.w_root, "ForwardOracle w_root mismatch")
         _req(self._active_target is not None, "ForwardOracle called without active target")
         step_u, local_q, slot = self._active_target
-        kvd_b, hd_b, _ = self._replay_single_request(local_q, step_u, slot)
+        kvd_b, hd_b, _, exec_pref_toks, row_pos, row_tok, row_btag = self._replay_single_request(local_q, step_u, slot)
+        # Non-circular binding: verify the ACTUAL executed rows/tokens/metadata match the authenticated claim!
+        _req(row_pos == pos, f"ForwardOracle executed pos {row_pos} != claimed pos {pos}")
+        _req(row_tok == tok, f"ForwardOracle executed tok {row_tok} != claimed tok {tok}")
+        _req(row_btag == batch_tag, f"ForwardOracle executed batch_tag {row_btag} != claimed {batch_tag}")
+        _req(
+            exec_pref_toks == tuple(int(t) for t in prefix_tokens),
+            f"ForwardOracle executed token prefix disagrees with authenticated claim prefix_tokens (len={len(prefix_tokens)})",
+        )
         return kvd_b, hd_b
 
     def get_hidden_row_bytes(self, step_u: int, local_q: int, slot: int) -> bytes:
-        _, _, hr_b = self._replay_single_request(local_q, step_u, slot)
+        _, _, hr_b, _, _, _, _ = self._replay_single_request(local_q, step_u, slot)
         return hr_b
 
     def output_oracle(self, w_root: bytes, hidden_row_bytes: bytes, gen_settings_tag: int, emitted_tok: int) -> bool:
@@ -1125,11 +1380,14 @@ def _audit_single_worker_on_gpu(
     kv_source_dir: Optional[Path],
     recompute_imports: bool,
     cids: Optional[Sequence[int]],
-    sample_replies: int,
-    intervals_per_reply: int,
-    coupled_draws_per_reply: int,
-    residency_draws_per_reply: int,
-    output_draws: int,
+    policy: aud3.AuditPolicy,
+    allow_local_receipt: bool,
+    allow_unverified_bank_imports: bool,
+    allow_pending: bool,
+    check_partial_import_boundaries: bool,
+    extra_active_residency_probes: bool,
+    extra_final_output_probe: bool,
+    standalone_check2_probes: Sequence[Tuple[int, int]],
     producer_obligations_to_close: Sequence[ck2.ProducerObligation],
     rng: random.Random,
     tamper_hook=None,
@@ -1143,13 +1401,22 @@ def _audit_single_worker_on_gpu(
     try:
         image = eng.mount_image(run)
         llm, model = eng.llm, eng.model
-        pub = run.verify_public(image.f_kv_root, image.f_pad_root)
+        pub = run.verify_public(
+            image.f_kv_root,
+            image.f_pad_root,
+            timing=policy.timing,
+            strict_single_socket=policy.strict_single_socket,
+        )
         sessions[run.setup.session_id] = run.auth_session  # type: ignore[assignment]
+        # SPEC §5.3: authenticate EVERY committed step's StepMetaOpening (M_u & S_u) BEFORE sampling!
+        all_outs = run.authenticate_all_steps()
+
         w_pm, f_kv_pm, f_pad_pm = _build_paged_merkle_regions(image, run.setup, engine=eng)
         prefixes = PrefixProviderV3(llm, kv_source_dir, recompute_imports=recompute_imports)
         setup_s = time.perf_counter() - t0
 
         # Select challenges to verify via Check 1
+        selection_mode = "deliberate_cids" if cids is not None else "random_sample"
         if cids is not None:
             by_cid = {c.cid: c for c in pub.challenges}
             selected_ch = []
@@ -1157,11 +1424,12 @@ def _audit_single_worker_on_gpu(
                 _req(cid in by_cid, f"requested cid={cid} not found in witness log")
                 selected_ch.append(by_cid[cid])
         else:
-            k = min(sample_replies, len(pub.challenges))
+            want_m = policy.m_replies if policy.m_replies is not None else max(1, int(round(len(pub.challenges) * policy.reply_fraction)))
+            k = min(want_m, len(pub.challenges))
             selected_ch = rng.sample(pub.challenges, k) if k > 0 else []
         print(
             f"[LiveAudit] {run.unit} (C={run.setup.C}): engine+weights+paged_merkle verified in {setup_s:.1f}s "
-            f"(challenges={len(pub.challenges)}, selected={[c.cid for c in selected_ch]})",
+            f"(challenges={len(pub.challenges)}, mode={selection_mode}, selected={[c.cid for c in selected_ch]})",
             flush=True,
         )
 
@@ -1174,10 +1442,23 @@ def _audit_single_worker_on_gpu(
                 led_cache[u] = run.build_ledger_state(u)
             return led_cache[u]
 
+        def get_prod_led(u: int) -> Tuple[IncrementalLedgerTree, Dict[int, ActiveSlotEntry]]:
+            assert producer_run is not None
+            if u not in prod_led_cache:
+                prod_led_cache[u] = producer_run.build_ledger_state(u)
+            return prod_led_cache[u]
+
         check1_reports: List[dict] = []
+        check1_replayed_qs: Set[int] = set()
         coupled_tasks: List[Tuple[int, ck1.DrawOutput]] = []
         residency_tasks: List[Tuple[log3.ResolvedChallenge, Optional[lay3.ValidatedStepPlan], int, int]] = []
+        deliberate_active_tasks: List[Tuple[log3.ResolvedChallenge, Optional[lay3.ValidatedStepPlan], int, int, str]] = []
+        partial_import_tasks: List[Tuple[log3.ResolvedChallenge, lay3.ValidatedStepPlan, dict]] = []
         lay = run.setup.layout
+        intervals_per_reply = policy.intervals_per_reply
+        coupled_draws_per_reply = policy.coupled_draws_per_reply
+        residency_draws_per_reply = policy.residency_draws_per_reply
+        output_draws = policy.output_draws_per_session
 
         # ---- STAGE 2: LIVE CHECK 1 (Paused-Image Reconstruction + GPU Answer + Interval Proofs) ----
         for ch in selected_ch:
@@ -1199,6 +1480,7 @@ def _audit_single_worker_on_gpu(
             keep: Set[int] = {ent.local_q for ent in active_T.values()}
             if pending:
                 keep.update(int(x) for x in run.steps[ch.T + 1].rows[:, 0].tolist())
+            check1_replayed_qs.update(keep)
 
             # Reconstruct exact paused GPU KV image from fresh deterministic filler F_kv
             f3.fill_kv_gpu(image.kv, run.setup.filler_seed, slot_bytes=s3.SLOT, L=s3.LAYERS)
@@ -1358,6 +1640,19 @@ def _audit_single_worker_on_gpu(
                     x0, x1 = c3.round_fold_v3(x0, x1, r_chunks, fold_keys)
                 iv_addrs.append(rounds_a)
 
+            # Snapshot both sides of partial-import boundary BEFORE restoring image.kv back to F_kv!
+            pi_snap = None
+            if check_partial_import_boundaries and pending and vp is not None and 0 < ch.i_done < len(vp.plan.incoming_slots):
+                comp_ord = ch.i_done - 1
+                uncomp_ord = ch.i_done
+                comp_slot = int(vp.plan.incoming_slots[comp_ord])
+                uncomp_slot = int(vp.plan.incoming_slots[uncomp_ord])
+                comp_gpu = _copy_slot_to_cpu(image.kv, comp_slot)
+                uncomp_gpu = _copy_slot_to_cpu(image.kv, uncomp_slot)
+                if uncomp_slot not in active_T:
+                    need_filler_kv = True
+                pi_snap = (comp_ord, uncomp_ord, comp_slot, uncomp_slot, comp_gpu, uncomp_gpu)
+
             # Restore image.kv back to F_kv so f_kv_pm can open any touched filler KV 2-MiB page directly from GPU!
             if need_filler_kv:
                 f3.fill_kv_gpu(image.kv, run.setup.filler_seed, slot_bytes=s3.SLOT, L=s3.LAYERS)
@@ -1472,17 +1767,67 @@ def _audit_single_worker_on_gpu(
                 for do in draw_outs:
                     coupled_tasks.append((ch.cid, do))
 
-            # Queue independent byte-weighted residency draws (including at least 1 active slot if any!)
+            # Pure random independent byte-weighted residency draws (deliberate probes kept strictly separate!)
             for _ in range(residency_draws_per_reply):
                 residency_tasks.append((ch, vp, rng.randrange(lay.n_slots), rng.randrange(lay.L)))
-            # Guarantee at least one active LOCAL_FWD and one active IMPORT residency check when present
-            if active_T:
-                loc_slots = [s for s, e_s in active_T.items() if e_s.origin_kind == c3.ORIGIN_LOCAL_FWD]
-                imp_slots = [s for s, e_s in active_T.items() if e_s.origin_kind == c3.ORIGIN_IMPORT]
-                if loc_slots:
-                    residency_tasks.append((ch, vp, rng.choice(loc_slots), rng.randrange(lay.L)))
-                if imp_slots and producer_run is not None:
-                    residency_tasks.append((ch, vp, rng.choice(imp_slots), rng.randrange(lay.L)))
+
+            if extra_active_residency_probes:
+                if active_T:
+                    loc_slots = [s for s, e_s in active_T.items() if e_s.origin_kind == c3.ORIGIN_LOCAL_FWD]
+                    imp_slots = [s for s, e_s in active_T.items() if e_s.origin_kind == c3.ORIGIN_IMPORT]
+                    if loc_slots:
+                        deliberate_active_tasks.append((ch, vp, rng.choice(loc_slots), rng.randrange(lay.L), "active_T_local_fwd"))
+                    if imp_slots:
+                        deliberate_active_tasks.append((ch, vp, rng.choice(imp_slots), rng.randrange(lay.L), "active_T_import"))
+                elif pending and vp is not None and ch.i_done > 0:
+                    comp_slot = vp.plan.incoming_slots[ch.i_done - 1]
+                    deliberate_active_tasks.append((ch, vp, comp_slot, 0, "completed_T1_import"))
+
+            # Deliberate SPEC §5.2 partial-import boundary verification (both sides of i_done!)
+            if pi_snap is not None:
+                comp_ord, uncomp_ord, comp_slot, uncomp_slot, comp_gpu, uncomp_gpu = pi_snap
+                _req(
+                    comp_gpu == pending_slots_T1_bytes[comp_slot],
+                    f"cid={ch.cid}: partial-import completed slot {comp_slot} paused GPU bytes != Λ_{ch.T+1} import",
+                )
+                if uncomp_slot in active_T:
+                    _req(
+                        uncomp_gpu == prior_slots_T_bytes[uncomp_slot],
+                        f"cid={ch.cid}: partial-import uncompleted slot {uncomp_slot} paused GPU bytes != retained Λ_{ch.T}",
+                    )
+                    uncomp_kind = "retained_lam_T"
+                    uncomp_ent = active_T[uncomp_slot]
+                    uncomp_step = uncomp_ent.step
+                    uncomp_q = uncomp_ent.local_q
+                else:
+                    # Verify every 1-KiB chunk of uncomp_slot in paused GPU image equals deterministic F_kv filler!
+                    for h_l in range(lay.L):
+                        for sub_c in range(lay.chunks_per_layer_slot):
+                            ridx_f = lay.kv_chunk_idx(h_l, uncomp_slot, sub_c)
+                            exp_chunk = f_kv_pm.read_chunk_only(ridx_f)
+                            sch_f = lay.kv_slot_chunk_idx(h_l, sub_c)
+                            got_chunk = uncomp_gpu[sch_f * c3.CHUNK_BYTES:(sch_f + 1) * c3.CHUNK_BYTES]
+                            _req(
+                                got_chunk == exp_chunk,
+                                f"cid={ch.cid}: partial-import uncompleted filler slot {uncomp_slot} disagrees with F_kv at ({h_l},{sub_c})",
+                            )
+                    uncomp_kind = "filler_F_kv"
+                    uncomp_step = None
+                    uncomp_q = None
+                partial_import_tasks.append((
+                    ch,
+                    vp,
+                    dict(
+                        cid=ch.cid, T=ch.T, l=ch.l, r_done=ch.r_done, i_done=ch.i_done,
+                        n_import=len(vp.plan.incoming_slots),
+                        completed_ordinal=comp_ord, completed_slot=comp_slot,
+                        uncompleted_ordinal=uncomp_ord, uncompleted_slot=uncomp_slot,
+                        uncompleted_expected=uncomp_kind,
+                        uncompleted_retained_step=uncomp_step,
+                        uncompleted_retained_local_q=uncomp_q,
+                        gpu_paused_bytes_verified=True,
+                    ),
+                ))
 
             check1_reports.append(
                 dict(
@@ -1512,7 +1857,11 @@ def _audit_single_worker_on_gpu(
 
         # ---- STAGE 3: LIVE CHECK 2 (True Selective Qwen3-32B FP8 Replay & IMPORT Closure) ----
         t_c2 = time.perf_counter()
-        oracle = SelectiveReplayOracleV3(run, image, model, prefixes)
+        oracle = SelectiveReplayOracleV3(
+            run, image, model, prefixes,
+            sessions=sessions, get_led=get_led,
+            producer_run=producer_run, get_prod_led=(get_prod_led if producer_run is not None else None),
+        )
         new_obligations: Dict[Tuple[bytes, int, int, bytes], ck2.ProducerObligation] = {}
 
         def record_obl(obl: ck2.ProducerObligation) -> None:
@@ -1523,10 +1872,97 @@ def _audit_single_worker_on_gpu(
                 new_obligations[obl.key] = obl
 
         c2_stats = dict(
-            coupled_total=0, coupled_non_kv_or_filler=0, coupled_local_fwd=0, coupled_import=0,
-            residency_total=0, residency_filler=0, residency_local_fwd=0, residency_import=0,
-            output_draws=0, obligations_closed=0,
+            coupled_total=0, coupled_non_kv_or_filler=0, coupled_local_fwd=0,
+            coupled_import_verified=0, coupled_import_skipped_bank=0,
+            residency_total=0, residency_filler=0, residency_local_fwd=0,
+            residency_import_verified=0, residency_import_skipped_bank=0,
+            output_draws=0, obligations_opened=0, obligations_closed=0, obligations_pending=0,
         )
+
+        def _verify_one_residency(
+            ch: log3.ResolvedChallenge,
+            vp: Optional[lay3.ValidatedStepPlan],
+            slot: int,
+            layer: int,
+            *,
+            count_in_random: bool,
+        ) -> str:
+            if count_in_random:
+                c2_stats["residency_total"] += 1
+            src, _, _ = lay3.resolve_kv_coordinate(slot, layer, ch.l, ch.r_done, ch.i_done, vp, lay.L)
+            if src == "F_kv":
+                rw = ck2.ResidencyDrawWitness(slot=slot, layer=layer, is_filler=True)
+                okr, whyr, _ = ck2.verify_residency_draw(
+                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
+                )
+                _req(okr, f"residency F_kv ({slot},{layer}) failed: {whyr}")
+                if count_in_random:
+                    c2_stats["residency_filler"] += 1
+                return "filler_reset"
+
+            lver = ch.T if src == "lam_T" else (ch.T + 1)
+            ltree, lact = get_led(lver)
+            ent = lact.get(slot)
+            if ent is None:
+                rw = ck2.ResidencyDrawWitness(
+                    slot=slot, layer=layer, is_filler=True,
+                    lam_T_leaf=c3.ZERO32, lam_T_path=ltree.path(slot),
+                )
+                okr, whyr, _ = ck2.verify_residency_draw(
+                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
+                )
+                _req(okr, f"residency inactive ({slot},{layer}) failed: {whyr}")
+                if count_in_random:
+                    c2_stats["residency_filler"] += 1
+                return "filler_inactive"
+
+            if ent.origin_kind == c3.ORIGIN_LOCAL_FWD:
+                wt, wa = get_led(ent.step)
+                cl, lq = _build_local_fwd_claim(run, ent.step, slot, wt, wa, all_runs_by_sid)
+                rw = ck2.ResidencyDrawWitness(
+                    slot=slot, layer=layer, is_filler=False,
+                    lam_T_leaf=(ent.rec if src == "lam_T" else None),
+                    lam_T_path=(ltree.path(slot) if src == "lam_T" else None),
+                    local_claim=cl,
+                )
+                oracle.set_target(ent.step, lq, slot)
+                okr, whyr, _ = ck2.verify_residency_draw(
+                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
+                )
+                _req(okr, f"residency LOCAL_FWD ({slot},{layer}) failed: {whyr}")
+                if count_in_random:
+                    c2_stats["residency_local_fwd"] += 1
+                return f"local_fwd(step={ent.step},q={lq})"
+
+            # ORIGIN_IMPORT
+            if producer_run is None:
+                if allow_unverified_bank_imports:
+                    if count_in_random:
+                        c2_stats["residency_import_skipped_bank"] += 1
+                    return "import_skipped_bank"
+                if allow_pending:
+                    c2_stats["obligations_pending"] += 1
+                    return "import_pending_producer"
+                raise LiveAuditReject(
+                    f"missing authenticated producer session for sampled IMPORT draw at slot {slot} (layer {layer})"
+                )
+            wt, wa = get_led(ent.step)
+            cl = _build_import_claim(run, ent.step, slot, wt, wa, producer_run, prod_led_cache)
+            rw = ck2.ResidencyDrawWitness(
+                slot=slot, layer=layer, is_filler=False,
+                lam_T_leaf=(ent.rec if src == "lam_T" else None),
+                lam_T_path=(ltree.path(slot) if src == "lam_T" else None),
+                import_claim=cl,
+            )
+            okr, whyr, obl = ck2.verify_residency_draw(
+                run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
+            )
+            _req(okr, f"residency IMPORT ({slot},{layer}) failed: {whyr}")
+            if count_in_random:
+                c2_stats["residency_import_verified"] += 1
+            if obl is not None:
+                record_obl(obl)
+            return f"import_verified(pstep={ent.producer_step},pslot={ent.producer_slot})"
 
         # 3a. Coupled Check 2 draws from Check 1
         for obs_id, do in coupled_tasks:
@@ -1542,114 +1978,61 @@ def _audit_single_worker_on_gpu(
                 ok2, why2 = ck2.verify_local_fwd_claim(cl, sessions, oracle.forward_oracle, coupled_draw=(obs_id, do))
                 _req(ok2, f"coupled LOCAL_FWD draw {do.draw_id} failed: {why2}")
             elif do.branch_kind == c3.BRANCH_IMPORT:
-                c2_stats["coupled_import"] += 1
                 if producer_run is None:
-                    continue  # Prepared-bank placeholder source (non-V3 producer)
+                    if allow_unverified_bank_imports:
+                        c2_stats["coupled_import_skipped_bank"] += 1
+                        continue
+                    if allow_pending:
+                        c2_stats["obligations_pending"] += 1
+                        continue
+                    raise LiveAuditReject(
+                        f"missing authenticated producer session for coupled IMPORT draw {do.draw_id}"
+                    )
                 hdr = c3.KvHeader.unpack(do.hdr)
                 ltree, lact = get_led(hdr.write_step)
                 cl = _build_import_claim(run, hdr.write_step, hdr.slot, ltree, lact, producer_run, prod_led_cache)
                 ok2, why2, obl = ck2.verify_import_claim(cl, sessions, coupled_draw=(obs_id, do))
                 _req(ok2, f"coupled IMPORT draw {do.draw_id} failed: {why2}")
+                c2_stats["coupled_import_verified"] += 1
                 if obl is not None:
                     record_obl(obl)
 
-        # 3b. Independent byte-weighted KV residency draws
+        # 3b. Pure random independent byte-weighted KV residency draws
         for ch, vp, slot, layer in residency_tasks:
-            c2_stats["residency_total"] += 1
-            src, _, _ = lay3.resolve_kv_coordinate(slot, layer, ch.l, ch.r_done, ch.i_done, vp, lay.L)
-            if src == "F_kv":
-                rw = ck2.ResidencyDrawWitness(slot=slot, layer=layer, is_filler=True)
-                okr, whyr, _ = ck2.verify_residency_draw(
-                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
-                )
-                _req(okr, f"residency F_kv ({slot},{layer}) failed: {whyr}")
-                c2_stats["residency_filler"] += 1
-                continue
+            _verify_one_residency(ch, vp, slot, layer, count_in_random=True)
 
-            lver = ch.T if src == "lam_T" else (ch.T + 1)
-            ltree, lact = get_led(lver)
-            ent = lact.get(slot)
-            if ent is None:
-                rw = ck2.ResidencyDrawWitness(
-                    slot=slot, layer=layer, is_filler=True,
-                    lam_T_leaf=c3.ZERO32, lam_T_path=ltree.path(slot),
-                )
-                okr, whyr, _ = ck2.verify_residency_draw(
-                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
-                )
-                _req(okr, f"residency inactive ({slot},{layer}) failed: {whyr}")
-                c2_stats["residency_filler"] += 1
-            elif ent.origin_kind == c3.ORIGIN_LOCAL_FWD:
-                wt, wa = get_led(ent.step)
-                cl, lq = _build_local_fwd_claim(run, ent.step, slot, wt, wa, all_runs_by_sid)
-                rw = ck2.ResidencyDrawWitness(
-                    slot=slot, layer=layer, is_filler=False,
-                    lam_T_leaf=(ent.rec if src == "lam_T" else None),
-                    lam_T_path=(ltree.path(slot) if src == "lam_T" else None),
-                    local_claim=cl,
-                )
-                oracle.set_target(ent.step, lq, slot)
-                okr, whyr, _ = ck2.verify_residency_draw(
-                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
-                )
-                _req(okr, f"residency LOCAL_FWD ({slot},{layer}) failed: {whyr}")
-                c2_stats["residency_local_fwd"] += 1
-            else:
-                if producer_run is None:
-                    continue
-                wt, wa = get_led(ent.step)
-                cl = _build_import_claim(run, ent.step, slot, wt, wa, producer_run, prod_led_cache)
-                rw = ck2.ResidencyDrawWitness(
-                    slot=slot, layer=layer, is_filler=False,
-                    lam_T_leaf=(ent.rec if src == "lam_T" else None),
-                    lam_T_path=(ltree.path(slot) if src == "lam_T" else None),
-                    import_claim=cl,
-                )
-                okr, whyr, obl = ck2.verify_residency_draw(
-                    run.setup.session_id, ch.T, ch.l, ch.r_done, ch.i_done, vp, rw, sessions, oracle.forward_oracle
-                )
-                _req(okr, f"residency IMPORT ({slot},{layer}) failed: {whyr}")
-                c2_stats["residency_import"] += 1
-                if obl is not None:
-                    record_obl(obl)
+        # 3c. Separate M_u output draws (from all-step authenticated `all_outs` population!)
+        def _verify_one_output(u: int, oi: int) -> dict:
+            st = run.steps[u]
+            orow = st.meta.outputs[oi]
+            lrow = st.meta.local_rows[orow.producing_row_ord]
+            ltree, lact = get_led(u)
+            ent = lact[lrow.slot]
+            h_bytes = oracle.get_hidden_row_bytes(u, ent.local_q, lrow.slot)
+            ocl = ck2.OutputDrawClaim(
+                session_id=run.setup.session_id,
+                step=u,
+                k_w=run.k_w,
+                k_rec=run.k_rec,
+                k_resp=run.k_resp,
+                meta_open=st.meta_opening(),
+                output_row=orow,
+                output_path=tuple(c3.merkle_path(st.out_lvls, oi)),
+                local_row=lrow,
+                local_row_path=tuple(c3.merkle_path(st.row_lvls, orow.producing_row_ord)),
+                kv_dig=ent.kv_dig,
+                hdr_bytes=ent.hdr_bytes,
+                rec_path_in_lam_u=ltree.path(lrow.slot),
+                hidden_row_bytes=h_bytes,
+            )
+            oko, whyo = ck2.verify_output_draw(ocl, sessions, oracle.output_oracle)
+            _req(oko, f"output draw (step={u}, out_ord={oi}) failed: {whyo}")
+            return dict(step=u, out_ord=oi, is_final=orow.is_final, emitted_tok=orow.emitted_tok)
 
-        # 3c. Separate M_u output / final-token draws verified against real lm_head greedy argmax
-        all_outs = [
-            (u, oi)
-            for u in sorted(run.steps.keys())
-            for oi in range(len(run.steps[u].meta.outputs))
-        ]
         if all_outs and output_draws > 0:
-            # Always include at least one final emission if present
-            finals = [(u, oi) for u, oi in all_outs if run.steps[u].meta.outputs[oi].is_final == 1]
             chosen_outs = rng.sample(all_outs, min(output_draws, len(all_outs)))
-            if finals and not any(run.steps[u].meta.outputs[oi].is_final == 1 for u, oi in chosen_outs):
-                chosen_outs[-1] = rng.choice(finals)
             for u, oi in chosen_outs:
-                st = run.steps[u]
-                orow = st.meta.outputs[oi]
-                lrow = st.meta.local_rows[orow.producing_row_ord]
-                ltree, lact = get_led(u)
-                ent = lact[lrow.slot]
-                h_bytes = oracle.get_hidden_row_bytes(u, ent.local_q, lrow.slot)
-                ocl = ck2.OutputDrawClaim(
-                    session_id=run.setup.session_id,
-                    step=u,
-                    k_w=run.k_w,
-                    k_rec=run.k_rec,
-                    k_resp=run.k_resp,
-                    meta_open=st.meta_opening(),
-                    output_row=orow,
-                    output_path=tuple(c3.merkle_path(st.out_lvls, oi)),
-                    local_row=lrow,
-                    local_row_path=tuple(c3.merkle_path(st.row_lvls, orow.producing_row_ord)),
-                    kv_dig=ent.kv_dig,
-                    hdr_bytes=ent.hdr_bytes,
-                    rec_path_in_lam_u=ltree.path(lrow.slot),
-                    hidden_row_bytes=h_bytes,
-                )
-                oko, whyo = ck2.verify_output_draw(ocl, sessions, oracle.output_oracle)
-                _req(oko, f"output draw (step={u}, out_ord={oi}) failed: {whyo}")
+                _verify_one_output(u, oi)
                 c2_stats["output_draws"] += 1
 
         # 3d. Close incoming ProducerObligations (when auditing the producer worker!)
@@ -1668,19 +2051,96 @@ def _audit_single_worker_on_gpu(
             _req(okp, f"producer obligation closure failed (step={obl.producer_step}, slot={obl.producer_slot}): {whyp}")
             c2_stats["obligations_closed"] += 1
 
+        # 3e. Deliberate boundary & standalone checks (reported strictly separate from CSPRNG random draws!)
+        deliberate_report: dict = {}
+        if partial_import_tasks:
+            pi_out = []
+            for ch, vp, info in partial_import_tasks:
+                comp_res = _verify_one_residency(ch, vp, info["completed_slot"], 0, count_in_random=False)
+                uncomp_res = _verify_one_residency(ch, vp, info["uncompleted_slot"], 0, count_in_random=False)
+                info["completed_residency_check"] = comp_res
+                info["uncompleted_residency_check"] = uncomp_res
+                pi_out.append(info)
+            deliberate_report["partial_import_boundaries"] = pi_out
+
+        if deliberate_active_tasks:
+            ar_out = []
+            for ch, vp, slot, layer, label in deliberate_active_tasks:
+                res_s = _verify_one_residency(ch, vp, slot, layer, count_in_random=False)
+                ar_out.append(dict(cid=ch.cid, slot=slot, layer=layer, probe=label, result=res_s))
+            deliberate_report["active_residency_probes"] = ar_out
+
+        if extra_final_output_probe and all_outs:
+            finals = [(u, oi) for u, oi in all_outs if run.steps[u].meta.outputs[oi].is_final == 1]
+            if finals:
+                fu, foi = rng.choice(finals)
+                deliberate_report["final_output_probe"] = _verify_one_output(fu, foi)
+
+        if standalone_check2_probes:
+            sc2_out = []
+            for u, slot in standalone_check2_probes:
+                ltree, lact = get_led(u)
+                cl, lq = _build_local_fwd_claim(run, u, slot, ltree, lact, all_runs_by_sid)
+                oracle.set_target(u, lq, slot)
+                oks, whys = ck2.verify_local_fwd_claim(cl, sessions, oracle.forward_oracle)
+                _req(oks, f"standalone Check 2 probe (step={u}, slot={slot}) failed: {whys}")
+                sc2_out.append(dict(
+                    step=u, slot=slot, local_q=lq,
+                    replayed_in_check1=(lq in check1_replayed_qs),
+                    verified=True,
+                ))
+            deliberate_report["standalone_check2"] = sc2_out
+
+        c2_stats["obligations_opened"] = len(new_obligations)
         c2_seconds = time.perf_counter() - t_c2
+
+        # Compute worker verdict cleanly (SPEC §5.4 vs separate ControlPass for bank controls)
+        if allow_unverified_bank_imports:
+            worker_verdict = VERDICT_CONTROL_PASS
+        elif c2_stats["obligations_pending"] > 0:
+            worker_verdict = VERDICT_PENDING
+        elif len(pub.challenges) < policy.min_challenges:
+            worker_verdict = VERDICT_INSUFFICIENT
+        else:
+            worker_verdict = VERDICT_ACCEPT
+
+        replay_mode = (
+            "recompute_imports"
+            if recompute_imports
+            else (
+                "cached_authenticated_producer"
+                if producer_run is not None
+                else ("cached_authenticated_bank" if kv_source_dir is not None else "direct_no_imports")
+            )
+        )
         report = dict(
+            verdict=worker_verdict,
             run_dir=str(run.run_dir),
             unit=run.unit,
             stride=run.setup.C,
             session_id=run.setup.session_id.hex()[:16],
             receipt=run.receipt.hex(),
+            receipt_source=run.receipt_source,
+            replay_mode=replay_mode,
+            kv_cache_files_read=prefixes.kv_files_read,
+            selection_mode=selection_mode,
+            selected_cids=[c.cid for c in selected_ch],
+            policy=_policy_summary(
+                policy,
+                allow_local_receipt=allow_local_receipt,
+                allow_unverified_bank_imports=allow_unverified_bank_imports,
+                allow_pending=allow_pending,
+            ),
             setup_seconds=round(setup_s, 2),
             public_log_ok=True,
+            all_steps_meta_authenticated=len(pub.commits_by_step),
+            total_authenticated_outputs=len(all_outs),
             total_challenges=len(pub.challenges),
             check1_replies=check1_reports,
             check2=dict(
                 **c2_stats,
+                cached_import_slots_authenticated=oracle.cached_import_slots_authenticated,
+                recomputed_import_slots=oracle.recomputed_import_slots,
                 selective_single_req_replays=oracle.single_req_replays,
                 selective_steps_replayed=oracle.single_req_steps_replayed,
                 selective_live_rows=oracle.single_req_live_rows,
@@ -1688,6 +2148,7 @@ def _audit_single_worker_on_gpu(
                 lm_head_greedy_checks=oracle.output_checks,
                 seconds=round(c2_seconds, 2),
             ),
+            deliberate_checks=deliberate_report,
         )
         return report, list(new_obligations.values())
     finally:
@@ -1721,27 +2182,55 @@ def audit_single_worker(
     bank_dir: Optional[Path] = None,
     expected_receipt: Optional[bytes] = None,
     producer_receipt: Optional[bytes] = None,
+    allow_local_receipt: bool = False,
+    allow_unverified_bank_imports: bool = False,
+    allow_pending: bool = False,
     recompute_imports: bool = False,
     cids: Optional[Sequence[int]] = None,
+    policy: Optional[aud3.AuditPolicy] = None,
     sample_replies: int = 2,
     intervals_per_reply: int = 16,
     coupled_draws_per_reply: int = 16,
     residency_draws_per_reply: int = 8,
     output_draws: int = 4,
+    min_challenges: int = 1,
+    check_partial_import_boundaries: bool = False,
+    extra_active_residency_probes: bool = False,
+    extra_final_output_probe: bool = False,
+    standalone_check2_probes: Sequence[Tuple[int, int]] = (),
     producer_obligations_to_close: Sequence[ck2.ProducerObligation] = (),
     audit_seed: Optional[bytes] = None,
     tamper_hook=None,
     engine: Optional[VerifierEngine] = None,
 ) -> Tuple[dict, List[ck2.ProducerObligation]]:
     """Audit one live worker session on GPU, returning (worker_report, producer_obligations)."""
+    pol = policy or make_audit_policy(
+        m_replies=sample_replies,
+        intervals_per_reply=intervals_per_reply,
+        coupled_draws_per_reply=coupled_draws_per_reply,
+        residency_draws_per_reply=residency_draws_per_reply,
+        output_draws_per_session=output_draws,
+        min_challenges=min_challenges,
+        audit_seed=audit_seed,
+    )
+    seed_b = audit_seed if audit_seed is not None else pol.audit_seed
     rng = (
         secrets.SystemRandom()
-        if audit_seed is None
-        else random.Random(int.from_bytes(blake3.blake3(audit_seed).digest(), "little"))
+        if seed_b is None
+        else random.Random(int.from_bytes(blake3.blake3(seed_b).digest(), "little"))
     )
-    run = LoadedLiveRun(run_dir, expected_receipt=expected_receipt, producer_dir=producer_dir)
+    run = LoadedLiveRun(
+        run_dir,
+        expected_receipt=expected_receipt,
+        allow_local_receipt=allow_local_receipt,
+        producer_dir=producer_dir,
+    )
     producer_run = (
-        LoadedLiveRun(producer_dir, expected_receipt=producer_receipt)
+        LoadedLiveRun(
+            producer_dir,
+            expected_receipt=producer_receipt,
+            allow_local_receipt=allow_local_receipt,
+        )
         if producer_dir is not None
         else None
     )
@@ -1750,7 +2239,14 @@ def audit_single_worker(
     if producer_run is not None:
         _check_compatible_workers(run, producer_run)
         all_runs_by_sid[producer_run.setup.session_id] = producer_run
-        producer_run.verify_public(producer_run.setup.f_kv_root, producer_run.setup.f_pad_root)
+        # Apply the SAME timing/socket policy & all-step M_u authentication to the linked producer!
+        producer_run.verify_public(
+            producer_run.setup.f_kv_root,
+            producer_run.setup.f_pad_root,
+            timing=pol.timing,
+            strict_single_socket=pol.strict_single_socket,
+        )
+        producer_run.authenticate_all_steps()
         sessions[producer_run.setup.session_id] = producer_run.auth_session  # type: ignore[assignment]
 
     kv_source_dir = producer_dir if producer_dir is not None else bank_dir
@@ -1762,16 +2258,37 @@ def audit_single_worker(
         kv_source_dir=kv_source_dir,
         recompute_imports=recompute_imports,
         cids=cids,
-        sample_replies=sample_replies,
-        intervals_per_reply=intervals_per_reply,
-        coupled_draws_per_reply=coupled_draws_per_reply,
-        residency_draws_per_reply=residency_draws_per_reply,
-        output_draws=output_draws,
+        policy=pol,
+        allow_local_receipt=allow_local_receipt,
+        allow_unverified_bank_imports=allow_unverified_bank_imports,
+        allow_pending=allow_pending,
+        check_partial_import_boundaries=check_partial_import_boundaries,
+        extra_active_residency_probes=extra_active_residency_probes,
+        extra_final_output_probe=extra_final_output_probe,
+        standalone_check2_probes=standalone_check2_probes,
         producer_obligations_to_close=producer_obligations_to_close,
         rng=rng,
         tamper_hook=tamper_hook,
         engine=engine,
     )
+
+
+def _combine_verdicts(
+    cons_report: dict,
+    prod_report: Optional[dict],
+    *,
+    allow_unverified_bank_imports: bool,
+) -> str:
+    if allow_unverified_bank_imports:
+        return VERDICT_CONTROL_PASS
+    vs = [cons_report["verdict"]] + ([prod_report["verdict"]] if prod_report is not None else [])
+    if VERDICT_REJECT in vs:
+        return VERDICT_REJECT
+    if VERDICT_PENDING in vs:
+        return VERDICT_PENDING
+    if VERDICT_INSUFFICIENT in vs:
+        return VERDICT_INSUFFICIENT
+    return VERDICT_ACCEPT
 
 
 def _spawn_worker_entry(q, kwargs: dict) -> None:
@@ -1810,22 +2327,49 @@ def audit_live_run(
     bank_dir: Optional[Path] = None,
     expected_receipt: Optional[bytes] = None,
     producer_receipt: Optional[bytes] = None,
+    allow_local_receipt: bool = False,
+    allow_unverified_bank_imports: bool = False,
+    allow_pending: bool = False,
     recompute_imports: bool = False,
     cids: Optional[Sequence[int]] = None,
     producer_cids: Optional[Sequence[int]] = None,
+    policy: Optional[aud3.AuditPolicy] = None,
     sample_replies: int = 2,
     intervals_per_reply: int = 16,
     coupled_draws_per_reply: int = 16,
     residency_draws_per_reply: int = 8,
     output_draws: int = 4,
+    min_challenges: int = 1,
+    check_partial_import_boundaries: bool = False,
+    extra_active_residency_probes: bool = False,
+    extra_final_output_probe: bool = False,
+    standalone_check2_probes: Sequence[Tuple[int, int]] = (),
     audit_seed: Optional[bytes] = None,
     tamper_hook=None,
     engine: Optional[VerifierEngine] = None,
 ) -> dict:
     """Full end-to-end live verification of a saved Qwen3-32B V3 run (plus real producer if supplied)."""
-    run = LoadedLiveRun(run_dir, expected_receipt=expected_receipt, producer_dir=producer_dir)
+    pol = policy or make_audit_policy(
+        m_replies=sample_replies,
+        intervals_per_reply=intervals_per_reply,
+        coupled_draws_per_reply=coupled_draws_per_reply,
+        residency_draws_per_reply=residency_draws_per_reply,
+        output_draws_per_session=output_draws,
+        min_challenges=min_challenges,
+        audit_seed=audit_seed,
+    )
+    run = LoadedLiveRun(
+        run_dir,
+        expected_receipt=expected_receipt,
+        allow_local_receipt=allow_local_receipt,
+        producer_dir=producer_dir,
+    )
     producer_run = (
-        LoadedLiveRun(producer_dir, expected_receipt=producer_receipt)
+        LoadedLiveRun(
+            producer_dir,
+            expected_receipt=producer_receipt,
+            allow_local_receipt=allow_local_receipt,
+        )
         if producer_dir is not None
         else None
     )
@@ -1836,8 +2380,8 @@ def audit_live_run(
         producer_run is None
         or _canonical_plan_key(run.plan_cfg) == _canonical_plan_key(producer_run.plan_cfg)
     )
-    cons_seed = audit_seed
-    prod_seed = (audit_seed + b":producer") if audit_seed is not None else None
+    cons_seed = audit_seed if audit_seed is not None else pol.audit_seed
+    prod_seed = (cons_seed + b":producer") if cons_seed is not None else None
 
     if producer_run is None or same_schedule:
         owns = engine is None
@@ -1849,34 +2393,43 @@ def audit_live_run(
                 bank_dir=bank_dir,
                 expected_receipt=expected_receipt,
                 producer_receipt=producer_receipt,
+                allow_local_receipt=allow_local_receipt,
+                allow_unverified_bank_imports=allow_unverified_bank_imports,
+                allow_pending=allow_pending,
                 recompute_imports=recompute_imports,
                 cids=cids,
-                sample_replies=sample_replies,
-                intervals_per_reply=intervals_per_reply,
-                coupled_draws_per_reply=coupled_draws_per_reply,
-                residency_draws_per_reply=residency_draws_per_reply,
-                output_draws=output_draws,
+                policy=pol,
+                check_partial_import_boundaries=check_partial_import_boundaries,
+                extra_active_residency_probes=extra_active_residency_probes,
+                extra_final_output_probe=extra_final_output_probe,
+                standalone_check2_probes=standalone_check2_probes,
                 audit_seed=cons_seed,
                 tamper_hook=tamper_hook,
                 engine=eng,
             )
-            result = dict(verdict="Accept", worker=cons_report)
+            prod_report = None
             if producer_run is not None:
                 prod_report, _ = audit_single_worker(
                     producer_dir,
                     expected_receipt=producer_receipt,
+                    allow_local_receipt=allow_local_receipt,
+                    allow_unverified_bank_imports=allow_unverified_bank_imports,
+                    allow_pending=allow_pending,
                     cids=producer_cids,
-                    sample_replies=sample_replies,
-                    intervals_per_reply=intervals_per_reply,
-                    coupled_draws_per_reply=coupled_draws_per_reply,
-                    residency_draws_per_reply=residency_draws_per_reply,
-                    output_draws=output_draws,
+                    policy=pol,
+                    check_partial_import_boundaries=check_partial_import_boundaries,
+                    extra_active_residency_probes=extra_active_residency_probes,
+                    extra_final_output_probe=extra_final_output_probe,
                     producer_obligations_to_close=prod_obligations,
                     audit_seed=prod_seed,
                     engine=eng,
                 )
+            verdict = _combine_verdicts(cons_report, prod_report, allow_unverified_bank_imports=allow_unverified_bank_imports)
+            result = dict(verdict=verdict, worker=cons_report)
+            if prod_report is not None:
                 result["producer"] = prod_report
-                result["producer_obligations_closed"] = len(prod_obligations)
+                result["producer_obligations_opened"] = len(prod_obligations)
+                result["producer_obligations_closed"] = prod_report["check2"]["obligations_closed"]
             return result
         finally:
             if owns:
@@ -1898,32 +2451,39 @@ def audit_live_run(
         bank_dir=bank_dir,
         expected_receipt=expected_receipt,
         producer_receipt=producer_receipt,
+        allow_local_receipt=allow_local_receipt,
+        allow_unverified_bank_imports=allow_unverified_bank_imports,
+        allow_pending=allow_pending,
         recompute_imports=recompute_imports,
         cids=cids,
-        sample_replies=sample_replies,
-        intervals_per_reply=intervals_per_reply,
-        coupled_draws_per_reply=coupled_draws_per_reply,
-        residency_draws_per_reply=residency_draws_per_reply,
-        output_draws=output_draws,
+        policy=pol,
+        check_partial_import_boundaries=check_partial_import_boundaries,
+        extra_active_residency_probes=extra_active_residency_probes,
+        extra_final_output_probe=extra_final_output_probe,
+        standalone_check2_probes=standalone_check2_probes,
         audit_seed=cons_seed,
     )
     prod_report, _ = _run_in_spawned_worker(
         run_dir=producer_dir,
         expected_receipt=producer_receipt,
+        allow_local_receipt=allow_local_receipt,
+        allow_unverified_bank_imports=allow_unverified_bank_imports,
+        allow_pending=allow_pending,
         cids=producer_cids,
-        sample_replies=sample_replies,
-        intervals_per_reply=intervals_per_reply,
-        coupled_draws_per_reply=coupled_draws_per_reply,
-        residency_draws_per_reply=residency_draws_per_reply,
-        output_draws=output_draws,
+        policy=pol,
+        check_partial_import_boundaries=check_partial_import_boundaries,
+        extra_active_residency_probes=extra_active_residency_probes,
+        extra_final_output_probe=extra_final_output_probe,
         producer_obligations_to_close=prod_obligations,
         audit_seed=prod_seed,
     )
+    verdict = _combine_verdicts(cons_report, prod_report, allow_unverified_bank_imports=allow_unverified_bank_imports)
     return dict(
-        verdict="Accept",
+        verdict=verdict,
         worker=cons_report,
         producer=prod_report,
-        producer_obligations_closed=len(prod_obligations),
+        producer_obligations_opened=len(prod_obligations),
+        producer_obligations_closed=prod_report["check2"]["obligations_closed"],
     )
 
 
@@ -1932,9 +2492,12 @@ def main() -> None:
     p.add_argument("run_dir", type=Path, help="Persisted live V3 run directory to audit")
     p.add_argument("--producer", type=Path, default=None, help="Real V3 producer run directory for IMPORT closure")
     p.add_argument("--bank", type=Path, default=None, help="Prepared KV bank directory (untrusted cache for bank controls)")
-    p.add_argument("--receipt", type=str, default=None, help="Optional pinned 64-hex external witness receipt")
-    p.add_argument("--producer-receipt", type=str, default=None, help="Optional pinned 64-hex producer witness receipt")
-    p.add_argument("--recompute-imports", action="store_true", help="Recompute imported prefixes from raw tokens on GPU")
+    p.add_argument("--receipt", type=str, default=None, help="Pinned 64-hex external witness receipt (required unless --allow-local-receipt)")
+    p.add_argument("--producer-receipt", type=str, default=None, help="Pinned 64-hex external producer witness receipt")
+    p.add_argument("--allow-local-receipt", action="store_true", help="Demo/test opt-in: read witness.receipt from run_dir")
+    p.add_argument("--allow-unverified-bank-imports", action="store_true", help="Bank-control opt-in: skip unlinked bank IMPORT draws and return ControlPass (never Accept)")
+    p.add_argument("--allow-pending", action="store_true", help="Return Pending instead of Reject when producer session is absent")
+    p.add_argument("--recompute-imports", action="store_true", help="Recompute imported prefixes from raw tokens on GPU (0 .kv files read)")
     p.add_argument("--cid", type=int, nargs="+", default=None, help="Specific challenge IDs to verify via Check 1")
     p.add_argument("--producer-cid", type=int, nargs="+", default=None, help="Specific producer challenge IDs")
     p.add_argument("--sample", type=int, default=2, help="Number of random challenges to verify via Check 1")
@@ -1942,25 +2505,44 @@ def main() -> None:
     p.add_argument("--coupled-draws", type=int, default=16, help="Coupled read-position draws per challenge")
     p.add_argument("--residency-draws", type=int, default=8, help="Independent residency draws per challenge")
     p.add_argument("--output-draws", type=int, default=4, help="Separate M_u output / lm_head draws per worker")
+    p.add_argument("--min-challenges", type=int, default=1, help="Minimum challenges required for Accept (else Insufficient evidence)")
+    p.add_argument("--max-slightly-late", type=int, default=0, help="Timing policy max replies in (D_1, D_2]")
+    p.add_argument("--max-very-late", type=int, default=0, help="Timing policy max replies in (D_2, hard_close]")
+    p.add_argument("--check-partial-import-boundaries", action="store_true", help="Verify both sides of i_done on partial-import challenges")
     p.add_argument("--seed", type=str, default=None, help="Optional deterministic audit seed (default: OS CSPRNG)")
     p.add_argument("--out", type=Path, default=None, help="Optional JSON report output path")
     a = p.parse_args()
 
+    pol = make_audit_policy(
+        timing=log3.TimingPolicy(
+            d1_ns=15_000_000,
+            d2_ns=50_000_000,
+            hard_close_ns=500_000_000,
+            max_slightly_late=a.max_slightly_late,
+            max_very_late=a.max_very_late,
+        ),
+        m_replies=a.sample,
+        intervals_per_reply=a.intervals,
+        coupled_draws_per_reply=a.coupled_draws,
+        residency_draws_per_reply=a.residency_draws,
+        output_draws_per_session=a.output_draws,
+        min_challenges=a.min_challenges,
+        audit_seed=(a.seed.encode() if a.seed else None),
+    )
     res = audit_live_run(
         a.run_dir,
         producer_dir=a.producer,
         bank_dir=a.bank,
         expected_receipt=bytes.fromhex(a.receipt) if a.receipt else None,
         producer_receipt=bytes.fromhex(a.producer_receipt) if a.producer_receipt else None,
+        allow_local_receipt=a.allow_local_receipt,
+        allow_unverified_bank_imports=a.allow_unverified_bank_imports,
+        allow_pending=a.allow_pending,
         recompute_imports=a.recompute_imports,
         cids=a.cid,
         producer_cids=a.producer_cid,
-        sample_replies=a.sample,
-        intervals_per_reply=a.intervals,
-        coupled_draws_per_reply=a.coupled_draws,
-        residency_draws_per_reply=a.residency_draws,
-        output_draws=a.output_draws,
-        audit_seed=a.seed.encode() if a.seed else None,
+        policy=pol,
+        check_partial_import_boundaries=a.check_partial_import_boundaries,
     )
     txt = json.dumps(res, indent=2)
     if a.out is not None:

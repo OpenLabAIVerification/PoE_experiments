@@ -101,17 +101,32 @@ Verified by both `tests/test_trace_consistency.py --check-filler-gpu --run-tampe
 
 ### 4. Offline Live Paused-Image & Selective-Replay Verification (`verifier/live_audit_v3.py`)
 
-Measured on a fresh verifier H100 NVL over all 5 saved runs above ([results/live_audit.json](results/live_audit.json), verdict **`Accept`** across all runs; 5/5 live tamper classes rejected). Each audited run independently recomputes GPU weights `W`, physical `weight_tails_digest`, public filler (`F_kv`, `F_pad`), and strict witness log/receipt; reconstructs the exact 87.97 GiB paused GPU image for Check 1 (asserting exact 4,224-lane GPU `response_root` + canonical `verify_check1_interval` proofs); then clears KV completely and executes true single-request selective Qwen3-32B FP8 replay (`keep = {q}`) + greedy `lm_head` checks + real producer `IMPORT` obligation closure.
+Measured on a fresh verifier H100 NVL over all 5 saved runs above ([results/live_audit.json](results/live_audit.json)). Every run supplies pinned external receipts, applies the same `TimingPolicy` (`D_1 = 15 ms`, `D_2 = 50 ms`, `hard_close = 500 ms`, `max_slightly_late = 0`, `max_very_late = 0`) and strict single-socket checks to both workers, authenticates every committed step's `StepMetaOpening` (`M_u` and `S_u`) before building the output sampling population, reconstructs the 87.97 GiB paused GPU image for Check 1 (asserting exact 4,224-lane GPU `response_root` + canonical `verify_check1_interval` proofs), clears KV completely, and executes true single-request selective Qwen3-32B FP8 replay (`keep = {q}`) with non-circular `prefix_tokens` binding + GPU `kv_dig`/producer `prefix_ref` checks on cached imports + greedy `lm_head` checks.
 
-| Audited Run | Stride `C` | Audited Challenges `(cid: T, l, r_done, i_done)` | Check 1 `response_root` & Intervals | Check 2 Selective Replays (live / inert rows) | `lm_head` Checks | Real `IMPORT` Obligations Closed | Check 2 Time (s) |
-|---|---:|---|---|---|---|---:|---:|
-| `handoff-decode-c1` | 1 | `2: (3, 39, 0, 2048)`, `6: (23, 64, 0, 0)` | **Exact match**, 32/32 intervals (`6.0 / 5.0 s`) | 6 replays (`112 / 276`) | 4/4 | *(delegated to producer)* | 16.05 |
-| `handoff-decode-c150` | 150 | `1: (13, 19, 0, 0)`, `2: (20, 5, 0, 0)` | **Exact match**, 2/2 full 150-rd lanes (`8.4 / 9.5 s`) | 6 replays (`136 / 410`) | 4/4 | *(delegated to producer)* | 18.37 |
-| `handoff-prefill` | 1 | `1: (0, 31, 0, 0)`, `5: (2, -1, 0, 0)` | **Exact match**, 32/32 intervals (`5.6 / 4.5 s`) | 13 replays (`105,472 / 82,944`) | 4/4 | **8/8 closed** | 29.38 |
-| `decode-r1-live` | 1 | `1: (18, 62, 0, 16384)`, `49: (406, 64, 0, 0)` | **Exact match**, 32/32 intervals (`60.0 / 89.4 s`) | 7 replays (`2,421 / 60,936`) | 4/4 | — *(bank control)* | 291.57 |
-| `prefill-r1-live` | 1 | `1: (1, 35, 0, 28672)`, `33: (14, 64, 5677, 20480)` | **Exact match**, 32/32 intervals (`21.3 / 68.7 s`) | 4 replays (`25,542 / 29,356`) | 4/4 | — *(bank control)* | 109.89 |
+Real two-worker handoffs run in strict mode (`allow_unverified_bank_imports=False`, `min_challenges=1` for these short functional handoffs; production `min_challenges` thresholds belong to deployment policy) and are kept strictly separate from prepared-bank controls (`allow_unverified_bank_imports=True`, separate `ControlPass` verdict that never emits `Accept`, with skipped bank imports counted explicitly). Deliberate challenge selections and boundary probes are recorded separately from random draws in [results/live_audit.json](results/live_audit.json).
 
-All 5 adversarial live tampers on real Qwen3-32B artifacts were rejected: corrupted 1-byte paused KV image (Check 1 `response_root`), tampered forward `hid_dig` (selective replay mismatch), tampered emitted token (`lm_head` argmax mismatch), reused producer `K_rec` (key/setup isolation), and tampered physical `weight_tails_digest` (profile authentication).
+#### Real Two-Worker Handoffs (`verdict: Accept`, `0` skipped imports, `9/9` real `IMPORT` obligations closed)
+
+| Audited Run | Stride `C` | Replay Mode (`kv` files read) | Audited Challenges `(cid: T, l, r_done, i_done)` | Check 1 `response_root` & Intervals | Check 2 Selective Replays (live / inert rows) | `lm_head` | Obligations (open / closed) | Check 2 Time (s) |
+|---|---:|---|---|---|---|---:|---|---:|
+| `handoff-decode-c1` | 1 | `recompute_imports` (`0`) | `1: (0, 0, 0, 10720)`, `2: (3, 39, 0, 2048)`, `6: (23, 64, 0, 0)` | **Exact match**, 48/48 (`8.0 / 6.5 / 7.0 s`) | 7 (`115 / 367`; `23,040` recomputed slots) | 5/5 | 5 opened | 17.06 |
+| `handoff-decode-c1` *(standalone Check 2)* | 1 | `cached_authenticated_producer` (`2`) | `1: (0, 0, 0, 10720)` *(req 0 only in Check 1)* | **Exact match**, 4/4 (`5.9 s`) | 1 (`10 / 1`; req 1 untouched by Check 1, `1,024` cached slots authenticated) | — | 0 opened | 2.86 |
+| `handoff-decode-c150` | 150 | `cached_authenticated_producer` (`5`) | `1: (13, 19, 0, 0)`, `2: (20, 5, 0, 0)` | **Exact match**, 2/2 full 150-rd lanes (`8.0 / 9.5 s`) | 7 (`141 / 429`; `23,040` cached slots authenticated) | 5/5 | 4 opened | 21.84 |
+| `handoff-prefill` | 1 | no imports (`0`) | `1: (0, 31, 0, 0)`, `5: (2, -1, 0, 0)` | **Exact match**, 32/32 (`5.6 / 4.2 s`) | 14 (`79,360 / 76,288`) | 5/5 | **9/9 closed** | 25.31 |
+
+#### Prepared-Bank Full-Bank Controls (`verdict: ControlPass`, separate from `Accept`)
+
+| Audited Control | Stride `C` | Audited Challenges `(cid: T, l, r_done, i_done)` | Check 1 `response_root` & Intervals | Check 2 Selective Replays (live / inert rows) | `lm_head` | Skipped Bank Imports (coupled / residency) | Check 2 Time (s) |
+|---|---:|---|---|---|---|---|---:|
+| `decode-r1-live` | 1 | `1: (18, 62, 0, 16384)`, `49: (406, 64, 0, 0)`, `94: (913, 0, 0, 5600)` | **Exact match**, 48/48 (`59.2 / 82.1 / 116.4 s`) | 9 (`4,261 / 107,266`; `167,936` cached slots authenticated) | 5/5 | `23 / 19` | 432.66 |
+| `prefill-r1-live` | 1 | `1: (1, 35, 0, 28672)`, `33: (14, 64, 5677, 20480)` | **Exact match**, 32/32 (`20.7 / 30.5 s`) | 7 (`42,040 / 56,264`; `61,440` cached slots authenticated) | 5/5 | `0 / 0` | 46.57 |
+
+- **Partial-import boundary verification (both sides of `i_done`):**
+  - `handoff-decode-c1` `cid=1` (`10,720 / 14,336`): verified paused GPU bytes and residency on ordinal `10,719` (slot `6,255` from `Λ_1`, `import_verified(pstep=2, pslot=7743)`) and ordinal `10,720` (slot `6,224`, deterministic `F_kv` filler across all 64 layers).
+  - `decode-r1-live` `cid=94` (`5,600 / 16,384`): verified paused GPU bytes on ordinal `5,599` (slot `37,743` from `Λ_914`) and ordinal `5,600` (slot `37,744`, retaining `Λ_913` from step 22, request 21).
+- **Policy & stage-asserted negative tests (all passed):**
+  - Policy verdicts: `min_challenges=100` on 6 challenges → `Insufficient evidence`; absent producer with `allow_pending=True` → `Pending`.
+  - 9 stage-asserted rejections: missing external receipt (`external witness receipt required`), true 1-byte flip at a single challenged KV coordinate (`reconstructed paused-image GPU response_root mismatch`), forged `hid_dig` consistently committed into `M_1`/`Λ_1` (`recomputed hid_dig mismatch`), forged emitted token consistently committed into `M_1` (`lm_head greedy token mismatch`), reused producer `K_rec` with re-sealed witness log (`linked workers K_rec must be distinct`), tampered physical `weight_tails_digest` with updated `profile_hash` and re-sealed log (`independent verifier physical weight_tails_digest mismatch`), strict missing-producer `IMPORT` draw (`missing authenticated producer session`), omitted output in unsampled step 35 (`all-step M_35 authentication failed`), and 1-byte corrupted cached `.kv` during standalone Check 2 with zero Check 1 (`cached import slot kv_dig mismatch`).
 
 ## Reproduction Commands
 
@@ -167,7 +182,9 @@ python -m accounting_protocol.tests.benchmark_table_v3 "$OUT" --export-json "$OU
 # 5. Full offline paused-image & selective-replay verification (handoffs + full-bank + tamper suite)
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.tests.test_live_audit_v3 "$OUT" --bank "$BANK"
 
-# Or audit any single saved run (with optional real producer IMPORT closure) directly:
+# Or audit any single saved two-worker handoff directly (pinned receipts + zero-cache --recompute-imports):
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.verifier.live_audit_v3 \
-  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill"
+  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill" --recompute-imports \
+  --receipt "$(xxd -p -c 64 "$OUT/handoff-decode-c1/witness.receipt")" \
+  --producer-receipt "$(xxd -p -c 64 "$OUT/handoff-prefill/witness.receipt")"
 ```
