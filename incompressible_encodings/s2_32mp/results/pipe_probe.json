@@ -1,0 +1,89 @@
+{
+  "meta": {
+    "gpu": "NVIDIA H100 NVL 94 GB",
+    "cuda": "13.4",
+    "arch": "sm_90a",
+    "mode": "single-launch burst (1785 MHz nominal)",
+    "launch": {
+      "grid": 264,
+      "block": 512,
+      "iters": 4000,
+      "ops_per_iter": 8
+    },
+    "source": "kernels/pipe_probe.cu",
+    "date": "2026-12-22"
+  },
+  "rows": [
+    {
+      "kernel": "pure_IMAD_WIDE",
+      "ms": 0.32,
+      "tops_s": 13.51,
+      "ops_per_clk_sm": 57.3,
+      "note": "64-wide pipe"
+    },
+    {
+      "kernel": "pure_DFMA",
+      "ms": 0.306,
+      "tops_s": 14.11,
+      "ops_per_clk_sm": 59.9,
+      "note": "64-wide pipe"
+    },
+    {
+      "kernel": "pure_FFMA",
+      "ms": 0.174,
+      "tops_s": 24.82,
+      "ops_per_clk_sm": 105.3,
+      "note": "128-wide pipe"
+    },
+    {
+      "kernel": "pure_IADD3_256t",
+      "ms": 0.156,
+      "tops_s": 27.72,
+      "ops_per_clk_sm": 117.6,
+      "note": "128-wide pipe (256t 16-op loop)"
+    },
+    {
+      "kernel": "interleaved_WIDE_DFMA",
+      "ms": 0.189,
+      "tops_s": 22.83,
+      "ops_per_clk_sm": 96.9,
+      "note": "+69% over pure IMAD.WIDE"
+    },
+    {
+      "kernel": "interleaved_FFMA_DFMA",
+      "ms": 0.183,
+      "tops_s": 23.6,
+      "ops_per_clk_sm": 100.2,
+      "note": "dual-pipe concurrent"
+    },
+    {
+      "kernel": "interleaved_IADD3_DFMA",
+      "ms": 0.159,
+      "tops_s": 27.25,
+      "ops_per_clk_sm": 115.6,
+      "note": "90% of 128-wide issue limit"
+    }
+  ],
+  "cheater_sass_counts": {
+    "cheat_bulk_mont_c5": {
+      "IMAD.WIDE": 615,
+      "IMAD": 314,
+      "IADD3": 571,
+      "IADD3.X": 306,
+      "VIADD": 76,
+      "LOP3": 39,
+      "bytes_per_iter": 16
+    },
+    "cheat_bulk_hyb_int_m_c5": {
+      "DFMA": 432,
+      "DADD": 300,
+      "DMUL": 144,
+      "IMAD.WIDE": 311,
+      "IMAD": 165,
+      "IADD3": 412,
+      "VIADD": 72,
+      "LOP3": 39,
+      "bytes_per_iter": 16
+    }
+  }
+}

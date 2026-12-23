@@ -40,12 +40,15 @@ python transforms/cheater_overhead/speed/tables.py
 (cd transforms/transform_overhead && python -m hidden_kernels.v1_tables)
 python commitment/committed_formats/kernels/tables.py
 python commitment/committed_formats/packed/tables.py
+python commitment/committed_formats/e4m3_lut/tables.py
 python challenges/comparison/tables.py
 python challenges/serving/serving_tables.py
 python incompressible_encodings/synthesis/cost_model.py --print
 python incompressible_encodings/nvl_constants/tables.py
 python incompressible_encodings/demo/decoder/tables.py
 python incompressible_encodings/demo/vllm/tables.py
+python incompressible_encodings/s2_32mp/tables.py
+python incompressible_encodings/rejected/tables.py
 python threat_model/sketches.py
 python threat_model/rebuild_theory/model.py
 python common/neuron_quality.py selftest                             # CPU self-test of the neuron-side transforms

@@ -1,0 +1,152 @@
+{
+  "meta": {
+    "gpu": "NVIDIA H100 NVL 94 GB",
+    "power_cap_w": 400.0,
+    "cuda": "13.4",
+    "arch": "sm_90a",
+    "cold_copies": 3,
+    "date": "2026-12-23"
+  },
+  "streaming_lut_gate_up": [
+    {
+      "kernel": "cb75_to_e4m3_readonly_lut",
+      "ms": 0.106,
+      "gbps": 2474,
+      "power_w": 396.4,
+      "sm_mhz": 1545,
+      "pj_per_b": 160.2
+    },
+    {
+      "kernel": "cb75_to_e4m3_hbm_unpack",
+      "ms": 0.172,
+      "gbps": 1527,
+      "power_w": 404.3,
+      "sm_mhz": 1770,
+      "pj_per_b": 264.9
+    }
+  ],
+  "cublas_fp8_plus_unpack": [
+    {
+      "shape": "gate_up",
+      "N": 51200,
+      "K": 5120,
+      "M": 64,
+      "cublas_fp8_ms": 0.108,
+      "power_w": 389.0,
+      "unpack_ms": 0.172,
+      "total_ratio": 2.586
+    },
+    {
+      "shape": "gate_up",
+      "N": 51200,
+      "K": 5120,
+      "M": 256,
+      "cublas_fp8_ms": 0.245,
+      "power_w": 392.4,
+      "unpack_ms": 0.172,
+      "total_ratio": 1.703
+    },
+    {
+      "shape": "gate_up",
+      "N": 51200,
+      "K": 5120,
+      "M": 2048,
+      "cublas_fp8_ms": 1.49,
+      "power_w": 406.7,
+      "unpack_ms": 0.172,
+      "total_ratio": 1.115
+    },
+    {
+      "shape": "gate_up",
+      "N": 51200,
+      "K": 5120,
+      "M": 8192,
+      "cublas_fp8_ms": 5.811,
+      "power_w": 400.8,
+      "unpack_ms": 0.172,
+      "total_ratio": 1.03
+    },
+    {
+      "shape": "down",
+      "N": 5120,
+      "K": 25600,
+      "M": 64,
+      "cublas_fp8_ms": 0.058,
+      "power_w": 411.4,
+      "unpack_ms": 0.086,
+      "total_ratio": 2.473
+    },
+    {
+      "shape": "down",
+      "N": 5120,
+      "K": 25600,
+      "M": 256,
+      "cublas_fp8_ms": 0.123,
+      "power_w": 420.9,
+      "unpack_ms": 0.086,
+      "total_ratio": 1.699
+    },
+    {
+      "shape": "down",
+      "N": 5120,
+      "K": 25600,
+      "M": 2048,
+      "cublas_fp8_ms": 0.729,
+      "power_w": 380.2,
+      "unpack_ms": 0.086,
+      "total_ratio": 1.118
+    },
+    {
+      "shape": "down",
+      "N": 5120,
+      "K": 25600,
+      "M": 8192,
+      "cublas_fp8_ms": 2.998,
+      "power_w": 394.5,
+      "unpack_ms": 0.086,
+      "total_ratio": 1.029
+    }
+  ],
+  "cb8f_nvl_reference": [
+    {
+      "shape": "gate_up",
+      "M": 1,
+      "cublas_fp8_us": 85.7,
+      "cublas_gbps": 3058,
+      "cb8f_eq8_us": 138.6,
+      "cb8f_gbps": 1891,
+      "ratio_vs_fp8": 1.62,
+      "e4m3twin_us": 126.6
+    },
+    {
+      "shape": "gate_up",
+      "M": 64,
+      "cublas_fp8_us": 110.8,
+      "cublas_gbps": 2366,
+      "cb8f_eq8_us": 220.3,
+      "cb8f_gbps": 1190,
+      "ratio_vs_fp8": 1.99,
+      "e4m3twin_us": 270.8
+    },
+    {
+      "shape": "down",
+      "M": 1,
+      "cublas_fp8_us": 45.4,
+      "cublas_gbps": 2890,
+      "cb8f_eq8_us": 73.9,
+      "cb8f_gbps": 1774,
+      "ratio_vs_fp8": 1.63,
+      "e4m3twin_us": 66.9
+    },
+    {
+      "shape": "down",
+      "M": 64,
+      "cublas_fp8_us": 58.4,
+      "cublas_gbps": 2243,
+      "cb8f_eq8_us": 117.4,
+      "cb8f_gbps": 1116,
+      "ratio_vs_fp8": 2.01,
+      "e4m3twin_us": 139.1
+    }
+  ]
+}

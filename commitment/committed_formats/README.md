@@ -101,6 +101,7 @@ on X, decode on Y (the deployment is AB). KL on the decode tokens P..2047 over 1
 | `results/codebooks/`, `results/tradeoff_codebooks/`, `results/tradeoff.json` | the declared codebooks and the saving-vs-KL curve |
 | `kernels/cb8f.py`, `kernels/cb8f_kernels.cu`, `kernels/tables.py`, `kernels/results/` | the codebook GEMM (final version v6; it contains the v4 and v5 kernels unchanged) and its rows |
 | `packed/` | PK2 (pk3), PK4 (pk4) and its decoders (pk7, pk8), the variants script, the table scripts and the rows |
+| `e4m3_lut/` | Unified `cb75 → E4M3` 1-byte LUT path for native FP8 Tensor Cores: streaming/unpack timings on H100 NVL, `cb8f.py` NVL reference, and 36-layer Qwen3-8B quality |
 
 Earlier kernel versions (cb8 v1–v5, pk1, pk2, pk5, pk6) are not included; their rows stay in the result files as history.
 
@@ -115,6 +116,7 @@ python commitment/committed_formats/kernels/tables.py
 python commitment/committed_formats/packed/tables.py
 python commitment/committed_formats/packed/tables4.py --mod pk8 --stag s4 --dtags d8,d8r --ptags p8,p8r --otags o8,o8r
 python commitment/committed_formats/packed/tables4.py --mod pk4 --stag s4          # the PK4 size table
+python commitment/committed_formats/e4m3_lut/tables.py                             # cb75 -> E4M3 LUT timings and 32-window quality
 # GPU (one H100): quality rows need POE_SCRATCH and 200-250 GB RAM; see each script's header for its arguments
 python commitment/committed_formats/quality.py rows Qwen/Qwen3-8B hadamard e4m3,eq8pooled rtn full
 # kernels: bring-up first (optionally under compute-sanitizer), then measure; packed scripts need POE_DECLARED_DIR
