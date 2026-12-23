@@ -7,6 +7,31 @@ tensors that get the same transform. A cheater who commits weights with such str
 cheaply. Inspection rejects the cheap structures and prices the rest. Version 3 is the one in use; it builds on the
 catalog of v1 and the saving ledger of v2.
 
+## Limits found by the later analysis (added 22 December 2026)
+The threat model ([`../../threat_model/`](../../threat_model/)) and its rebuild theory were written after this study.
+Nothing below changes the results of inspection v3. It limits what they can be used for.
+- **Tensors covered.** Inspection runs on gate, up and down. The embedding table, the output head and the attention
+  projections are not inspected. They can be mixed on one side only, and a cheater with a secret dictionary rebuilds
+  them at almost no cost: 3.3%, 3.2% and 3.2% of the live demo's image (`../../threat_model/rebuild_theory/`,
+  section 3).
+- **Nothing pins the declared table to the inspected originals.** In the exercise the defender generated the table,
+  with a mask seed that was secret then (`../declared_table/`). In the protocol the prover generates it, and the
+  verifier holds no weights. A cheater can then commit coarser codes at no rebuild cost
+  (`../../threat_model/`, section 7).
+- **Inspection has to run inside a proof.** The programs are public, but the originals stay with the prover. Their
+  verdict must therefore be proven without revealing the weights. That proof is not built.
+- **The bounds that price what inspection can't see are superseded.** The exercise's rebuild bounds
+  (`../../challenges/redteam/`, section 6) cover the MLP table with pinned codes and use an energy limit. On the whole
+  image the dictionary cheater frees 7.1–10.3%, and whatever inspection misses is bounded at 8.1–17.5%
+  (`../../threat_model/rebuild_theory/`, section 4).
+- **A Hadamard mixer is weaker than the ledger assumes.** The ledger prices `hadamard` and `kron` alike under the
+  sparse challenge (`calib_v2.py`, `WHOLE`). Line by line, a Hadamard mixer with signs costs a cheater 26.6 honest
+  reads against 142 for the Kronecker mixer (`../../threat_model/rebuild_theory/`, table H). A Kronecker product of
+  three or four real factors, which that analysis recommends, is not among the ledger's types.
+- **The ledger's budget belongs to the exercise.** B = 138 multiply-adds per weight follows from the tile challenge's
+  deadline and the H100 SXM's measured rates (`primitives.json`). The 0.1% threshold is not recalibrated for the
+  chained challenge on the H100 NVL, where each reply is charged for its excess time at peak rates.
+
 ## What it checks
 - **The catalog (v1, `inspect_v1.py`).** Per tensor, per layer and across groups of 8 layers: element statistics
   (E1–E4: entropy, kurtosis, top shares; E5: duplicate 128-byte units), G1 (how well the BF16 bytes compress), the

@@ -135,6 +135,12 @@ whether stored weights and KV can be encoded so that a cheater can't keep them c
 |---|---|
 | [`incompressible_encodings/`](incompressible_encodings/) | Can stored weights and KV be encoded so that a cheater can't keep them compressed and rebuild them inside a challenge's deadline, and what does an honest server pay to decode them at the power cap? (cost model; an S2-64 decoder and its vLLM integration measured on an H100 NVL) |
 
+**Threat model** ([`threat_model/`](threat_model/))
+| Folder | Question |
+|---|---|
+| [`threat_model/`](threat_model/) | Which ways of cheating on the committed weights are bounded, by what, and how large is the rest? Arguments and arithmetic across the studies; nothing is measured there |
+| [`threat_model/rebuild_theory/`](threat_model/rebuild_theory/) | Taking rotation, inspection and the timed challenge as one system: how much memory does the best rebuilding cheater free per unit of time? Counted at peak rates |
+
 [`common/`](common/) holds the modules used by more than one study (below).
 
 ## Folders before 19 December 2026

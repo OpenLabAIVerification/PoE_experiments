@@ -1,0 +1,30 @@
+S1. Rebuild into freed memory after the nonce arrives: slack x write rate / image  [B]
+    T_h = 1.943 ms, image 94.46 GB, HBM 3.9 TB/s
+    deadline    slack, ms     % at the full rate % at half (read kept, write line)
+    1.10x           0.194                   0.80                           0.40
+    1.31x           0.602                   2.49                           1.24
+    1.50x           0.972                   4.01                           2.01
+    per 100 us of slack or jitter: 0.41% of the image
+
+S2. What fits on chip (shared memory plus L2, 93 MB [M, rebuild_theory])  [E]
+    one folded direction = one row of d = 5120 entries at one byte each
+    directions that fit: 18164 of 983040 (192 MLP tensors x 5120): 1.85%, 95 per tensor
+    one folded dictionary (d x d): 26.2 MB; that many fit on chip: 3
+    one per layer (64): 1.68 GB = 1.78% of the image
+
+S4. Challenge length T against network jitter J  [E]
+    undetected(T) = (mu T + J) BW / M + a (mu + J / T),  mu = 0.31,  a = host floor 0.54% / mu
+    J              best T, ms        % at the best T        % at T_h = 1.943 ms
+    10 us                0.12                    0.9                        3.1
+    100 us               0.37                    1.9                        3.5
+    1000 us              1.17                    7.7                        8.1
+
+S5. Noise of 1% per token on KV: what a cheater must store or recompute  [E]
+    exponent entropy of a Gaussian value: 2.54 bits
+    where the cheater's structure puts a zero: 10.5 of 16 bits (BF16), 6.5 of 8 (E4M3)
+    where the signal is much larger than the noise (BF16): 2.9 of 16 bits
+    KV with 5% non-zero dimensions: saving 95% without noise, 32% with it
+    dense, predictable KV: saving falls from 100% to 82%
+    recomputing the noise term: 5120 multiply-adds per value, 327680 per 128-byte block
+    at the tensor cores' peak rate that is 15 honest reads per block  [B]
+    in bulk: 174 GB/s, 0.11% of the image within a slack of 0.31 T_h  [B]
