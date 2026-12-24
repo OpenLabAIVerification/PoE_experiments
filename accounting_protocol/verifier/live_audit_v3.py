@@ -878,15 +878,19 @@ class VerifierEngine:
     ImageV3 buffers (pad, led, ck, filler Merkle trees) between passes.
     """
 
-    def __init__(self, plan_cfg: dict, engine_profile: Optional[dict] = None):
+    def __init__(self, plan_cfg: dict, engine_profile: Optional[dict] = None, *, live_connector: bool = False):
         os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
         self.plan_cfg = dict(plan_cfg)
         self.engine_profile = dict(engine_profile) if engine_profile is not None else None
         self.plan_key = _canonical_plan_key(self.plan_cfg)
         self.engine_key = _canonical_plan_key(self.engine_profile or e.PROFILE)
+        # vLLM can compile numerically different graphs with and without a KV
+        # connector. Choose the graph before replay. PrefixProviderV3 still
+        # handles all imports and all comparisons remain byte-exact.
+        self.live_connector = live_connector
         self.gates = gates_v3.GateBank(s3.LAYERS, 1, cut.Cut(self.plan_cfg)).install()
         try:
-            self.llm = e.open_engine(baseline=False, connector=False, engine_profile=self.engine_profile)
+            self.llm = e.open_engine(baseline=False, connector=live_connector, engine_profile=self.engine_profile)
             cc = (self.engine_profile or {}).get("compilation_config") or {}
             self.gates.validate(require_cut=(cc.get("cudagraph_mode") != "NONE"))
             self.model = RecomputeV3(e.runner_of(self.llm))
@@ -1410,13 +1414,18 @@ def _audit_single_worker_on_gpu(
     standalone_check2_probes: Sequence[Tuple[int, int]],
     producer_obligations_to_close: Sequence[ck2.ProducerObligation],
     rng: random.Random,
+    live_connector: bool = False,
     tamper_hook=None,
     engine: Optional[VerifierEngine] = None,
 ) -> Tuple[dict, List[ck2.ProducerObligation]]:
     """Run full GPU live audit on one worker session (Check 1 + Check 2 + obligation closure)."""
     t0 = time.perf_counter()
     owns_engine = engine is None
-    eng = VerifierEngine(run.plan_cfg, engine_profile=run.profile.get("engine")) if owns_engine else engine
+    eng = VerifierEngine(
+        run.plan_cfg, engine_profile=run.profile.get("engine"), live_connector=live_connector,
+    ) if owns_engine else engine
+    if live_connector and not eng.live_connector:
+        raise ValueError("the supplied verifier engine was opened without the live connector")
     image: Optional[ImageV3] = None
     try:
         image = eng.mount_image(run)
@@ -2138,6 +2147,7 @@ def _audit_single_worker_on_gpu(
             receipt=run.receipt.hex(),
             receipt_source=run.receipt_source,
             replay_mode=replay_mode,
+            live_connector=eng.live_connector,
             kv_cache_files_read=prefixes.kv_files_read,
             selection_mode=selection_mode,
             selected_cids=[c.cid for c in selected_ch],
@@ -2203,6 +2213,7 @@ def audit_single_worker(
     allow_unverified_bank_imports: bool = False,
     allow_pending: bool = False,
     recompute_imports: bool = False,
+    live_connector: bool = False,
     cids: Optional[Sequence[int]] = None,
     policy: Optional[aud3.AuditPolicy] = None,
     sample_replies: int = 2,
@@ -2274,6 +2285,7 @@ def audit_single_worker(
         producer_run=producer_run,
         kv_source_dir=kv_source_dir,
         recompute_imports=recompute_imports,
+        live_connector=live_connector,
         cids=cids,
         policy=pol,
         allow_local_receipt=allow_local_receipt,
@@ -2348,6 +2360,7 @@ def audit_live_run(
     allow_unverified_bank_imports: bool = False,
     allow_pending: bool = False,
     recompute_imports: bool = False,
+    live_connector: bool = False,
     cids: Optional[Sequence[int]] = None,
     producer_cids: Optional[Sequence[int]] = None,
     policy: Optional[aud3.AuditPolicy] = None,
@@ -2393,16 +2406,18 @@ def audit_live_run(
     if producer_run is not None:
         _check_compatible_workers(run, producer_run)
 
-    same_schedule = (
-        producer_run is None
-        or _canonical_plan_key(run.plan_cfg) == _canonical_plan_key(producer_run.plan_cfg)
+    same_schedule = producer_run is None or (
+        _canonical_plan_key(run.plan_cfg) == _canonical_plan_key(producer_run.plan_cfg)
+        and run.profile.get("engine") == producer_run.profile.get("engine")
     )
     cons_seed = audit_seed if audit_seed is not None else pol.audit_seed
     prod_seed = (cons_seed + b":producer") if cons_seed is not None else None
 
-    if producer_run is None or same_schedule:
+    if same_schedule:
         owns = engine is None
-        eng = VerifierEngine(run.plan_cfg) if owns else engine
+        eng = VerifierEngine(
+            run.plan_cfg, engine_profile=run.profile.get("engine"), live_connector=live_connector,
+        ) if owns else engine
         try:
             cons_report, prod_obligations = audit_single_worker(
                 run_dir,
@@ -2414,6 +2429,7 @@ def audit_live_run(
                 allow_unverified_bank_imports=allow_unverified_bank_imports,
                 allow_pending=allow_pending,
                 recompute_imports=recompute_imports,
+                live_connector=live_connector,
                 cids=cids,
                 policy=pol,
                 check_partial_import_boundaries=check_partial_import_boundaries,
@@ -2464,6 +2480,7 @@ def audit_live_run(
 
     cons_report, prod_obligations = _run_in_spawned_worker(
         run_dir=run_dir,
+        live_connector=live_connector,
         producer_dir=producer_dir,
         bank_dir=bank_dir,
         expected_receipt=expected_receipt,
@@ -2482,6 +2499,7 @@ def audit_live_run(
     )
     prod_report, _ = _run_in_spawned_worker(
         run_dir=producer_dir,
+        live_connector=live_connector,
         expected_receipt=producer_receipt,
         allow_local_receipt=allow_local_receipt,
         allow_unverified_bank_imports=allow_unverified_bank_imports,
@@ -2515,6 +2533,10 @@ def main() -> None:
     p.add_argument("--allow-unverified-bank-imports", action="store_true", help="Bank-control opt-in: skip unlinked bank IMPORT draws and return ControlPass (never Accept)")
     p.add_argument("--allow-pending", action="store_true", help="Return Pending instead of Reject when producer session is absent")
     p.add_argument("--recompute-imports", action="store_true", help="Recompute imported prefixes from raw tokens on GPU (0 .kv files read)")
+    p.add_argument(
+        "--live-connector", action="store_true",
+        help="Use the serving worker's KV connector configuration for compilation. Leave expandable_segments off.",
+    )
     p.add_argument("--cid", type=int, nargs="+", default=None, help="Specific challenge IDs to verify via Check 1")
     p.add_argument("--producer-cid", type=int, nargs="+", default=None, help="Specific producer challenge IDs")
     p.add_argument("--sample", type=int, default=2, help="Number of random challenges to verify via Check 1")
@@ -2558,6 +2580,7 @@ def main() -> None:
         allow_unverified_bank_imports=a.allow_unverified_bank_imports,
         allow_pending=a.allow_pending,
         recompute_imports=a.recompute_imports,
+        live_connector=a.live_connector,
         cids=a.cid,
         producer_cids=a.producer_cid,
         policy=pol,
