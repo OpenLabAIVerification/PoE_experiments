@@ -103,7 +103,7 @@ class OnlineV3:
         self.receipt: Optional[bytes] = None
 
         self.combined = s3.enabled(plan)
-        self.responder = ResponderV3(gates._ptr, image.chal, L=s3.LAYERS)
+        self.responder = ResponderV3(gates._ptr, image.chal, L=s3.LAYERS, armed=gates.armed)
         self.responder.self_test()
 
         self.entry = None

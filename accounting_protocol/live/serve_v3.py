@@ -233,7 +233,9 @@ def _run_main(
     gates = None
     if use_schedule:
         os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
-        gates = gates_v3.GateBank(s3.LAYERS, 1, cut.Cut(plan)).install()
+        gates = gates_v3.GateBank(
+            s3.LAYERS, 1, cut.Cut(plan), decode_guard=a.unit == "decode" and a.coverage,
+        ).install()
 
     print(
         f"[V3] Opening engine mode={a.mode} unit={a.unit} coverage={a.coverage} "

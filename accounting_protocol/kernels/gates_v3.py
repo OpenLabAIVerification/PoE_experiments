@@ -10,7 +10,7 @@ from . import gate_v3
 
 
 class GateBank:
-    def __init__(self, depth: int = 64, stride: int = 1, cut=None):
+    def __init__(self, depth: int = 64, stride: int = 1, cut=None, *, decode_guard: bool = False):
         if not (1 <= stride <= depth) or (cut is not None and stride != 1):
             raise ValueError("invalid layer depth or gate stride")
         self.depth, self.stride, self.cut = depth, stride, cut
@@ -19,13 +19,22 @@ class GateBank:
         self._layers = {f"model.layers.{k - 1}.self_attn.attn": k * 1000 + after for k in range(1, depth + 1)}
         self._seen: set[int] = set()
         self._original = None
-        self._gate = gate_v3.gate
+        # Allocate before capture and retain this address for the forward and responder graphs.
+        # In schedule-only mode there is no responder and the hint stays clear.
+        self.armed = torch.zeros(1, dtype=torch.int32, device="cuda") if decode_guard else None
+        self._gate = self._decode_gate if decode_guard else gate_v3.gate
         # Host-mapped UVA control words: [0]=pause_req, [1]=parked_gid+1 (or 0x80000000 for commit), [2]=commit_passed_step
         self._ctl = torch.zeros(4, dtype=torch.int32, pin_memory=True)
         self._ptr = self._ctl.data_ptr()
         self._words = self._ctl.numpy()
         self._events: list[torch.cuda.Event] = []
         self._next_event = 0
+
+    def _decode_gate(self, ptr: int, gid: int) -> None:
+        # Keep a direct host check at every QKV boundary even if the high-priority
+        # responder has not started yet. Eager and cooperative paths also keep it.
+        guarded = gid % 1000 != 804 and torch.cuda.is_current_stream_capturing()
+        gate_v3.gate(ptr, gid, armed_ptr=self.armed.data_ptr() if guarded else 0)
 
     def limit_submissions(self, window: int) -> None:
         self._events = [torch.cuda.Event(blocking=True) for _ in range(window)]
@@ -82,6 +91,8 @@ class GateBank:
             self.cut.uninstall()
 
     def request(self) -> None:
+        if self.armed is not None:
+            raise RuntimeError("guarded decode gates require the native responder")
         if self._words[0] or self._words[1]:
             raise RuntimeError("an earlier pause is still pending")
         self._words[0] = 1

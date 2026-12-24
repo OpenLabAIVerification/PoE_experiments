@@ -21,15 +21,15 @@ NATIVE_FLAGS = ("-O3", "-arch=sm_90", "-lineinfo", "-std=c++17", "--shared", "-X
 @cache
 def gate_lib() -> ct.CDLL:
     lib = l3._compile_cu(HERE / "gate_v3.cu", "gate_v3")
-    lib.launch_gate_v3.argtypes = [ct.c_void_p, ct.c_uint32, ct.c_void_p]
+    lib.launch_gate_v3.argtypes = [ct.c_void_p, ct.c_uint32, ct.c_void_p, ct.c_void_p]
     lib.launch_gate_v3.restype = ct.c_int
     lib.launch_commit_gate_v3.argtypes = [ct.c_void_p, ct.c_uint32, ct.c_void_p]
     lib.launch_commit_gate_v3.restype = ct.c_int
     return lib
 
 
-def gate(ctl_ptr: int, gid: int) -> None:
-    rc = gate_lib().launch_gate_v3(int(ctl_ptr), int(gid) & 0xFFFFFFFF, l3._stream())
+def gate(ctl_ptr: int, gid: int, *, armed_ptr: int = 0) -> None:
+    rc = gate_lib().launch_gate_v3(int(ctl_ptr), int(gid) & 0xFFFFFFFF, armed_ptr, l3._stream())
     if rc:
         raise RuntimeError(f"launch_gate_v3 failed ({rc})")
 
