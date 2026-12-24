@@ -232,8 +232,9 @@ class ScheduleV3:
             if logical != len(table):
                 raise ValueError("non-consecutive logical block binding")
             table.append(b)
-            self.prefix_ref.setdefault(q, c3.prefix_root_empty())
-            self.prefix_len.setdefault(q, 0)
+            if logical == 0:
+                self.prefix_ref[q] = c3.prefix_root_empty()
+                self.prefix_len[q] = 0
 
         fills = ev["obs"]["fill"]
         writes = ev["write"]
@@ -249,6 +250,9 @@ class ScheduleV3:
         write_prefix_refs = np.empty((nw, 32), dtype=np.uint8)
         write_prefix_lens = np.empty(nw, dtype=np.uint32)
         write_prev_gen_sids = np.zeros((nw, 32), dtype=np.uint8)
+        # Assign whole digests without constructing an array for each token.
+        prefix_bytes = memoryview(write_prefix_refs.ravel())
+        sid_bytes = memoryview(write_prev_gen_sids.ravel())
         write_prev_gen_steps = np.full(nw, c3.NO_PREV_GEN, dtype=np.uint32)
         write_prev_gen_ords = np.full(nw, c3.NO_PREV_GEN, dtype=np.uint32)
         last_row_ord_by_req: Dict[int, int] = {}
@@ -324,12 +328,13 @@ class ScheduleV3:
                 rows[i, 0] = q
                 rows[i, 1] = pos
                 rows[i, 3] = table[pos // s3.BS] * s3.BS + pos % s3.BS
+                row_req_ids[i] = sess.req_id
             else:
                 p_arr = np.arange(pos, pos + n, dtype=np.int32)
                 rows[i:i + n, 0] = q
                 rows[i:i + n, 1] = p_arr
                 rows[i:i + n, 3] = np.asarray(table, np.int32)[p_arr // s3.BS] * s3.BS + p_arr % s3.BS
-            row_req_ids[i:i + n] = np.uint64(sess.req_id)
+                row_req_ids[i:i + n] = np.uint64(sess.req_id)
 
             # Strict input-token & generated-token feedback enforcement (fail closed, Round 08)
             prompt_len = len(sess.prompt)
@@ -345,7 +350,7 @@ class ScheduleV3:
                             raise ValueError(
                                 f"cross-session handoff feedback mismatch req={q} pos={p_k}: expected {em[3:5]}, got {(p_k, tok_k)}"
                             )
-                        write_prev_gen_sids[w_ord + k] = np.frombuffer(em[0], dtype=np.uint8)
+                        sid_bytes[32 * (w_ord + k):32 * (w_ord + k + 1)] = em[0]
                         write_prev_gen_steps[w_ord + k] = em[1]
                         write_prev_gen_ords[w_ord + k] = em[2]
                 else:
@@ -356,15 +361,21 @@ class ScheduleV3:
                         raise ValueError(
                             f"generated-token feedback mismatch req={q} pos={p_k}: expected {em[3:5]}, got {(p_k, tok_k)}"
                         )
-                    write_prev_gen_sids[w_ord + k] = np.frombuffer(em[0], dtype=np.uint8)
+                    sid_bytes[32 * (w_ord + k):32 * (w_ord + k + 1)] = em[0]
                     write_prev_gen_steps[w_ord + k] = em[1]
                     write_prev_gen_ords[w_ord + k] = em[2]
 
             cur_pref = self.prefix_ref[q]
             cur_len = self.prefix_len[q]
-            pref_chunk, new_pref = c3.prefix_chain_fast(cur_pref, rows[i:i + n, 2])
-            write_prefix_refs[w_ord:w_ord + n] = pref_chunk
-            write_prefix_lens[w_ord:w_ord + n] = np.arange(cur_len + 1, cur_len + n + 1, dtype=np.uint32)
+            if n == 1:
+                # Avoid the batched C interface and its temporary arrays for one token.
+                new_pref = c3.prefix_extend(cur_pref, int(rows[i, 2]))
+                prefix_bytes[32 * w_ord:32 * (w_ord + 1)] = new_pref
+                write_prefix_lens[w_ord] = cur_len + 1
+            else:
+                pref_chunk, new_pref = c3.prefix_chain_fast(cur_pref, rows[i:i + n, 2])
+                write_prefix_refs[w_ord:w_ord + n] = pref_chunk
+                write_prefix_lens[w_ord:w_ord + n] = np.arange(cur_len + 1, cur_len + n + 1, dtype=np.uint32)
 
             last_row_ord_by_req[q] = w_ord + n - 1
             last_pos_by_req[q] = pos + n - 1

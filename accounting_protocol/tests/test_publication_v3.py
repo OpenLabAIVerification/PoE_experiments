@@ -18,11 +18,44 @@ from accounting_protocol.core import crypto_v3 as c3
 from accounting_protocol.core import filler_v3 as f3
 from accounting_protocol.kernels import schedule_v3 as s3
 from accounting_protocol.live.image_v3 import _storage_flat_u8
-from accounting_protocol.live.placement_v3 import StepV3
+from accounting_protocol.live.placement_v3 import ScheduleV3, StepV3
 from accounting_protocol.live.publication_v3 import PublicationV3
 from accounting_protocol.verifier import check2_v3 as ck2
 from accounting_protocol.verifier import layout_v3 as lay3
 from accounting_protocol.verifier import log_v3 as log3
+
+
+def test_single_token_placement() -> None:
+    """A generated handoff and a split prompt share a batch, then change row order."""
+    sid, producer = bytes(range(32)), bytes(reversed(range(32)))
+    uid = (1 << 64) - 1
+    sessions = [
+        SimpleNamespace(req_id=uid, prompt=np.array([5, 6, 7]), prior=2, source_is_generated=True, output=2),
+        SimpleNamespace(req_id=1, prompt=np.arange(s3.BS + 1), prior=0, source_is_generated=False, output=1),
+    ]
+    source = dict(prod_sid=producer, prod_steps=[1, 2], prod_slots=[31, 32], kv_digs=bytes(64),
+                  first_step=2, first_out_ord=3, first_tok=7)
+    sched = ScheduleV3(sid, "decode", bytes(32), blocks=4, producer_sources={0: source})
+    first = sched.make(dict(
+        step=1, release=[], bind=[[0, 0, 1], [1, 0, 2]], write=[[0, 2, 1], [1, 0, s3.BS]],
+        obs=dict(fill=[[0, 0, 2]], hit=[], preempted=[]),
+    ), sessions, np.r_[7, np.arange(s3.BS)])
+    assert first.write_prefix_refs[0].tobytes() == c3.prefix_hash([5, 6, 7])
+    assert first.write_prev_gen_sids[0].tobytes() == producer
+    assert first.write_prev_gen_steps[0] == 2 and first.write_prev_gen_ords[0] == 3
+    assert first.row_req_ids.tolist() == [uid] * 3 + [1] * s3.BS
+    sched.record_emissions(1, [c3.StepOutputRow(0, 0, uid, 3, 8, 0, 0, bytes(32))], {uid: 0})
+
+    second = sched.make(dict(
+        step=2, release=[], bind=[[1, 1, 3]], write=[[1, s3.BS, 1], [0, 3, 1]],
+        obs=dict(fill=[], hit=[], preempted=[]),
+    ), sessions, np.array([s3.BS, 8]))
+    assert second.write_prefix_refs.tobytes() == c3.prefix_hash(range(s3.BS + 1)) + c3.prefix_hash([5, 6, 7, 8])
+    assert second.write_prefix_lens.tolist() == [s3.BS + 1, 4]
+    assert second.write_prev_gen_sids.tobytes() == bytes(32) + sid
+    assert second.write_prev_gen_steps.tolist() == [c3.NO_PREV_GEN, 1]
+    assert second.write_prev_gen_ords.tolist() == [c3.NO_PREV_GEN, 0]
+    assert second.expected_due_local_qs == {0, 1}
 
 
 def test_transposed_weight_tail_storage_order() -> None:
@@ -191,5 +224,6 @@ def test_publication_v3_bit_exact() -> None:
 
 
 if __name__ == "__main__":
+    test_single_token_placement()
     test_transposed_weight_tail_storage_order()
     test_publication_v3_bit_exact()

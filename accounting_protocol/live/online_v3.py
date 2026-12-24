@@ -172,9 +172,9 @@ class OnlineV3:
             raise RuntimeError("expected synchronous single-step engine")
         self.pending = step
         self.step_plans[step.t] = lay3.StepPlan(
-            reset_slots=tuple(int(x) for x in step.rs),
-            incoming_slots=tuple(int(x) for x in step.rows[:step.ni, 3]),
-            written_slots=tuple(int(x) for x in step.rows[step.ni:, 3]),
+            reset_slots=tuple(step.rs.tolist()),
+            incoming_slots=tuple(step.rows[:step.ni, 3].tolist()),
+            written_slots=tuple(step.rows[step.ni:, 3].tolist()),
         )
 
         if self.dispatch is None:
