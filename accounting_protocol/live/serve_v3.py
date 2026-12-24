@@ -182,6 +182,10 @@ def parse_args():
     )
     p.add_argument("--save-tokens", action="store_true", help="Save private raw output tokens for diff debugging")
     p.add_argument("--no-persist-steps", action="store_true", help="Skip saving steps/{t}.npz (benchmarking only)")
+    p.add_argument(
+        "--no-step-memory-poll", action="store_true",
+        help="Skip the diagnostic free-memory query after each live commitment. Reports min_free_mib as null.",
+    )
     return p.parse_args()
 
 
@@ -362,6 +366,7 @@ def _run_main(
                 check=a.check,
                 producer_dir=a.producer,
                 persist_steps=(not a.no_persist_steps),
+                poll_step_memory=not a.no_step_memory_poll,
             )
             print(
                 f"[V3] Setup done in {row['setup_seconds']:.2f}s "

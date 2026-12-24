@@ -59,6 +59,7 @@ class OnlineV3:
         check: bool = False,
         producer_dir: Optional[Path] = None,
         persist_steps: bool = True,
+        poll_step_memory: bool = True,
     ):
         self.runner = e.runner_of(llm)
         self.image = image
@@ -70,6 +71,7 @@ class OnlineV3:
         self.check = bool(check)
         self.producer_dir = Path(producer_dir) if producer_dir is not None else None
         self.persist_steps = bool(persist_steps)
+        self.poll_step_memory = poll_step_memory
 
         self.uid_to_local_q: Dict[int, int] = {}
         for q, s in enumerate(sessions):
@@ -276,9 +278,12 @@ class OnlineV3:
             self.image.publication.meta_reset_ns(),
             self.reset_host_ns,
         ))
-        free = torch.cuda.mem_get_info()[0]
-        if self.low is None or free < self.low[0]:
-            self.low = (free, step.t, torch.cuda.memory_reserved(), torch.cuda.memory_allocated())
+        # Diagnostic only. Driver queries can stall when a peer process exits.
+        # The image budget is checked separately during setup.
+        if self.poll_step_memory:
+            free = torch.cuda.mem_get_info()[0]
+            if self.low is None or free < self.low[0]:
+                self.low = (free, step.t, torch.cuda.memory_reserved(), torch.cuda.memory_allocated())
         end = time.perf_counter_ns()
         self.times.append((self.before_ns, end - self._after_start_ns))
         self.intervals.append((end, self.schedule.active, self.schedule.inactive, declared_activation_bytes(step.nw, self.sampled), step.nw))
@@ -443,6 +448,7 @@ class OnlineV3:
             active_kv_gib=avg(act) * kv_slot_bytes / (1 << 30),
             inactive_kv_gib=avg(stale) * kv_slot_bytes / (1 << 30),
             declared_activation_mib=avg(decl) / (1 << 20),
+            poll_step_memory=self.poll_step_memory,
             min_free_mib=(self.low[0] / (1 << 20)) if self.low else None,
             witness_log_bytes=self.log_path.stat().st_size,
             memory=self.image.memory,
