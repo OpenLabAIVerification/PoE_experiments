@@ -11,6 +11,7 @@ from . import schedule_v3 as s3
 
 KINDS = {"requests": "size", "equal": "groups", "tokens": "groups"}
 AFTER = 800
+FA3_DECODE_BLOCK_N = 96
 
 
 def static_bounds(n: int, k: int):
@@ -44,7 +45,7 @@ def balanced_bounds(ctx, groups: int):
     return bounds + [len(ctx)] * (groups + 1 - len(bounds))
 
 
-def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_splits: int = 32):
+def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = FA3_DECODE_BLOCK_N, max_splits: int = 32):
     nb = [-(-int(c) // block_n) for c in ctx if c > 0]
     if not nb:
         return []
@@ -52,7 +53,7 @@ def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_split
     return [max(min(-(-n // bps), max_splits), 1) for n in nb]
 
 
-def split_cap(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_splits: int = 32) -> int:
+def split_cap(ctx, num_sm: int, heads_kv: int = 8, block_n: int = FA3_DECODE_BLOCK_N, max_splits: int = 32) -> int:
     s = fa3_splits(ctx, num_sm, heads_kv, block_n, max_splits)
     c = max_splits
     while c > 2 and heads_kv * sum(min(x, c) for x in s) > num_sm:
@@ -104,6 +105,21 @@ def bounds(plan, contexts):
         return static_bounds(B, -(-B // plan["groups"]))
     n = B - int(np.count_nonzero(np.asarray(contexts)[::-1].cumsum() == 0))
     return balanced_bounds(list(contexts)[:n], min(plan["groups"], B)) if B else [0, 0]
+
+
+def _schedule(builder, md, cu, seq, splits):
+    return builder._get_scheduler_metadata(
+        aot_schedule=md.scheduler_metadata is not None, batch_size=len(seq), cu_query_lens=cu,
+        max_query_len=1, seqlens=seq, max_seq_len=md.max_seq_len, causal=md.causal,
+        max_num_splits=splits,
+    )
+
+
+def _group_metadata(md, cu, seq, schedule):
+    group = copy.copy(md)
+    group.query_start_loc, group.seq_lens, group.scheduler_metadata = cu, seq, schedule
+    group._decode_groups = None
+    return group
 
 
 class Cut:
@@ -233,14 +249,14 @@ class Cut:
         import torch
         buf = getattr(builder, "_v3_decode_cut_buffers", None)
         if buf is None:
-            self._num_sm = torch.cuda.get_device_properties(builder.device).multi_processor_count
+            props = torch.cuda.get_device_properties(builder.device)
             cfg = builder.vllm_config
             bmax = max(cfg.scheduler_config.max_num_seqs, builder.max_cudagraph_size or 0)
             g = max_groups(self.plan, bmax)
             md = 1 + -(-bmax // 4) * 4 * 4
             dev = builder.device
             buf = dict(
-                bmax=bmax, groups=g,
+                bmax=bmax, groups=g, arch=(props.major, props.minor), num_sm=props.multi_processor_count,
                 host=torch.zeros((g, 2 * bmax + 1), dtype=torch.int32, pin_memory=True),
                 dev=torch.zeros((g, 2 * bmax + 1), dtype=torch.int32, device=dev),
                 md=torch.zeros((g, md), dtype=torch.int32, device=dev), copied=None,
@@ -254,6 +270,9 @@ class Cut:
         B = cm.num_reqs
         if B > buf["bmax"]:
             raise RuntimeError("decode batch beyond the cut's buffers")
+        if self._can_reuse(builder, md, buf, B):
+            return self._fixed_groups(builder, md, cm, buf, B)
+        buf.pop("fixed", None)  # the general path rewrites the host buffers
         qsl = cm.query_start_loc_cpu[:B + 1].numpy()
         ctx = cm.seq_lens_cpu_upper_bound[:B].numpy()
         b = bounds(self.plan, ctx.tolist())
@@ -274,19 +293,81 @@ class Cut:
             cu, seq = buf["dev"][g, :B + 1], buf["dev"][g, B + 1:2 * B + 1]
             splits = md.max_num_splits
             if self.plan["split_cap"] == "one wave" and splits > 1:
-                splits = split_cap(host[g, B + 1:2 * B + 1], self._num_sm, max_splits=splits)
-            sm = builder._get_scheduler_metadata(
-                aot_schedule=md.scheduler_metadata is not None, batch_size=B, cu_query_lens=cu,
-                max_query_len=1, seqlens=seq, max_seq_len=md.max_seq_len, causal=md.causal,
-                max_num_splits=splits,
-            )
+                splits = split_cap(host[g, B + 1:2 * B + 1], buf["num_sm"], max_splits=splits)
+            sm = _schedule(builder, md, cu, seq, splits)
             if sm is not None:
                 n = sm.shape[0]
                 buf["md"][g, :n] = sm
                 buf["md"][g, n:] = 0
                 sm = buf["md"][g, :n]
-            m = copy.copy(md)
-            m.query_start_loc, m.seq_lens, m.scheduler_metadata = cu, seq, sm
-            m._decode_groups = None
-            out.append(m)
+            out.append(_group_metadata(md, cu, seq, sm))
+        return out
+
+    def _can_reuse(self, builder, md, buf, B):
+        # Restrict the optimization to the pinned SM90 FA3 decode geometry.
+        return (
+            self.plan == s3.COVERAGE["decode"] and 0 < B <= 64 and buf["arch"] == (9, 0)
+            and md.scheduler_metadata is not None and md.max_num_splits > 1
+            and md.causal is True and builder.aot_sliding_window == (-1, -1)
+            and builder.block_size == 16 and builder.cache_config.cache_dtype == "fp8"
+            and builder.headdim == 128 and builder.num_heads_q == 64 and builder.num_heads_kv == 8
+            and builder.dcp_world_size == 1
+        )
+
+    def _fixed_groups(self, builder, md, cm, buf, B):
+        """Refresh exact key lengths every step. Reuse just the FA3 schedule.
+
+        For this pinned decode path, FA3's prepare_varlen_num_blocks uses
+        seqused_k only via ceil(length / kBlockN), as does split_cap.
+        The query offsets must also match. Each new schedule comes from FA3.
+        Its semaphore is mutable, so keep a pristine copy off the replay path.
+        """
+        import torch
+        ctx = cm.seq_lens_cpu_upper_bound[:B].tolist()
+        qsl = cm.query_start_loc_cpu[:B + 1].tolist()
+        if buf["copied"] is None:
+            buf["copied"] = torch.cuda.Event()
+        else:
+            buf["copied"].synchronize()
+
+        key = (B, self.plan["size"], md.max_num_splits, qsl)
+        if buf.get("fixed") != key:
+            if "clean" not in buf:
+                buf["clean"] = torch.empty_like(buf["md"])
+            host = buf["host"].numpy()
+            b = static_bounds(B, self.plan["size"])
+            rows = []
+            for g, (lo, hi) in enumerate(zip(b, b[1:])):
+                host[g, :B + 1] = np.clip(qsl, qsl[lo], qsl[hi])
+                host[g, B + 1:2 * B + 1] = 0
+                rows.append((
+                    lo, hi, host[g, B + 1 + lo:B + 1 + hi],
+                    buf["dev"][g, :B + 1], buf["dev"][g, B + 1:2 * B + 1],
+                ))
+            buf["rows"] = rows
+            buf["cached"] = [(None, None)] * len(rows)
+            buf["fixed"] = key
+
+        rows = buf["rows"]
+        G = len(rows)
+        for lo, hi, target, _, _ in rows:
+            target[:] = ctx[lo:hi]
+        buf["dev"][:G].copy_(buf["host"][:G], non_blocking=True)
+        buf["copied"].record()
+
+        out = []
+        for g, (lo, hi, _, cu, seq) in enumerate(rows):
+            lengths = ctx[lo:hi]
+            tiles = tuple(-(-length // FA3_DECODE_BLOCK_N) for length in lengths)
+            prev, view = buf["cached"][g]
+            if prev != tiles:
+                splits = split_cap(lengths, buf["num_sm"], max_splits=md.max_num_splits)
+                sm = _schedule(builder, md, cu, seq, splits)
+                n = sm.shape[0]
+                buf["clean"][g, :n].copy_(sm)
+                buf["clean"][g, n:].zero_()
+                view = buf["md"][g, :n]
+                buf["cached"][g] = (tiles, view)
+            out.append(_group_metadata(md, cu, seq, view))
+        buf["md"][:G].copy_(buf["clean"][:G])
         return out
