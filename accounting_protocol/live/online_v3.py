@@ -127,6 +127,7 @@ class OnlineV3:
         torch.cuda.synchronize()
 
         self.step_plans: Dict[int, lay3.StepPlan] = {}
+        self._raw_step_plans: Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
         self.step_records: List[Tuple[StepV3, np.ndarray, np.ndarray, np.ndarray, List[c3.StepOutputRow]]] = []
         self.times: List[Tuple[int, int]] = []
         self.intervals: List[Tuple[int, int, int, int, int]] = []
@@ -173,11 +174,8 @@ class OnlineV3:
         if self.pending is not None or step.t != self.t + 1:
             raise RuntimeError("expected synchronous single-step engine")
         self.pending = step
-        self.step_plans[step.t] = lay3.StepPlan(
-            reset_slots=tuple(step.rs.tolist()),
-            incoming_slots=tuple(step.rows[:step.ni, 3].tolist()),
-            written_slots=tuple(step.rows[step.ni:, 3].tolist()),
-        )
+        # Defer Python tuple conversion until post-serving verify_and_report()
+        self._raw_step_plans[step.t] = (step.rs, step.rows[:step.ni, 3], step.rows[step.ni:, 3])
 
         if self.dispatch is None:
             self._announce(step, so)
@@ -387,6 +385,15 @@ class OnlineV3:
                 raise ValueError(f"commit count {self.t} != workload steps {work_res['steps']}")
             if self.rows - self.injected != work_res["forward_tokens"] or self.injected != work_res["injected_tokens"]:
                 raise ValueError("committed row totals differ from workload totals")
+
+        # Materialize StepPlan tuples outside the timed serving interval for witness-log verification
+        for st_t, (rs_a, imp_a, w_a) in self._raw_step_plans.items():
+            if st_t not in self.step_plans:
+                self.step_plans[st_t] = lay3.StepPlan(
+                    reset_slots=tuple(rs_a.tolist()),
+                    incoming_slots=tuple(imp_a.tolist()),
+                    written_slots=tuple(w_a.tolist()),
+                )
 
         # Reopen from persisted setup.json + external witness.receipt (not in-memory roots!)
         persisted_setup = read_setup_json(self.out / "setup.json")

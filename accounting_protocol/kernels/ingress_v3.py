@@ -24,8 +24,12 @@ def library():
     return lib
 
 
+_ARANGE_BS = np.arange(s3.BS, dtype=np.int64)
+
+
 def validate(parts, lengths, capacity: int):
     starts = []
+    bs = s3.BS
     for source, slots in parts:
         if (
             source not in lengths
@@ -33,17 +37,26 @@ def validate(parts, lengths, capacity: int):
             or slots.dtype != np.int64
             or not len(slots)
             or len(slots) != lengths[source]
-            or len(slots) % s3.BS
-            or slots.min() < s3.BS
-            or slots.max() >= capacity
-            or not (slots.reshape(-1, s3.BS) % s3.BS == np.arange(s3.BS)).all()
-            or not (slots.reshape(-1, s3.BS) == slots[::s3.BS, None] + np.arange(s3.BS)).all()
+            or len(slots) % bs
         ):
             raise ValueError("invalid imported block or source")
-        starts.append(slots[::s3.BS])
-    if not starts or len(np.unique(np.concatenate(starts))) != sum(map(len, starts)):
+        blk = slots.reshape(-1, bs)
+        s0 = blk[:, 0]
+        # s0 % bs == 0 and blk == s0[:, None] + [0..bs-1] implies slots % bs == [0..bs-1] and min/max bounds
+        if (
+            int(s0.min()) < bs
+            or int(s0.max()) + (bs - 1) >= capacity
+            or (s0 % bs).any()
+            or not np.array_equal(blk, s0[:, None] + _ARANGE_BS)
+        ):
+            raise ValueError("invalid imported block or source")
+        starts.append(s0)
+    if not starts:
         raise ValueError("empty or overlapping imported blocks")
-    return np.concatenate([slots for _, slots in parts])
+    all_starts = starts[0] if len(starts) == 1 else np.concatenate(starts)
+    if len(np.unique(all_starts)) != len(all_starts):
+        raise ValueError("empty or overlapping imported blocks")
+    return parts[0][1] if (len(parts) == 1 and parts[0][1].flags.c_contiguous) else np.concatenate([slots for _, slots in parts])
 
 
 def groups(lengths, width: int):
