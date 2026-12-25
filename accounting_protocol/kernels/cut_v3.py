@@ -115,11 +115,27 @@ def _schedule(builder, md, cu, seq, splits):
     )
 
 
-def _group_metadata(md, cu, seq, schedule):
+def _group_metadata(md, cu, seq, schedule, *, block_table=None, num_actual_tokens=None, decode_slice=None):
     group = copy.copy(md)
     group.query_start_loc, group.seq_lens, group.scheduler_metadata = cu, seq, schedule
+    if block_table is not None:
+        group.block_table = block_table
+    if num_actual_tokens is not None:
+        group.num_actual_tokens = num_actual_tokens
+    group._decode_slice = decode_slice
     group._decode_groups = None
     return group
+
+
+def _clamped_decode_qsl(qsl, B: int) -> bool:
+    if len(qsl) != B + 1 or qsl[0] != 0:
+        return False
+    active = qsl[B]
+    if not 0 <= active <= B:
+        return False
+    return all(qsl[i] == i for i in range(1, active + 1)) and all(
+        qsl[i] == active for i in range(active + 1, B + 1)
+    )
 
 
 class Cut:
@@ -175,7 +191,14 @@ class Cut:
             for p, m in enumerate(groups):
                 if p and cut._gate is not None:
                     cut._gate(cut._ptr, gid + p)
-                forward(impl, layer, query, key, value, kv_cache, m, output, *args, **kwargs)
+                sl = getattr(m, "_decode_slice", None)
+                if sl is None:
+                    forward(impl, layer, query, key, value, kv_cache, m, output, *args, **kwargs)
+                else:
+                    lo, hi = sl
+                    if query.size(0) < hi or output.size(0) < hi:
+                        raise RuntimeError("decode group slice exceeds query/output tensor rows")
+                    forward(impl, layer, query[lo:hi], key, value, kv_cache, m, output[lo:hi], *args, **kwargs)
             cut.calls += 1
             return output
 
@@ -271,8 +294,9 @@ class Cut:
         if B > buf["bmax"]:
             raise RuntimeError("decode batch beyond the cut's buffers")
         if self._can_reuse(builder, md, buf, B):
-            return self._fixed_groups(builder, md, cm, buf, B)
-        buf.pop("fixed", None)  # the general path rewrites the host buffers
+            qsl = cm.query_start_loc_cpu[:B + 1].tolist()
+            if _clamped_decode_qsl(qsl, B):
+                return self._fixed_groups(builder, md, cm, buf, B, qsl)
         qsl = cm.query_start_loc_cpu[:B + 1].numpy()
         ctx = cm.seq_lens_cpu_upper_bound[:B].numpy()
         b = bounds(self.plan, ctx.tolist())
@@ -305,6 +329,8 @@ class Cut:
 
     def _can_reuse(self, builder, md, buf, B):
         # Restrict the optimization to the pinned SM90 FA3 decode geometry.
+        bt = getattr(md, "block_table", None)
+        num_tok = getattr(md, "num_actual_tokens", B)
         return (
             self.plan == s3.COVERAGE["decode"] and 0 < B <= 64 and buf["arch"] == (9, 0)
             and md.scheduler_metadata is not None and md.max_num_splits > 1
@@ -312,62 +338,75 @@ class Cut:
             and builder.block_size == 16 and builder.cache_config.cache_dtype == "fp8"
             and builder.headdim == 128 and builder.num_heads_q == 64 and builder.num_heads_kv == 8
             and builder.dcp_world_size == 1
+            and getattr(md, "mm_prefix_query_range_tensor", None) is None
+            and getattr(md, "rswa_prefix_lens", None) is None
+            and bt is not None and bt.ndim == 2 and bt.size(0) >= B and bt.stride(-1) == 1
+            and num_tok is not None and num_tok >= B
         )
 
-    def _fixed_groups(self, builder, md, cm, buf, B):
-        """Refresh exact key lengths every step. Reuse just the FA3 schedule.
+    def _fixed_groups(self, builder, md, cm, buf, B, qsl):
+        """Slice each fixed decode group to <=size rows and reuse unchanged FA3 schedules.
 
-        For this pinned decode path, FA3's prepare_varlen_num_blocks uses
-        seqused_k only via ceil(length / kBlockN), as does split_cap.
-        The query offsets must also match. Each new schedule comes from FA3.
-        Its semaphore is mutable, so keep a pristine copy off the replay path.
+        For this pinned decode path, pure-decode query offsets are clamped
+        0..active..active, so each group [lo, hi) owns contiguous query[lo:hi],
+        output[lo:hi], and block_table[lo:hi] with batch size k = hi - lo <= size.
+        FA3's prepare_varlen_num_blocks uses seqused_k only via ceil(length / kBlockN),
+        as does split_cap. Each new schedule comes from FA3; its semaphore is mutable,
+        so keep a pristine copy off the replay path.
         """
         import torch
+        size = self.plan["size"]
         ctx = cm.seq_lens_cpu_upper_bound[:B].tolist()
-        qsl = cm.query_start_loc_cpu[:B + 1].tolist()
-        if buf["copied"] is None:
-            buf["copied"] = torch.cuda.Event()
+        if "s_dev" not in buf:
+            gmax = buf["groups"]
+            smd = 1 + -(-size // 4) * 4 * 4
+            dev = buf["dev"].device
+            buf["s_host"] = torch.zeros((gmax, 2 * size + 1), dtype=torch.int32, pin_memory=True)
+            buf["s_dev"] = torch.zeros((gmax, 2 * size + 1), dtype=torch.int32, device=dev)
+            buf["s_md"] = torch.zeros((gmax, smd), dtype=torch.int32, device=dev)
+            buf["s_clean"] = torch.zeros((gmax, smd), dtype=torch.int32, device=dev)
+            buf["s_cached"] = [(None, None)] * gmax
+            buf["s_copied"] = torch.cuda.Event()
         else:
-            buf["copied"].synchronize()
+            buf["s_copied"].synchronize()
 
-        key = (B, self.plan["size"], md.max_num_splits, qsl)
-        if buf.get("fixed") != key:
-            if "clean" not in buf:
-                buf["clean"] = torch.empty_like(buf["md"])
-            host = buf["host"].numpy()
-            b = static_bounds(B, self.plan["size"])
-            rows = []
-            for g, (lo, hi) in enumerate(zip(b, b[1:])):
-                host[g, :B + 1] = np.clip(qsl, qsl[lo], qsl[hi])
-                host[g, B + 1:2 * B + 1] = 0
-                rows.append((
-                    lo, hi, host[g, B + 1 + lo:B + 1 + hi],
-                    buf["dev"][g, :B + 1], buf["dev"][g, B + 1:2 * B + 1],
-                ))
-            buf["rows"] = rows
-            buf["cached"] = [(None, None)] * len(rows)
-            buf["fixed"] = key
+        b = static_bounds(B, size)
+        G = len(b) - 1
+        host = buf["s_host"].numpy()
+        cached = buf["s_cached"]
+        specs = []
+        for g, (lo, hi) in enumerate(zip(b, b[1:])):
+            k = hi - lo
+            base_q = qsl[lo]
+            cu_local = tuple(q - base_q for q in qsl[lo:hi + 1])
+            lengths = ctx[lo:hi]
+            host[g, :k + 1] = cu_local
+            host[g, size + 1:size + 1 + k] = lengths
+            specs.append((g, lo, hi, k, cu_local, lengths))
 
-        rows = buf["rows"]
-        G = len(rows)
-        for lo, hi, target, _, _ in rows:
-            target[:] = ctx[lo:hi]
-        buf["dev"][:G].copy_(buf["host"][:G], non_blocking=True)
-        buf["copied"].record()
+        buf["s_dev"][:G].copy_(buf["s_host"][:G], non_blocking=True)
+        buf["s_copied"].record()
 
         out = []
-        for g, (lo, hi, _, cu, seq) in enumerate(rows):
-            lengths = ctx[lo:hi]
+        for g, lo, hi, k, cu_local, lengths in specs:
+            cu = buf["s_dev"][g, :k + 1]
+            seq = buf["s_dev"][g, size + 1:size + 1 + k]
             tiles = tuple(-(-length // FA3_DECODE_BLOCK_N) for length in lengths)
-            prev, view = buf["cached"][g]
-            if prev != tiles:
+            gkey = (k, md.max_num_splits, cu_local, tiles)
+            prev, view = cached[g]
+            if prev != gkey:
                 splits = split_cap(lengths, buf["num_sm"], max_splits=md.max_num_splits)
                 sm = _schedule(builder, md, cu, seq, splits)
                 n = sm.shape[0]
-                buf["clean"][g, :n].copy_(sm)
-                buf["clean"][g, n:].zero_()
-                view = buf["md"][g, :n]
-                buf["cached"][g] = (tiles, view)
-            out.append(_group_metadata(md, cu, seq, view))
-        buf["md"][:G].copy_(buf["clean"][:G])
+                buf["s_clean"][g, :n].copy_(sm)
+                buf["s_clean"][g, n:].zero_()
+                view = buf["s_md"][g, :n]
+                cached[g] = (gkey, view)
+            out.append(_group_metadata(
+                md, cu, seq, view,
+                block_table=md.block_table[lo:hi],
+                num_actual_tokens=k,
+                decode_slice=(lo, hi),
+            ))
+        buf["s_md"][:G].copy_(buf["s_clean"][:G])
         return out
