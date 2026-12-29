@@ -27,7 +27,8 @@ and "Differences from the measured code".
    without saying what and under which assumption. Numbers carry units, conditions and spread. Toys, simulations and
    emulations say so in the title.
 8. **Scope.** Run the measurement that answers the question asked; propose extensions in one line. Open questions stay
-   listed in `README.md` until measured.
+   listed in `README.md` until measured. Never add, weaken, or change protocol or project requirements without asking
+   the project owner first.
 9. **Licence.** Code Apache-2.0 (`LICENSE`); specifications, documentation, data, results and logs CC BY 4.0
    (`LICENSE-CC-BY-4.0.md`); third-party files keep theirs (`THIRD_PARTY.md`).
 
@@ -64,7 +65,7 @@ include `python -m accounting_protocol.tests.test_core_and_audit`, which require
 | `transforms/` | the transforms of the weights: what they cost an honest prover in quality (residual rotation, neuron side) and kernel overhead, what a cheater who rebuilds the declared weights must store and compute (`cheater_overhead/`), whether a bypass shows (`detectability/`) |
 | `commitment/` | the commitment and its checks: the declared table, committed formats, inspection of committed weights (`inspection/`) |
 | `challenges/` | timed memory challenges: read physics, the red-team exercise, tile and lane-chain challenges, the comparison with other designs, the challenge during serving, network round trips (`network_rtt/`) |
-| `accounting_protocol/` | Serving Accounting Protocol v3: specification, wire format, online interruptible Qwen3-32B FP8 serving with timed challenges, and offline paused-image & selective-replay verification on H100 NVL |
+| `accounting_protocol/` | Serving Accounting Protocol v3: specification, wire format, online interruptible Qwen3-32B FP8 serving with timed challenges, and offline paused-image & selective-replay verification on H100 NVL (read [accounting_protocol/LESSONS_AND_STATUS.md](accounting_protocol/LESSONS_AND_STATUS.md) first for standing decisions, verified numbers, and archive pointers) |
 | `incompressible_encodings/` | encodings of weights and KV that a cheater can't keep compressed: the cost model, the H100 NVL constants it needs, the KV referees' reports, an S2-64 decoder and its vLLM integration, the 7 Dec record |
 | `threat_model/` | the analysis across the studies: attack surfaces on the weights and their sizes, and the rebuild theory (`rebuild_theory/`); arithmetic only |
 | `common/` | modules used by more than one study; `corpus/` the prompt text |
