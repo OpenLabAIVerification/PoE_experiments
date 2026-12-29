@@ -17,23 +17,31 @@ static constexpr u32 BF_FLAGS = (1u << 0) | (1u << 1) | (1u << 3) | (1u << 4); /
 static constexpr u32 BF_L = 9u;
 static constexpr u32 BF_T = 1u << BF_L; // 512 cells * 64 B = 32 KiB per block
 
-struct Seed { u32 k[8]; };
+struct Seed { u32 k[8]; u32 one; };
 using Cell = u32[16];
 
 __device__ __forceinline__ u32 bf_rotr32(u32 x, u32 n) { return (x >> n) | (x << (32u - n)); }
 
-__device__ __forceinline__ void bf_g(u32* s, int a, int b, int c, int d, u32 x, u32 y) {
-  s[a] = s[a] + s[b] + x; s[d] = bf_rotr32(s[d] ^ s[a], 16);
-  s[c] = s[c] + s[d];     s[b] = bf_rotr32(s[b] ^ s[c], 12);
-  s[a] = s[a] + s[b] + y; s[d] = bf_rotr32(s[d] ^ s[a], 8);
-  s[c] = s[c] + s[d];     s[b] = bf_rotr32(s[b] ^ s[c], 7);
+// Hopper dual-pipe offload: route s[a] additions through the disjoint IMAD pipe (mad.lo.u32 with uniform 1u)
+// while keeping s[c] additions and XOR/SHF on the INT32 ALU pipe. Bit-identical to s[a] + s[b] + x.
+__device__ __forceinline__ u32 bf_fma_add2(u32 a, u32 b, u32 one) {
+  u32 r;
+  asm("mad.lo.u32 %0, %1, %2, %3;" : "=r"(r) : "r"(a), "r"(one), "r"(b));
+  return r;
 }
 
-__device__ __forceinline__ void bf_round(u32* s, const u32* m) {
-  bf_g(s, 0, 4,  8, 12, m[0],  m[1]);  bf_g(s, 1, 5,  9, 13, m[2],  m[3]);
-  bf_g(s, 2, 6, 10, 14, m[4],  m[5]);  bf_g(s, 3, 7, 11, 15, m[6],  m[7]);
-  bf_g(s, 0, 5, 10, 15, m[8],  m[9]);  bf_g(s, 1, 6, 11, 12, m[10], m[11]);
-  bf_g(s, 2, 7,  8, 13, m[12], m[13]); bf_g(s, 3, 4,  9, 14, m[14], m[15]);
+__device__ __forceinline__ void bf_g(u32* s, int a, int b, int c, int d, u32 x, u32 y, u32 one) {
+  s[a] = bf_fma_add2(bf_fma_add2(s[a], s[b], one), x, one); s[d] = bf_rotr32(s[d] ^ s[a], 16);
+  s[c] = s[c] + s[d];                                       s[b] = bf_rotr32(s[b] ^ s[c], 12);
+  s[a] = bf_fma_add2(bf_fma_add2(s[a], s[b], one), y, one); s[d] = bf_rotr32(s[d] ^ s[a], 8);
+  s[c] = s[c] + s[d];                                       s[b] = bf_rotr32(s[b] ^ s[c], 7);
+}
+
+__device__ __forceinline__ void bf_round(u32* s, const u32* m, u32 one) {
+  bf_g(s, 0, 4,  8, 12, m[0],  m[1],  one); bf_g(s, 1, 5,  9, 13, m[2],  m[3],  one);
+  bf_g(s, 2, 6, 10, 14, m[4],  m[5],  one); bf_g(s, 3, 7, 11, 15, m[6],  m[7],  one);
+  bf_g(s, 0, 5, 10, 15, m[8],  m[9],  one); bf_g(s, 1, 6, 11, 12, m[10], m[11], one);
+  bf_g(s, 2, 7,  8, 13, m[12], m[13], one); bf_g(s, 3, 4,  9, 14, m[14], m[15], one);
 }
 
 __device__ __forceinline__ void bf_permute(u32* m) {
@@ -46,22 +54,22 @@ __device__ __forceinline__ void bf_permute(u32* m) {
   for (int i = 0; i < 16; i++) m[i] = t[i];
 }
 
-__device__ __forceinline__ void bf_compress16(const u32 block[16], const u32 key[8], u64 counter, u32 block_len, u32 out[16]) {
+__device__ __forceinline__ void bf_compress16(const u32 block[16], const Seed& key, u64 counter, u32 block_len, u32 out[16]) {
   u32 s[16];
   #pragma unroll
-  for (int i = 0; i < 8; i++) s[i] = key[i];
+  for (int i = 0; i < 8; i++) s[i] = key.k[i];
   s[8]  = BF_IV[0]; s[9]  = BF_IV[1]; s[10] = BF_IV[2]; s[11] = BF_IV[3];
   s[12] = (u32)counter; s[13] = (u32)(counter >> 32); s[14] = block_len; s[15] = BF_FLAGS;
   u32 m[16];
   #pragma unroll
   for (int i = 0; i < 16; i++) m[i] = block[i];
-  bf_round(s, m);
+  bf_round(s, m, key.one);
   #pragma unroll
-  for (int r = 1; r < 7; r++) { bf_permute(m); bf_round(s, m); }
+  for (int r = 1; r < 7; r++) { bf_permute(m); bf_round(s, m, key.one); }
   #pragma unroll
   for (int i = 0; i < 8; i++) {
     out[i]     = s[i] ^ s[i + 8];
-    out[i + 8] = s[i + 8] ^ key[i];
+    out[i + 8] = s[i + 8] ^ key.k[i];
   }
 }
 
@@ -93,11 +101,11 @@ __device__ __forceinline__ void bf_exchange(Cell& x, u32 d, u32 (*buf)[BF_T]) {
 __device__ __forceinline__ void bf_compute_block(Cell& x, const Seed& key, u32 cell0, u32 (*buf)[BF_T]) {
   const u32 id = cell0 + threadIdx.x;
   u32 m[16] = {id, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};
-  bf_compress16(m, key.k, 0ull, 4u, x);
+  bf_compress16(m, key, 0ull, 4u, x);
   #pragma unroll 1
   for (u32 s = 0u; s < BF_L; s++) {
     bf_exchange(x, 1u << s, buf);
-    bf_compress16(x, key.k, ((u64)(s + 1u) << 32) | (u64)id, 64u, x);
+    bf_compress16(x, key, ((u64)(s + 1u) << 32) | (u64)id, 64u, x);
   }
 }
 
@@ -107,7 +115,7 @@ __device__ __forceinline__ void bf_put(uint4* p, const Cell& x) {
     p[j] = make_uint4(x[4 * j], x[4 * j + 1], x[4 * j + 2], x[4 * j + 3]);
 }
 
-__global__ void __launch_bounds__(BF_T) bf512_linear_kernel(uint4* __restrict__ out, u32 first_block, Seed key) {
+__global__ void __launch_bounds__(BF_T, 3) bf512_linear_kernel(uint4* __restrict__ out, u32 first_block, Seed key) {
   __shared__ u32 buf[8][BF_T];
   Cell x;
   const u32 b = first_block + blockIdx.x;
@@ -115,7 +123,7 @@ __global__ void __launch_bounds__(BF_T) bf512_linear_kernel(uint4* __restrict__ 
   bf_put(out + ((u64)b * BF_T + threadIdx.x) * 4ull, x);
 }
 
-__global__ void __launch_bounds__(BF_T) bf512_kv_slots_kernel(
+__global__ void __launch_bounds__(BF_T, 3) bf512_kv_slots_kernel(
     uint4* __restrict__ out,
     const u32* __restrict__ slot_ids,
     u32 nslots,
@@ -144,6 +152,7 @@ int launch_bf512_linear(uint4* out, u32 first_block, u32 nblocks, const u32* key
   if (nblocks == 0u) return 0;
   Seed key;
   for (int i = 0; i < 8; i++) key.k[i] = key_words[i];
+  key.one = 1u;
   bf512_linear_kernel<<<nblocks, BF_T, 0, stream>>>(out, first_block, key);
   return (int)cudaGetLastError();
 }
@@ -160,6 +169,7 @@ int launch_bf512_kv_slots(
   const u32 blocks_per_slot = total_cells / BF_T;
   Seed key;
   for (int i = 0; i < 8; i++) key.k[i] = key_words[i];
+  key.one = 1u;
   bf512_kv_slots_kernel<<<n_selected * blocks_per_slot, BF_T, 0, stream>>>(
       out, slot_ids, nslots, cells_per_layer, blocks_per_slot, key);
   return (int)cudaGetLastError();
