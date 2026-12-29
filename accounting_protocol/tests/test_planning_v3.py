@@ -1,12 +1,10 @@
-"""CPU-only correctness, fail-closed, and trace bit-exactness tests for ScheduleV3 & ingress_v3.validate."""
+"""CPU-only correctness, fail-closed, and optional trace bit-exactness tests for ScheduleV3 & ingress_v3.validate."""
 from __future__ import annotations
 
 import argparse
 import importlib.util
 import json
-import subprocess
 import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,22 +26,16 @@ class _MockSession:
     prompt: np.ndarray
 
 
-def _load_ref_placement(repo_root: Path):
-    """Load unmodified ade81f1 placement_v3.py in isolation as bit-exact reference."""
-    src = subprocess.check_output(
-        ["git", "-C", str(repo_root), "show", "ade81f1:accounting_protocol/live/placement_v3.py"]
-    )
-    with tempfile.NamedTemporaryFile(suffix=".py", delete=False) as tf:
-        tf.write(src)
-        path = Path(tf.name)
-    try:
-        spec = importlib.util.spec_from_file_location("_ref_placement_v3", path)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[spec.name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-    finally:
-        path.unlink(missing_ok=True)
+def _load_ref_placement(ref_path: Path):
+    """Load an external placement_v3.py file in isolation for optional trace regression comparisons."""
+    if not ref_path.is_file():
+        raise FileNotFoundError(f"reference placement module not found: {ref_path}")
+    spec = importlib.util.spec_from_file_location("_ref_placement_v3", ref_path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _assert_step_equal(a: pl3.StepV3, b) -> None:
@@ -130,6 +122,114 @@ def test_fail_closed_validation() -> None:
     print("[PASS] fail-closed validation (prefill prompt, decode feedback, ingress_v3.validate)")
 
 
+def test_self_contained_positive_planning() -> None:
+    """Self-contained positive-path checks for ScheduleV3 (imports, all-single decode fast path, grace/reset cancellation)."""
+    sid = bytes(range(32))
+    prod_sid = bytes(reversed(range(32)))
+    wr = bytes((i * 7) & 0xFF for i in range(32))
+    uid0 = (1 << 63) | 0x10101010
+    uid1 = (1 << 63) | 0x20202020
+    sessions = [
+        _MockSession(req_id=uid0, source=0, prior=2, output=3, source_is_generated=True,
+                     prompt=np.array([101, 102, 103], dtype=np.int32)),
+        _MockSession(req_id=uid1, source=None, prior=0, output=2, source_is_generated=False,
+                     prompt=np.array([201, 202, 203], dtype=np.int32)),
+    ]
+    uid_to_q = {uid0: 0, uid1: 1}
+    kv_digs_0 = bytes(range(64))
+    prod_sources = {
+        0: dict(
+            prod_sid=prod_sid, prod_steps=[1, 2], prod_slots=[40, 41],
+            kv_digs=kv_digs_0, first_step=2, first_out_ord=0, first_tok=103,
+        ),
+    }
+
+    # kv_age=1 -> release at step t sets deadline t + 2; overwrite before deadline cancels reset, untouched slots reset on time.
+    sched = pl3.ScheduleV3(sid, "decode", wr, blocks=8, kv_age=1, producer_sources=prod_sources)
+
+    # Step 1: q=0 imports 2 slots in block 1 (slots 16, 17) and writes pos=2 (slot 18); q=1 prefills 3 tokens in block 2 (slots 32..34).
+    ev1 = dict(
+        step=1, release=[], bind=[[0, 0, 1], [1, 0, 2]],
+        write=[[0, 2, 1], [1, 0, 3]],
+        obs=dict(finished=[], preempted=[], hit=[], fill=[[0, 0, 2]]),
+    )
+    st1 = sched.make(ev1, sessions, np.array([103, 201, 202, 203], dtype=np.int32))
+    assert st1.t == 1 and st1.ni == 2 and st1.nw == 4 and len(st1.rs) == 0
+    assert st1.rows[:, 3].tolist() == [16, 17, 18, 32, 33, 34]
+    assert st1.row_req_ids.tolist() == [uid0, uid0, uid0, uid1, uid1, uid1]
+    assert st1.expected_import_kv_digs == kv_digs_0
+    exp_imp0 = c3.prod_rec_ref(prod_sid, 1, 40, wr, c3.prefix_hash([101]), 0, 0)
+    exp_imp1 = c3.prod_rec_ref(prod_sid, 2, 41, wr, c3.prefix_hash([101, 102]), 1, 0)
+    assert st1.import_prod_refs.tobytes() == exp_imp0 + exp_imp1
+    assert st1.write_prefix_refs[0].tobytes() == c3.prefix_hash([101, 102, 103])
+    assert st1.write_prefix_refs[3].tobytes() == c3.prefix_hash([201, 202, 203])
+    assert st1.write_prev_gen_sids[0].tobytes() == prod_sid
+    assert st1.write_prev_gen_steps[0] == 2 and st1.write_prev_gen_ords[0] == 0
+    assert st1.s_t == c3.announce_commitment(np.empty(0, np.int32), np.array([16, 17], np.int32), np.array([18, 32, 33, 34], np.int32))
+    assert st1.expected_due_local_qs == {0, 1}
+
+    sched.record_emissions(1, [
+        c3.StepOutputRow(0, 0, uid0, 3, 104, 0, 0, c3.ZERO32),
+        c3.StepOutputRow(1, 3, uid1, 3, 204, 0, 0, c3.ZERO32),
+    ], uid_to_q)
+
+    # Step 2: all-single fast decode path (both q=0 and q=1 write 1 generated token each, exercising prefix_extend_batch_fast).
+    ev2 = dict(
+        step=2, release=[], bind=[],
+        write=[[0, 3, 1], [1, 3, 1]],
+        obs=dict(finished=[], preempted=[], hit=[], fill=[]),
+    )
+    st2 = sched.make(ev2, sessions, np.array([104, 204], dtype=np.int32))
+    assert st2.ni == 0 and st2.nw == 2 and len(st2.rs) == 0
+    assert st2.rows[:, 3].tolist() == [19, 35]
+    assert st2.write_prefix_refs[0].tobytes() == c3.prefix_hash([101, 102, 103, 104])
+    assert st2.write_prefix_refs[1].tobytes() == c3.prefix_hash([201, 202, 203, 204])
+    assert st2.write_prefix_lens.tolist() == [4, 4]
+    assert st2.write_prev_gen_sids.tobytes() == sid + sid
+    assert st2.write_prev_gen_steps.tolist() == [1, 1]
+    assert st2.write_prev_gen_ords.tolist() == [0, 1]
+    assert st2.req_finished_on_emit == {0: False, 1: True}
+    assert st2.s_t == c3.announce_commitment(np.empty(0, np.int32), np.empty(0, np.int32), np.array([19, 35], np.int32))
+
+    sched.record_emissions(2, [
+        c3.StepOutputRow(0, 0, uid0, 4, 105, 0, 0, c3.ZERO32),
+        c3.StepOutputRow(1, 1, uid1, 4, 205, 0, 1, c3.ZERO32),
+    ], uid_to_q)
+
+    # Step 3: release q=1 (slots 32..35 get deadline = 3 + 1 + 1 = 5); q=0 decodes pos=4 (slot 20).
+    ev3 = dict(
+        step=3, release=[1], bind=[], write=[[0, 4, 1]],
+        obs=dict(finished=[1], preempted=[], hit=[], fill=[]),
+    )
+    st3 = sched.make(ev3, sessions, np.array([105], dtype=np.int32))
+    assert len(st3.rs) == 0 and st3.rows[:, 3].tolist() == [20]
+    assert st3.req_finished_on_emit == {0: True}
+    sched.record_emissions(3, [c3.StepOutputRow(0, 0, uid0, 5, 106, 0, 1, c3.ZERO32)], uid_to_q)
+
+    # Step 4: release finished q=0; new request q=2 reuses block 2 (overwrites slot 32 before deadline 5, cancelling its pending reset).
+    sessions.append(
+        _MockSession(req_id=303, source=None, prior=0, output=1, source_is_generated=False,
+                     prompt=np.array([301], dtype=np.int32))
+    )
+    ev4 = dict(
+        step=4, release=[0], bind=[[2, 0, 2]], write=[[2, 0, 1]],
+        obs=dict(finished=[0], preempted=[], hit=[], fill=[]),
+    )
+    st4 = sched.make(ev4, sessions, np.array([301], dtype=np.int32))
+    assert len(st4.rs) == 0 and st4.rows[:, 3].tolist() == [32]
+    sched.record_emissions(4, [c3.StepOutputRow(0, 0, 303, 1, 302, 0, 1, c3.ZERO32)], {**uid_to_q, 303: 2})
+
+    # Step 5: release finished q=2; deadline 5 fires -> slots 33, 34, 35 reset while overwritten slot 32 does NOT reset!
+    ev5 = dict(
+        step=5, release=[2], bind=[], write=[],
+        obs=dict(finished=[2], preempted=[], hit=[], fill=[]),
+    )
+    st5 = sched.make(ev5, sessions, np.empty(0, dtype=np.int32))
+    assert st5.rs.tolist() == [33, 34, 35], f"expected cancelled slot 32 & due resets [33,34,35], got {st5.rs.tolist()}"
+    assert st5.s_t == c3.announce_commitment(np.array([33, 34, 35], np.int32), np.empty(0, np.int32), np.empty(0, np.int32))
+    print("[PASS] self-contained positive planning (imports, all-single batch prefix_extend, grace/reset cancellation)")
+
+
 def verify_trace(run_dir: Path, unit: str, kv_age: int, ref_mod) -> None:
     reqs = json.loads((run_dir / "requests.json").read_text())
     setup = json.loads((run_dir / "setup.json").read_text())
@@ -186,21 +286,26 @@ def verify_trace(run_dir: Path, unit: str, kv_age: int, ref_mod) -> None:
     assert sched_opt.inactive == sched_ref.inactive
     assert sched_opt.reset == sched_ref.reset
     assert np.array_equal(sched_opt.deadline, sched_ref.deadline)
-    print(f"[PASS] {unit} trace ({len(steps)} steps) 100% bit-exact against ade81f1 reference!")
+    print(f"[PASS] {unit} trace ({len(steps)} steps) 100% bit-exact against external reference!")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--decode-run", type=Path, default=None)
     ap.add_argument("--prefill-run", type=Path, default=None)
+    ap.add_argument("--ref-placement", type=Path, default=None,
+                    help="Explicit path to a reference placement_v3.py when running --decode-run / --prefill-run")
     args = ap.parse_args()
     test_fail_closed_validation()
-    repo_root = Path(__file__).resolve().parents[2]
-    ref_mod = _load_ref_placement(repo_root)
-    if args.decode_run is not None:
-        verify_trace(args.decode_run, "decode", 256, ref_mod)
-    if args.prefill_run is not None:
-        verify_trace(args.prefill_run, "prefill", 0, ref_mod)
+    test_self_contained_positive_planning()
+    if args.decode_run is not None or args.prefill_run is not None:
+        if args.ref_placement is None:
+            ap.error("--ref-placement PATH is required when --decode-run or --prefill-run is given")
+        ref_mod = _load_ref_placement(args.ref_placement)
+        if args.decode_run is not None:
+            verify_trace(args.decode_run, "decode", 256, ref_mod)
+        if args.prefill_run is not None:
+            verify_trace(args.prefill_run, "prefill", 0, ref_mod)
 
 
 if __name__ == "__main__":

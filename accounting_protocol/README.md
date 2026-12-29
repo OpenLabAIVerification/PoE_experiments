@@ -204,9 +204,10 @@ python -m accounting_protocol.tests.benchmark_table_v3 "$OUT" --export-json "$OU
 # 5. Full offline paused-image & selective-replay verification (handoffs + full-bank + tamper suite)
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.tests.test_live_audit_v3 "$OUT" --bank "$BANK"
 
-# Or audit any single saved two-worker handoff directly (pinned receipts + zero-cache --recompute-imports):
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.verifier.live_audit_v3 \
-  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill" --recompute-imports \
+# Or audit any single saved two-worker handoff directly (pinned receipts + zero-cache --recompute-imports;
+# pass --live-connector with expandable_segments unset so vLLM compiles with the serving KV connector):
+python -m accounting_protocol.verifier.live_audit_v3 \
+  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill" --recompute-imports --live-connector \
   --receipt "$(xxd -p -c 64 "$OUT/handoff-decode-c1/witness.receipt")" \
   --producer-receipt "$(xxd -p -c 64 "$OUT/handoff-prefill/witness.receipt")"
 ```
