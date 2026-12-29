@@ -71,6 +71,8 @@ def merkle_lib() -> ct.CDLL:
     lib.launch_zero_ledger_slots_v3.restype = ct.c_int
     lib.launch_merkle_leaves_root_v3.argtypes = [p, u64, p, p, p, p]
     lib.launch_merkle_leaves_root_v3.restype = ct.c_int
+    lib.launch_kv_dig_adaptive_v3.argtypes = [p, u64, u32, u32, p, u32, p, p]
+    lib.launch_kv_dig_adaptive_v3.restype = ct.c_int
     return lib
 
 
@@ -219,6 +221,30 @@ def gpu_hid_digests(hidden: torch.Tensor, out: torch.Tensor | None = None) -> to
         "launch_hid_digests_v3",
     )
     return out
+
+
+def gpu_kv_digests(
+    kv: torch.Tensor,
+    layer_bytes: int,
+    L: int,
+    slot_bytes: int,
+    slots_u32: torch.Tensor,
+    out_kv_digs: torch.Tensor,
+) -> torch.Tensor:
+    """Compute canonical unkeyed kv_dig [n_rows, 8] int32 on GPU (adaptive 4-warp <=64, 1-warp >64)."""
+    n_rows = int(slots_u32.numel())
+    if n_rows == 0:
+        return out_kv_digs
+    assert kv.is_cuda and slots_u32.is_cuda and slots_u32.is_contiguous()
+    assert out_kv_digs.is_cuda and out_kv_digs.is_contiguous()
+    _check(
+        merkle_lib().launch_kv_dig_adaptive_v3(
+            kv.data_ptr(), int(layer_bytes), int(L), int(slot_bytes),
+            slots_u32.data_ptr(), n_rows, out_kv_digs.data_ptr(), _stream(),
+        ),
+        "launch_kv_dig_adaptive_v3",
+    )
+    return out_kv_digs
 
 
 def gpu_zero_ledger_slots(ledger: torch.Tensor, reset_slots_u32: torch.Tensor) -> None:

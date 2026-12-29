@@ -801,7 +801,7 @@ def _verify_gpu_records_for_step(
 
     rec_d = torch.empty((n_sel, 8), dtype=torch.int32, device=dev)
     kvd_d = torch.empty((n_sel, 8), dtype=torch.int32, device=dev)
-    k_rec_d = image.publication.k_rec_d
+    k_rec_d = image.k_rec
     l3.gpu_kv_records(
         image.kv, image.layer_bytes, s3.LAYERS, s3.SLOT,
         torch.from_numpy(origins).to(dev),
@@ -1070,7 +1070,7 @@ class SelectiveReplayOracleV3:
             torch.from_numpy(tok_i32).to(dev),
             torch.from_numpy(btag_i64).to(dev),
             torch.from_numpy(aux_bytes.view(np.int32).reshape(n_tok, 8)).to(dev),
-            self.image.publication.k_rec_d,
+            self.image.k_rec,
             ledger=None,
             out_recs=rec_d,
             out_kv_digs=kvd_d,
@@ -1235,7 +1235,7 @@ class SelectiveReplayOracleV3:
             l3.gpu_kv_records(
                 self.image.kv, self.image.layer_bytes, s3.LAYERS, s3.SLOT,
                 z_i32, u, torch.from_numpy(sel_slots).to(dev), z_i32,
-                z_i64, z_i32, z_i32, z_i64, z_aux, self.image.publication.k_rec_d,
+                z_i64, z_i32, z_i32, z_i64, z_aux, self.image.k_rec,
                 ledger=None, out_recs=rec_tmp, out_kv_digs=kvd_d,
             )
             torch.cuda.current_stream().synchronize()

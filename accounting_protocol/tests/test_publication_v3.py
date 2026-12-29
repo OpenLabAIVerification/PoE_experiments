@@ -218,7 +218,68 @@ def test_publication_v3_bit_exact() -> None:
     assert ok, f"StepMetaOpening verify_against_commit failed: {why}"
     # Verify mismatched s_t vs AnnounceMsg is rejected!
     ok_bad, _ = mo.verify_against_commit(setup, cm, expected_s_t=bytes([s_t[0] ^ 1]) + s_t[1:])
-    assert not ok_bad, "mismatched s_t vs witness AnnounceMsg was NOT rejected!"
+    assert not ok_bad
+
+    # Verify adaptive 1-warp kv_dig path (n > 64) and incremental CPU ledger reset + overwrite!
+    n_slots_big = 96
+    kv_big = torch.randint(0, 256, (L, n_slots_big, slot_bytes), dtype=torch.uint8, device="cuda")
+    img_big = SimpleNamespace(
+        kv=kv_big, led=torch.empty((0, 8), dtype=torch.int32, device="cuda"),
+        n_slots=n_slots_big, layer_bytes=n_slots_big * slot_bytes,
+        k_rec=k_rec, session_id=sid, profile_hash=prof_h,
+    )
+    pub_big = PublicationV3(img_big, max_step_rows=96)
+    assert pub_big.init_ledger_root() == log3.empty_ledger_root(n_slots_big)
+    nw_big = 70  # > 64 -> exercises 1-warp coalesced kv_dig path
+    rows_big = np.zeros((nw_big, 4), dtype=np.int32)
+    rows_big[:, 1] = np.arange(nw_big, dtype=np.int32)
+    rows_big[:, 2] = np.arange(100, 100 + nw_big, dtype=np.int32)
+    rows_big[:, 3] = np.arange(nw_big, dtype=np.int32)
+    step_big = StepV3(
+        t=1, release=np.empty(0, np.int32), bind=np.empty((0, 3), np.int32), inject=np.empty((0, 3), np.int32),
+        rs=np.empty(0, np.int32), rows=rows_big, row_req_ids=np.full(nw_big, uid_a, dtype=np.uint64),
+        ni=0, nw=nw_big, s_t=c3.announce_commitment(np.empty(0, np.int32), np.empty(0, np.int32), rows_big[:, 3]),
+        batch_tag=0x10046, import_prod_refs=np.empty((0, 32), dtype=np.uint8),
+        write_prefix_refs=np.zeros((nw_big, 32), dtype=np.uint8),
+        write_prefix_lens=np.arange(1, nw_big + 1, dtype=np.uint32),
+        write_prev_gen_sids=np.zeros((nw_big, 32), dtype=np.uint8),
+        write_prev_gen_steps=np.full(nw_big, c3.NO_PREV_GEN, dtype=np.uint32),
+        write_prev_gen_ords=np.full(nw_big, c3.NO_PREV_GEN, dtype=np.uint32),
+        last_row_ord_by_req={0: nw_big - 1}, last_pos_by_req={0: nw_big - 1},
+        req_finished_on_emit={0: False}, expected_due_local_qs={0},
+    )
+    hid_big = torch.randn((nw_big, s3.HIDDEN), dtype=torch.bfloat16, device="cuda")
+    pub_big.stage_gpu(step_big, hid_big, ctl.data_ptr())
+    lam1, _, r1, _, recs1, kvds1, _ = pub_big.finalize_commit(step_big, prev_r, None, [(0, 555)])
+    cpu_led_big = [c3.ZERO32] * n_slots_big
+    for j in range(nw_big):
+        cpu_led_big[j] = recs1[j].tobytes()
+    assert lam1 == c3.merkle_root_from_leaves(cpu_led_big), "1-warp adaptive kv_dig / incremental Λ_1 mismatch"
+
+    # Step 2: reset half the slots & overwrite 5 slots, verify incremental CPU Λ_2 == full CPU rebuild
+    rs2 = np.arange(0, 35, dtype=np.int32)
+    rows2 = rows_big[:5].copy()
+    rows2[:, 3] = np.array([0, 35, 70, 71, 95], dtype=np.int32)
+    step2 = StepV3(
+        t=2, release=np.empty(0, np.int32), bind=np.empty((0, 3), np.int32), inject=np.empty((0, 3), np.int32),
+        rs=rs2, rows=rows2, row_req_ids=np.full(5, uid_b, dtype=np.uint64),
+        ni=0, nw=5, s_t=c3.announce_commitment(rs2, np.empty(0, np.int32), rows2[:, 3]),
+        batch_tag=0x20005, import_prod_refs=np.empty((0, 32), dtype=np.uint8),
+        write_prefix_refs=np.zeros((5, 32), dtype=np.uint8),
+        write_prefix_lens=np.arange(1, 6, dtype=np.uint32),
+        write_prev_gen_sids=np.zeros((5, 32), dtype=np.uint8),
+        write_prev_gen_steps=np.full(5, c3.NO_PREV_GEN, dtype=np.uint32),
+        write_prev_gen_ords=np.full(5, c3.NO_PREV_GEN, dtype=np.uint32),
+        last_row_ord_by_req={0: 4}, last_pos_by_req={0: 4},
+        req_finished_on_emit={0: True}, expected_due_local_qs={0},
+    )
+    pub_big.stage_gpu(step2, hid_big[:5], ctl.data_ptr())
+    lam2, _, _, _, recs2, _, _ = pub_big.finalize_commit(step2, r1, None, [(0, 556)])
+    for s in rs2:
+        cpu_led_big[int(s)] = c3.ZERO32
+    for j in range(5):
+        cpu_led_big[int(rows2[j, 3])] = recs2[j].tobytes()
+    assert lam2 == c3.merkle_root_from_leaves(cpu_led_big), "incremental CPU ledger reset+write Λ_2 mismatch"
 
     print("[PASS] PublicationV3 (high-bit u64 req_id, split import refs, earlier commit_gate, Λ_t, M_t, R_t) 100% BIT-EXACT!")
 
