@@ -10,6 +10,15 @@ Start with `python3 tables.py --check` here for an offline check of all [reports
 | GPU-controlled UDP and the local process-stop test | [GPU-controlled trials](direct/README.md#running-it) |
 | Local SEND, witness timing and memory integrity | [Local adapter experiments](measurements/RUNNING.md#local-adapter-experiments) |
 
+## Management Ethernet and component records
+
+Run `python3 tables.py --check` from this directory to check all tables, or `python3 tables.py` to print them. The [follow-up reader](reports/paths.py) uses the standard library. The [job index](measurements/results/followup.csv) records the measured driver, power limit, script hash and parameterized command. Job labels replace scheduler IDs. These are historical measurements. The commands document the original setup and refer to private launchers. The same allocation supplied the network test `route` and the separate local test `copy-h`.
+
+- [Ethernet](measurements/results/ethernet.csv.gz) retains durations in nanoseconds for each selected exchange. `flows` interleaved probe-only and loaded flows in the order ABBA BAAB (A probe only, B loaded). The concurrent load used 4096 × 4096 BF16 matrix multiplies with FP32 output. Block −1 retains the first request of each flow separately. Pooled results exclude four startup requests per flow and one transition per block. Each block shuffled exponential wait quantiles after verification, with a 2 ms minimum. One request was outstanding. The [listener source](src/dual.cpp) and [GPU kernel](src/fast.cu) show the shared path.
+- `poll3` and `poll80` varied socket busy polling. `readers` used the same allocation as `poll3` and a separate flow. `route` used another witness and kept the control and GPU on the same responder. `tagged` denotes the persistent GPU read. Rate labels are targets. The selected reader comparison uses 80/s and the route control uses 3/s. Compare settings within a flow. Each server times its own intervals.
+- [Binding](measurements/results/binding.csv) gives counts per fresh process. `default` left memory policy unchanged, `bind` selected the polling CPU's local memory node and `rebalance` added `--balancing` to the same binding. The process sampled the scan counter every 64 steps and after slow events. Shifted windows outside the leg were excluded.
+- [Transfers](measurements/results/transfers.csv) retains pooled nearest ranks and the minimum and maximum block medians for the quiet and paced conditions. These summaries came from per-block histograms. The checker validates ordering and coverage. It cannot reconstruct individual calls from these summaries.
+
 ## Parallel UDP listeners
 
 Run the commands from this directory. Use Python 3.10 or later. The offline tables use only the standard library. The live benchmark additionally needs Linux on little-endian x86-64, a C++17 compiler, pthreads, libsodium with AES-256-GCM support, NumPy on the controller, and access to thread affinity, scheduler counters and Linux socket timestamping. The benchmark sets a socket busy-poll budget on each host. It stops if required socket options fail.

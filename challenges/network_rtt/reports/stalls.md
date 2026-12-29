@@ -1,10 +1,25 @@
-# Why did the responder stall?
+# Where did the round trip stall?
 
 **The responder sometimes waited milliseconds to collect a queued request.** We saw recurring kernel work on the polling CPU and, in separate trials, gaps overlapping NUMA scans. The [listener experiment](listeners.md) tests how much a second reader can cover.
 
-[Hardware RTT](../README.md) · [Source](../measurements/worker_windows.py) · [Rows](../measurements/results/workers.csv) · [Run the experiment](../measurements/RUNNING.md#run-new-experiments)
+[Hardware RTT](../README.md#what-the-witness-nic-measured) · [Source](../measurements/worker_windows.py) · [Rows](../measurements/results/workers.csv) · [Run the experiment](../measurements/RUNNING.md#run-new-experiments)
 
 UDP RTT runs from the witness's software transmit timestamp to its software receive timestamp. Adjusted RTT subtracts the responder's host-timed call. Polling gaps can occur between packets. Times are **µs** unless marked otherwise. Brackets give the range of block medians. Run `python3 tables.py --check` from the [RTT directory](../README.md) to verify the tables.
+
+## First locate the delay
+
+On a different management Ethernet route, the witness alternated a CPU control and an H200 response on the same flow (`route`, 700 W GPU limit). Each arm had 16 blocks of six requests at a target of three per second. The CPU control computed the expected bytes locally. Each row pairs the slowest measured RTT with service on **that exchange**.
+
+<!-- route -->
+
+| Reply | Count | Median [range] | Max RTT | Service at max | Outside service at max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CPU control | 96 | 29.747 [28.333–14,365.658] | 14,667.841 | 5.465 | 14,662.376 |
+| GPU read | 96 | 32.598 [30.802–14,343.740] | 14,725.038 | 9.141 | 14,715.897 |
+
+<!-- /route -->
+
+The CPU control also saw millisecond delays. Subtracting service leaves the two network traversals, queues, NICs and host work outside the software timestamps. These data cannot identify the responsible component. Delays covered entire blocks, so the two medians alone are poor estimates of GPU cost.
 
 ## Recurring CPU work
 
@@ -89,7 +104,60 @@ The observer compared scan brackets with polling gaps of at least 80 µs, then s
 
 The independent mailbox observer saw complete GPU answers while the submitting CPU was still inside the timed call. The longest loop-normal call has no such observation and remains unexplained.
 
+### Does memory binding help on other machines?
+
+We repeated a local synchronous 32-byte GPU read to pinned host memory on an A100 (`bind-a`, 400 W) and H200 (`bind-h`, 700 W). No packets or inference were involved. Each job ran all six orders of three policies with fixed CPU affinity. Each leg started a fresh process. A hit means a call or gap of at least 80 µs overlapped a change in the process NUMA scan counter. Controls shift the same windows by ±100 ms.
+
+<!-- binding -->
+
+| Job | Policy | Reads | Scan windows with pauses | Shifted controls | Max call (µs) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| bind-a | default | 2,880,000 | 12/12 | 0/24 | 1,937.412 |
+| bind-a | bind | 2,880,000 | 3/36 | 1/72 | 1,878.971 |
+| bind-a | rebalance | 2,880,000 | 12/12 | 0/24 | 1,946.402 |
+| bind-h | default | 2,880,000 | 6/6 | 0/12 | 732.757 |
+| bind-h | bind | 2,880,000 | 0/24 | 0/48 | 577.259 |
+| bind-h | rebalance | 2,880,000 | 6/6 | 0/12 | 793.622 |
+
+<!-- /binding -->
+
+Binding memory to the local NUMA node reduced overlap on both systems. Enabling balancing with the same binding restored it. The A100 still had long calls with binding. Check local capacity and CPU/GPU placement before trying process-local `numactl --membind`. A counter change alone cannot establish page migration. [Per-process counts](../measurements/results/binding.csv)
+
 ## Which socket settings were worth keeping?
+
+On the H200 pair in the [path diagram](../README.md), both readers at each endpoint already spun on the socket. We varied `SO_BUSY_POLL` between off and 25 µs, checking the effective value at each switch. The GPU ran the probe alone. Each rate had its own flow with eight blocks per setting. At a target of 3/s there were 96 replies per setting (`poll3`). At 80/s there were 1,024 (`poll80`).
+
+<!-- poll -->
+
+| Busy polling | 3/s median [range] | 80/s median [range] | 80/s p99 |
+| --- | ---: | ---: | ---: |
+| off | 35.279 [34.538–38.179] | 30.396 [30.011–31.108] | 36.009 |
+| witness | 31.052 [30.050–35.211] | 26.336 [25.967–26.769] | 31.162 |
+| responder | 27.823 [26.880–28.384] | 24.803 [24.494–24.963] | 28.985 |
+| both | 23.660 [23.182–25.042] | 21.045 [20.763–21.381] | 25.102 |
+
+<!-- /poll -->
+
+Try the setting at both ends if the application already polls and the driver supports it. The gain varied with endpoint and rate. Continuous polling occupies cores even between challenges. The 25 µs setting specifies a polling budget. Actual read times vary.
+
+### How many readers?
+
+In another comparison on the same pair (`readers`), both sockets had busy polling enabled. The flow cycled through all four reader counts at 80/s, with eight blocks and 1,024 replies per configuration. An inactive reader spun away from the socket to hold CPU occupancy fixed.
+
+<!-- readers -->
+
+| Witness × responder | Median [range] | p99 | Max |
+| --- | ---: | ---: | ---: |
+| 1x1 | 21.053 [20.838–21.555] | 25.213 | 30.158 |
+| 1x2 | 22.271 [22.162–22.507] | 26.171 | 33.714 |
+| 2x1 | 21.295 [21.191–21.350] | 23.793 | 26.955 |
+| 2x2 | 22.504 [22.279–22.995] | 26.949 | 30.434 |
+
+<!-- /readers -->
+
+Two readers at both ends offered no p99 advantage here. These blocks are too short to characterize rare scheduler interruptions. The [deliberate contention test](listeners.md#deliberate-cpu-contention) exposed enough long gaps to test backup coverage directly. [Paired rows](../measurements/results/ethernet.csv.gz)
+
+### Other socket and placement changes
 
 Within each job the order was randomized across repeated blocks. “Witness timing” disabled responder timestamp notifications. “Also nearby core” moved each poller to a separate core sharing the receive CPU's last-level cache. “Also blocking” added a blocking responder receive with a long busy-poll budget. The polling job had an otherwise idle GPU. The others ran inference.
 

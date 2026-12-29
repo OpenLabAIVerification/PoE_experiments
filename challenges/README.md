@@ -29,9 +29,8 @@ Reading order:
    like for like on the same H100 against their read-only time.
 6. **In deployment.** [`serving/`](serving/): the lane-chained challenge during busy vLLM serving: how fast inference
    pauses, response times by serving phase, host and network paths, and an interruptible DeepGEMM.
-   [`network_rtt/`](network_rtt/): CPU-to-GPU round trips with concurrent UDP listeners: whether an extra CPU reader
-   prevents millisecond delays when a listener loses its CPU (a CPU-only witness; a responder on a GPU that serves
-   inference).
+   [`network_rtt/`](network_rtt/): round trips from an external CPU witness to a GPU on another server.
+   Compare Linux and NIC timing, locate long delays and test socket settings, CPU listeners and memory placement.
 7. **All of memory, while serving.** The [serving accounting protocol](../accounting_protocol/) ([specification](../accounting_protocol/SPEC.md),
    [live results](../accounting_protocol/README.md)) measures Qwen3-32B FP8 prefill and decode with timed challenges
    over 87.97 GiB of GPU memory (`W | KV | pad`) during interruptible inference, KV resets, cross-worker KV handoffs,

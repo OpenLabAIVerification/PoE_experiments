@@ -2,7 +2,7 @@
 
 **The NIC timestamped the reply even when the witness deferred polling.** The SEND path needed a CPU helper. A separate [process-stop test](../direct/README.md) used a reliable connection and a passive responder.
 
-[Hardware RTT](../README.md) · [Source](../measurements/src/roce/) · [Rows](../measurements/results/pairs.csv) · [Run the experiment](../measurements/RUNNING.md#local-adapter-experiments)
+[Hardware RTT](../README.md#what-the-witness-nic-measured) · [Source](../measurements/src/roce/) · [Rows](../measurements/results/pairs.csv) · [Run the experiment](../measurements/RUNNING.md#local-adapter-experiments)
 
 Times are **µs** unless marked otherwise. Run `python3 tables.py --check` from the [RTT directory](../README.md) to verify the tables.
 

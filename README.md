@@ -128,7 +128,7 @@ whether stored weights and KV can be encoded so that a cheater can't keep them c
 | [`challenges/lane_chain/`](challenges/lane_chain/) | A lane-chained challenge without a global barrier, optimised for cache hardness: how close to the read-only time, and the final design |
 | [`challenges/comparison/`](challenges/comparison/) | How do two external memory-challenge designs compare with ours, like for like on the same H100? |
 | [`challenges/serving/`](challenges/serving/) | The challenge during busy vLLM serving: how fast can inference pause, what are the response times by serving phase, and what does an interruptible DeepGEMM change? |
-| [`challenges/network_rtt/`](challenges/network_rtt/) | CPU-to-GPU round trips with concurrent UDP listeners: can an extra CPU reader prevent millisecond delays when a listener loses its CPU? (a CPU-only witness; a responder on a GPU that serves inference) |
+| [`challenges/network_rtt/`](challenges/network_rtt/) | How long does a remote GPU reply take? Linux and NIC timing, where requests stall, and when socket or memory settings help. |
 
 **All of memory**
 | Folder | Question |

@@ -1,0 +1,9 @@
+job,model,power_limit_w,driver,script,measured_script_sha256,command
+flows,H200,700,580.196.07,pair.py,3f26e1d4ca14de8ff89a0812b91cc83a97cd688804810f52db6f496ebbaaeb25,python3 -B pair.py responder <witness>
+poll80,H200,700,580.196.07,pair.py,3f26e1d4ca14de8ff89a0812b91cc83a97cd688804810f52db6f496ebbaaeb25,python3 -B pair.py responder <witness>
+poll3,H200,700,580.196.07,pair.py,3f26e1d4ca14de8ff89a0812b91cc83a97cd688804810f52db6f496ebbaaeb25,python3 -B pair.py responder <witness>
+route,H200,700,580.196.07,pair.py,d8d44f1126fccf75a8e395ebbd38cb39d263af771b70196f8b293d3e60ec520c,python3 -B pair.py responder <witness>
+bind-a,A100-SXM4-80GB,400,580.196.07,run.py,a65cf427638d0bc0ce226021ea28adab5784af35bd34f50ef894aa5dc560e53e,python3 -B run.py gpu ./tail <seed>
+bind-h,H200,700,580.196.07,run.py,a65cf427638d0bc0ce226021ea28adab5784af35bd34f50ef894aa5dc560e53e,python3 -B run.py gpu ./tail <seed>
+copy-a,A100-SXM4-80GB,400,580.196.07,job.sh,f9e1991328e9c775c1d4420b6f7d145a3a49007c0387a11932b78797b4e33c01,numactl --membind=<node> ./busy <cpu> <load_cpu> 1145
+copy-h,H200,700,580.196.07,job.sh,864b7e9d4809ad9717d37d6f869d2d615bb6578415a37a36df4dfce70cf4ef7f,numactl --membind=<node> ./busy <cpu> <load_cpu> 1145

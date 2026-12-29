@@ -2,7 +2,7 @@
 
 **The short chain returned much sooner than the full chain.** The timing probe returns only the last pair of lane records.
 
-[Hardware RTT](../README.md) · [Source](../measurements/src/one_round.cu) · [Rows](../measurements/results/chain.csv) · [Run the experiment](../measurements/RUNNING.md#two-server-udp)
+[Hardware RTT](../README.md#what-the-witness-nic-measured) · [Source](../measurements/src/one_round.cu) · [Rows](../measurements/results/chain.csv) · [Run the experiment](../measurements/RUNNING.md#two-server-udp)
 
 Times are **µs** unless marked otherwise. Run `python3 tables.py --check` from the [RTT directory](../README.md) to verify the tables.
 

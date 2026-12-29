@@ -1,6 +1,7 @@
 """Offline checks. Binary fixture tests also run when NumPy is installed."""
 
 import csv
+import gzip
 import importlib.util
 import struct
 import tempfile
@@ -62,6 +63,27 @@ class Tables(unittest.TestCase):
 
     def test_table_round_trip(self):
         tables.verify(tables.sections())
+
+    def test_startup_separate_from_warmed_rtt(self):
+        groups, starts = tables.paths.packets(tables.DATA / "ethernet.csv.gz")
+        self.assertEqual(len(starts), 8)
+        for arm in ("probe", "matrix"):
+            samples = groups["flows", arm]
+            self.assertEqual(len(samples), 1024)
+            self.assertLess(max(r["rtt_ns"] for r in samples), min(starts))
+
+    def test_reject_incomplete_or_inverted_exchange(self):
+        with gzip.open(tables.DATA / "ethernet.csv.gz", "rt") as stream:
+            lines = stream.readlines()
+        bad = lines[1].split(",")
+        bad[5] = str(int(bad[4]) + 1)  # Service cannot exceed this exchange's RTT.
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sample.csv.gz"
+            for first, error in [("", "first exchange"), (",".join(bad), "interval order")]:
+                with gzip.open(path, "wt") as stream:
+                    stream.writelines([lines[0], first, *lines[2:]])
+                with self.assertRaisesRegex(ValueError, error):
+                    tables.paths.packets(path)
 
     def test_incomplete_or_stale_reports(self):
         with tempfile.TemporaryDirectory() as tmp:

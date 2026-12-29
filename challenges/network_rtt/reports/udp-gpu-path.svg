@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="560" viewBox="0 0 1440 560" role="img" aria-labelledby="title desc">
+<title id="title">A GPU round trip over UDP</title>
+<desc id="desc">Follow the challenge from left to right and the reply from right to left. An external witness and a responder use authenticated encryption between their CPU applications. Each server has a Linux network stack and an Ethernet NIC. The responder application exchanges an index and a tagged result with a persistent GPU kernel through pinned host memory. The GPU polls across PCIe and reads 32 bytes from a GPU allocation. The witness times the round trip and the responder times service, each with its own Linux software timestamps.</desc>
+<defs>
+  <style>
+    text {font-family:"DejaVu Sans",sans-serif;fill:#152f46;font-size:17px;text-anchor:middle}
+    .start {text-anchor:start}
+    .title {font-size:32px;font-weight:700;letter-spacing:-.7px}
+    .server {fill:#f2f6f9;stroke:#a1b5c4;stroke-width:1.5}
+    .device {fill:#fff;stroke:#c1d1dc;stroke-width:1.5}
+    .name {font-size:22px;font-weight:700}
+    .hd {font-size:17px;font-weight:700}
+    .layer {font-size:15px;fill:#415c71}
+    .sub {font-size:15px;fill:#526b7e}
+    .req {fill:#006e70;font-weight:700}
+    .rep {fill:#a43f0f;font-weight:700}
+    .wire {fill:none;stroke:#007d7d;stroke-width:3;marker-end:url(#forward)}
+    .return {fill:none;stroke:#b94c1a;stroke-width:3;marker-end:url(#back)}
+    .rule {stroke:#d3dfe7;stroke-width:1.5}
+    .stamp {fill:#fff;font-size:16px;font-weight:700}
+    .scope {fill:#6342a5;font-size:16px;font-weight:700}
+  </style>
+  <marker id="forward" markerWidth="10" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path fill="#007d7d" d="M0 0 10 6 0 12Z"/></marker>
+  <marker id="back" markerWidth="10" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path fill="#b94c1a" d="M0 0 10 6 0 12Z"/></marker>
+</defs>
+<rect width="1440" height="560" fill="white"/>
+<text class="title start" x="22" y="51">A GPU round trip over UDP</text>
+<path class="wire" d="M1088 42h49"/><text class="req start" x="1148" y="48">Challenge</text>
+<path class="return" d="M1342 42h-49"/><text class="rep start" x="1353" y="48">Reply</text>
+
+<!-- Physical servers and devices -->
+<rect class="server" x="20" y="82" width="384" height="386" rx="17"/>
+<rect class="server" x="564" y="82" width="856" height="386" rx="17"/>
+<text class="name start" x="40" y="123">Witness server</text>
+<text class="name start" x="584" y="123">Responder server</text>
+<g class="device">
+  <rect x="40" y="146" width="276" height="302" rx="10"/>
+  <rect x="334" y="146" width="50" height="302" rx="10"/>
+  <rect x="584" y="146" width="50" height="302" rx="10"/>
+  <rect x="652" y="146" width="308" height="302" rx="10"/>
+  <rect x="988" y="146" width="160" height="302" rx="10"/>
+  <rect x="1220" y="146" width="180" height="302" rx="10"/>
+</g>
+<g class="hd">
+  <text class="hd" x="178" y="180">Host CPU</text>
+  <text class="hd" x="359" y="180">NIC</text>
+  <text class="hd" x="484" y="180">Ethernet</text>
+  <text class="hd" x="609" y="180">NIC</text>
+  <text class="hd" x="806" y="180">Host CPU</text>
+  <text class="hd" x="1068" y="180">Host RAM</text>
+  <text class="hd" x="1310" y="180">GPU</text>
+</g>
+<text class="hd" x="1184" y="343">PCIe</text>
+
+<!-- Software, memory and execution within each device -->
+<path class="rule" d="M40 199H316 M178 199V448 M652 199H960 M790 199V448 M988 199H1148 M1220 199H1400"/>
+<text class="layer" x="109" y="228">Application</text>
+<text class="layer" x="247" y="228">Linux kernel</text>
+<text class="layer" x="721" y="228">Linux kernel</text>
+<text class="layer" x="875" y="228">Application</text>
+<text class="layer" x="1068" y="228">Pinned mailbox</text>
+<text class="layer" x="1310" y="228">Persistent kernel</text>
+
+<!-- Request data flow -->
+<text class="req" x="109" y="286">Encrypt</text>
+<path class="wire" d="M153 280H201"/><path class="wire" d="M291 280H670"/><path class="wire" d="M762 280H813"/><path class="wire" d="M936 280H1003"/><path class="wire" d="M1131 280H1240"/>
+<circle cx="226" cy="280" r="15" fill="#006e70"/><text class="stamp" x="226" y="286">1</text>
+<text class="req" x="266" y="286">TX</text>
+<text class="req" x="484" y="267">40 B</text>
+<circle cx="695" cy="280" r="15" fill="#006e70"/><text class="stamp" x="695" y="286">2</text>
+<text class="req" x="735" y="286">RX</text>
+<text class="req" x="875" y="275">Verify &amp;</text>
+<text class="req" x="875" y="296">decrypt</text>
+<text class="req" x="1068" y="286">Index + tag</text>
+<text class="req" x="1310" y="286">Poll mailbox</text>
+
+<!-- The scope of payload protection crosses several physical boundaries. -->
+<path d="M109 337H875" stroke="#8366b9" stroke-width="2" stroke-dasharray="5 5"/>
+<g fill="#6949a5"><circle cx="109" cy="337" r="5"/><circle cx="875" cy="337" r="5"/></g>
+<rect fill="#f2effb" x="302" y="318" width="380" height="38" rx="19"/>
+<text class="scope" x="492" y="343">Authenticated encryption (AES-GCM)</text>
+<path d="M1310 295V308 M1310 366V378" stroke="#8399aa" stroke-width="2"/>
+<path d="M1305 374L1310 381L1315 374" fill="#8399aa"/>
+<rect x="1231" y="308" width="158" height="58" rx="7" fill="#ecf3f7"/>
+<text class="hd" x="1310" y="332">Read 32 B</text>
+<text class="sub" x="1310" y="352">from GPU data</text>
+
+<!-- Reply data flow -->
+<text class="rep" x="109" y="403">Verify</text>
+<path class="return" d="M201 397H153"/><path class="return" d="M670 397H291"/><path class="return" d="M813 397H762"/><path class="return" d="M1003 397H936"/><path class="return" d="M1240 397H1131"/>
+<circle cx="226" cy="397" r="15" fill="#a43f0f"/><text class="stamp" x="226" y="403">4</text>
+<text class="rep" x="266" y="403">RX</text>
+<text class="rep" x="484" y="424">72 B</text>
+<circle cx="695" cy="397" r="15" fill="#a43f0f"/><text class="stamp" x="695" y="403">3</text>
+<text class="rep" x="735" y="403">TX</text>
+<text class="rep" x="875" y="392">Encrypt</text>
+<text class="rep" x="875" y="413">reply</text>
+<text class="rep" x="1068" y="392">8 tagged</text>
+<text class="rep" x="1068" y="413">words</text>
+<text class="rep" x="1310" y="403">Write result</text>
+
+<!-- Each interval is local to one host -->
+<text class="hd start" x="40" y="511">Witness RTT</text>
+<text class="start" x="186" y="511">1 → 4</text>
+<text class="hd start" x="584" y="511">Responder service</text>
+<text class="start" x="788" y="511">2 → 3</text>
+<text class="sub start" x="40" y="540">Each server uses its own Linux software timestamps. Sizes refer to UDP payloads. Arrows follow the data.</text>
+</svg>

@@ -11,6 +11,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 
+from reports import paths
 from reports.common import check_reports, quantile, read_rows, require, table, us
 
 ROOT = Path(__file__).resolve().parent
@@ -443,6 +444,7 @@ def sections():
         )
     return {
         **paired(protocol, jobs),
+        **paths.sections(DATA),
         **copies(protocol),
         **host(protocol),
         "rc": scheduling(),

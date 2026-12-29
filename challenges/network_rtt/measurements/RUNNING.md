@@ -16,6 +16,7 @@ The release contains no recorded clock origins. The [protocol](results/protocol.
 
 | Row files in [results](results/) | What can be recomputed |
 |---|---|
+| `followup.csv`, `ethernet.csv.gz`, `binding.csv`, `transfers.csv` | [Management Ethernet exchanges and local controls](../RUNNING.md#management-ethernet-and-component-records). |
 | `pairs.csv`, `pair_blocks.csv`, `nic-*.csv`, `send-*.csv` | Exact integer-nanosecond histograms by job, pooled ranks, threshold counts, maxima and range of block medians. Startup statistics include the discarded exchanges. |
 | `copies.csv`, `copy_blocks.csv`, `stages.csv`, `copy_maxima.csv` | Transfer rates from total completed payload bytes divided by summed block durations, block ranges, pooled endpoints, the stage timings of each full-run maximum and the earlier gap classification. |
 | `workers.csv`, `matched.csv`, `worker_live.csv`, `historical.csv` | Predicted windows relative to the first prediction, shifted controls, CPU-only comparisons, live placement and the attribution of late first attempts. In the historical rows, n counts only first attempts above the threshold. |

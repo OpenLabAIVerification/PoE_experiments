@@ -1,4 +1,4 @@
-# CPU-to-GPU round trips with concurrent UDP listeners
+# When does a second UDP listener help?
 
 **Can an extra CPU reader prevent millisecond delays when a listener loses its CPU?** Under deliberate CPU contention, a second reader on the responder covered every measured request that arrived well inside a long primary polling gap. A second reader on the witness covered the same situation for replies. The distinction matters for a proof-of-exhaustion deadline.
 
@@ -8,7 +8,9 @@
 
 The **witness** ran on CPU only. The **responder** fetched nonce-selected bytes from a GPU while the same GPU ran continuous inference. The synthetic read measures transport, dispatch and scheduling with a small GPU operation. A full memory challenge would add different computational costs. These timings alone cannot establish that a prover holds the model in memory.
 
-[Hardware RTT](../README.md) · [CPU stalls and settings](stalls.md) · [Run the comparison](../RUNNING.md)
+[Hardware RTT](../README.md#what-the-witness-nic-measured) · [CPU stalls and settings](stalls.md) · [Run the comparison](../RUNNING.md)
+
+**Decide from the stalls you see.** On another pair of servers, [varying the number of readers](stalls.md#how-many-readers) produced no consistent p99 improvement from a second reader at both ends. Keep an extra core for backup when the primary loses CPU time before dequeue and the two readers can make progress independently.
 
 ## Reading the measurements
 
