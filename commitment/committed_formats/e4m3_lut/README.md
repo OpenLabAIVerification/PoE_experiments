@@ -32,6 +32,8 @@ quality?
   perplexity than `Rotated MLP + E4M3` (`9.8863` / `9.9028`), with a small KL increase (`+0.0015` W8A16, `+0.0019`
   W8A8). Full 146-window confirmation and fused FP8 GEMM integration remain open.
 
+![Unified cb75 to E4M3 LUT pipeline, prefill slowdown vs PK4, and rotated-tile byte distribution](figures/e4m3_lut_overview.png)
+
 ---
 
 ## 1. Streaming `cb75 → E4M3` LUT (measured, 400 W NVL, `gate_up` 262 MB, 3 cold copies)
@@ -80,6 +82,9 @@ From the repository root, `PYTHONPATH=.`:
 # CPU: reproduce every table above from the shipped JSON records
 python commitment/committed_formats/e4m3_lut/tables.py
 
+# CPU: regenerate figures/ from the shipped JSON records (requires matplotlib and numpy)
+python commitment/committed_formats/e4m3_lut/plots.py
+
 # GPU (one isolated H100 NVL, sm_90a, nvcc 13.4):
 nvcc -arch=sm_90a -O3 commitment/committed_formats/e4m3_lut/cb75_e4m3_bench.cu -o /tmp/cb75_e4m3_bench -lnvidia-ml && /tmp/cb75_e4m3_bench
 python commitment/committed_formats/e4m3_lut/quality_cb75_e4m3.py   # requires POE_MODEL_CACHE with Qwen3-8B
@@ -89,6 +94,7 @@ python commitment/committed_formats/e4m3_lut/quality_cb75_e4m3.py   # requires P
 | Path | What |
 |---|---|
 | `tables.py` | CPU table script printing all four tables from `results/` |
+| `plots.py`, `figures/` | CPU figure script and generated overview figure (`e4m3_lut_overview.png`) |
 | `cb75_e4m3_bench.cu` | CUDA benchmark for read-only and HBM-unpack `cb75 → E4M3` LUT streaming |
 | `quality_cb75_e4m3.py` | 36-layer Qwen3-8B WikiText-2 quality script (residual Haar + Hadamard MLP rotation) |
 | `results/bench_nvl.json` | 400 W H100 NVL streaming LUT, unpack + cuBLAS FP8, and `cb8f.py` reference timings |

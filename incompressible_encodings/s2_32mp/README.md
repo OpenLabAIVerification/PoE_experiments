@@ -37,6 +37,8 @@ instruction issue limits?
   weights, `×1.00–×1.05` prefill). Blackwell-class parts (`B200`/`GB200`/`GB300`, `125.0–175.0 pJ/B`) relieve power
   throttling but have `5.0 ops/B` scalar issue ports per HBM byte, raising both scalar-decode overhead and cheater `Ω`.
 
+![Candidate encodings on 400 W H100 NVL: decode cost vs. worst-case undetected HBM](figures/candidate_pareto.png)
+
 ---
 
 ## 1. Construction, algebraic checks & measured GPU performance
@@ -124,6 +126,10 @@ challenge):
 ---
 
 ## 2. First-principles FP8 serving floors & cross-GPU scaling (estimated)
+![Qwen3-32B FP8 serving overhead across decode batches and prefill lengths](figures/serving_regimes.png)
+
+![Accelerator power and scalar-issue envelope and S2-32-MP diffusion-width bound](figures/gpu_envelope.png)
+
 Model: Qwen3-32B FP8 (`32.0 GB` weights: `25.17 GB` MLP, `6.82 GB` attention/`lm_head`; `128 KiB/tok` FP8 KV).
 `FullS2` uses `S2-32-MP` + optimal linear `1 KiB` diffusion (`ΔE ≈ 145 pJ/B`, `12.6` issue ops/B; `W4K`: `14.4` ops/B);
 `Hyb-LUT` uses a fused `cb75 → E4M3` LUT on MLP (`45 pJ/B`, `+1.5%` Kronecker transform; see
@@ -168,6 +174,9 @@ From the repository root, `PYTHONPATH=.`:
 # CPU: reproduce every table above from the shipped JSON records (standard library only)
 python incompressible_encodings/s2_32mp/tables.py
 
+# CPU: regenerate figures/ from the shipped JSON records (requires matplotlib and numpy)
+python incompressible_encodings/s2_32mp/plots.py
+
 # CPU: prime-set, addition-chain, algebraic and entropy checks
 python incompressible_encodings/s2_32mp/cpu_checks.py
 
@@ -186,6 +195,7 @@ nvcc -arch=sm_90a -O3 incompressible_encodings/s2_32mp/kernels/pipe_probe.cu -o 
 | Path | What |
 |---|---|
 | `tables.py` | CPU table script printing every table and bound in this README |
+| `plots.py`, `figures/` | CPU figure script and generated plots (`candidate_pareto.png`, `serving_regimes.png`, `gpu_envelope.png`) |
 | `cpu_checks.py` | Prime enumeration, addition chains, Amodo pair-sum / rational-reconstruction checks and `W = 0` entropy |
 | `gpu_common.py`, `bench_honest.py`, `bench_gemm_tc.py`, `bench_cheater.py` | NVML harness and 400 W cap / burst GPU benchmarks |
 | `kernels/` | CUDA kernels (`s2_32mp_honest.cu`, `s2_32mp_gemm_tc.cu`, `s2_32mp_cheater.cu`, `pipe_probe.cu`) |

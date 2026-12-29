@@ -16,6 +16,8 @@ Every table and figure below is printed from shipped JSON records by `python inc
 | **`OFTM` / `OFTM-BCF`** | Linear weights only (lossy) | `BCF C=4 D=4`: `×1.157` (`M=1`) to `×1.218` (`M=64`) vLLM BF16 excl. codebook LUT (`×1.343–×1.595` vs FP8) | Four compounding limits: (1) `OFTM-E4M3` retains an `18.97%` order-0 entropy gap, and without canonical weight-to-code checks a 7-bit keyed-LSB subgrid frees `12.5%` of weights at `KL = 0.0391` with zero transform cost; (2) `D=3` loses `3.01–9.48×` to exact forward–backward block-locality pruning, forcing `D ≥ 4–5`; (3) bulk rebuild scales inversely with prefill transform share (`157–448 GB/s` cap, `175–392 GB/s` burst TC `H_256`); (4) `lm_head` (`304 KiB > 228 KiB` SMEM) and KV cache are uncovered. |
 | **`S1-32-MP(OFTM-E4M3)`** | 1-layer Sloth over OFTM | Estimated `~1/2` of `S2-32-MP` decode arithmetic + OFTM transform | Direct 32-root rebuild on E4M3 entropy frees `0.59%–1.49%` (honest) or `0.98%–2.46%` (7-bit coarse) at `1.31 T_h` before the `0.543%` host floor; with unchecked plaintext, Montgomery batch-inverted Amodo pair-sum drops work to `~101` modmuls/line (`11.7×` faster, `Ω = 0.50–0.85`). |
 
+![Rejected candidate failure modes: SRP-128K-T512 bulk rebuild and OFTM-BCF block pruning](figures/rejected_failure_modes.png)
+
 ---
 
 ## 1. `SRP-128K-T512` (rejected — symmetric bulk rebuild)
@@ -125,6 +127,9 @@ From the repository root, `PYTHONPATH=.`:
 # CPU: reproduce every table above from the shipped JSON records (standard library only)
 python incompressible_encodings/rejected/tables.py
 
+# CPU: regenerate figures/ from the shipped JSON records (requires matplotlib and numpy)
+python incompressible_encodings/rejected/plots.py
+
 # CPU: cryptanalysis and OFTM-BCF security checks
 python incompressible_encodings/rejected/srp128k/cpu_cryptanalysis.py
 python incompressible_encodings/rejected/srp128k/cpu_srp128k_t_validation.py
@@ -147,6 +152,7 @@ python incompressible_encodings/rejected/oftm/exp4_bcf_quality.py
 | Path | What |
 |---|---|
 | `tables.py` | CPU table script printing every table and bound in this README |
+| `plots.py`, `figures/` | CPU figure script and generated plot (`rejected_failure_modes.png`) |
 | `srp128k/` | `SRP-128K` / `SRP-128K-T512` cryptanalysis scripts, CUDA kernels (`kernels/`), benchmark scripts and shipped results (`results/srp128k.json`) |
 | `oftm/` | `OFTM` and `OFTM-BCF` security/quality scripts, CUDA kernels (`kernels/`), benchmark scripts and shipped results (`results/oftm.json`, `results/oftm_bcf.json`, `results/oftm_followup.json`) |
 
