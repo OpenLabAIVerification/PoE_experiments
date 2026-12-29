@@ -44,6 +44,7 @@ RESPONDER_BODY = r"""
 #include <vector>
 #include <time.h>
 #include <sys/socket.h>
+#include <poll.h>
 #include <immintrin.h>
 
 #define RSP_V3_COMMIT_PARK 0x80000000u
@@ -579,6 +580,16 @@ static void rsp3_loop(RspStateV3* sp) {
   unsigned char buf[64];
   size_t have = 0, need = 1;
   while (!s.stop.load(std::memory_order_relaxed) && !s.failed.load() && !s.abort_.load()) {
+    if (have == 0) {
+      // Sleep until socket readable (5 ms timeout bounds stop/abort recheck on idle link).
+      pollfd watch{s.fd, POLLIN, 0};
+      const int ready = ::poll(&watch, 1, 5);
+      if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
+      if (ready < 0) {
+        rsp3_fail(s, std::string("poll: ") + strerror(errno)); break;
+      }
+      if (s.stop.load(std::memory_order_relaxed) || s.failed.load() || s.abort_.load()) break;
+    }
     const ssize_t k = recv(s.fd, buf + have, need - have, MSG_DONTWAIT);
     if (k < 0) {
       if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {

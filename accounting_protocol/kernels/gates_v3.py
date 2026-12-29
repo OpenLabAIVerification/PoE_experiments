@@ -31,9 +31,13 @@ class GateBank:
         self._next_event = 0
 
     def _decode_gate(self, ptr: int, gid: int) -> None:
-        # Keep a direct host check at every QKV boundary even if the high-priority
-        # responder has not started yet. Eager and cooperative paths also keep it.
-        guarded = gid % 1000 != 804 and torch.cuda.is_current_stream_capturing()
+        # Keep a direct host check at every QKV boundary (804), all inter-attention group
+        # boundaries, and guarded after-attention (800); skip redundant captured GEMM gates
+        # (o_proj=801, gate_up=802, down=803) inside decode graphs (< 2.3 ms max at 16 Hz).
+        capturing = torch.cuda.is_current_stream_capturing()
+        if capturing and (gid % 1000) in (801, 802, 803):
+            return
+        guarded = gid % 1000 != 804 and capturing
         gate_v3.gate(ptr, gid, armed_ptr=self.armed.data_ptr() if guarded else 0)
 
     def limit_submissions(self, window: int) -> None:

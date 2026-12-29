@@ -156,11 +156,13 @@ class OnlineV3:
             )
         else:
             self.entry.announce(step, step.s_t, so)
-        host_t = time.perf_counter_ns()
-        self._rev[0].record()
-        self.image.gated_reset(step.rs, s3.RESET_CHUNK, self.reset_gate)
-        self._rev[1].record()
-        self.reset_host_ns = time.perf_counter_ns() - host_t
+        self.reset_host_ns = 0
+        if len(step.rs):
+            host_t = time.perf_counter_ns()
+            self._rev[0].record()
+            self.image.gated_reset(step.rs, s3.RESET_CHUNK, self.reset_gate)
+            self._rev[1].record()
+            self.reset_host_ns = time.perf_counter_ns() - host_t
         self.before_ns += time.perf_counter_ns() - before
 
     def begin(self, so) -> None:
@@ -272,8 +274,8 @@ class OnlineV3:
         rs = step.rs
         self.resets.append((
             step.t, len(rs),
-            int(self._rev[0].elapsed_time(self._rev[1]) * 1e6),
-            self.image.publication.meta_reset_ns(),
+            int(self._rev[0].elapsed_time(self._rev[1]) * 1e6) if len(rs) else 0,
+            self.image.publication.meta_reset_ns() if len(rs) else 0,
             self.reset_host_ns,
         ))
         # Diagnostic only. Driver queries can stall when a peer process exits.
