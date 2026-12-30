@@ -182,6 +182,10 @@ def parse_args():
     )
     p.add_argument("--save-tokens", action="store_true", help="Save private raw output tokens for diff debugging")
     p.add_argument("--no-persist-steps", action="store_true", help="Skip saving steps/{t}.npz (benchmarking only)")
+    p.add_argument(
+        "--no-step-memory-poll", action="store_true",
+        help="Skip the diagnostic free-memory query after each live commitment. Reports min_free_mib as null.",
+    )
     return p.parse_args()
 
 
@@ -233,7 +237,9 @@ def _run_main(
     gates = None
     if use_schedule:
         os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
-        gates = gates_v3.GateBank(s3.LAYERS, 1, cut.Cut(plan)).install()
+        gates = gates_v3.GateBank(
+            s3.LAYERS, 1, cut.Cut(plan), decode_guard=a.unit == "decode" and a.coverage,
+        ).install()
 
     print(
         f"[V3] Opening engine mode={a.mode} unit={a.unit} coverage={a.coverage} "
@@ -360,6 +366,7 @@ def _run_main(
                 check=a.check,
                 producer_dir=a.producer,
                 persist_steps=(not a.no_persist_steps),
+                poll_step_memory=not a.no_step_memory_poll,
             )
             print(
                 f"[V3] Setup done in {row['setup_seconds']:.2f}s "

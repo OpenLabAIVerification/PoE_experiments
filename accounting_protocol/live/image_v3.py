@@ -214,8 +214,9 @@ class ImageV3:
             raise ValueError("consumer physical weight_tails_digest does not match producer")
         self.timing["weights"] = time.perf_counter() - t0
 
-        # Allocate unchallenged V3 protocol buffers (led, temp ck, publication staging, reset buffer) BEFORE sizing pad!
-        self.led = torch.zeros((self.n_slots, 8), dtype=torch.int32, device=dev)
+        # Ledger lives on host CPU (persistent incremental AVX-512 tree inside PublicationV3);
+        # zero GPU ledger allocation keeps K_rec off GPU and reclaims unchallenged HBM.
+        self.led = torch.empty((0, 8), dtype=torch.int32, device=dev)
         self.chal = l3.LaneChallengeV3(
             torch.empty(G, dtype=torch.int64, device=dev),
             G=G, nlanes=nlanes, S=S, C=C, k_resp=self.k_resp,
@@ -277,17 +278,9 @@ class ImageV3:
         torch.cuda.current_stream().synchronize()
         self.timing["filler"] = time.perf_counter() - t_fill
 
-        # Compute & cross-check Λ_0 (empty ledger root) GPU == CPU exact!
-        rc = l3.merkle_lib().launch_merkle_leaves_root_v3(
-            self.led.data_ptr(), self.n_slots,
-            self.publication.led_sa.data_ptr(), self.publication.led_sb.data_ptr(),
-            self.publication.lam_d.data_ptr(), l3._stream(),
-        )
-        if rc:
-            raise RuntimeError(f"launch_merkle_leaves_root_v3(lam0) failed ({rc})")
-        torch.cuda.current_stream().synchronize()
-        self.lam0 = self.publication.lam_d.cpu().numpy().view(np.uint8).tobytes()
-        assert self.lam0 == log3.empty_ledger_root(self.n_slots), "GPU Λ_0 != CPU empty_ledger_root"
+        # Compute & cross-check Λ_0 (empty ledger root) from persistent incremental CPU Merkle tree
+        self.lam0 = self.publication.init_ledger_root()
+        assert self.lam0 == log3.empty_ledger_root(self.n_slots), "incremental CPU Λ_0 != empty_ledger_root"
 
         # Assemble immutable SetupRecord & verify setup account check (SPEC §7)
         self.profile_name = prof_name

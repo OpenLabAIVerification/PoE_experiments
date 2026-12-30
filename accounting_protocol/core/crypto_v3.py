@@ -155,48 +155,94 @@ def merkle_levels_from_leaves(leaves: Sequence[bytes]) -> List[List[bytes]]:
     return levels
 
 
+def _native_isa_key() -> bytes:
+    """Stable host-ISA fingerprint so -march=native builds never collide across heterogeneous CPUs."""
+    try:
+        res = _subprocess.run(
+            ["gcc", "-march=native", "-dM", "-E", "-"],
+            input="", capture_output=True, text=True, timeout=5.0,
+        )
+        if res.returncode == 0:
+            wanted = (
+                "__x86_64__", "__aarch64__", "__SSE4_1__", "__AVX2__",
+                "__AVX512F__", "__AVX512VL__", "__AVX512BW__", "__AVX512DQ__",
+            )
+            lines = sorted(
+                ln.strip() for ln in res.stdout.splitlines()
+                if any(tok in ln for tok in wanted)
+            )
+            return "\n".join(lines).encode()
+    except Exception:
+        pass
+    return _os.uname().machine.encode()
+
+
 @_cache
 def _merkle_cpu_lib():
     c_path = _Path(__file__).resolve().parent / "merkle_cpu.c"
     if not c_path.exists():
         return None
     src = c_path.read_bytes()
-    tag = _hashlib.sha256(src).hexdigest()[:12]
+    isa = _native_isa_key()
+    tag = _hashlib.sha256(src + b"\0" + isa).hexdigest()[:16]
     bdir = _paths.build_dir("merkle_cpu")
     so_path = bdir / f"merkle_cpu_{tag}.so"
     if not so_path.exists():
         tmp_so = bdir / f"merkle_cpu_{tag}.{_os.getpid()}.tmp.so"
-        res = _subprocess.run(
-            ["gcc", "-O3", "-fopenmp", "-shared", "-fPIC", str(c_path), "-o", str(tmp_so)],
-            capture_output=True, text=True,
-        )
-        if res.returncode != 0:
+        compiled = False
+        for flags in (
+            ["-O3", "-march=native", "-fopenmp"],
+            ["-O3", "-fopenmp"],
+            ["-O3"],
+        ):
             res = _subprocess.run(
-                ["gcc", "-O3", "-shared", "-fPIC", str(c_path), "-o", str(tmp_so)],
+                ["gcc", *flags, "-shared", "-fPIC", str(c_path), "-o", str(tmp_so)],
                 capture_output=True, text=True,
             )
-            if res.returncode != 0:
-                return None
+            if res.returncode == 0:
+                compiled = True
+                break
+        if not compiled:
+            return None
         _os.replace(tmp_so, so_path)
     lib = _ct.CDLL(str(so_path))
-    lib.merkle_root_leaves_cpu.argtypes = [_ct.c_void_p, _ct.c_size_t, _ct.c_void_p]
+    p, sz, u32, u64 = _ct.c_void_p, _ct.c_size_t, _ct.c_uint32, _ct.c_uint64
+    lib.merkle_root_leaves_cpu.argtypes = [p, sz, p]
     lib.merkle_root_leaves_cpu.restype = _ct.c_int
-    lib.step_imps_root_cpu.argtypes = [_ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_size_t, _ct.c_void_p]
+    lib.step_imps_root_cpu.argtypes = [p, p, p, p, sz, p]
     lib.step_imps_root_cpu.restype = _ct.c_int
-    lib.step_rows_root_cpu.argtypes = [
-        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p,
-        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p,
-        _ct.c_void_p, _ct.c_size_t, _ct.c_void_p,
-    ]
+    lib.step_rows_root_cpu.argtypes = [p, p, p, p, p, p, p, p, sz, p]
     lib.step_rows_root_cpu.restype = _ct.c_int
-    lib.prefix_chain_cpu.argtypes = [_ct.c_void_p, _ct.c_void_p, _ct.c_size_t, _ct.c_void_p, _ct.c_void_p]
-    lib.prefix_chain_cpu.restype = _ct.c_int
-    lib.import_prod_refs_cpu.argtypes = [
-        _ct.c_void_p, _ct.c_void_p, _ct.c_size_t,
-        _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_void_p, _ct.c_uint32,
-        _ct.c_void_p, _ct.c_void_p,
+    lib.step_outs_root_cpu.argtypes = [p, p, p, p, u64, p, p, sz, p]
+    lib.step_outs_root_cpu.restype = _ct.c_int
+    lib.step_commit_all_cpu.argtypes = [
+        p, u32, p, p, u64, u32,
+        p, p, p, p, sz,
+        p, p, p, p, p, p, p, p, sz,
+        p, p, p, p, u64, p, p, sz,
+        p,
     ]
+    lib.step_commit_all_cpu.restype = _ct.c_int
+    lib.prefix_chain_cpu.argtypes = [p, p, sz, p, p]
+    lib.prefix_chain_cpu.restype = _ct.c_int
+    lib.prefix_extend_batch_cpu.argtypes = [p, p, sz, p]
+    lib.prefix_extend_batch_cpu.restype = _ct.c_int
+    lib.announce_commitment_short_cpu.argtypes = [p, sz, p, sz, p, sz, p]
+    lib.announce_commitment_short_cpu.restype = _ct.c_int
+    lib.import_prod_refs_cpu.argtypes = [p, p, sz, p, p, p, p, u32, p, p]
     lib.import_prod_refs_cpu.restype = _ct.c_int
+    lib.inc_merkle_create_cpu.argtypes = [sz]
+    lib.inc_merkle_create_cpu.restype = p
+    lib.inc_merkle_destroy_cpu.argtypes = [p]
+    lib.inc_merkle_destroy_cpu.restype = None
+    lib.inc_merkle_get_root_cpu.argtypes = [p, p]
+    lib.inc_merkle_get_root_cpu.restype = None
+    lib.step_rec_and_ledger_cpu.argtypes = [
+        p, p, p, p, p, p,
+        sz, sz, u32, u64, p,
+        p, sz, p, p, p, _ct.c_int,
+    ]
+    lib.step_rec_and_ledger_cpu.restype = _ct.c_int
     return lib
 
 
@@ -267,6 +313,97 @@ def step_rows_root_fast(
     )
     if rc != 0:
         raise RuntimeError(f"step_rows_root_cpu failed ({rc})")
+    return out.tobytes()
+
+
+def prefix_extend_batch_fast(
+    cur_prefs: np.ndarray,
+    tokens_i32: np.ndarray,
+    out_prefs: np.ndarray | None = None,
+) -> np.ndarray:
+    """Fast C/AVX-512 batch single-token prefix_extend for `nw` independent requests."""
+    nw = len(tokens_i32)
+    out = np.empty((nw, 32), dtype=np.uint8) if out_prefs is None else out_prefs
+    if nw == 0:
+        return out
+    cp = np.ascontiguousarray(cur_prefs, dtype=np.uint8)
+    toks = np.ascontiguousarray(tokens_i32, dtype=np.int32)
+    lib = _merkle_cpu_lib()
+    if lib is not None:
+        rc = lib.prefix_extend_batch_cpu(cp.ctypes.data, toks.ctypes.data, nw, out.ctypes.data)
+        if rc == 0:
+            return out
+    for k in range(nw):
+        out[k] = np.frombuffer(prefix_extend(cp[k].tobytes(), int(toks[k])), dtype=np.uint8)
+    return out
+
+
+def step_commit_all_fast(
+    session_id_arr: np.ndarray,
+    step_t: int,
+    profile_hash_arr: np.ndarray,
+    s_t: bytes,
+    batch_tag: int,
+    n_reset: int,
+    rows_i: np.ndarray,
+    req_ids_i: np.ndarray,
+    prod_refs: np.ndarray,
+    recs_i: np.ndarray,
+    rows_w: np.ndarray,
+    req_ids_w: np.ndarray,
+    prefix_refs: np.ndarray,
+    prefix_lens: np.ndarray,
+    prev_gen_sids: np.ndarray,
+    prev_gen_steps: np.ndarray,
+    prev_gen_ords: np.ndarray,
+    recs_w: np.ndarray,
+    prod_ords: np.ndarray,
+    out_req_ids: np.ndarray,
+    pred_pos: np.ndarray,
+    emitted_tok: np.ndarray,
+    gen_settings_tag: int,
+    is_final: np.ndarray,
+    hid_digs: np.ndarray,
+    n_out: int,
+    out_buf: np.ndarray | None = None,
+) -> bytes:
+    """Single-call C/AVX-512 computation of M_t (rows_root + imps_root + outs_root + hdr_dig -> M_t)."""
+    lib = _merkle_cpu_lib()
+    assert lib is not None
+    ni = len(rows_i)
+    nw = len(rows_w)
+    r_i = rows_i if (rows_i.dtype == np.int32 and rows_i.flags.c_contiguous) else np.ascontiguousarray(rows_i, dtype=np.int32)
+    q_i = req_ids_i if (req_ids_i.dtype == np.uint64 and req_ids_i.flags.c_contiguous) else np.ascontiguousarray(req_ids_i, dtype=np.uint64)
+    p_r = prod_refs if (prod_refs.dtype == np.uint8 and prod_refs.flags.c_contiguous) else np.ascontiguousarray(prod_refs, dtype=np.uint8)
+    rc_i = recs_i if (recs_i.dtype == np.uint8 and recs_i.flags.c_contiguous) else np.ascontiguousarray(recs_i, dtype=np.uint8)
+    r_w = rows_w if (rows_w.dtype == np.int32 and rows_w.flags.c_contiguous) else np.ascontiguousarray(rows_w, dtype=np.int32)
+    q_w = req_ids_w if (req_ids_w.dtype == np.uint64 and req_ids_w.flags.c_contiguous) else np.ascontiguousarray(req_ids_w, dtype=np.uint64)
+    pr = prefix_refs if (prefix_refs.dtype == np.uint8 and prefix_refs.flags.c_contiguous) else np.ascontiguousarray(prefix_refs, dtype=np.uint8)
+    pl = prefix_lens if (prefix_lens.dtype == np.uint32 and prefix_lens.flags.c_contiguous) else np.ascontiguousarray(prefix_lens, dtype=np.uint32)
+    pgs = prev_gen_sids if (prev_gen_sids.dtype == np.uint8 and prev_gen_sids.flags.c_contiguous) else np.ascontiguousarray(prev_gen_sids, dtype=np.uint8)
+    pgst = prev_gen_steps if (prev_gen_steps.dtype == np.uint32 and prev_gen_steps.flags.c_contiguous) else np.ascontiguousarray(prev_gen_steps, dtype=np.uint32)
+    pgo = prev_gen_ords if (prev_gen_ords.dtype == np.uint32 and prev_gen_ords.flags.c_contiguous) else np.ascontiguousarray(prev_gen_ords, dtype=np.uint32)
+    rc_w = recs_w if (recs_w.dtype == np.uint8 and recs_w.flags.c_contiguous) else np.ascontiguousarray(recs_w, dtype=np.uint8)
+    hids = hid_digs if (hid_digs.dtype == np.uint8 and hid_digs.flags.c_contiguous) else np.ascontiguousarray(hid_digs, dtype=np.uint8)
+    s_t_arr = np.frombuffer(s_t, dtype=np.uint8)
+    out = np.empty(32, dtype=np.uint8) if out_buf is None else out_buf
+    rc = lib.step_commit_all_cpu(
+        session_id_arr.ctypes.data, int(step_t), profile_hash_arr.ctypes.data,
+        s_t_arr.ctypes.data, int(batch_tag), int(n_reset),
+        r_i.ctypes.data if ni else 0, q_i.ctypes.data if ni else 0,
+        p_r.ctypes.data if ni else 0, rc_i.ctypes.data if ni else 0, ni,
+        r_w.ctypes.data if nw else 0, q_w.ctypes.data if nw else 0,
+        pr.ctypes.data if nw else 0, pl.ctypes.data if nw else 0,
+        pgs.ctypes.data if nw else 0, pgst.ctypes.data if nw else 0,
+        pgo.ctypes.data if nw else 0, rc_w.ctypes.data if nw else 0, nw,
+        prod_ords.ctypes.data if n_out else 0, out_req_ids.ctypes.data if n_out else 0,
+        pred_pos.ctypes.data if n_out else 0, emitted_tok.ctypes.data if n_out else 0,
+        int(gen_settings_tag), is_final.ctypes.data if n_out else 0,
+        hids.ctypes.data if n_out else 0, n_out,
+        out.ctypes.data,
+    )
+    if rc != 0:
+        raise RuntimeError(f"step_commit_all_cpu failed ({rc})")
     return out.tobytes()
 
 
@@ -540,10 +677,52 @@ def announce_commitment(
     written_slots: Sequence[int],
 ) -> bytes:
     """Canonical compact pre-step announcement commitment S_t (reset, import, write order)."""
-    def enc(xs: Sequence[int]) -> bytes:
+    if (
+        isinstance(reset_slots, np.ndarray)
+        and isinstance(incoming_slots, np.ndarray)
+        and isinstance(written_slots, np.ndarray)
+        and reset_slots.ndim == 1
+        and incoming_slots.ndim == 1
+        and written_slots.ndim == 1
+        and reset_slots.dtype in (np.int32, np.uint32)
+        and incoming_slots.dtype in (np.int32, np.uint32)
+        and written_slots.dtype in (np.int32, np.uint32)
+        and reset_slots.flags.c_contiguous
+        and incoming_slots.flags.c_contiguous
+        and written_slots.flags.c_contiguous
+    ):
+        nr, ni, nw = len(reset_slots), len(incoming_slots), len(written_slots)
+        if nr + ni + nw <= 249:
+            lib = _merkle_cpu_lib()
+            if lib is not None:
+                out = np.empty(32, dtype=np.uint8)
+                rc = lib.announce_commitment_short_cpu(
+                    reset_slots.ctypes.data if nr else 0, nr,
+                    incoming_slots.ctypes.data if ni else 0, ni,
+                    written_slots.ctypes.data if nw else 0, nw,
+                    out.ctypes.data,
+                )
+                if rc == 0:
+                    return out.tobytes()
+        h = blake3.blake3(DOM_ANNOUNCE)
+        h.update(struct.pack("<I", nr))
+        if nr:
+            h.update(memoryview(reset_slots).cast("B"))
+        h.update(struct.pack("<I", ni))
+        if ni:
+            h.update(memoryview(incoming_slots).cast("B"))
+        h.update(struct.pack("<I", nw))
+        if nw:
+            h.update(memoryview(written_slots).cast("B"))
+        return h.digest()
+
+    h = blake3.blake3(DOM_ANNOUNCE)
+    for xs in (reset_slots, incoming_slots, written_slots):
         arr = np.asarray(xs, dtype="<u4").reshape(-1)
-        return struct.pack("<I", len(arr)) + arr.tobytes()
-    return blake3.blake3(DOM_ANNOUNCE + enc(reset_slots) + enc(incoming_slots) + enc(written_slots)).digest()
+        h.update(struct.pack("<I", len(arr)))
+        if len(arr):
+            h.update(memoryview(arr).cast("B"))
+    return h.digest()
 
 
 def chain_init(setup_hash: bytes, lam0: bytes) -> bytes:

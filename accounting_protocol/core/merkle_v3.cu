@@ -598,11 +598,21 @@ int launch_merkle_levels_v3(
   return 0;
 }
 
+__global__ void hid_digests_coalesced_v3_kernel(
+    const uint8_t* __restrict__ rows_base,
+    u64 row_stride_bytes, u32 row_bytes, u32 n_rows, u32* __restrict__ out_digs);
+
 int launch_hid_digests_v3(
     const uint8_t* rows_base, u64 row_stride_bytes, u32 row_bytes, u32 n_rows,
     u32* out_digs, cudaStream_t stream)
 {
   if (n_rows == 0u) return 0;
+  if (row_bytes > 0u && (row_bytes & 1023u) == 0u && row_bytes <= 32768u &&
+      (((uintptr_t)rows_base) & 15u) == 0u && (row_stride_bytes & 15u) == 0u) {
+    hid_digests_coalesced_v3_kernel<<<n_rows, 32, 0, stream>>>(
+        rows_base, row_stride_bytes, row_bytes, n_rows, out_digs);
+    return (int)cudaGetLastError();
+  }
   const u32 nchunks = (row_bytes == 0u) ? 1u : ((row_bytes + 1023u) >> 10);
   if (nchunks > 64u) return -1;
   u32 tpb = 32u;
@@ -685,6 +695,282 @@ int launch_merkle_leaves_root_v3(
     cur = out_n;
   }
   return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Data-plane split kernels: coalesced hid_dig (1 warp/row) and adaptive kv_dig
+// (4-warp/slot dynamic smem for n <= 64; 1-warp/slot for n > 64). Zero K_rec on GPU.
+// ---------------------------------------------------------------------------
+__device__ __forceinline__ void m2_parent_node(const u32* a, const u32* b, u32 fl, u32* dst) {
+  u32 blk[16];
+  #pragma unroll
+  for (int k = 0; k < 8; k++) { blk[k] = a[k]; blk[8 + k] = b[k]; }
+  u32 cv[8];
+  #pragma unroll
+  for (int k = 0; k < 8; k++) cv[k] = B3_IV[k];
+  b3_compress(cv, blk, 0ull, 64u, fl);
+  #pragma unroll
+  for (int k = 0; k < 8; k++) dst[k] = cv[k];
+}
+
+__global__ void __launch_bounds__(32) hid_digests_coalesced_v3_kernel(
+    const uint8_t* __restrict__ rows_base,
+    u64 row_stride_bytes, u32 row_bytes, u32 n_rows, u32* __restrict__ out_digs)
+{
+  __shared__ u32 stage[16][257];
+  __shared__ u32 sh[32][8];
+  const u32 row = blockIdx.x;
+  if (row >= n_rows) return;
+  const u32 nchunks = row_bytes >> 10;
+  const u32 t = threadIdx.x;
+  const uint8_t* base = rows_base + (u64)row * row_stride_bytes;
+
+  for (u32 c0 = 0u; c0 < nchunks; c0 += 16u) {
+    const u32 batch = (nchunks - c0 < 16u) ? (nchunks - c0) : 16u;
+    for (u32 k = 0u; k < batch; k++) {
+      const uint4* gptr = (const uint4*)(base + (u64)(c0 + k) * 1024ull);
+      const uint4 v0 = gptr[t];
+      const uint4 v1 = gptr[32u + t];
+      u32* dst = stage[k];
+      dst[4u * t + 0u] = v0.x; dst[4u * t + 1u] = v0.y; dst[4u * t + 2u] = v0.z; dst[4u * t + 3u] = v0.w;
+      dst[128u + 4u * t + 0u] = v1.x; dst[128u + 4u * t + 1u] = v1.y;
+      dst[128u + 4u * t + 2u] = v1.z; dst[128u + 4u * t + 3u] = v1.w;
+    }
+    __syncwarp();
+    if (t < batch) {
+      const u32 c = c0 + t;
+      const u32* src = stage[t];
+      u32 cv[8];
+      #pragma unroll
+      for (int i = 0; i < 8; i++) cv[i] = B3_IV[i];
+      for (u32 j = 0u; j < 16u; j++) {
+        u32 blk[16];
+        #pragma unroll
+        for (int i = 0; i < 16; i++) blk[i] = src[j * 16u + i];
+        u32 fl = (j == 0u ? F_CHUNK_START : 0u) | (j == 15u ? (F_CHUNK_END | (nchunks == 1u ? F_ROOT : 0u)) : 0u);
+        b3_compress(cv, blk, (u64)c, 64u, fl);
+      }
+      #pragma unroll
+      for (int i = 0; i < 8; i++) sh[c][i] = cv[i];
+    }
+    __syncwarp();
+  }
+
+  u32 cur = nchunks;
+  while (cur > 1u) {
+    const u32 nxt = (cur + 1u) >> 1;
+    const u32 fl = F_PARENT | ((cur == 2u) ? F_ROOT : 0u);
+    u32 tmp[8];
+    if (t < nxt) {
+      const u32 li = t * 2u;
+      if (li + 1u < cur) m2_parent_node(sh[li], sh[li + 1u], fl, tmp);
+      else {
+        #pragma unroll
+        for (int i = 0; i < 8; i++) tmp[i] = sh[li][i];
+      }
+    }
+    __syncwarp();
+    if (t < nxt) {
+      #pragma unroll
+      for (int i = 0; i < 8; i++) sh[t][i] = tmp[i];
+    }
+    __syncwarp();
+    cur = nxt;
+  }
+  if (t == 0u) {
+    u32* dst = out_digs + (u64)row * 8ull;
+    #pragma unroll
+    for (int i = 0; i < 8; i++) dst[i] = sh[0][i];
+  }
+}
+
+__global__ void __launch_bounds__(128) kv_dig_4warp_coalesced_v3_kernel(
+    const uint8_t* __restrict__ kv_base,
+    u64 layer_bytes, u32 L, u32 slot_bytes,
+    const u32* __restrict__ slots, u32 n_rows, u32* __restrict__ out_kv_digs)
+{
+  extern __shared__ u32 dyn_smem[]; // [128][257] = 131,584 B
+  __shared__ u32 sh[128][8];
+  const u32 row = blockIdx.x;
+  if (row >= n_rows) return;
+  const u32 s = slots[row];
+  const u32 cpl = slot_bytes >> 10;
+  const u32 nchunks = L * cpl;
+  const u32 tid = threadIdx.x;
+  const u32 wid = tid >> 5;
+  const u32 lane = tid & 31u;
+
+  const u32 c_base = wid * 32u;
+  if (c_base < nchunks) {
+    const u32 batch = (nchunks - c_base < 32u) ? (nchunks - c_base) : 32u;
+    for (u32 k = 0u; k < batch; k++) {
+      const u32 c = c_base + k;
+      const u32 layer = c / cpl;
+      const u32 sub = c - layer * cpl;
+      const uint4* gptr = (const uint4*)(kv_base + (u64)layer * layer_bytes + (u64)s * slot_bytes + (u64)sub * 1024ull);
+      const uint4 v0 = gptr[lane];
+      const uint4 v1 = gptr[32u + lane];
+      u32* dst = dyn_smem + (u64)c * 257ull;
+      dst[4u * lane + 0u] = v0.x; dst[4u * lane + 1u] = v0.y; dst[4u * lane + 2u] = v0.z; dst[4u * lane + 3u] = v0.w;
+      dst[128u + 4u * lane + 0u] = v1.x; dst[128u + 4u * lane + 1u] = v1.y;
+      dst[128u + 4u * lane + 2u] = v1.z; dst[128u + 4u * lane + 3u] = v1.w;
+    }
+  }
+  __syncwarp();
+
+  if (tid < nchunks) {
+    const u32* src = dyn_smem + (u64)tid * 257ull;
+    u32 cv[8];
+    #pragma unroll
+    for (int i = 0; i < 8; i++) cv[i] = B3_IV[i];
+    const bool is_single = (nchunks == 1u);
+    for (u32 j = 0u; j < 16u; j++) {
+      u32 blk[16];
+      #pragma unroll
+      for (int i = 0; i < 16; i++) blk[i] = src[j * 16u + i];
+      u32 fl = (j == 0u ? F_CHUNK_START : 0u) | (j == 15u ? (F_CHUNK_END | (is_single ? F_ROOT : 0u)) : 0u);
+      b3_compress(cv, blk, (u64)tid, 64u, fl);
+    }
+    #pragma unroll
+    for (int i = 0; i < 8; i++) sh[tid][i] = cv[i];
+  }
+  __syncthreads();
+
+  u32 cur = nchunks;
+  while (cur > 1u) {
+    const u32 nxt = (cur + 1u) >> 1;
+    const u32 fl = F_PARENT | ((cur == 2u) ? F_ROOT : 0u);
+    u32 tmp[8];
+    if (tid < nxt) {
+      const u32 li = tid * 2u;
+      if (li + 1u < cur) m2_parent_node(sh[li], sh[li + 1u], fl, tmp);
+      else {
+        #pragma unroll
+        for (int i = 0; i < 8; i++) tmp[i] = sh[li][i];
+      }
+    }
+    __syncthreads();
+    if (tid < nxt) {
+      #pragma unroll
+      for (int i = 0; i < 8; i++) sh[tid][i] = tmp[i];
+    }
+    __syncthreads();
+    cur = nxt;
+  }
+  if (tid == 0u) {
+    u32* kdst = out_kv_digs + (u64)row * 8ull;
+    #pragma unroll
+    for (int i = 0; i < 8; i++) kdst[i] = sh[0][i];
+  }
+}
+
+__global__ void __launch_bounds__(32) kv_dig_1warp_coalesced_v3_kernel(
+    const uint8_t* __restrict__ kv_base,
+    u64 layer_bytes, u32 L, u32 slot_bytes,
+    const u32* __restrict__ slots, u32 n_rows, u32* __restrict__ out_kv_digs)
+{
+  __shared__ u32 stage[32][257];
+  __shared__ u32 sh[256][8];
+  const u32 row = blockIdx.x;
+  if (row >= n_rows) return;
+  const u32 s = slots[row];
+  const u32 cpl = slot_bytes >> 10;
+  const u32 nchunks = L * cpl;
+  const u32 t = threadIdx.x;
+  const bool is_single = (nchunks == 1u);
+
+  for (u32 base = 0u; base < nchunks; base += 32u) {
+    const u32 batch = (nchunks - base < 32u) ? (nchunks - base) : 32u;
+    for (u32 k = 0u; k < batch; k++) {
+      const u32 c = base + k;
+      const u32 layer = c / cpl;
+      const u32 sub = c - layer * cpl;
+      const uint4* gptr = (const uint4*)(kv_base + (u64)layer * layer_bytes + (u64)s * slot_bytes + (u64)sub * 1024ull);
+      const uint4 v0 = gptr[t];
+      const uint4 v1 = gptr[32u + t];
+      u32* dst = stage[k];
+      dst[4u * t + 0u] = v0.x; dst[4u * t + 1u] = v0.y; dst[4u * t + 2u] = v0.z; dst[4u * t + 3u] = v0.w;
+      dst[128u + 4u * t + 0u] = v1.x; dst[128u + 4u * t + 1u] = v1.y;
+      dst[128u + 4u * t + 2u] = v1.z; dst[128u + 4u * t + 3u] = v1.w;
+    }
+    __syncwarp();
+    if (t < batch) {
+      const u32 c = base + t;
+      const u32* src = stage[t];
+      u32 cv[8];
+      #pragma unroll
+      for (int i = 0; i < 8; i++) cv[i] = B3_IV[i];
+      for (u32 j = 0u; j < 16u; j++) {
+        u32 blk[16];
+        #pragma unroll
+        for (int i = 0; i < 16; i++) blk[i] = src[j * 16u + i];
+        u32 fl = (j == 0u ? F_CHUNK_START : 0u) | (j == 15u ? (F_CHUNK_END | (is_single ? F_ROOT : 0u)) : 0u);
+        b3_compress(cv, blk, (u64)c, 64u, fl);
+      }
+      #pragma unroll
+      for (int i = 0; i < 8; i++) sh[c][i] = cv[i];
+    }
+    __syncwarp();
+  }
+
+  u32 cur_n = nchunks;
+  while (cur_n > 1u) {
+    const u32 nxt_n = (cur_n + 1u) >> 1;
+    const u32 fl_root = (cur_n == 2u) ? (F_PARENT | F_ROOT) : F_PARENT;
+    for (u32 idx = t; idx < nxt_n; idx += 32u) {
+      const u32 left = idx * 2u;
+      u32 tmp[8];
+      if (left + 1u < cur_n) m2_parent_node(sh[left], sh[left + 1u], fl_root, tmp);
+      else {
+        #pragma unroll
+        for (int i = 0; i < 8; i++) tmp[i] = sh[left][i];
+      }
+      u32* buf = stage[0] + idx * 8u;
+      #pragma unroll
+      for (int i = 0; i < 8; i++) buf[i] = tmp[i];
+    }
+    __syncwarp();
+    for (u32 idx = t; idx < nxt_n; idx += 32u) {
+      const u32* buf = stage[0] + idx * 8u;
+      #pragma unroll
+      for (int i = 0; i < 8; i++) sh[idx][i] = buf[i];
+    }
+    __syncwarp();
+    cur_n = nxt_n;
+  }
+  if (t == 0u) {
+    u32* kdst = out_kv_digs + (u64)row * 8ull;
+    #pragma unroll
+    for (int i = 0; i < 8; i++) kdst[i] = sh[0][i];
+  }
+}
+
+int launch_kv_dig_adaptive_v3(
+    const uint8_t* kv_base, u64 layer_bytes, u32 L, u32 slot_bytes,
+    const u32* slots, u32 n_rows, u32* out_kv_digs, cudaStream_t stream)
+{
+  if (n_rows == 0u) return 0;
+  if ((slot_bytes & 1023u) != 0u || slot_bytes == 0u || (((uintptr_t)kv_base) & 15u) != 0u || (layer_bytes & 15u) != 0u) {
+    return -1;
+  }
+  const u32 nchunks = L * (slot_bytes >> 10);
+  if (nchunks == 0u || nchunks > 256u) return -2;
+  if (n_rows <= 64u && nchunks <= 128u) {
+    static bool configured = false;
+    const size_t smem_bytes = 128ull * 257ull * 4ull;
+    if (!configured) {
+      cudaError_t e = cudaFuncSetAttribute(
+          kv_dig_4warp_coalesced_v3_kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, (int)smem_bytes);
+      if (e != cudaSuccess) return (int)e;
+      configured = true;
+    }
+    kv_dig_4warp_coalesced_v3_kernel<<<n_rows, 128, smem_bytes, stream>>>(
+        kv_base, layer_bytes, L, slot_bytes, slots, n_rows, out_kv_digs);
+  } else {
+    kv_dig_1warp_coalesced_v3_kernel<<<n_rows, 32, 0, stream>>>(
+        kv_base, layer_bytes, L, slot_bytes, slots, n_rows, out_kv_digs);
+  }
+  return (int)cudaGetLastError();
 }
 
 } // extern "C"

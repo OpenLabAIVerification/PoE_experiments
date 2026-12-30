@@ -59,6 +59,7 @@ class OnlineV3:
         check: bool = False,
         producer_dir: Optional[Path] = None,
         persist_steps: bool = True,
+        poll_step_memory: bool = True,
     ):
         self.runner = e.runner_of(llm)
         self.image = image
@@ -70,6 +71,7 @@ class OnlineV3:
         self.check = bool(check)
         self.producer_dir = Path(producer_dir) if producer_dir is not None else None
         self.persist_steps = bool(persist_steps)
+        self.poll_step_memory = poll_step_memory
 
         self.uid_to_local_q: Dict[int, int] = {}
         for q, s in enumerate(sessions):
@@ -103,7 +105,7 @@ class OnlineV3:
         self.receipt: Optional[bytes] = None
 
         self.combined = s3.enabled(plan)
-        self.responder = ResponderV3(gates._ptr, image.chal, L=s3.LAYERS)
+        self.responder = ResponderV3(gates._ptr, image.chal, L=s3.LAYERS, armed=gates.armed)
         self.responder.self_test()
 
         self.entry = None
@@ -125,6 +127,7 @@ class OnlineV3:
         torch.cuda.synchronize()
 
         self.step_plans: Dict[int, lay3.StepPlan] = {}
+        self._raw_step_plans: Dict[int, Tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
         self.step_records: List[Tuple[StepV3, np.ndarray, np.ndarray, np.ndarray, List[c3.StepOutputRow]]] = []
         self.times: List[Tuple[int, int]] = []
         self.intervals: List[Tuple[int, int, int, int, int]] = []
@@ -153,11 +156,13 @@ class OnlineV3:
             )
         else:
             self.entry.announce(step, step.s_t, so)
-        host_t = time.perf_counter_ns()
-        self._rev[0].record()
-        self.image.gated_reset(step.rs, s3.RESET_CHUNK, self.reset_gate)
-        self._rev[1].record()
-        self.reset_host_ns = time.perf_counter_ns() - host_t
+        self.reset_host_ns = 0
+        if len(step.rs):
+            host_t = time.perf_counter_ns()
+            self._rev[0].record()
+            self.image.gated_reset(step.rs, s3.RESET_CHUNK, self.reset_gate)
+            self._rev[1].record()
+            self.reset_host_ns = time.perf_counter_ns() - host_t
         self.before_ns += time.perf_counter_ns() - before
 
     def begin(self, so) -> None:
@@ -171,11 +176,8 @@ class OnlineV3:
         if self.pending is not None or step.t != self.t + 1:
             raise RuntimeError("expected synchronous single-step engine")
         self.pending = step
-        self.step_plans[step.t] = lay3.StepPlan(
-            reset_slots=tuple(int(x) for x in step.rs),
-            incoming_slots=tuple(int(x) for x in step.rows[:step.ni, 3]),
-            written_slots=tuple(int(x) for x in step.rows[step.ni:, 3]),
-        )
+        # Defer Python tuple conversion until post-serving verify_and_report()
+        self._raw_step_plans[step.t] = (step.rs, step.rows[:step.ni, 3], step.rows[step.ni:, 3])
 
         if self.dispatch is None:
             self._announce(step, so)
@@ -272,13 +274,16 @@ class OnlineV3:
         rs = step.rs
         self.resets.append((
             step.t, len(rs),
-            int(self._rev[0].elapsed_time(self._rev[1]) * 1e6),
-            self.image.publication.meta_reset_ns(),
+            int(self._rev[0].elapsed_time(self._rev[1]) * 1e6) if len(rs) else 0,
+            self.image.publication.meta_reset_ns() if len(rs) else 0,
             self.reset_host_ns,
         ))
-        free = torch.cuda.mem_get_info()[0]
-        if self.low is None or free < self.low[0]:
-            self.low = (free, step.t, torch.cuda.memory_reserved(), torch.cuda.memory_allocated())
+        # Diagnostic only. Driver queries can stall when a peer process exits.
+        # The image budget is checked separately during setup.
+        if self.poll_step_memory:
+            free = torch.cuda.mem_get_info()[0]
+            if self.low is None or free < self.low[0]:
+                self.low = (free, step.t, torch.cuda.memory_reserved(), torch.cuda.memory_allocated())
         end = time.perf_counter_ns()
         self.times.append((self.before_ns, end - self._after_start_ns))
         self.intervals.append((end, self.schedule.active, self.schedule.inactive, declared_activation_bytes(step.nw, self.sampled), step.nw))
@@ -383,6 +388,15 @@ class OnlineV3:
             if self.rows - self.injected != work_res["forward_tokens"] or self.injected != work_res["injected_tokens"]:
                 raise ValueError("committed row totals differ from workload totals")
 
+        # Materialize StepPlan tuples outside the timed serving interval for witness-log verification
+        for st_t, (rs_a, imp_a, w_a) in self._raw_step_plans.items():
+            if st_t not in self.step_plans:
+                self.step_plans[st_t] = lay3.StepPlan(
+                    reset_slots=tuple(rs_a.tolist()),
+                    incoming_slots=tuple(imp_a.tolist()),
+                    written_slots=tuple(w_a.tolist()),
+                )
+
         # Reopen from persisted setup.json + external witness.receipt (not in-memory roots!)
         persisted_setup = read_setup_json(self.out / "setup.json")
         external_receipt = (self.out / "witness.receipt").read_bytes()
@@ -443,6 +457,7 @@ class OnlineV3:
             active_kv_gib=avg(act) * kv_slot_bytes / (1 << 30),
             inactive_kv_gib=avg(stale) * kv_slot_bytes / (1 << 30),
             declared_activation_mib=avg(decl) / (1 << 20),
+            poll_step_memory=self.poll_step_memory,
             min_free_mib=(self.low[0] / (1 << 20)) if self.low else None,
             witness_log_bytes=self.log_path.stat().st_size,
             memory=self.image.memory,

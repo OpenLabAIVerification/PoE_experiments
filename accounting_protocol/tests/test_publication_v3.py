@@ -18,11 +18,44 @@ from accounting_protocol.core import crypto_v3 as c3
 from accounting_protocol.core import filler_v3 as f3
 from accounting_protocol.kernels import schedule_v3 as s3
 from accounting_protocol.live.image_v3 import _storage_flat_u8
-from accounting_protocol.live.placement_v3 import StepV3
+from accounting_protocol.live.placement_v3 import ScheduleV3, StepV3
 from accounting_protocol.live.publication_v3 import PublicationV3
 from accounting_protocol.verifier import check2_v3 as ck2
 from accounting_protocol.verifier import layout_v3 as lay3
 from accounting_protocol.verifier import log_v3 as log3
+
+
+def test_single_token_placement() -> None:
+    """A generated handoff and a split prompt share a batch, then change row order."""
+    sid, producer = bytes(range(32)), bytes(reversed(range(32)))
+    uid = (1 << 64) - 1
+    sessions = [
+        SimpleNamespace(req_id=uid, prompt=np.array([5, 6, 7]), prior=2, source_is_generated=True, output=2),
+        SimpleNamespace(req_id=1, prompt=np.arange(s3.BS + 1), prior=0, source_is_generated=False, output=1),
+    ]
+    source = dict(prod_sid=producer, prod_steps=[1, 2], prod_slots=[31, 32], kv_digs=bytes(64),
+                  first_step=2, first_out_ord=3, first_tok=7)
+    sched = ScheduleV3(sid, "decode", bytes(32), blocks=4, producer_sources={0: source})
+    first = sched.make(dict(
+        step=1, release=[], bind=[[0, 0, 1], [1, 0, 2]], write=[[0, 2, 1], [1, 0, s3.BS]],
+        obs=dict(fill=[[0, 0, 2]], hit=[], preempted=[]),
+    ), sessions, np.r_[7, np.arange(s3.BS)])
+    assert first.write_prefix_refs[0].tobytes() == c3.prefix_hash([5, 6, 7])
+    assert first.write_prev_gen_sids[0].tobytes() == producer
+    assert first.write_prev_gen_steps[0] == 2 and first.write_prev_gen_ords[0] == 3
+    assert first.row_req_ids.tolist() == [uid] * 3 + [1] * s3.BS
+    sched.record_emissions(1, [c3.StepOutputRow(0, 0, uid, 3, 8, 0, 0, bytes(32))], {uid: 0})
+
+    second = sched.make(dict(
+        step=2, release=[], bind=[[1, 1, 3]], write=[[1, s3.BS, 1], [0, 3, 1]],
+        obs=dict(fill=[], hit=[], preempted=[]),
+    ), sessions, np.array([s3.BS, 8]))
+    assert second.write_prefix_refs.tobytes() == c3.prefix_hash(range(s3.BS + 1)) + c3.prefix_hash([5, 6, 7, 8])
+    assert second.write_prefix_lens.tolist() == [s3.BS + 1, 4]
+    assert second.write_prev_gen_sids.tobytes() == bytes(32) + sid
+    assert second.write_prev_gen_steps.tolist() == [c3.NO_PREV_GEN, 1]
+    assert second.write_prev_gen_ords.tolist() == [c3.NO_PREV_GEN, 0]
+    assert second.expected_due_local_qs == {0, 1}
 
 
 def test_transposed_weight_tail_storage_order() -> None:
@@ -185,11 +218,76 @@ def test_publication_v3_bit_exact() -> None:
     assert ok, f"StepMetaOpening verify_against_commit failed: {why}"
     # Verify mismatched s_t vs AnnounceMsg is rejected!
     ok_bad, _ = mo.verify_against_commit(setup, cm, expected_s_t=bytes([s_t[0] ^ 1]) + s_t[1:])
-    assert not ok_bad, "mismatched s_t vs witness AnnounceMsg was NOT rejected!"
+    assert not ok_bad
 
-    print("[PASS] PublicationV3 (high-bit u64 req_id, split import refs, earlier commit_gate, Λ_t, M_t, R_t) 100% BIT-EXACT!")
+    # Verify 4-warp/1-warp adaptive crossover (64 & 65 rows), RECORD_CHUNK=528 boundary (529 rows),
+    # direct raw-byte kv_slot_digest / hidden_row_digest / kv_record parity, and incremental CPU ledger reset+overwrite!
+    n_slots_big = 544
+    kv_big = torch.randint(0, 256, (L, n_slots_big, slot_bytes), dtype=torch.uint8, device="cuda")
+    kv_big_np = kv_big.cpu().numpy()
+    img_big = SimpleNamespace(
+        kv=kv_big, led=torch.empty((0, 8), dtype=torch.int32, device="cuda"),
+        n_slots=n_slots_big, layer_bytes=n_slots_big * slot_bytes,
+        k_rec=k_rec, session_id=sid, profile_hash=prof_h,
+    )
+    pub_big = PublicationV3(img_big, max_step_rows=n_slots_big)
+    assert pub_big.init_ledger_root() == log3.empty_ledger_root(n_slots_big)
+    hid_pool = torch.randn((n_slots_big, s3.HIDDEN), dtype=torch.bfloat16, device="cuda")
+    hid_pool_np = hid_pool.cpu().view(torch.uint8).numpy()
+
+    cpu_led_big = [c3.ZERO32] * n_slots_big
+    cur_r = prev_r
+    boundary_cases = [
+        (1, 64, np.empty(0, np.int32), [0, 1, 31, 32, 62, 63]),                 # max 4-warp coalesced path
+        (2, 65, np.arange(0, 32, dtype=np.int32), [0, 1, 31, 32, 63, 64]),      # first 1-warp coalesced path + reset
+        (3, 529, np.arange(0, 65, dtype=np.int32), [0, 1, 63, 64, 527, 528]),   # crosses RECORD_CHUNK=528 PARK boundary
+    ]
+    for step_t, nw_case, rs_case, check_idxs in boundary_cases:
+        rows_c = np.zeros((nw_case, 4), dtype=np.int32)
+        rows_c[:, 1] = np.arange(nw_case, dtype=np.int32)
+        rows_c[:, 2] = np.arange(100, 100 + nw_case, dtype=np.int32)
+        rows_c[:, 3] = np.arange(nw_case, dtype=np.int32)
+        btag_c = 0x10000 * step_t + nw_case
+        uid_c = uid_a if (step_t & 1) else uid_b
+        step_c = StepV3(
+            t=step_t, release=np.empty(0, np.int32), bind=np.empty((0, 3), np.int32), inject=np.empty((0, 3), np.int32),
+            rs=rs_case, rows=rows_c, row_req_ids=np.full(nw_case, uid_c, dtype=np.uint64),
+            ni=0, nw=nw_case, s_t=c3.announce_commitment(rs_case, np.empty(0, np.int32), rows_c[:, 3]),
+            batch_tag=btag_c, import_prod_refs=np.empty((0, 32), dtype=np.uint8),
+            write_prefix_refs=np.zeros((nw_case, 32), dtype=np.uint8),
+            write_prefix_lens=np.arange(1, nw_case + 1, dtype=np.uint32),
+            write_prev_gen_sids=np.zeros((nw_case, 32), dtype=np.uint8),
+            write_prev_gen_steps=np.full(nw_case, c3.NO_PREV_GEN, dtype=np.uint32),
+            write_prev_gen_ords=np.full(nw_case, c3.NO_PREV_GEN, dtype=np.uint32),
+            last_row_ord_by_req={0: nw_case - 1}, last_pos_by_req={0: nw_case - 1},
+            req_finished_on_emit={0: step_t == 3}, expected_due_local_qs={0},
+        )
+        pub_big.stage_gpu(step_c, hid_pool[:nw_case], ctl.data_ptr())
+        lam_c, _, cur_r, _, recs_c, kvds_c, aux_c = pub_big.finalize_commit(step_c, cur_r, None, [(0, 550 + step_t)])
+
+        # Direct raw-byte CPU oracle checks on boundary rows (kv_slot_digest + hidden_row_digest + kv_record)
+        for j in check_idxs:
+            slot = int(rows_c[j, 3])
+            exp_kvd = c3.kv_slot_digest(kv_big_np[:, slot, :].tobytes())
+            exp_hid = c3.hidden_row_digest(hid_pool_np[j].tobytes())
+            assert kvds_c[j].tobytes() == exp_kvd, f"raw kv_slot_digest mismatch at nw={nw_case} j={j}"
+            assert aux_c[j].tobytes() == exp_hid, f"raw hidden_row_digest mismatch at nw={nw_case} j={j}"
+
+        # Independently check every returned record against c3.kv_record and full CPU Merkle ledger rebuild
+        for s in rs_case:
+            cpu_led_big[int(s)] = c3.ZERO32
+        for j in range(nw_case):
+            slot = int(rows_c[j, 3])
+            hdr = c3.pack_kv_header(c3.ORIGIN_LOCAL_FWD, step_t, slot, j, int(uid_c), int(rows_c[j, 1]), int(rows_c[j, 2]), btag_c)
+            exp_rec = c3.kv_record(k_rec, kvds_c[j].tobytes(), aux_c[j].tobytes(), hdr)
+            assert recs_c[j].tobytes() == exp_rec, f"kv_record mismatch at nw={nw_case} j={j}"
+            cpu_led_big[slot] = exp_rec
+        assert lam_c == c3.merkle_root_from_leaves(cpu_led_big), f"incremental CPU Λ_{step_t} mismatch (nw={nw_case})"
+
+    print("[PASS] PublicationV3 (high-bit u64 req_id, 64/65 & 528/529 raw-byte kv/hid/rec parity, Λ_t, M_t, R_t) 100% BIT-EXACT!")
 
 
 if __name__ == "__main__":
+    test_single_token_placement()
     test_transposed_weight_tail_storage_order()
     test_publication_v3_bit_exact()

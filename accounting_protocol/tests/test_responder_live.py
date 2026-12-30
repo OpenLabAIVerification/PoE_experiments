@@ -664,7 +664,74 @@ def _test_pp_first_linear_early_responder() -> None:
     rsp.reset()
 
 
+def _test_guarded_decode_graph() -> None:
+    """Replay the same decode graph across entry, park, release and commitment."""
+    from accounting_protocol.kernels.gates_v3 import GateBank
+    from accounting_protocol.witness.witness_v3 import F_NONCE
+
+    bank = GateBank(decode_guard=True)
+    data = torch.zeros((4, c3.PAGE_BYTES), dtype=torch.uint8, device="cuda")
+    pt = torch.tensor([p.data_ptr() for p in data], dtype=torch.int64, device="cuda")
+    chal = l3.LaneChallengeV3(pt, G=1, nlanes=64, S=10, C=10, k_resp=secrets.token_bytes(32))
+    rsp = ResponderV3(bank._ptr, chal, armed=bank.armed)
+    stream = torch.cuda.Stream()
+    graph = torch.cuda.CUDAGraph()
+    bank._gate(bank._ptr, 1800)
+    torch.cuda.synchronize()
+    with torch.cuda.graph(graph, stream=stream):
+        data.fill_(1)
+        bank._gate(bank._ptr, 1800)
+        data.fill_(2)
+
+    # Memcheck can serialize streams. Only force a concurrent wait in native runs.
+    concurrent = os.environ.get("POE_MEMCHECK_FAST") != "1"
+    w, p = socket.socketpair()
+    try:
+        rsp.start(p.fileno())
+        for t in (1, 2):
+            nonce = secrets.token_bytes(32)
+            data.fill_(1)
+            expected = chal.answer(c3.effective_nonce(nonce, t - 1, 1, 0, 0))
+            data.zero_()
+            torch.cuda.synchronize()
+            rsp.announce(t, c3.ZERO32, decode_entry=True)
+            _read_worker_frames(w, b"S")
+            w.sendall(b"N" + F_NONCE.pack(2 * t - 1, secrets.token_bytes(32)))
+            entry = _read_worker_frames(w, b"R")[0][1]
+            assert entry[:5] == (2 * t - 1, t - 1, 0, 0, 0)
+            rsp.close_entry(t)
+            assert bank.armed.item() == 0
+
+            if concurrent:
+                w.sendall(b"N" + F_NONCE.pack(2 * t, nonce))
+                deadline = time.monotonic() + 2.0
+                while not bank._words[0] and time.monotonic() < deadline:
+                    time.sleep(0.0001)
+                assert bank._words[0], "pause request never armed"
+                time.sleep(0.0005)  # let the high-priority wait start
+            with torch.cuda.stream(stream):
+                graph.replay()
+                rsp.commit_gate(t)
+                stream.synchronize()
+            if concurrent:
+                reply = _read_worker_frames(w, b"R")[0][1]
+                assert reply == (2 * t, t - 1, 1, 0, 0, expected)
+            assert bank._words.tolist() == [0, 0, t, 0] and bank.armed.item() == 0
+            assert torch.all(data == 2).item(), "forward did not resume"
+            rsp.commit(t, c3.ZERO32, 0, c3.ZERO32, c3.ZERO32)
+            _read_worker_frames(w, b"C")
+        rsp.finish()
+        _read_worker_frames(w, b"E")
+    finally:
+        rsp.stop()
+        w.close()
+        p.close()
+        rsp.reset()
+    print("[PASS] Guarded decode graph replay and release", flush=True)
+
+
 def test_responder_live_with_pauses() -> None:
+    _test_guarded_decode_graph()
     _run_responder_scenario(C=1)   # Reference interval-test default
     _run_responder_scenario(C=10)  # Named whole-lane profile (C = S)
     _test_commit_gate_boundaries(C=1)

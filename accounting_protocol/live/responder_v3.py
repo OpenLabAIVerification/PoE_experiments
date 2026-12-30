@@ -44,6 +44,7 @@ RESPONDER_BODY = r"""
 #include <vector>
 #include <time.h>
 #include <sys/socket.h>
+#include <poll.h>
 #include <immintrin.h>
 
 #define RSP_V3_COMMIT_PARK 0x80000000u
@@ -196,9 +197,13 @@ struct RspCtlV3 {
 //   dbuf_u64[4]     = skip (0=run, 1=cancelled, 2=expired)
 //   dbuf_u64[5]     = want
 //   dbuf_u64[6]     = t_begin
-__global__ void __launch_bounds__(32) rsp3_wait(RspCtlV3* ctl, u64* dbuf, u32* qcnt, u32 G, u64 timeout_ns) {
+__global__ void __launch_bounds__(32) rsp3_wait(
+    RspCtlV3* ctl, u64* dbuf, u32* qcnt, u32 G, u64 timeout_ns, u32* armed) {
   if (threadIdx.x == 0) {
     const u32 want = rsp3_ld_acq32(&ctl->want);
+    // Only this graph writes the decode hint. Arm before publishing started.
+    // Once go arrives the image is stable or the host holds an acknowledged park.
+    if (armed) atomicExch(armed, 1u);
     rsp3_st_rel32(&ctl->started, want);
     const u64 t0 = rsp3_gt();
     u64 skip = 0ull;
@@ -206,6 +211,7 @@ __global__ void __launch_bounds__(32) rsp3_wait(RspCtlV3* ctl, u64* dbuf, u32* q
       if (rsp3_gt() - t0 > timeout_ns) { skip = 2ull; break; }
       __nanosleep(256);
     }
+    if (armed) atomicExch(armed, 0u);  // Also disarm on expiry, before the next launch.
     dbuf[6] = rsp3_gt();
     u32* deff = (u32*)dbuf;
     if (!skip) {
@@ -574,6 +580,16 @@ static void rsp3_loop(RspStateV3* sp) {
   unsigned char buf[64];
   size_t have = 0, need = 1;
   while (!s.stop.load(std::memory_order_relaxed) && !s.failed.load() && !s.abort_.load()) {
+    if (have == 0) {
+      // Sleep until socket readable (5 ms timeout bounds stop/abort recheck on idle link).
+      pollfd watch{s.fd, POLLIN, 0};
+      const int ready = ::poll(&watch, 1, 5);
+      if (ready == 0 || (ready < 0 && errno == EINTR)) continue;
+      if (ready < 0) {
+        rsp3_fail(s, std::string("poll: ") + strerror(errno)); break;
+      }
+      if (s.stop.load(std::memory_order_relaxed) || s.failed.load() || s.abort_.load()) break;
+    }
     const ssize_t k = recv(s.fd, buf + have, need - have, MSG_DONTWAIT);
     if (k < 0) {
       if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
@@ -619,7 +635,7 @@ void rsp3_reset() {
 void rsp3_setup(
     int64_t gctl, int64_t L, int64_t pt, int64_t npages, int64_t G, int64_t nlanes, int64_t S, int64_t C,
     int64_t ks_buf, int64_t x0_buf, int64_t qcnt, int64_t ck, int64_t ck_bytes, int64_t sink,
-    int64_t kresp, int64_t scratch_a, int64_t scratch_b, int64_t resp, int64_t wait_ns)
+    int64_t kresp, int64_t scratch_a, int64_t scratch_b, int64_t resp, int64_t wait_ns, int64_t armed)
 {
   if (rsp3_s != nullptr) rsp3_reset();
   TORCH_CHECK(gctl && pt && ks_buf && x0_buf && qcnt && ck && sink && scratch_a && scratch_b && resp, "responder_v3: null ptr");
@@ -648,7 +664,7 @@ void rsp3_setup(
 
   // Capture high-priority CUDA graph: wait -> setup -> lane128_v3 -> BLAKE3 Merkle response_root -> end
   TORCH_CHECK(cudaStreamBeginCapture(s->st, cudaStreamCaptureModeThreadLocal) == cudaSuccess, "responder_v3: capture begin");
-  rsp3_wait<<<1, 32, 0, s->st>>>(ctl_d, s->dbuf, (u32*)qcnt, (u32)G, (u64)wait_ns);
+  rsp3_wait<<<1, 32, 0, s->st>>>(ctl_d, s->dbuf, (u32*)qcnt, (u32)G, (u64)wait_ns, (u32*)armed);
   const u32 setup_blocks = (u32)((std::max<int64_t>(nlanes, std::max<int64_t>(G, 136)) + 255) / 256);
   rsp3_setup_kernel<<<setup_blocks, 256, 0, s->st>>>(
       s->dbuf, (u32)nlanes, (u32)G, (uint4*)ks_buf, (ulonglong2*)x0_buf, (u32*)qcnt);
@@ -863,7 +879,7 @@ void rsp3_reset();
 void rsp3_setup(
     int64_t gctl, int64_t L, int64_t pt, int64_t npages, int64_t G, int64_t nlanes, int64_t S, int64_t C,
     int64_t ks_buf, int64_t x0_buf, int64_t qcnt, int64_t ck, int64_t ck_bytes, int64_t sink,
-    int64_t kresp, int64_t scratch_a, int64_t scratch_b, int64_t resp, int64_t wait_ns);
+    int64_t kresp, int64_t scratch_a, int64_t scratch_b, int64_t resp, int64_t wait_ns, int64_t armed);
 std::tuple<pybind11::bytes, int64_t> rsp3_run(std::string nonce, int64_t T, int64_t l, int64_t r_done, int64_t i_done);
 void rsp3_start(int64_t fd);
 int64_t rsp3_announce(int64_t t, std::string s_t, int64_t n_reset, int64_t n_import, int64_t ingress_chunk, bool decode_entry);
@@ -951,11 +967,17 @@ class ResponderV3:
         chal: l3.LaneChallengeV3,
         L: int = s3.LAYERS,
         wait_ms: int = WAIT_MS,
+        *,
+        armed: torch.Tensor | None = None,
     ):
         self.x = ext()
         self.chal = chal
         self.L = int(L)
-        self._keep = (chal, chal.pt, chal.ks_buf, chal.x0_buf, chal.qcnt, chal.ck, chal.sink,
+        if armed is not None and (
+            armed.device != chal.pt.device or armed.dtype != torch.int32 or armed.numel() != 1
+        ):
+            raise ValueError("expected one int32 on the challenge device")
+        self._keep = (armed, chal, chal.pt, chal.ks_buf, chal.x0_buf, chal.qcnt, chal.ck, chal.sink,
                       chal._sa, chal._sb, chal._root, chal._k_resp_dev)
         k_ptr = chal._k_resp_dev.data_ptr() if chal._k_resp_dev is not None else 0
         self.x.rsp3_setup(
@@ -964,7 +986,7 @@ class ResponderV3:
             chal.ks_buf.data_ptr(), chal.x0_buf.data_ptr(), chal.qcnt.data_ptr(),
             chal.ck.data_ptr(), chal.ck_bytes, chal.sink.data_ptr(),
             k_ptr, chal._sa.data_ptr(), chal._sb.data_ptr(), chal._root.data_ptr(),
-            int(wait_ms * 1e6),
+            int(wait_ms * 1e6), 0 if armed is None else armed.data_ptr(),
         )
 
     def self_test(self) -> None:

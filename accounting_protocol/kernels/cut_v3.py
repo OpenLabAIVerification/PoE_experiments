@@ -11,6 +11,7 @@ from . import schedule_v3 as s3
 
 KINDS = {"requests": "size", "equal": "groups", "tokens": "groups"}
 AFTER = 800
+FA3_DECODE_BLOCK_N = 96
 
 
 def static_bounds(n: int, k: int):
@@ -44,7 +45,7 @@ def balanced_bounds(ctx, groups: int):
     return bounds + [len(ctx)] * (groups + 1 - len(bounds))
 
 
-def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_splits: int = 32):
+def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = FA3_DECODE_BLOCK_N, max_splits: int = 32):
     nb = [-(-int(c) // block_n) for c in ctx if c > 0]
     if not nb:
         return []
@@ -52,7 +53,7 @@ def fa3_splits(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_split
     return [max(min(-(-n // bps), max_splits), 1) for n in nb]
 
 
-def split_cap(ctx, num_sm: int, heads_kv: int = 8, block_n: int = 96, max_splits: int = 32) -> int:
+def split_cap(ctx, num_sm: int, heads_kv: int = 8, block_n: int = FA3_DECODE_BLOCK_N, max_splits: int = 32) -> int:
     s = fa3_splits(ctx, num_sm, heads_kv, block_n, max_splits)
     c = max_splits
     while c > 2 and heads_kv * sum(min(x, c) for x in s) > num_sm:
@@ -104,6 +105,37 @@ def bounds(plan, contexts):
         return static_bounds(B, -(-B // plan["groups"]))
     n = B - int(np.count_nonzero(np.asarray(contexts)[::-1].cumsum() == 0))
     return balanced_bounds(list(contexts)[:n], min(plan["groups"], B)) if B else [0, 0]
+
+
+def _schedule(builder, md, cu, seq, splits):
+    return builder._get_scheduler_metadata(
+        aot_schedule=md.scheduler_metadata is not None, batch_size=len(seq), cu_query_lens=cu,
+        max_query_len=1, seqlens=seq, max_seq_len=md.max_seq_len, causal=md.causal,
+        max_num_splits=splits,
+    )
+
+
+def _group_metadata(md, cu, seq, schedule, *, block_table=None, num_actual_tokens=None, decode_slice=None):
+    group = copy.copy(md)
+    group.query_start_loc, group.seq_lens, group.scheduler_metadata = cu, seq, schedule
+    if block_table is not None:
+        group.block_table = block_table
+    if num_actual_tokens is not None:
+        group.num_actual_tokens = num_actual_tokens
+    group._decode_slice = decode_slice
+    group._decode_groups = None
+    return group
+
+
+def _clamped_decode_qsl(qsl, B: int) -> bool:
+    if len(qsl) != B + 1 or qsl[0] != 0:
+        return False
+    active = qsl[B]
+    if not 0 <= active <= B:
+        return False
+    return all(qsl[i] == i for i in range(1, active + 1)) and all(
+        qsl[i] == active for i in range(active + 1, B + 1)
+    )
 
 
 class Cut:
@@ -159,7 +191,14 @@ class Cut:
             for p, m in enumerate(groups):
                 if p and cut._gate is not None:
                     cut._gate(cut._ptr, gid + p)
-                forward(impl, layer, query, key, value, kv_cache, m, output, *args, **kwargs)
+                sl = getattr(m, "_decode_slice", None)
+                if sl is None:
+                    forward(impl, layer, query, key, value, kv_cache, m, output, *args, **kwargs)
+                else:
+                    lo, hi = sl
+                    if query.size(0) < hi or output.size(0) < hi:
+                        raise RuntimeError("decode group slice exceeds query/output tensor rows")
+                    forward(impl, layer, query[lo:hi], key, value, kv_cache, m, output[lo:hi], *args, **kwargs)
             cut.calls += 1
             return output
 
@@ -233,14 +272,14 @@ class Cut:
         import torch
         buf = getattr(builder, "_v3_decode_cut_buffers", None)
         if buf is None:
-            self._num_sm = torch.cuda.get_device_properties(builder.device).multi_processor_count
+            props = torch.cuda.get_device_properties(builder.device)
             cfg = builder.vllm_config
             bmax = max(cfg.scheduler_config.max_num_seqs, builder.max_cudagraph_size or 0)
             g = max_groups(self.plan, bmax)
             md = 1 + -(-bmax // 4) * 4 * 4
             dev = builder.device
             buf = dict(
-                bmax=bmax, groups=g,
+                bmax=bmax, groups=g, arch=(props.major, props.minor), num_sm=props.multi_processor_count,
                 host=torch.zeros((g, 2 * bmax + 1), dtype=torch.int32, pin_memory=True),
                 dev=torch.zeros((g, 2 * bmax + 1), dtype=torch.int32, device=dev),
                 md=torch.zeros((g, md), dtype=torch.int32, device=dev), copied=None,
@@ -254,6 +293,10 @@ class Cut:
         B = cm.num_reqs
         if B > buf["bmax"]:
             raise RuntimeError("decode batch beyond the cut's buffers")
+        if self._can_reuse(builder, md, buf, B):
+            qsl = cm.query_start_loc_cpu[:B + 1].tolist()
+            if _clamped_decode_qsl(qsl, B):
+                return self._fixed_groups(builder, md, cm, buf, B, qsl)
         qsl = cm.query_start_loc_cpu[:B + 1].numpy()
         ctx = cm.seq_lens_cpu_upper_bound[:B].numpy()
         b = bounds(self.plan, ctx.tolist())
@@ -274,19 +317,96 @@ class Cut:
             cu, seq = buf["dev"][g, :B + 1], buf["dev"][g, B + 1:2 * B + 1]
             splits = md.max_num_splits
             if self.plan["split_cap"] == "one wave" and splits > 1:
-                splits = split_cap(host[g, B + 1:2 * B + 1], self._num_sm, max_splits=splits)
-            sm = builder._get_scheduler_metadata(
-                aot_schedule=md.scheduler_metadata is not None, batch_size=B, cu_query_lens=cu,
-                max_query_len=1, seqlens=seq, max_seq_len=md.max_seq_len, causal=md.causal,
-                max_num_splits=splits,
-            )
+                splits = split_cap(host[g, B + 1:2 * B + 1], buf["num_sm"], max_splits=splits)
+            sm = _schedule(builder, md, cu, seq, splits)
             if sm is not None:
                 n = sm.shape[0]
                 buf["md"][g, :n] = sm
                 buf["md"][g, n:] = 0
                 sm = buf["md"][g, :n]
-            m = copy.copy(md)
-            m.query_start_loc, m.seq_lens, m.scheduler_metadata = cu, seq, sm
-            m._decode_groups = None
-            out.append(m)
+            out.append(_group_metadata(md, cu, seq, sm))
+        return out
+
+    def _can_reuse(self, builder, md, buf, B):
+        # Restrict the optimization to the pinned SM90 FA3 decode geometry.
+        bt = getattr(md, "block_table", None)
+        num_tok = getattr(md, "num_actual_tokens", B)
+        return (
+            self.plan == s3.COVERAGE["decode"] and 0 < B <= 64 and buf["arch"] == (9, 0)
+            and md.scheduler_metadata is not None and md.max_num_splits > 1
+            and md.causal is True and builder.aot_sliding_window == (-1, -1)
+            and builder.block_size == 16 and builder.cache_config.cache_dtype == "fp8"
+            and builder.headdim == 128 and builder.num_heads_q == 64 and builder.num_heads_kv == 8
+            and builder.dcp_world_size == 1
+            and getattr(md, "mm_prefix_query_range_tensor", None) is None
+            and getattr(md, "rswa_prefix_lens", None) is None
+            and bt is not None and bt.ndim == 2 and bt.size(0) >= B and bt.stride(-1) == 1
+            and num_tok is not None and num_tok >= B
+        )
+
+    def _fixed_groups(self, builder, md, cm, buf, B, qsl):
+        """Slice each fixed decode group to <=size rows and reuse unchanged FA3 schedules.
+
+        For this pinned decode path, pure-decode query offsets are clamped
+        0..active..active, so each group [lo, hi) owns contiguous query[lo:hi],
+        output[lo:hi], and block_table[lo:hi] with batch size k = hi - lo <= size.
+        FA3's prepare_varlen_num_blocks uses seqused_k only via ceil(length / kBlockN),
+        as does split_cap. Each new schedule comes from FA3; its semaphore is mutable,
+        so keep a pristine copy off the replay path.
+        """
+        import torch
+        size = self.plan["size"]
+        ctx = cm.seq_lens_cpu_upper_bound[:B].tolist()
+        if "s_dev" not in buf:
+            gmax = buf["groups"]
+            smd = 1 + -(-size // 4) * 4 * 4
+            dev = buf["dev"].device
+            buf["s_host"] = torch.zeros((gmax, 2 * size + 1), dtype=torch.int32, pin_memory=True)
+            buf["s_dev"] = torch.zeros((gmax, 2 * size + 1), dtype=torch.int32, device=dev)
+            buf["s_md"] = torch.zeros((gmax, smd), dtype=torch.int32, device=dev)
+            buf["s_clean"] = torch.zeros((gmax, smd), dtype=torch.int32, device=dev)
+            buf["s_cached"] = [(None, None)] * gmax
+            buf["s_copied"] = torch.cuda.Event()
+        else:
+            buf["s_copied"].synchronize()
+
+        b = static_bounds(B, size)
+        G = len(b) - 1
+        host = buf["s_host"].numpy()
+        cached = buf["s_cached"]
+        specs = []
+        for g, (lo, hi) in enumerate(zip(b, b[1:])):
+            k = hi - lo
+            base_q = qsl[lo]
+            cu_local = tuple(q - base_q for q in qsl[lo:hi + 1])
+            lengths = ctx[lo:hi]
+            host[g, :k + 1] = cu_local
+            host[g, size + 1:size + 1 + k] = lengths
+            specs.append((g, lo, hi, k, cu_local, lengths))
+
+        buf["s_dev"][:G].copy_(buf["s_host"][:G], non_blocking=True)
+        buf["s_copied"].record()
+
+        out = []
+        for g, lo, hi, k, cu_local, lengths in specs:
+            cu = buf["s_dev"][g, :k + 1]
+            seq = buf["s_dev"][g, size + 1:size + 1 + k]
+            tiles = tuple(-(-length // FA3_DECODE_BLOCK_N) for length in lengths)
+            gkey = (k, md.max_num_splits, cu_local, tiles)
+            prev, view = cached[g]
+            if prev != gkey:
+                splits = split_cap(lengths, buf["num_sm"], max_splits=md.max_num_splits)
+                sm = _schedule(builder, md, cu, seq, splits)
+                n = sm.shape[0]
+                buf["s_clean"][g, :n].copy_(sm)
+                buf["s_clean"][g, n:].zero_()
+                view = buf["s_md"][g, :n]
+                cached[g] = (gkey, view)
+            out.append(_group_metadata(
+                md, cu, seq, view,
+                block_table=md.block_table[lo:hi],
+                num_actual_tokens=k,
+                decode_slice=(lo, hi),
+            ))
+        buf["s_md"][:G].copy_(buf["s_clean"][:G])
         return out

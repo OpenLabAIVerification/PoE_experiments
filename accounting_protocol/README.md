@@ -128,6 +128,44 @@ Real two-worker handoffs run in strict mode (`allow_unverified_bank_imports=Fals
   - Policy verdicts: `min_challenges=100` on 6 challenges → `Insufficient evidence`; absent producer with `allow_pending=True` → `Pending`.
   - 9 stage-asserted rejections: missing external receipt (`external witness receipt required`), true 1-byte flip at a single challenged KV coordinate (`reconstructed paused-image GPU response_root mismatch`), forged `hid_dig` consistently committed into `M_1`/`Λ_1` (`recomputed hid_dig mismatch`), forged emitted token consistently committed into `M_1` (`lm_head greedy token mismatch`), reused producer `K_rec` with re-sealed witness log (`linked workers K_rec must be distinct`), tampered physical `weight_tails_digest` with updated `profile_hash` and re-sealed log (`independent verifier physical weight_tails_digest mismatch`), strict missing-producer `IMPORT` draw (`missing authenticated producer session`), omitted output in unsampled step 35 (`all-step M_35 authentication failed`), and 1-byte corrupted cached `.kv` during standalone Check 2 with zero Check 1 (`cached import slot kv_dig mismatch`).
 
+## Protocol Overhead: Theoretical Minimum vs. Example Demo
+
+Every conforming online worker pays five distinct classes of work. Separating first-principles resource demand from what the example vLLM/H100 NVL demo currently spends clarifies which costs are intrinsic to the protocol and which come from framework integration.
+
+### 1. Theoretical Minimum Work & Resource Demand (First Principles)
+
+The table below estimates minimum hardware demand on a single 400 W H100 NVL (`3.9 TB/s` peak HBM3, `64-op/SM/clk` INT32 ALU + `64-op/SM/clk` IMAD) for the 32-request workload (`33,854` decode / `235,122` prefill written rows; `425,984` decode / `294,912` prefill imported rows; `2 Hz` challenge rate). This counts serial demand for the mandatory operations under ideal utilization; it is a resource floor for the protocol's required work, not a proof that a full serving engine cannot overlap parts of it or must match it.
+
+| Protocol component | Scaling & bottleneck | Minimum work / resource | Serial floor at `2 Hz` |
+|---|---|---|---|
+| **Timed memory challenges (`lane128_v3`)** | Linear in challenge rate `r`; HBM3 bandwidth bound | `5.190 GB` random HBM reads/challenge (`4,224 × 150 × 8 KiB`); `~4 KiB/s` witness wire traffic | **`~0.26%`** peak-BW (`1.32 ms`/reply); **`~0.34%`** at `3.38 TB/s` measured (`1.54–1.70 ms`) |
+| **Online commitments (`hid_dig`, `kv_dig`, `rec`, `Λ_t`, `M_t`, `R_t`)** | Linear in written/imported rows; tiny at steady state | `128 KiB` KV + `10 KiB` hidden hashed/slot; `36 B/row` PCIe metadata; 104-B `rec` + `O(K log N_slots)` incremental CPU `Λ_t` (`< 0.1 ms/step`, AVX-512) | **`~0.03%`** decode / **`~0.08%`** prefill |
+| **Deterministic KV resets (`bf512`)** | Linear in *uncancelled* cold resets; Hopper INT32/IMAD ALU bound (`~187 GB/s` dual-pipe ceiling) | `128 KiB`/reset slot; under `SPEC.md §4.2`, new writes before the grace deadline (`--age`) cancel pending resets | **`< 0.1%`** with reuse cancellation; **`~0.4–0.7%`** for `~340–370K` eager resets (`~240–260 ms`) |
+| **Interruptibility (pause support)** | Stop-latency budget `W` vs. dispatch/scheduling | Pause-flag check every `<= W` (`p99 <= 150–250 µs` for `< 2.5 ms` total reply) + clean drain (`SPEC.md §5.2`) | **`~0.35–0.70%`** with fused epilogue checks (`200–500 µs` spacing); higher with standalone launches or sync scheduling |
+| **GPU memory footprint** | Fixed protocol metadata + runtime floor | `~12–13 MiB` GPU protocol state (`~10 MiB` checkpoints + `~2.5 MiB` digest staging; **`0 B` GPU ledger** when incremental `Λ_t` lives on CPU) | `~0.013%` of HBM (`~2.3–2.5%` unchallenged remainder is CUDA/PyTorch/weight-tail floor) |
+
+Taken together, the mandatory cryptographic and challenge work itself is **`~0.30–0.35%`** at `2 Hz` without cold resets (or **`~0.7–1.1%`** including `~0.35–0.70%` fused pause checks; **`~1.1–1.8%`** when full eager `bf512` resets also execute). Cryptographic hashing, PCIe staging, and witness network bandwidth are small compared with challenge reads, pause dispatch, scheduling, and uncancelled resets.
+
+### 2. Example Demo Overhead (Qwen3-32B FP8, 400 W H100 NVL)
+
+Because specialized kernels in this repo run faster than stock vLLM on prefill (and differently on decode), incremental protocol overhead must be read against explicit reference baselines — keeping `async_scheduling` state and study boundaries separate:
+
+- **Interruptibility alone on the current synchronous code (`serve_v3.py`, `schedule --coverage`, 0 Hz, 2 reversed-order board pairs):**
+  - *Decode:* **`+2.48% [+2.35, +2.61]`** (`+1.74 s`) vs. plain synchronous V1 (`+1.84% [+1.33, +2.36]` after granting 4-request FA3 grouping, which itself slowed synchronous V1 by `+0.62% [+0.24, +1.01]`), and **`+4.02% [+3.69, +4.36]`** (`+2.78 s`) vs. default asynchronous vLLM (which includes `+1.51% [+1.31, +1.70]` for switching from the default async runner to synchronous V1).
+  - *Prefill:* **`+5.66% [+5.64, +5.69]`** (`+1.81 s`) vs. synchronous kernel-matched prefill (`31.98 s`, same fast CUTLASS tiles, FA3 geometry, and unsplit fused ops without pause checks or per-layer stream syncs), and **`-3.54% [-3.75, -3.32]`** vs. unmodified default asynchronous vLLM (`34.99 s`), because the specialized prefill kernels run `9.46%` faster than plain synchronous vLLM (`35.32 s`).
+- **Accounting, resets, and `2 Hz` challenges on top of interruptibility:** Sequential `2 Hz` runs on the current code add roughly **`~+2.0%` decode** and **`~+2.1%` prefill** over `schedule --coverage`, with **`0 B` GPU ledger** (`K_rec` strictly off GPU) and `~0.01` idle responder CPU cores (`poll(5 ms)`).
+- **What is recoverable with async scheduling and graph-based retry (separate 6-board paired studies, `2 Hz`):**
+  - *Decode (async V1 bridge + early pinned publication + trimmed decode gates + `IMAD` + CPU/GPU split):* **`+3.43% [+3.12, +3.82]`** vs. matched asynchronous ordinary decode (`async_scheduling = True`, which itself runs `1.50%` faster than unmodified stock vLLM), using `+0.15` extra prover CPU cores (`+6.10%` at `16 Hz` with `poll(5 ms)`).
+  - *Prefill (conditional-graph attention retry + `--submission-window 2` + `IMAD` + CPU/GPU split):* **`+5.09% [+4.79, +5.33]`** at default `--age 0` (`338,868` reset rows) and **`+3.89% [+3.69, +4.07]`** at `--age 16` (`42,560` reset rows, `-87.4%` resets, trading `+2.58 GiB` mean inactive KV retained inside the existing 48 GiB KV pool) — both measured against a synchronous `ordinary` prefill control (`async_scheduling = False`). A separate 6-board paired check on that exact `ordinary` prefill control measured `async_scheduling = False` vs. `True` at **`+1.02% [+0.96, +1.43]` (`+0.320 s`, identical outputs)**, so against an async-scheduled matched prefill control those prefill totals sit roughly `~+1.0 pp` higher (`~+6.1%` at `--age 0`, `~+4.9%` at `--age 16`; historical 6-board saving of conditional-graph retry + `--submission-window 2` was `1.118 s [0.781, 1.298]` at `2 Hz`).
+
+### 3. Why the Demo Exceeds the `~1%` Floor
+
+Almost none of the gap between the `~1%` theoretical budget and the `~3.4–6%` demo overhead comes from BLAKE3 throughput, PCIe transfers, or witness networking. It is dominated by three engineering overheads:
+
+1. **Standalone pause-gate launches** instead of fused kernel epilogues (`~1.2–1.9%`).
+2. **Synchronous scheduling and per-layer host syncs** in `serve_v3.py` (`+1.51%` decode runner/sync cost; `+1.02%` prefill sync scheduling plus per-layer `stream.synchronize()` in `prefill_stop_v3.py`).
+3. **Eager `bf512` KV resets** when `--age 0` or finite request bursts prevent incoming writes from cancelling pending resets (`~0.5–1.2%`).
+
 ## Differences from the measured code
 
 The [original soak export](results/soak_4hz.json) counted idle replies as non-idle. Use the
@@ -142,13 +180,16 @@ include these details.
 
 The shipped serving tables ([fullbank_controls.json](results/fullbank_controls.json),
 [soak_4hz.json](results/soak_4hz.json)) were measured under the earlier shared `5,760 MiB`
-remainder cap (`94.0%` of H100 NVL HBM). Current defaults use per-unit remainder caps
-(`2,432 MiB` prefill / `2,176 MiB` decode, `97.47%` / `97.74%` of physical HBM and
-`97.99%` / `98.26%` of CUDA-visible HBM) via lazy CUDA module loading, `max_num_seqs=64`,
-`max_num_batched_tokens=2048`, `cudagraph_mode="NONE"` on prefill, trimmed decode CUDA
-graphs (`[1, 2, 4, 8, 16, 24, 32, 48, 64]`), and `torch.cuda.empty_cache()` before `pad`
-allocation. The live auditor recognizes both the legacy `h100nvl_fp8_v3_48g` profile and
-the per-unit profiles so archived runs remain auditable.
+remainder cap (`94.0%` of H100 NVL HBM) and before the current online publication and
+scheduling optimizations. Current code uses per-unit remainder caps (`2,432 MiB` prefill /
+`2,176 MiB` decode, `97.47%` / `97.74%` of physical HBM and `97.99%` / `98.26%` of
+CUDA-visible HBM), splits online publication across GPU (`hid_dig` + adaptive `kv_dig`) and
+host CPU (AVX-512 `rec`, `M_t`, and persistent incremental `Λ_t` with `0 B` GPU ledger and
+`K_rec` off GPU), offloads `bf512_v3` additions to Hopper `IMAD`, sleeps with `poll(5 ms)`
+in the responder, skips idle mapped reads and captured decode GEMM gates `{801, 802, 803}`,
+reuses/slices 4-row decode FA3 groups, and adds `--no-step-memory-poll` and `--live-connector`.
+The live auditor recognizes both the legacy `h100nvl_fp8_v3_48g` profile and the per-unit
+profiles so archived runs remain auditable.
 
 ## Reproduction Commands
 
@@ -162,8 +203,11 @@ export VLLM_ENABLE_V1_MULTIPROCESSING=0 VLLM_USE_FLASHINFER_SAMPLER=0
 export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1 TORCH_CUDA_ARCH_LIST=9.0 OMP_NUM_THREADS=4
 
 # 1. Unit tests & compute-sanitizer (memcheck + racecheck)
+python -m accounting_protocol.tests.test_merkle_cpu_v3
+python -m accounting_protocol.tests.test_planning_v3
 python -m accounting_protocol.tests.test_core_and_audit
 python -m accounting_protocol.tests.test_publication_v3
+python -m accounting_protocol.tests.test_decode_groups_v3
 python -m accounting_protocol.tests.test_responder_live
 compute-sanitizer --tool memcheck --error-exitcode 42 python -m accounting_protocol.tests.test_publication_v3
 POE_MEMCHECK_FAST=1 compute-sanitizer --tool memcheck --error-exitcode 42 python -c \
@@ -204,9 +248,10 @@ python -m accounting_protocol.tests.benchmark_table_v3 "$OUT" --export-json "$OU
 # 5. Full offline paused-image & selective-replay verification (handoffs + full-bank + tamper suite)
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.tests.test_live_audit_v3 "$OUT" --bank "$BANK"
 
-# Or audit any single saved two-worker handoff directly (pinned receipts + zero-cache --recompute-imports):
-PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python -m accounting_protocol.verifier.live_audit_v3 \
-  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill" --recompute-imports \
+# Or audit any single saved two-worker handoff directly (pinned receipts + zero-cache --recompute-imports;
+# pass --live-connector with expandable_segments unset so vLLM compiles with the serving KV connector):
+python -m accounting_protocol.verifier.live_audit_v3 \
+  "$OUT/handoff-decode-c1" --producer "$OUT/handoff-prefill" --recompute-imports --live-connector \
   --receipt "$(xxd -p -c 64 "$OUT/handoff-decode-c1/witness.receipt")" \
   --producer-receipt "$(xxd -p -c 64 "$OUT/handoff-prefill/witness.receipt")"
 ```
